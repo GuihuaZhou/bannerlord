@@ -1,6 +1,7 @@
 ﻿using Helpers;
 using ModifiedArmy.common;
 using ModifiedArmy.Garrison.Supply;
+using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.ForceManagement.Transport;
 using ModifiedArmy.Models.Fief;
 using System;
@@ -90,7 +91,23 @@ namespace ModifiedArmy.Models
         {
             if (settlement != null && settlement.IsFortification)
             {
-                settlement.Town.AddEffectOfBuildings(BuildingEffectEnum.GarrisonCapacity, ref result);
+                foreach (Building building in settlement.Town.Buildings)
+                {
+                    if (CulturalGarrisonCapacityModel.TryGetBuildingCapacity(
+                        settlement, building.BuildingType,
+                        building.CurrentLevel, out int capacity))
+                    {
+                        if (capacity > 0)
+                            result.Add(capacity,
+                                building.BuildingType.Name, null);
+                    }
+                    else
+                    {
+                        building.AddEffectOfBuilding(
+                            BuildingEffectEnum.GarrisonCapacity,
+                            ref result);
+                    }
+                }
             }
         }
 
@@ -102,11 +119,11 @@ namespace ModifiedArmy.Models
         /// <returns></returns>
         public override ExplainedNumber CalculateGarrisonPartySizeLimit(Settlement settlement, bool includeDescriptions = false)
 		{
-			ExplainedNumber result = new ExplainedNumber(GarrisonConstants.BaseGarrisonSize, includeDescriptions, this._baseSizeText);
+			ExplainedNumber result = new ExplainedNumber(CulturalGarrisonCapacityModel.GetBaseSize(settlement), includeDescriptions, this._baseSizeText);
 			SkillHelper.AddSkillBonusForCharacter(DefaultSkillEffects.LeadershipGarrisonSizeBonus, settlement.OwnerClan.Leader.CharacterObject, ref result);
 			if (settlement.IsTown)
 			{
-				result.Add(GarrisonConstants.TownGarrisonBonus, this._townBonusText, null);
+				result.Add(CulturalGarrisonCapacityModel.GetTownBonus(settlement), this._townBonusText, null);
 			}
 			this.AddGarrisonOwnerPerkEffects(settlement, ref result);
 			this.AddSettlementProjectBonuses(settlement, ref result);

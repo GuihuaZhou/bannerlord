@@ -761,7 +761,7 @@ Harmony Prefix 替换 `PrisonerReleaseCampaignBehavior.DailyHeroTick`：
 | `ASERAI_VOLUNTEER_GENERATION_MULTIPLIER` | 0.7 | 阿塞莱志愿兵生成倍率 |
 | `PlayerSettlementPrisonerEscapeChance` | 0.01 | 玩家定居点囚犯逃逸概率 |
 
-### GarrisonConstants
+### GarrisonConstants (obsolete; removed from current implementation)
 
 | 常量 | 值 | 说明 |
 |------|---|------|
@@ -769,6 +769,24 @@ Harmony Prefix 替换 `PrisonerReleaseCampaignBehavior.DailyHeroTick`：
 | `TownGarrisonBonus` | 50 | 城镇驻军加成 |
 | `BarracksGarrisonBonus` | 20 | 军营加成 |
 | `TrainingFieldGarrisonBonus` | 20 | 训练场加成 |
+
+## Cultural garrison capacity (current implementation)
+
+Garrison hard capacity is resolved exclusively from `Settlement.Culture` and
+`ModuleData/militaryConfig.xml`. Each supported culture must define exactly one
+`Professional/Garrison` node containing `baseSize`, `townBonus`, and level 1-3
+capacity values for town/castle fortifications and barracks.
+
+`CulturalGarrisonCapacityModel` is the single resolver used by both gameplay and
+the building-management UI. `NewPartySizeLimitModel` replaces only the four
+configured building effects and delegates all unrelated building capacity effects
+to the native game implementation. Leadership, perks, the minimum resident rule,
+capacity ratios, and recruitment behavior remain unchanged.
+
+Configuration validation fails fast for missing or duplicate nodes, `baseSize`
+below 100, negative values, or building values that are not monotonically
+non-decreasing from level 1 through level 3. The former `GarrisonConstants`
+hard-coded capacities have been removed.
 
 ### ClanPartySpawnConstants
 

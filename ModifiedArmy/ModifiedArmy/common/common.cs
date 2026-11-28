@@ -4,29 +4,6 @@ using System.Text;
 
 namespace ModifiedArmy.common
 {
-    public static class GarrisonConstants
-    {
-        /// <summary>
-        /// 驻军基础人数
-        /// </summary>
-        public const float BaseGarrisonSize = 100f;
-
-        /// <summary>
-        /// 城镇为驻军提供的人数加成
-        /// </summary>
-        public const float TownGarrisonBonus = 50f;
-
-        /// <summary>
-        /// 军营建筑为驻军提供的人数加成
-        /// </summary>
-        public const float BarracksGarrisonBonus = 20f;
-
-        /// <summary>
-        /// 训练场建筑为驻军提供的人数加成
-        /// </summary>
-        public const float TrainingFieldGarrisonBonus = 20f;
-    }
-
     /// <summary>
     /// 定义 Clan 在自动生成领主队伍时的经济与行为规则常量。
     /// </summary>

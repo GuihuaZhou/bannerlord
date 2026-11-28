@@ -209,6 +209,16 @@
         <!-- fief/professional/mercenary：帝国选择封邑兵、职业驻军兵、雇佣兵的相对权重。 -->
         <MilitaryDoctrine fief="1" professional="4" mercenary="3"/>
         <Professional>
+          <Garrison baseSize="150" townBonus="100">
+            <Town>
+              <Fortifications level1="30" level2="45" level3="60"/>
+              <Barracks level1="60" level2="90" level3="120"/>
+            </Town>
+            <Castle>
+              <Fortifications level1="25" level2="40" level3="50"/>
+              <Barracks level1="30" level2="60" level3="90"/>
+            </Castle>
+          </Garrison>
           <Training>
             <!-- Town：帝国城镇每日基础职业兵产能；barracksStep为每级有效兵营增加的产能。 -->
             <Town base="1.30" barracksStep="0.90"/>
@@ -242,6 +252,16 @@
         <!-- fief/professional/mercenary：瓦兰迪亚选择封邑兵、职业驻军兵、雇佣兵的相对权重。 -->
         <MilitaryDoctrine fief="7" professional="2" mercenary="1"/>
         <Professional>
+          <Garrison baseSize="115" townBonus="35">
+            <Town>
+              <Fortifications level1="25" level2="35" level3="50"/>
+              <Barracks level1="30" level2="50" level3="65"/>
+            </Town>
+            <Castle>
+              <Fortifications level1="25" level2="35" level3="45"/>
+              <Barracks level1="15" level2="30" level3="50"/>
+            </Castle>
+          </Garrison>
           <Training>
             <!-- Town：瓦兰迪亚城镇基础职业兵产能，以及每级有效兵营的产能增量。 -->
             <Town base="1.00" barracksStep="0.20"/>
@@ -275,6 +295,16 @@
         <!-- fief/professional/mercenary：阿塞莱选择封邑兵、职业驻军兵、雇佣兵的相对权重。 -->
         <MilitaryDoctrine fief="2" professional="3" mercenary="5"/>
         <Professional>
+          <Garrison baseSize="140" townBonus="80">
+            <Town>
+              <Fortifications level1="25" level2="40" level3="55"/>
+              <Barracks level1="50" level2="75" level3="105"/>
+            </Town>
+            <Castle>
+              <Fortifications level1="25" level2="35" level3="45"/>
+              <Barracks level1="25" level2="50" level3="80"/>
+            </Castle>
+          </Garrison>
           <Training>
             <!-- Town：阿塞莱城镇基础职业兵产能，以及每级有效兵营的产能增量。 -->
             <Town base="1.25" barracksStep="0.85"/>
@@ -308,6 +338,16 @@
         <!-- fief/professional/mercenary：斯特吉亚选择封邑兵、职业驻军兵、雇佣兵的相对权重。 -->
         <MilitaryDoctrine fief="6" professional="4" mercenary="1"/>
         <Professional>
+          <Garrison baseSize="105" townBonus="25">
+            <Town>
+              <Fortifications level1="20" level2="30" level3="45"/>
+              <Barracks level1="20" level2="35" level3="50"/>
+            </Town>
+            <Castle>
+              <Fortifications level1="20" level2="30" level3="40"/>
+              <Barracks level1="10" level2="25" level3="40"/>
+            </Castle>
+          </Garrison>
           <Training>
             <!-- Town：斯特吉亚城镇基础职业兵产能，以及每级有效兵营的产能增量。 -->
             <Town base="1.05" barracksStep="0.15"/>
@@ -341,6 +381,16 @@
         <!-- fief/professional/mercenary：巴旦尼亚选择封邑兵、职业驻军兵、雇佣兵的相对权重。 -->
         <MilitaryDoctrine fief="3" professional="1" mercenary="1"/>
         <Professional>
+          <Garrison baseSize="100" townBonus="15">
+            <Town>
+              <Fortifications level1="20" level2="30" level3="40"/>
+              <Barracks level1="15" level2="25" level3="35"/>
+            </Town>
+            <Castle>
+              <Fortifications level1="20" level2="25" level3="35"/>
+              <Barracks level1="10" level2="15" level3="20"/>
+            </Castle>
+          </Garrison>
           <Training>
             <!-- Town：巴旦尼亚城镇基础职业兵产能，以及每级有效兵营的产能增量。 -->
             <Town base="1.00" barracksStep="0.10"/>
@@ -376,6 +426,16 @@
         <!-- fief/professional/mercenary：库赛特选择封邑兵、职业驻军兵、雇佣兵的相对权重。 -->
         <MilitaryDoctrine fief="5" professional="3" mercenary="2"/>
         <Professional>
+          <Garrison baseSize="105" townBonus="25">
+            <Town>
+              <Fortifications level1="20" level2="30" level3="45"/>
+              <Barracks level1="20" level2="35" level3="50"/>
+            </Town>
+            <Castle>
+              <Fortifications level1="20" level2="30" level3="40"/>
+              <Barracks level1="10" level2="25" level3="40"/>
+            </Castle>
+          </Garrison>
           <Training>
             <!-- Town：库赛特城镇基础职业兵产能，以及每级有效兵营的产能增量。 -->
             <Town base="1.05" barracksStep="0.15"/>
@@ -409,6 +469,16 @@
         <!-- fief/professional/mercenary：诺德选择封邑兵、职业驻军兵、雇佣兵的相对权重。 -->
         <MilitaryDoctrine fief="5" professional="2" mercenary="1"/>
         <Professional>
+          <Garrison baseSize="100" townBonus="15">
+            <Town>
+              <Fortifications level1="20" level2="30" level3="40"/>
+              <Barracks level1="15" level2="25" level3="35"/>
+            </Town>
+            <Castle>
+              <Fortifications level1="20" level2="25" level3="35"/>
+              <Barracks level1="10" level2="15" level3="20"/>
+            </Castle>
+          </Garrison>
           <Training>
             <!-- Town：诺德城镇基础职业兵产能，以及每级有效兵营的产能增量。 -->
             <Town base="1.01" barracksStep="0.03"/>

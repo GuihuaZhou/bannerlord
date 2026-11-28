@@ -33,6 +33,42 @@ namespace ModifiedArmy.common
             Math.Max(0f, Base + Math.Max(0, barracksLevel) * BarracksStep);
     }
 
+    public sealed class GarrisonBuildingCapacityConfig
+    {
+        public int Level1 { get; internal set; }
+        public int Level2 { get; internal set; }
+        public int Level3 { get; internal set; }
+
+        public int GetCapacity(int level)
+        {
+            switch (level)
+            {
+                case 0: return 0;
+                case 1: return Level1;
+                case 2: return Level2;
+                case 3: return Level3;
+                default:
+                    throw new ArgumentOutOfRangeException(
+                        nameof(level), level,
+                        "Garrison building level must be between 0 and 3.");
+            }
+        }
+    }
+
+    public sealed class GarrisonCapacityConfig
+    {
+        public int BaseSize { get; internal set; }
+        public int TownBonus { get; internal set; }
+        public GarrisonBuildingCapacityConfig TownFortifications
+            { get; internal set; }
+        public GarrisonBuildingCapacityConfig TownBarracks
+            { get; internal set; }
+        public GarrisonBuildingCapacityConfig CastleFortifications
+            { get; internal set; }
+        public GarrisonBuildingCapacityConfig CastleBarracks
+            { get; internal set; }
+    }
+
     public sealed class FiefProductionConfig
     {
         public float DailyRate { get; internal set; }
@@ -91,6 +127,7 @@ namespace ModifiedArmy.common
         public FiefProductionConfig TownProduction { get; internal set; }
         public FiefProductionConfig CastleProduction { get; internal set; }
         public FiefProductionConfig TownPortProduction { get; internal set; }
+        public GarrisonCapacityConfig Garrison { get; internal set; }
 
         public float ProfessionalShare =>
             (float)ProfessionalWeight / (FiefWeight + ProfessionalWeight);
@@ -555,6 +592,12 @@ namespace ModifiedArmy.common
             if (fief + professional + mercenary == 0 || fief + professional == 0)
                 throw new InvalidOperationException("Invalid zero military doctrine for " + culture.StringId);
             XmlNode professionalNode = Required(node, "Professional");
+            XmlNodeList garrisonNodes =
+                professionalNode.SelectNodes("Garrison");
+            if (garrisonNodes == null || garrisonNodes.Count != 1)
+                throw new InvalidOperationException(
+                    "Professional must define exactly one Garrison for " +
+                    culture.StringId + ".");
             XmlNode training = Required(professionalNode, "Training");
             XmlNode fiefNode = Required(node, "Fief");
             XmlNode production = Required(fiefNode, "Production");
@@ -566,6 +609,8 @@ namespace ModifiedArmy.common
                 FiefWeight = fief,
                 ProfessionalWeight = professional,
                 MercenaryWeight = mercenary,
+                Garrison = ParseGarrison(
+                    garrisonNodes[0], culture.StringId),
                 FeudalSupply = ParseTierCosts(
                     Required(fiefNode, "FeudalSupply"),
                     "FeudalSupply for " + culture.StringId,
@@ -591,6 +636,62 @@ namespace ModifiedArmy.common
             Base = NonNegativeFloat(node, "base"),
             BarracksStep = NonNegativeFloat(node, "barracksStep")
         };
+
+        private static GarrisonCapacityConfig ParseGarrison(
+            XmlNode node,
+            string cultureId)
+        {
+            int baseSize = NonNegativeInt(node, "baseSize");
+            if (baseSize < 100)
+                throw new InvalidOperationException(
+                    "Garrison baseSize must be at least 100 for " +
+                    cultureId + ".");
+
+            XmlNode town = RequiredSingle(
+                node, "Town", cultureId + "/Garrison");
+            XmlNode castle = RequiredSingle(
+                node, "Castle", cultureId + "/Garrison");
+            return new GarrisonCapacityConfig
+            {
+                BaseSize = baseSize,
+                TownBonus = NonNegativeInt(node, "townBonus"),
+                TownFortifications = ParseGarrisonBuilding(
+                    RequiredSingle(town, "Fortifications",
+                        cultureId + "/Garrison/Town"),
+                    cultureId + "/Town/Fortifications"),
+                TownBarracks = ParseGarrisonBuilding(
+                    RequiredSingle(town, "Barracks",
+                        cultureId + "/Garrison/Town"),
+                    cultureId + "/Town/Barracks"),
+                CastleFortifications = ParseGarrisonBuilding(
+                    RequiredSingle(castle, "Fortifications",
+                        cultureId + "/Garrison/Castle"),
+                    cultureId + "/Castle/Fortifications"),
+                CastleBarracks = ParseGarrisonBuilding(
+                    RequiredSingle(castle, "Barracks",
+                        cultureId + "/Garrison/Castle"),
+                    cultureId + "/Castle/Barracks")
+            };
+        }
+
+        private static GarrisonBuildingCapacityConfig ParseGarrisonBuilding(
+            XmlNode node,
+            string path)
+        {
+            int level1 = NonNegativeInt(node, "level1");
+            int level2 = NonNegativeInt(node, "level2");
+            int level3 = NonNegativeInt(node, "level3");
+            if (level1 > level2 || level2 > level3)
+                throw new InvalidOperationException(
+                    "Garrison capacity levels must be monotonic at " + path +
+                    ".");
+            return new GarrisonBuildingCapacityConfig
+            {
+                Level1 = level1,
+                Level2 = level2,
+                Level3 = level3
+            };
+        }
 
         private static FiefProductionConfig ParseProduction(XmlNode node) => new FiefProductionConfig
         {
@@ -715,6 +816,18 @@ namespace ModifiedArmy.common
 
         private static XmlNode Required(XmlNode node, string name) =>
             node?.SelectSingleNode(name) ?? throw new InvalidOperationException("MilitaryConfig is missing required node: " + name);
+        private static XmlNode RequiredSingle(
+            XmlNode node,
+            string name,
+            string path)
+        {
+            XmlNodeList matches = node?.SelectNodes(name);
+            if (matches == null || matches.Count != 1)
+                throw new InvalidOperationException(
+                    "MilitaryConfig requires exactly one " + path + "/" +
+                    name + ".");
+            return matches[0];
+        }
         private static string Attr(XmlNode node, string name) =>
             node?.Attributes?[name]?.Value ?? throw new InvalidOperationException("MilitaryConfig is missing attribute: " + name);
         private static float Value(XmlNode node, string child) => NonNegativeFloat(Required(node, child), "value");
