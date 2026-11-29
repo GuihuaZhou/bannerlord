@@ -676,6 +676,9 @@
 				<equipment
 					slot="Gloves"
 					id="Item.mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
 			</EquipmentRoster>
 			<EquipmentRoster>
 				<equipment
@@ -700,7 +703,7 @@
 					id="Item.mail_mitten" />
 				<equipment
 					slot="Cape"
-					id="Item.scarf" />
+					id="Item.mail_shoulders" />
 			</EquipmentRoster>
 			<EquipmentRoster>
 				<equipment
@@ -723,6 +726,9 @@
 				<equipment
 					slot="Gloves"
 					id="Item.mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="vlandia_troop_civilian_template_t3"
