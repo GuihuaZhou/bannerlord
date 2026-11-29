@@ -26,5 +26,9 @@
     <string id="osa_tv_vlandia_armor_c" text="西式纹饰罩袍锁甲"/>
     <string id="osa_ar_vlandia_armor_c" text="西式罩袍锁甲"/>
     <string id="osa_le_vlandia_armor_a" text="纹饰罩袍衬锁甲"/>
+    <string id="osa_tv_vlandia_lord_helmet_k" text="西式分片护面轻盔罩锁甲头套"/>
+    <string id="osa_tv_vlandia_lord_helmet_l" text="西式弯顶锥形护面盔罩锁甲头套"/>
+    <string id="osa_tv_vlandia_armor_f" text="西式衬垫锁甲"/>
+    <string id="osa_tv_vlandia_armor_r" text="西式重型衬垫外衣罩长锁甲"/>
   </strings>
 </base>

@@ -891,9 +891,14 @@
 				<equipment
 					slot="Item0"
 					id="Item.vlandia_mace_2_t4" />
+				<!-- Original shield retained for rollback:
 				<equipment
 					slot="Item1"
 					id="Item.heavy_heater_shield" />
+				-->
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
 				<equipment
 					slot="Item2"
 					id="Item.western_spear_4_t4" />
@@ -955,9 +960,14 @@
 				<equipment
 					slot="Item0"
 					id="Item.vlandia_axe_2_t4" />
+				<!-- Original shield retained for rollback:
 				<equipment
 					slot="Item1"
 					id="Item.heavy_heater_shield" />
+				-->
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
 				<equipment
 					slot="Item2"
 					id="Item.western_spear_4_t4" />
@@ -976,6 +986,50 @@
 				<equipment
 					slot="Head"
 					id="Item.visored_helmet_over_padded_coif" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.scale_shoulder_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_sergeant roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_mace_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<!-- Source body armor retained for rollback:
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_c" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_f" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_laced_coif" />
+				-->
+				<!-- Previous active helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_k" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_l" />
 				<equipment
 					slot="Gloves"
 					id="Item.reinforced_mail_mitten" />
@@ -1151,9 +1205,14 @@
 				<equipment
 					slot="Item0"
 					id="Item.vlandia_mace_2_t4" />
+				<!-- Original shield retained for rollback:
 				<equipment
 					slot="Item1"
 					id="Item.heavy_heater_shield" />
+				-->
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
 				<equipment
 					slot="Item2"
 					id="Item.western_spear_4_t4" />
@@ -1203,9 +1262,14 @@
 				<equipment
 					slot="Item0"
 					id="Item.vlandia_axe_2_t4" />
+				<!-- Original shield retained for rollback:
 				<equipment
 					slot="Item1"
 					id="Item.heavy_heater_shield" />
+				-->
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
 				<equipment
 					slot="Item2"
 					id="Item.western_spear_4_t4" />
