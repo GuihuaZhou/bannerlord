@@ -558,7 +558,7 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
                 settlement, out FiefPartyData fiefData)) return;
 
             Campaign.Current?.GetCampaignBehavior<
-                SettlementProfessionalPreferenceBehavior>()?.Reconcile(settlement);
+                SettlementProfessionalPreferenceBehavior>()?.ReconcileProfessionalWeights(settlement);
             RecruitmentProductionForecast forecast =
                 GetProductionForecast(settlement);
             if (forecast == null) return;
@@ -947,7 +947,7 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
         {
             SettlementProfessionalPreferenceBehavior behavior = Campaign.Current?
                 .GetCampaignBehavior<SettlementProfessionalPreferenceBehavior>();
-            if (behavior != null) return behavior.GetEffectiveWeights(settlement);
+            if (behavior != null) return behavior.GetProfessionalWeights(settlement);
             ProfessionalRecruitmentEligibilitySnapshot snapshot =
                 ProfessionalRecruitmentEligibilityModel.Evaluate(settlement);
             return snapshot?.EligibleEntries.ToDictionary(

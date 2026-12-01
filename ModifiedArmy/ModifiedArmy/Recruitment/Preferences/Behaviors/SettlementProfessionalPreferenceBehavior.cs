@@ -1,5 +1,6 @@
-// Owns the persisted per-settlement professional recruitment weights and keeps
-// them aligned with the current eligibility snapshot and save-compatible record.
+// Settlement recruitment weight owner. The original CLR behavior identity,
+// professional record and SyncData key remain intact for existing saves;
+// feudal records can join this same behavior without another event subscriber.
 using ModifiedArmy.Recruitment.Preferences.Models;
 using ModifiedArmy.Recruitment.Preferences.Diagnostics;
 using System;
@@ -14,7 +15,7 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
     public sealed class SettlementProfessionalPreferenceBehavior : CampaignBehaviorBase
     {
         public const int MaximumCustomWeight = 9;
-        private Dictionary<string, SettlementProfessionalPreferenceRecord> _records =
+        private Dictionary<string, SettlementProfessionalPreferenceRecord> _professionalRecords =
             new Dictionary<string, SettlementProfessionalPreferenceRecord>();
 
         public override void RegisterEvents()
@@ -28,15 +29,15 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
         public override void SyncData(IDataStore dataStore)
         {
             dataStore.SyncData(
-                "modifiedarmy_settlement_professional_preferences_v1", ref _records);
-            _records ??= new Dictionary<string, SettlementProfessionalPreferenceRecord>();
+                "modifiedarmy_settlement_professional_preferences_v1", ref _professionalRecords);
+            _professionalRecords ??= new Dictionary<string, SettlementProfessionalPreferenceRecord>();
         }
 
         /// <summary>
         /// Rebuilds the save-compatible record only when owner/template identity
         /// changes, then incrementally aligns eligible keys and normalizes legacy values.
         /// </summary>
-        public IReadOnlyDictionary<string, int> Reconcile(Settlement settlement)
+        public IReadOnlyDictionary<string, int> ReconcileProfessionalWeights(Settlement settlement)
         {
             ProfessionalRecruitmentEligibilitySnapshot snapshot =
                 ProfessionalRecruitmentEligibilityModel.Evaluate(settlement);
@@ -45,7 +46,7 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
             string id = settlement.StringId;
             string owner = settlement.OwnerClan.StringId;
             string template = snapshot.Template.TemplateId;
-            bool rebuild = !_records.TryGetValue(id, out var record) || record == null ||
+            bool rebuild = !_professionalRecords.TryGetValue(id, out var record) || record == null ||
                 record.OwnerClanId != owner || record.TemplateId != template;
             int beforeCount = record?.ActiveWeights?.Count ?? 0;
             if (rebuild)
@@ -68,19 +69,19 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
             foreach (var pair in eligible)
                 if (!record.ActiveWeights.ContainsKey(pair.Key))
                 {
-                    record.ActiveWeights[pair.Key] = NormalizeWeight(pair.Value.Weight);
+                    record.ActiveWeights[pair.Key] = NormalizeProfessionalWeight(pair.Value.Weight);
                     added++;
                 }
             int normalized = 0;
             foreach (string key in record.ActiveWeights.Keys.ToList())
             {
                 int value = record.ActiveWeights[key];
-                int safeValue = NormalizeWeight(value);
+                int safeValue = NormalizeProfessionalWeight(value);
                 if (safeValue == value) continue;
                 record.ActiveWeights[key] = safeValue;
                 normalized++;
             }
-            _records[id] = record;
+            _professionalRecords[id] = record;
             if (rebuild || added > 0 || removed > 0 || normalized > 0)
                 ProfessionalPreferenceDiagnostics.LogReconciled(settlement,
                     rebuild ? "OwnerOrTemplateRebuild" : normalized > 0
@@ -93,11 +94,11 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
         /// Returns a read-safe eligible snapshot. Values are normalized even
         /// before campaign recovery has had an opportunity to persist migration.
         /// </summary>
-        public IReadOnlyDictionary<string, int> GetEffectiveWeights(Settlement settlement)
+        public IReadOnlyDictionary<string, int> GetProfessionalWeights(Settlement settlement)
         {
             var snapshot = ProfessionalRecruitmentEligibilityModel.Evaluate(settlement);
             if (snapshot?.Template == null) return new Dictionary<string, int>();
-            if (_records.TryGetValue(settlement.StringId, out var record) &&
+            if (_professionalRecords.TryGetValue(settlement.StringId, out var record) &&
                 record?.OwnerClanId == settlement.OwnerClan?.StringId &&
                 record.TemplateId == snapshot.Template.TemplateId)
             {
@@ -105,11 +106,11 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
                     .Select(x => x.Troop.StringId), StringComparer.Ordinal);
                 return (record.ActiveWeights ?? new Dictionary<string, int>())
                     .Where(x => eligible.Contains(x.Key))
-                    .ToDictionary(x => x.Key, x => NormalizeWeight(x.Value),
+                    .ToDictionary(x => x.Key, x => NormalizeProfessionalWeight(x.Value),
                         StringComparer.Ordinal);
             }
             return snapshot.EligibleEntries.ToDictionary(
-                x => x.Troop.StringId, x => NormalizeWeight(x.Weight),
+                x => x.Troop.StringId, x => NormalizeProfessionalWeight(x.Weight),
                 StringComparer.Ordinal);
         }
 
@@ -117,7 +118,7 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
         /// Atomically replaces the complete eligible key set for the owning clan,
         /// then delegates offer cleanup to the existing production behavior.
         /// </summary>
-        public bool TrySetWeights(Settlement settlement,
+        public bool TrySetProfessionalWeights(Settlement settlement,
             IReadOnlyDictionary<string, int> weights, Clan actor)
         {
             if (settlement?.OwnerClan == null || actor != settlement.OwnerClan ||
@@ -127,15 +128,15 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
                     settlement, "InvalidOwnerOrPayload");
                 return false;
             }
-            var current = Reconcile(settlement);
+            var current = ReconcileProfessionalWeights(settlement);
             if (weights.Count != current.Count || weights.Any(x =>
-                !current.ContainsKey(x.Key) || x.Value != NormalizeWeight(x.Value)))
+                !current.ContainsKey(x.Key) || x.Value != NormalizeProfessionalWeight(x.Value)))
             {
                 ProfessionalPreferenceDiagnostics.LogWriteRejected(
                     settlement, "StaleEligibilityOrWeightOutOfRange");
                 return false;
             }
-            var record = _records[settlement.StringId];
+            var record = _professionalRecords[settlement.StringId];
             record.ActiveWeights = weights.ToDictionary(x => x.Key, x => x.Value);
             Campaign.Current?.GetCampaignBehavior<
                 ModifiedArmy.Recruitment.Pools.Behaviors.SettlementManpowerProductionBehavior>()?
@@ -145,14 +146,14 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
 
         public void RevalidateAfterCampaignRecovery()
         {
-            foreach (Town town in Town.AllFiefs) Reconcile(town.Settlement);
+            foreach (Town town in Town.AllFiefs) ReconcileProfessionalWeights(town.Settlement);
         }
 
         /// <summary>
         /// Applies the single effective weight policy used by templates, old
         /// save records, production reads, and the presentation layer.
         /// </summary>
-        internal static int NormalizeWeight(int value) =>
+        internal static int NormalizeProfessionalWeight(int value) =>
             Math.Max(0, Math.Min(MaximumCustomWeight, value));
 
         private void OnSettlementOwnerChanged(Settlement settlement, bool openToClaim,
@@ -161,10 +162,10 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
         {
             if (oldOwner?.Clan != null && oldOwner.Clan == newOwner?.Clan)
             {
-                Reconcile(settlement);
+                ReconcileProfessionalWeights(settlement);
                 return;
             }
-            if (settlement?.StringId != null) _records.Remove(settlement.StringId);
+            if (settlement?.StringId != null) _professionalRecords.Remove(settlement.StringId);
             Campaign.Current?.GetCampaignBehavior<
                 ModifiedArmy.Recruitment.Pools.Behaviors.SettlementManpowerProductionBehavior>()?
                 .InvalidateProfessionalOffersForOwnershipChange(settlement);
@@ -175,7 +176,7 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
             bool showNotification)
         {
             foreach (Town town in clan?.Fiefs ?? Enumerable.Empty<Town>())
-                Reconcile(town.Settlement);
+                ReconcileProfessionalWeights(town.Settlement);
         }
     }
 }

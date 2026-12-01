@@ -21,9 +21,9 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
         {
             Troop = troop ?? throw new ArgumentNullException(nameof(troop));
             DefaultWeight = Behaviors.SettlementProfessionalPreferenceBehavior
-                .NormalizeWeight(defaultWeight);
+                .NormalizeProfessionalWeight(defaultWeight);
             _weight = Behaviors.SettlementProfessionalPreferenceBehavior
-                .NormalizeWeight(weight);
+                .NormalizeProfessionalWeight(weight);
             _openEncyclopedia = openEncyclopedia;
             NameText = troop.Name.ToString();
             Visual = new CharacterImageIdentifierVM(
@@ -48,7 +48,7 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
             set
             {
                 int normalized = Behaviors.SettlementProfessionalPreferenceBehavior
-                    .NormalizeWeight(value);
+                    .NormalizeProfessionalWeight(value);
                 if (_weight == normalized) return;
                 _weight = normalized;
                 OnPropertyChangedWithValue(normalized, nameof(Weight));

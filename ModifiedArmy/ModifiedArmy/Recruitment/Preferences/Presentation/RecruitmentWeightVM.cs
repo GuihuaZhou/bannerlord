@@ -34,7 +34,7 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
                 throw new InvalidOperationException("The settlement has no professional recruitment template.");
             _templateId = snapshot.Template.TemplateId;
             _ownerClanId = settlement.OwnerClan?.StringId;
-            IReadOnlyDictionary<string, int> current = behavior.Reconcile(settlement);
+            IReadOnlyDictionary<string, int> current = behavior.ReconcileProfessionalWeights(settlement);
             Troops = new MBBindingList<RecruitmentWeightTroopItemVM>();
             foreach (var entry in snapshot.EligibleEntries)
             {
@@ -71,7 +71,7 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
         public void ExecuteApply()
         {
             if (!CanApply || !OpeningIdentityStillValid() ||
-                !_behavior.TrySetWeights(_settlement,
+                !_behavior.TrySetProfessionalWeights(_settlement,
                     Troops.ToDictionary(x => x.TroopId, x => x.Weight,
                         StringComparer.Ordinal), Clan.PlayerClan))
             {
