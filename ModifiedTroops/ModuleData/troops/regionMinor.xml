@@ -540,9 +540,15 @@
 				<equipment
 					slot="Item3"
 					id="Item.sturgia_sword_4_t4" />
+				<!-- Original helmet retained for rollback:
 				<equipment
 					slot="Head"
 					id="Item.goggled_helmet_over_full_mail" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.TV_nord_helmet_g" />
 				<equipment
 					slot="Body"
 					id="Item.nordic_hauberk" />
@@ -551,10 +557,20 @@
 					id="Item.mail_chausses" />
 				<equipment
 					slot="Gloves"
-					id="Item.highland_gloves" />
+					id="Item.reinforced_leather_vambraces" />
+				<!-- Original shoulder armor removed from the active equipment roster:
 				<equipment
 					slot="Cape"
 					id="Item.bearskin" />
+				-->
+				<!-- Previous active shoulder armor retained for rollback:
+				<equipment
+					slot="Cape"
+					id="Item.AR_wolf_head_cloak_a" />
+				-->
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
 			</EquipmentRoster>
 			<EquipmentRoster>
 				<equipment
@@ -569,22 +585,89 @@
 				<equipment
 					slot="Item3"
 					id="Item.sturgia_sword_4_t4" />
+				<!-- Original helmet retained for rollback:
 				<equipment
 					slot="Head"
 					id="Item.closed_goggled_helmet" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.TV_nord_helmet_c" />
+				<!-- Original body armor retained for rollback:
 				<equipment
 					slot="Body"
 					id="Item.nordic_hauberk" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Body"
+					id="Item.TV_sturgia_armor_f" />
 				<equipment
 					slot="Leg"
 					id="Item.strapped_mail_chausses" />
 				<equipment
 					slot="Gloves"
-					id="Item.guarded_armwraps" />
+					id="Item.reinforced_leather_vambraces" />
+				<!-- Original shoulder armor retained for rollback:
 				<equipment
 					slot="Cape"
 					id="Item.mail_shoulders" />
+				-->
+				<!-- Previous active shoulder armor retained for rollback:
+				<equipment
+					slot="Cape"
+					id="Item.TV_wolf_pelt_h" />
+				-->
 			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.sturgia_2haxe_1_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.heavy_round_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.northern_javelin_3_t4" />
+				<equipment
+					slot="Item3"
+					id="Item.sturgia_sword_4_t4" />
+				<!-- Original helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.nordic_helmet" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.TV_nord_helmet_g" />
+				<!-- Original body armor retained for rollback:
+				<equipment
+					slot="Body"
+					id="Item.nordic_hauberk" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Body"
+					id="Item.TV_sturgia_armor_f2" />
+				<equipment
+					slot="Leg"
+					id="Item.northern_plated_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<!-- Original shoulder armor retained for rollback:
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Cape"
+					id="Item.AR_wolf_head_cloak_b" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on skolderbrotva_tier_3 roster 1. -->
 			<EquipmentRoster>
 				<equipment
 					slot="Item0"
@@ -600,19 +683,56 @@
 					id="Item.sturgia_sword_4_t4" />
 				<equipment
 					slot="Head"
-					id="Item.nordic_helmet" />
+					id="Item.TV_nord_helmet_g" />
 				<equipment
 					slot="Body"
 					id="Item.nordic_hauberk" />
 				<equipment
 					slot="Leg"
-					id="Item.northern_plated_boots" />
+					id="Item.mail_chausses" />
 				<equipment
 					slot="Gloves"
-					id="Item.rough_tied_bracers" />
+					id="Item.reinforced_leather_vambraces" />
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
 				<equipment
 					slot="Cape"
-					id="Item.mail_shoulders" />
+					id="Item.TV_sturgia_shoulders_a" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on skolderbrotva_tier_3 roster 1. -->
+			<EquipmentRoster>
+				<!-- Original long axe removed from the active equipment roster:
+				<equipment
+					slot="Item0"
+					id="Item.sturgia_2haxe_1_t4" />
+				-->
+				<equipment
+					slot="Item0"
+					id="Item.northern_javelin_3_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.heavy_round_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.northern_javelin_3_t4" />
+				<equipment
+					slot="Item3"
+					id="Item.sturgia_sword_4_t4" />
+				<equipment
+					slot="Head"
+					id="Item.TV_nord_helmet_g" />
+				<equipment
+					slot="Body"
+					id="Item.nordic_hauberk" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_cape_z" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="sturgia_troop_civilian_template_t2"
