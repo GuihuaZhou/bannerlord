@@ -553,4 +553,12 @@
     <string id="str_modifiedarmy_fief_management_type_label" text="{=ModifiedArmy_FiefManagement_TypeLabel}Type:" />
     <string id="str_modifiedarmy_prisoner_recruitment_text" text="{=ModifiedArmy_PrisonerRecruitment_Text}Recruit prisoners" />
     <string id="str_modifiedarmy_prisoner_recruitment_hint" text="{=ModifiedArmy_PrisonerRecruitment_Hint}Enable automatic recruitment of eligible prisoners into this garrison." />
+    <string id="str_modifiedarmy_weight_professional_tab" text="{=ModifiedArmy_WeightProfessionalTab}Professional troops" />
+    <string id="str_modifiedarmy_weight_fief_tab" text="{=ModifiedArmy_WeightFiefTab}Feudal troops" />
+    <string id="str_modifiedarmy_weight_default" text="{=ModifiedArmy_WeightDefault}Default" />
+    <string id="str_modifiedarmy_weight_quality" text="{=ModifiedArmy_WeightQuality}Quality first" />
+    <string id="str_modifiedarmy_weight_quantity" text="{=ModifiedArmy_WeightQuantity}Quantity first" />
+    <string id="str_modifiedarmy_weight_cancel_changes" text="{=ModifiedArmy_WeightCancelChanges}Cancel changes" />
+    <string id="str_modifiedarmy_weight_fief_hint" text="{=ModifiedArmy_WeightFiefHint}Zero weight stops new supply for this branch; existing soldiers remain." />
+    <string id="str_modifiedarmy_weight_fief_empty" text="{=ModifiedArmy_WeightFiefEmpty}No feudal troop template is available." />
 </strings>

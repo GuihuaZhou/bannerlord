@@ -14,16 +14,21 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
     {
         private readonly Action<RecruitmentWeightTroopItemVM> _openEncyclopedia;
         private int _weight;
+        private readonly bool _isWeightEditable;
 
         internal RecruitmentWeightTroopItemVM(CharacterObject troop,
             int weight, int defaultWeight,
-            Action<RecruitmentWeightTroopItemVM> openEncyclopedia)
+            Action<RecruitmentWeightTroopItemVM> openEncyclopedia,
+            bool isWeightEditable = true)
         {
             Troop = troop ?? throw new ArgumentNullException(nameof(troop));
-            DefaultWeight = Behaviors.SettlementProfessionalPreferenceBehavior
-                .NormalizeProfessionalWeight(defaultWeight);
-            _weight = Behaviors.SettlementProfessionalPreferenceBehavior
-                .NormalizeProfessionalWeight(weight);
+            _isWeightEditable = isWeightEditable;
+            DefaultWeight = isWeightEditable
+                ? Behaviors.SettlementProfessionalPreferenceBehavior.NormalizeProfessionalWeight(defaultWeight)
+                : defaultWeight;
+            _weight = isWeightEditable
+                ? Behaviors.SettlementProfessionalPreferenceBehavior.NormalizeProfessionalWeight(weight)
+                : weight;
             _openEncyclopedia = openEncyclopedia;
             NameText = troop.Name.ToString();
             Visual = new CharacterImageIdentifierVM(
@@ -47,8 +52,9 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
             get => _weight;
             set
             {
-                int normalized = Behaviors.SettlementProfessionalPreferenceBehavior
-                    .NormalizeProfessionalWeight(value);
+                int normalized = _isWeightEditable
+                    ? Behaviors.SettlementProfessionalPreferenceBehavior.NormalizeProfessionalWeight(value)
+                    : value;
                 if (_weight == normalized) return;
                 _weight = normalized;
                 OnPropertyChangedWithValue(normalized, nameof(Weight));
@@ -57,9 +63,15 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
             }
         }
 
-        [DataSourceProperty] public bool CanDecrease => Weight > 0;
-        [DataSourceProperty] public bool CanIncrease => Weight <
+        [DataSourceProperty] public bool IsWeightEditable => _isWeightEditable;
+        [DataSourceProperty] public bool CanDecrease => IsWeightEditable && Weight > 0;
+        [DataSourceProperty] public bool CanIncrease => IsWeightEditable && Weight <
             Behaviors.SettlementProfessionalPreferenceBehavior.MaximumCustomWeight;
+
+        internal void SetPreviewWeight(int weight)
+        {
+            if (!IsWeightEditable) Weight = weight;
+        }
 
         /// <summary>Decreases the draft by one without crossing zero.</summary>
         public void ExecuteDecreaseWeight()

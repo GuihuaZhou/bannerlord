@@ -26,9 +26,21 @@
             </Widget>
             <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="46" SuggestedHeight="46" MarginTop="-10" MarginRight="-10" HorizontalAlignment="Right" VerticalAlignment="Top" Brush="Popup.CloseButton" Command.Click="ExecuteCancel" RenderLate="true" />
 
-            <!-- Keep the encyclopedia's stone title band clear; troop rows occupy
+            <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="500" SuggestedHeight="32" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="91" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <Children>
+                <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="240" SuggestedHeight="30" MarginRight="20" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteSelectProfessionalTab" IsEnabled="@HasProfessionalTab"><Children><TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Text="@ProfessionalText" /></Children></ButtonWidget>
+                <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="240" SuggestedHeight="30" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteSelectFiefTab" IsEnabled="@HasFiefTab"><Children><TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Text="@FiefText" /></Children></ButtonWidget>
+              </Children>
+            </ListPanel>
+            <ListPanel IsVisible="@IsFiefTab" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="600" SuggestedHeight="30" HorizontalAlignment="Center" VerticalAlignment="Top" MarginTop="125" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <Children>
+                <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="190" SuggestedHeight="28" MarginRight="15" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteSelectDefault"><Children><TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Text="@DefaultText" /></Children></ButtonWidget>
+                <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="190" SuggestedHeight="28" MarginRight="15" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteSelectQuality"><Children><TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Text="@QualityText" /></Children></ButtonWidget>
+                <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="190" SuggestedHeight="28" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteSelectQuantity"><Children><TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Text="@QuantityText" /></Children></ButtonWidget>
+              </Children>
+            </ListPanel>            <!-- Keep the encyclopedia's stone title band clear; troop rows occupy
                  the brown content canvas beneath it. -->
-            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="45" MarginRight="45" MarginTop="105" MarginBottom="68">
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="45" MarginRight="45" MarginTop="160" MarginBottom="84">
               <Children>
                 <!-- The visible rail is bounded by this brown-content container,
                      so it never extends into the encyclopedia title band. -->
@@ -69,9 +81,9 @@
                                 <!-- One weight display only: minus, current value, plus, aligned right. -->
                                 <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="34" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="10" StackLayout.LayoutMethod="HorizontalLeftToRight">
                                   <Children>
-                                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="26" VerticalAlignment="Center" Brush="Inventory.Tuple.Extension.MinusButton" Command.Click="ExecuteDecreaseWeight" IsEnabled="@CanDecrease" UpdateChildrenStates="true" />
+                                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="26" VerticalAlignment="Center" Brush="Inventory.Tuple.Extension.MinusButton" Command.Click="ExecuteDecreaseWeight" IsVisible="@IsWeightEditable" IsEnabled="@CanDecrease" UpdateChildrenStates="true" />
                                     <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="32" SuggestedHeight="34" MarginLeft="5" MarginRight="5" VerticalAlignment="Center" Brush="Inventory.Tuple.Extension.StockButtonText" Brush.FontSize="26" Brush.TextHorizontalAlignment="Center" IntText="@Weight" />
-                                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="26" VerticalAlignment="Center" Brush="Inventory.Tuple.Extension.PlusButton" Command.Click="ExecuteIncreaseWeight" IsEnabled="@CanIncrease" UpdateChildrenStates="true" />
+                                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="26" SuggestedHeight="26" VerticalAlignment="Center" Brush="Inventory.Tuple.Extension.PlusButton" Command.Click="ExecuteIncreaseWeight" IsVisible="@IsWeightEditable" IsEnabled="@CanIncrease" UpdateChildrenStates="true" />
                                   </Children>
                                 </ListPanel>
                               </Children>
@@ -82,14 +94,15 @@
                     </Widget>
                   </Children>
                 </ScrollablePanel>
-                <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="70" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Recruitment.Info.Text" Brush.TextHorizontalAlignment="Center" Text="@EmptyText" IsVisible="@IsEmpty" />
+                <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="70" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Recruitment.Info.Text" Brush.TextHorizontalAlignment="Center" Text="@CurrentEmptyText" IsVisible="@IsEmpty" />
               </Children>
             </Widget>
 
+            <TextWidget IsVisible="@IsFiefTab" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="22" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="68" Brush="Recruitment.Info.Text" Brush.TextHorizontalAlignment="Center" Text="@FiefHintText" />
             <ListPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="540" SuggestedHeight="58" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="10" StackLayout.LayoutMethod="HorizontalLeftToRight">
               <Children>
                 <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="240" SuggestedHeight="56" MarginRight="60" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteResetDefaults" IsEnabled="@CanApply" UpdateChildrenStates="true">
-                  <Children><TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Text="@ResetText" /></Children>
+                  <Children><TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Text="@SecondaryText" /></Children>
                 </ButtonWidget>
                 <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="240" SuggestedHeight="56" Brush="Popup.Done.Button.NineGrid" Command.Click="ExecuteApply" IsEnabled="@CanApply" UpdateChildrenStates="true">
                   <Children><TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Button.Text" Text="@ApplyText" /></Children>
