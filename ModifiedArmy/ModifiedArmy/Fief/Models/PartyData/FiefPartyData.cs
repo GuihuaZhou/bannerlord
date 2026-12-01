@@ -4,6 +4,7 @@ using ModifiedArmy.common;
 using ModifiedArmy.Tool;
 using ModifiedArmy.Utils;
 using ModifiedArmy.Recruitment.Pools.Behaviors;
+using ModifiedArmy.Recruitment.Preferences.Behaviors;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -452,6 +453,11 @@ namespace ModifiedArmy.Models.Fief
                 ModLogger.Warn($"[FiefPartyData] No template found for settlement '{_settlement.Name}'. Recruitment disabled.");
                 return false;
             }
+
+            // The original saved record must be applied before any village
+            // supply or roster query observes this runtime template instance.
+            Campaign.Current?.GetCampaignBehavior<SettlementProfessionalPreferenceBehavior>()?
+                .ReconcileFiefWeights(_settlement, _fiefPartyTemplate);
 
             CharacterObject[] nativeMilitia =
             {

@@ -55,6 +55,7 @@ namespace ModifiedArmy.Models.Fief
             base.AddClassDefinition(typeof(PartySettlementBindingRecord), 10);
             base.AddClassDefinition(typeof(SettlementProfessionalPreferenceRecord), 11);
             base.AddClassDefinition(typeof(VillageFiefData), 12);
+            base.AddClassDefinition(typeof(SettlementFiefPreferenceRecord), 13);
         }
 
         protected override void DefineContainerDefinitions()
@@ -77,6 +78,8 @@ namespace ModifiedArmy.Models.Fief
                 typeof(Dictionary<string, PartySettlementBindingRecord>));
             base.ConstructContainerDefinition(
                 typeof(Dictionary<string, SettlementProfessionalPreferenceRecord>));
+            base.ConstructContainerDefinition(
+                typeof(Dictionary<string, SettlementFiefPreferenceRecord>));
             base.ConstructContainerDefinition(typeof(Dictionary<string, int>));
             base.ConstructContainerDefinition(typeof(Dictionary<string, bool>));
         }

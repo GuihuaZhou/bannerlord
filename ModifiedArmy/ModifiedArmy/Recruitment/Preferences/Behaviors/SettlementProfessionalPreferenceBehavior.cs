@@ -3,6 +3,8 @@
 // feudal records can join this same behavior without another event subscriber.
 using ModifiedArmy.Recruitment.Preferences.Models;
 using ModifiedArmy.Recruitment.Preferences.Diagnostics;
+using ModifiedArmy.Models.Fief;
+using ModifiedArmy.ForceManagement.Behaviors;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,6 +19,8 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
         public const int MaximumCustomWeight = 9;
         private Dictionary<string, SettlementProfessionalPreferenceRecord> _professionalRecords =
             new Dictionary<string, SettlementProfessionalPreferenceRecord>();
+        private Dictionary<string, SettlementFiefPreferenceRecord> _fiefRecords =
+            new Dictionary<string, SettlementFiefPreferenceRecord>();
 
         public override void RegisterEvents()
         {
@@ -31,6 +35,108 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
             dataStore.SyncData(
                 "modifiedarmy_settlement_professional_preferences_v1", ref _professionalRecords);
             _professionalRecords ??= new Dictionary<string, SettlementProfessionalPreferenceRecord>();
+            dataStore.SyncData("modifiedarmy_settlement_fief_preferences_v1", ref _fiefRecords);
+            _fiefRecords ??= new Dictionary<string, SettlementFiefPreferenceRecord>();
+        }
+
+        /// <summary>Reads the effective instance weights without changing saved records.</summary>
+        public IReadOnlyDictionary<string, int> GetFiefWeights(Settlement settlement)
+        {
+            if (settlement == null) return new Dictionary<string, int>();
+            FiefPartyData data = Campaign.Current?.GetCampaignBehavior<FiefPartyManager>()?
+                .GetFiefData(settlement);
+            FiefPartyTemplate template = data?.GetFiefPartyTemplate();
+            return template?.TroopEntries.ToDictionary(x => x.Troop.StringId,
+                x => x.Weight, StringComparer.Ordinal) ??
+                new Dictionary<string, int>();
+        }
+
+        /// <summary>
+        /// Restores effective weights before village queries. Invalid saved keys
+        /// receive current XML defaults; a corrupt all-zero record is discarded.
+        /// </summary>
+        internal IReadOnlyDictionary<string, int> ReconcileFiefWeights(
+            Settlement settlement, FiefPartyTemplate template)
+        {
+            if (settlement?.IsFortification != true || template == null ||
+                settlement.OwnerClan == null) return new Dictionary<string, int>();
+            var defaults = template.GetTroopWeights(FiefWeightMode.Default);
+            if (defaults.Count == 0 || defaults.Values.All(value => value == 0))
+                throw new InvalidOperationException("Fief template lacks default weights: " + template.TemplateId);
+            if (!_fiefRecords.TryGetValue(settlement.StringId, out var record))
+            {
+                ApplyRestoredFiefWeights(settlement, template, defaults);
+                return defaults;
+            }
+            if (record == null || record.OwnerClanId != settlement.OwnerClan.StringId ||
+                record.TemplateId != template.TemplateId ||
+                record.SettlementId != settlement.StringId)
+            {
+                _fiefRecords.Remove(settlement.StringId);
+                ApplyRestoredFiefWeights(settlement, template, defaults);
+                return defaults;
+            }
+            var restored = defaults.ToDictionary(x => x.Key, x => x.Value,
+                StringComparer.Ordinal);
+            foreach (var pair in record.ActiveWeights ?? new Dictionary<string, int>())
+                if (restored.ContainsKey(pair.Key) && pair.Value >= 0)
+                    restored[pair.Key] = pair.Value;
+            if (restored.Values.All(value => value == 0))
+            {
+                _fiefRecords.Remove(settlement.StringId);
+                ApplyRestoredFiefWeights(settlement, template, defaults);
+                return defaults;
+            }
+            if (!ApplyRestoredFiefWeights(settlement, template, restored))
+                throw new InvalidOperationException("Fief weight restoration failed: " + settlement.Name);
+            if (!restored.OrderBy(x => x.Key).SequenceEqual(
+                (record.ActiveWeights ?? new Dictionary<string, int>()).OrderBy(x => x.Key)))
+                record.ActiveWeights = restored;
+            return restored;
+        }
+
+        /// <summary>Changes only differing runtime weights and clears village views if initialized.</summary>
+        private static bool ApplyRestoredFiefWeights(Settlement settlement,
+            FiefPartyTemplate template, IReadOnlyDictionary<string, int> weights)
+        {
+            if (template.TroopEntries.All(entry => weights.TryGetValue(
+                entry.Troop.StringId, out int value) && value == entry.Weight))
+                return true;
+            FiefPartyData data = Campaign.Current?.GetCampaignBehavior<FiefPartyManager>()?
+                .GetFiefData(settlement);
+            return data?.IsRuntimeReady == true
+                ? data.UpdateTroopWeights(weights)
+                : template.TryUpdateTroopWeights(weights);
+        }
+
+        /// <summary>Commits a full XML preset to one ready player-owned settlement.</summary>
+        public bool TrySetFiefWeights(Settlement settlement, FiefWeightMode mode, Clan actor)
+        {
+            FiefPartyManager manager = Campaign.Current?.GetCampaignBehavior<FiefPartyManager>();
+            if (settlement?.IsFortification != true || actor == null ||
+                actor != Clan.PlayerClan || actor != settlement.OwnerClan ||
+                !Enum.IsDefined(typeof(FiefWeightMode), mode) ||
+                !CampaignRecoveryCoordinator.CanMutateCampaignState() ||
+                manager?.IsSessionReady != true ||
+                !manager.TryGetReadyFiefData(settlement, out FiefPartyData data))
+                return false;
+            FiefPartyTemplate template = data.GetFiefPartyTemplate();
+            bool portFallback = settlement.IsTown && settlement.HasPort &&
+                template?.TemplateId == settlement.Culture?.StringId + "_town";
+            if (template == null || template.TemplateId != data.ExpectedTemplateId &&
+                !portFallback) return false;
+            var weights = template.GetTroopWeights(mode);
+            if (weights.Count == 0 || weights.Values.All(value => value == 0)) return false;
+            var record = new SettlementFiefPreferenceRecord
+            {
+                SettlementId = settlement.StringId,
+                OwnerClanId = settlement.OwnerClan.StringId,
+                TemplateId = template.TemplateId,
+                ActiveWeights = weights.ToDictionary(x => x.Key, x => x.Value)
+            };
+            if (!data.UpdateTroopWeights(weights)) return false;
+            _fiefRecords[settlement.StringId] = record;
+            return true;
         }
 
         /// <summary>
@@ -147,6 +253,14 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
         public void RevalidateAfterCampaignRecovery()
         {
             foreach (Town town in Town.AllFiefs) ReconcileProfessionalWeights(town.Settlement);
+            FiefPartyManager manager = Campaign.Current?.GetCampaignBehavior<FiefPartyManager>();
+            if (manager == null) return;
+            foreach (Town town in Town.AllFiefs)
+            {
+                FiefPartyData data = manager.GetFiefData(town.Settlement);
+                if (data?.IsRuntimeReady == true)
+                    ReconcileFiefWeights(town.Settlement, data.GetFiefPartyTemplate());
+            }
         }
 
         /// <summary>
@@ -164,6 +278,15 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
             {
                 ReconcileProfessionalWeights(settlement);
                 return;
+            }
+            if (settlement?.StringId != null)
+            {
+                _fiefRecords.Remove(settlement.StringId);
+                FiefPartyData data = Campaign.Current?
+                    .GetCampaignBehavior<FiefPartyManager>()?.GetFiefData(settlement);
+                FiefPartyTemplate template = data?.GetFiefPartyTemplate();
+                if (data?.IsRuntimeReady == true && template != null)
+                    data.UpdateTroopWeights(template.GetTroopWeights(FiefWeightMode.Default));
             }
             if (settlement?.StringId != null) _professionalRecords.Remove(settlement.StringId);
             Campaign.Current?.GetCampaignBehavior<
