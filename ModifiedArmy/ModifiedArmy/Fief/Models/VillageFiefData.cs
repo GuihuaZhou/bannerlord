@@ -266,7 +266,9 @@ namespace ModifiedArmy.Models.Fief
             var quotas = branches.ToDictionary(entry => entry,
                 entry => (int)((long)budget * entry.Weight / totalWeight));
             int remainder = budget - quotas.Values.Sum();
+            // Zero-weight branches retain keys but receive no remainder.
             foreach (TroopProductionEntry entry in branches
+                .Where(entry => entry.Weight > 0)
                 .OrderByDescending(entry =>
                     (long)budget * entry.Weight % totalWeight)
                 .ThenBy(entry => entry.Troop.StringId,

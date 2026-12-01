@@ -679,7 +679,7 @@ namespace ModifiedArmy.Models.Fief
 
             // Active service has no fixed expiry. Daily reconciliation owns
             // losses and wage eligibility; weekly processing only advances
-            // returned detachments, upgrades ready troops and trims AI surplus.
+            // returned detachments, upgrades ready troops and trims feudal surplus.
 
             SyncManpowerCounters();
 
@@ -688,7 +688,7 @@ namespace ModifiedArmy.Models.Fief
         }
 
         /// <summary>
-        /// Trims only eligible AI Ready and Cooling troops after weekly returns.
+        /// Trims eligible player and AI Ready and Cooling troops after weekly returns.
         /// The village roster and saved return batches remain the sole owners;
         /// serving batches, Hearth and mobilization records are never written.
         /// A missing Ready roster makes occupancy unknowable, so that village is skipped.
@@ -696,8 +696,7 @@ namespace ModifiedArmy.Models.Fief
         private int NormalizeWeeklyFeudalSurplus()
         {
             if (!IsRuntimeReady || _fiefPartyTemplate == null ||
-                _settlement?.OwnerClan == null ||
-                _settlement.OwnerClan == Clan.PlayerClan) return 0;
+                _settlement?.OwnerClan == null) return 0;
             var config = MilitaryConfigManager.Instance.RequireActiveConfig()
                 .WeeklyFeudalSurplusNormalization;
             if (config?.Enabled != true) return 0;

@@ -111,7 +111,7 @@ namespace ModifiedArmy.Models.Fief
         }
 
         /// <summary>
-        /// Resolves a troop to its unique positive-weight XML root. A troop
+        /// Resolves a troop to its unique structural XML root, regardless of weight. A troop
         /// reachable from multiple roots is deliberately rejected because its
         /// historical supply branch cannot be inferred from its current type.
         /// </summary>
@@ -123,10 +123,9 @@ namespace ModifiedArmy.Models.Fief
                 _supplyBranches.TryGetValue(troop, out branch);
         }
 
-        /// <summary>Positive-weight XML roots in configured template order.</summary>
+        /// <summary>Structural XML roots, including zero-weight branches, in configured order.</summary>
         public IReadOnlyList<TroopProductionEntry> SupplyBranches =>
-            _troopEntries.Where(entry => entry?.Troop != null &&
-                entry.Weight > 0).ToList();
+            _troopEntries.Where(entry => entry?.Troop != null).ToList();
 
         /// <summary>
         /// 递归获取兵种升级树上的全部士兵
