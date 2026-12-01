@@ -32,6 +32,10 @@ namespace ModifiedArmy.Models.Fief
 {
     public partial class FiefPartyData
     {
+        // Emit a repeated zero-production outcome only when its approved count
+        // or rejection reason changes; success re-arms the next failure.
+        private int _lastZeroProductionApproved = int.MinValue;
+        private string _lastZeroProductionReason;
         /// <summary>
         /// Builds a new-game composition from the complete template. Locked
         /// entries retain their proportional share as intentionally unused
@@ -177,6 +181,7 @@ namespace ModifiedArmy.Models.Fief
                 }
             }
             int recruited = 0;
+            string zeroProductionReason = "NoEligibleBranch";
             while (recruited < allowed)
             {
                 (VillageFiefData Village, TroopProductionEntry Entry,
@@ -210,6 +215,7 @@ namespace ModifiedArmy.Models.Fief
                 }
                 catch (Exception exception)
                 {
+                    zeroProductionReason = "CandidateEvaluationFailed:" + exception.GetType().Name;
                     ModLogger.Error(string.Format(
                         "Fief production rejected: fief={0}, troop={1}, tier={2}, reason={3}.",
                         _settlement?.StringId ?? "unknown",
@@ -224,6 +230,8 @@ namespace ModifiedArmy.Models.Fief
                     FiefTroopAdmissionDestination.Ready);
                 if (admission.AddedCount <= 0)
                 {
+                    zeroProductionReason = "AdmissionRejected:" +
+                        (admission.ReasonCode ?? "Unknown");
                     targets.Remove(candidate.Village);
                     continue;
                 }
@@ -241,7 +249,8 @@ namespace ModifiedArmy.Models.Fief
 
             if (produced.Sum(item => item.Count) <= 0)
             {
-                if (shouldLog)
+                if (shouldLog && (_lastZeroProductionApproved != allowed ||
+                    _lastZeroProductionReason != zeroProductionReason))
                 {
                     try
                     {
@@ -249,9 +258,13 @@ namespace ModifiedArmy.Models.Fief
                             "str_modifiedarmy_fief_production_no_commit");
                         empty.SetTextVariable("SETTLEMENT_ID",
                             _settlement?.StringId ?? "unknown");
+                        empty.SetTextVariable("SETTLEMENT_NAME", _settlement?.Name);
+                        empty.SetTextVariable("OWNER_NAME", _settlement?.OwnerClan?.Name);
                         empty.SetTextVariable("APPROVED", allowed);
-                        empty.SetTextVariable("REASON", "NoCommittedTroops");
+                        empty.SetTextVariable("REASON", zeroProductionReason);
                         ModLogger.Debug(empty.ToString());
+                        _lastZeroProductionApproved = allowed;
+                        _lastZeroProductionReason = zeroProductionReason;
                     }
                     catch (Exception exception)
                     {
@@ -263,6 +276,9 @@ namespace ModifiedArmy.Models.Fief
                 }
                 return produced;
             }
+
+            _lastZeroProductionApproved = int.MinValue;
+            _lastZeroProductionReason = null;
 
             if (!shouldLog) return produced;
 

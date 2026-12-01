@@ -63,7 +63,7 @@
     <string id="str_modifiedarmy_fief_production_village_detail"
         text="{=ModifiedArmy_FiefProductionVillageDetail}{VILLAGE_NAME} ({VILLAGE_ID}): produced={PRODUCED} [{MANIFEST}], effectiveHearth={EFFECTIVE_HEARTH}, occupiedBefore={OCCUPIED_BEFORE}, occupiedAfter={OCCUPIED_AFTER}, budget={BUDGET}, remaining={REMAINING}, recovery={RECOVERY}" />
     <string id="str_modifiedarmy_fief_production_no_commit"
-        text="{=ModifiedArmy_FiefProductionNoCommit}[Fief production] fief={SETTLEMENT_ID}, approved={APPROVED}, produced=0, reason={REASON}." />
+        text="{=ModifiedArmy_FiefProductionNoCommit}[Fief production] {SETTLEMENT_NAME} (owner {OWNER_NAME}, id={SETTLEMENT_ID}): approved={APPROVED}, produced=0, reasonCode={REASON}." />
     <string id="str_modifiedarmy_fief_supply_quota_daily"
         text="{=ModifiedArmy_FiefSupplyQuotaDaily}[Feudal supply] {VILLAGE_NAME}, attached to {FIEF_NAME}, has {EFFECTIVE_HEARTH} effective Hearth today. {FEUDAL_BUDGET} Hearth is assigned to feudal troops: {BRANCHES}." />
     <string id="str_modifiedarmy_fief_supply_quota_entry"
@@ -561,4 +561,10 @@
     <string id="str_modifiedarmy_weight_cancel_changes" text="{=ModifiedArmy_WeightCancelChanges}Cancel changes" />
     <string id="str_modifiedarmy_weight_fief_hint" text="{=ModifiedArmy_WeightFiefHint}Zero weight stops new supply for this branch; existing soldiers remain." />
     <string id="str_modifiedarmy_weight_fief_empty" text="{=ModifiedArmy_WeightFiefEmpty}No feudal troop template is available." />
+    <string id="str_modifiedarmy_weight_troop_type" text="{=ModifiedArmy_WeightTroopType}Troop type" />
+    <string id="str_modifiedarmy_weight_scheme" text="{=ModifiedArmy_WeightScheme}Scheme" />
+    <string id="str_modifiedarmy_weight_custom" text="{=ModifiedArmy_WeightCustom}Custom" />
+    <string id="str_modifiedarmy_fief_weight_preview" text="{=ModifiedArmy_FiefWeightPreview}[Fief weights] Preview for {SETTLEMENT_NAME} (id={SETTLEMENT_ID}), template={TEMPLATE_ID}, mode={MODE}: {BEFORE} -> {AFTER}. No changes applied." />
+    <string id="str_modifiedarmy_fief_weight_applied" text="{=ModifiedArmy_FiefWeightApplied}[Fief weights] Applied for {SETTLEMENT_NAME} (id={SETTLEMENT_ID}), template={TEMPLATE_ID}, mode={MODE}: {BEFORE} -> {AFTER}." />
+    <string id="str_modifiedarmy_fief_weight_rejected" text="{=ModifiedArmy_FiefWeightRejected}[Fief weights] Rejected for {SETTLEMENT_NAME} (id={SETTLEMENT_ID}), template={TEMPLATE_ID}, mode={MODE}, reasonCode={REASON}." />
 </strings>

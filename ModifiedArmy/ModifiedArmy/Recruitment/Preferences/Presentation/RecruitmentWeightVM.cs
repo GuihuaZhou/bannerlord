@@ -3,12 +3,14 @@
 using ModifiedArmy.Recruitment.Preferences.Behaviors;
 using ModifiedArmy.Recruitment.Preferences.Models;
 using ModifiedArmy.Models.Fief;
+using ModifiedArmy.Recruitment.Preferences.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection.Selector;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 
@@ -26,6 +28,9 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
         private readonly MBBindingList<RecruitmentWeightTroopItemVM> _fiefTroops = new();
         private FiefWeightMode? _selectedMode;
         private bool _isFiefTab;
+        private bool _isSynchronizingSelectors;
+        private SelectorVM<SelectorItemVM> _troopTypeSelector;
+        private SelectorVM<SelectorItemVM> _schemeSelector;
 
         internal RecruitmentWeightVM(Settlement settlement,
             SettlementProfessionalPreferenceBehavior behavior, Action close)
@@ -50,7 +55,7 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
                 int weight = current.TryGetValue(entry.Troop.StringId, out int value)
                     ? value : entry.Weight;
                 _professionalTroops.Add(new RecruitmentWeightTroopItemVM(entry.Troop, weight,
-                    entry.Weight, OpenEncyclopedia));
+                    entry.Weight, OpenEncyclopedia, true, OnProfessionalWeightChanged));
             }
             if (_fiefTemplate != null)
             {
@@ -74,6 +79,11 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
             CancelChangesText = new TextObject("{=ModifiedArmy_WeightCancelChanges}Cancel changes").ToString();
             FiefHintText = new TextObject("{=ModifiedArmy_WeightFiefHint}Zero weight stops new supply for this branch; existing soldiers remain.").ToString();
             FiefEmptyText = new TextObject("{=ModifiedArmy_WeightFiefEmpty}No feudal troop template is available.").ToString();
+            TroopTypeText = new TextObject("{=ModifiedArmy_WeightTroopType}Troop type").ToString();
+            SchemeText = new TextObject("{=ModifiedArmy_WeightScheme}Scheme").ToString();
+            CustomText = new TextObject("{=ModifiedArmy_WeightCustom}Custom").ToString();
+            BuildTroopTypeSelector();
+            RebuildSchemeSelector();
         }
 
         [DataSourceProperty] public string TitleText { get; }
@@ -88,6 +98,11 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
         [DataSourceProperty] public string QuantityText { get; }
         [DataSourceProperty] public string CancelChangesText { get; }
         [DataSourceProperty] public string FiefHintText { get; }
+        [DataSourceProperty] public string TroopTypeText { get; }
+        [DataSourceProperty] public string SchemeText { get; }
+        [DataSourceProperty] public string CustomText { get; }
+        [DataSourceProperty] public SelectorVM<SelectorItemVM> TroopTypeSelector => _troopTypeSelector;
+        [DataSourceProperty] public SelectorVM<SelectorItemVM> SchemeSelector => _schemeSelector;
         [DataSourceProperty] public bool HasProfessionalTab => _templateId != null;
         [DataSourceProperty] public bool HasFiefTab => _fiefTemplate != null;
         [DataSourceProperty] public bool IsProfessionalTab => !_isFiefTab;
@@ -127,8 +142,110 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
             OnPropertyChangedWithValue(CurrentEmptyText, nameof(CurrentEmptyText));
         }
 
-        public void ExecuteSelectProfessionalTab() { if (HasProfessionalTab) { _isFiefTab = false; RefreshView(); } }
-        public void ExecuteSelectFiefTab() { if (HasFiefTab) { _isFiefTab = true; RefreshView(); } }
+        private void BuildTroopTypeSelector()
+        {
+            _troopTypeSelector = new SelectorVM<SelectorItemVM>(0, OnTroopTypeSelected);
+            if (HasProfessionalTab)
+                _troopTypeSelector.AddItem(new SelectorItemVM(new TextObject(ProfessionalText)));
+            if (HasFiefTab)
+                _troopTypeSelector.AddItem(new SelectorItemVM(new TextObject(FiefText)));
+            SynchronizeTypeSelector();
+        }
+
+        private void RebuildSchemeSelector()
+        {
+            _isSynchronizingSelectors = true;
+            try
+            {
+                _schemeSelector = new SelectorVM<SelectorItemVM>(0, OnSchemeSelected);
+                _schemeSelector.AddItem(new SelectorItemVM(new TextObject(DefaultText)));
+                if (_isFiefTab)
+                {
+                    _schemeSelector.AddItem(new SelectorItemVM(new TextObject(QualityText)));
+                    _schemeSelector.AddItem(new SelectorItemVM(new TextObject(QuantityText)));
+                    _schemeSelector.SelectedIndex = _selectedMode.HasValue
+                        ? SchemeIndexForMode(_selectedMode.Value) : -1;
+                }
+                else
+                {
+                    _schemeSelector.AddItem(new SelectorItemVM(new TextObject(CustomText)));
+                    _schemeSelector.SelectedIndex = ProfessionalWeightsAreDefault() ? 0 : 1;
+                }
+                OnPropertyChangedWithValue(_schemeSelector, nameof(SchemeSelector));
+            }
+            finally { _isSynchronizingSelectors = false; }
+        }
+
+        private void OnTroopTypeSelected(SelectorVM<SelectorItemVM> selector)
+        {
+            if (_isSynchronizingSelectors) return;
+            bool selectFief = HasProfessionalTab && HasFiefTab
+                ? selector.SelectedIndex == 1 : !HasProfessionalTab;
+            if (selectFief ? HasFiefTab : HasProfessionalTab)
+            {
+                _isFiefTab = selectFief;
+                RebuildSchemeSelector();
+                RefreshView();
+            }
+        }
+
+        private void OnSchemeSelected(SelectorVM<SelectorItemVM> selector)
+        {
+            if (_isSynchronizingSelectors) return;
+            if (_isFiefTab)
+            {
+                if (selector.SelectedIndex == 0)
+                    SelectMode(FiefWeightMode.Default);
+                else if (selector.SelectedIndex == 1)
+                    SelectMode(FiefWeightMode.Quality);
+                else if (selector.SelectedIndex == 2)
+                    SelectMode(FiefWeightMode.Quantity);
+            }
+            else if (selector.SelectedIndex == 0)
+            {
+                foreach (var troop in _professionalTroops) troop.Weight = troop.DefaultWeight;
+                SynchronizeSchemeSelector(0);
+                RefreshView();
+            }
+        }
+
+        private void OnProfessionalWeightChanged()
+        {
+            if (!_isFiefTab) SynchronizeSchemeSelector(1);
+        }
+
+        private bool ProfessionalWeightsAreDefault() =>
+            _professionalTroops.All(troop => troop.Weight == troop.DefaultWeight);
+
+        private static int SchemeIndexForMode(FiefWeightMode mode) =>
+            mode == FiefWeightMode.Default ? 0 : (int)mode;
+
+        private void RestoreEffectiveFiefDraft()
+        {
+            var effective = _behavior.GetFiefWeights(_settlement);
+            foreach (var troop in _fiefTroops)
+                if (effective.TryGetValue(troop.TroopId, out int weight))
+                    troop.SetPreviewWeight(weight);
+        }
+
+        private void SynchronizeTypeSelector()
+        {
+            _isSynchronizingSelectors = true;
+            _troopTypeSelector.SelectedIndex = HasProfessionalTab && HasFiefTab
+                ? (_isFiefTab ? 1 : 0) : 0;
+            _isSynchronizingSelectors = false;
+        }
+
+        private void SynchronizeSchemeSelector(int index)
+        {
+            if (_schemeSelector == null || _schemeSelector.SelectedIndex == index) return;
+            _isSynchronizingSelectors = true;
+            _schemeSelector.SelectedIndex = index;
+            _isSynchronizingSelectors = false;
+        }
+
+        public void ExecuteSelectProfessionalTab() { if (HasProfessionalTab) { _isFiefTab = false; SynchronizeTypeSelector(); RebuildSchemeSelector(); RefreshView(); } }
+        public void ExecuteSelectFiefTab() { if (HasFiefTab) { _isFiefTab = true; SynchronizeTypeSelector(); RebuildSchemeSelector(); RefreshView(); } }
         public void ExecuteSelectDefault() => SelectMode(FiefWeightMode.Default);
         public void ExecuteSelectQuality() => SelectMode(FiefWeightMode.Quality);
         public void ExecuteSelectQuantity() => SelectMode(FiefWeightMode.Quantity);
@@ -136,10 +253,15 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
         private void SelectMode(FiefWeightMode mode)
         {
             if (!_isFiefTab || _fiefTemplate == null) return;
+            var before = _fiefTroops.ToDictionary(x => x.TroopId, x => x.Weight,
+                StringComparer.Ordinal);
             var preset = _fiefTemplate.GetTroopWeights(mode);
             foreach (var troop in _fiefTroops)
                 troop.SetPreviewWeight(preset[troop.TroopId]);
             _selectedMode = mode;
+            SynchronizeSchemeSelector(SchemeIndexForMode(mode));
+            FiefPreferenceDiagnostics.Preview(_settlement, _fiefTemplate, mode,
+                before, preset);
             RefreshView();
         }
 
@@ -151,11 +273,10 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
             else
             {
                 var effective = _behavior.GetFiefWeights(_settlement);
-                foreach (var troop in _fiefTroops)
-                    if (effective.TryGetValue(troop.TroopId, out int weight))
-                        troop.SetPreviewWeight(weight);
+                RestoreEffectiveFiefDraft();
                 _selectedMode = MatchMode(effective);
             }
+            RebuildSchemeSelector();
             RefreshView();
         }
 
@@ -166,15 +287,22 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
         public void ExecuteApply()
         {
             bool success = CanApply && _settlement.OwnerClan?.StringId == _ownerClanId;
+            bool fiefCommitCalled = false;
             if (success && _isFiefTab)
             {
                 var data = Campaign.Current?.GetCampaignBehavior<FiefPartyManager>()?
                     .GetFiefData(_settlement);
-                success = data?.IsRuntimeReady == true &&
+                bool eligible = data?.IsRuntimeReady == true &&
                     data.GetFiefPartyTemplate() == _fiefTemplate &&
                     data.GetFiefPartyTemplate().TemplateId == _fiefTemplate.TemplateId &&
-                    _fiefTemplate.GetTroopWeights(_selectedMode.Value).Count == _fiefTroops.Count &&
-                    _behavior.TrySetFiefWeights(_settlement, _selectedMode.Value, Clan.PlayerClan);
+                    _fiefTemplate.GetTroopWeights(_selectedMode.Value).Count == _fiefTroops.Count;
+                if (eligible)
+                {
+                    fiefCommitCalled = true;
+                    success = _behavior.TrySetFiefWeights(_settlement,
+                        _selectedMode.Value, Clan.PlayerClan);
+                }
+                else success = false;
                 if (success)
                 {
                     var effective = _behavior.GetFiefWeights(_settlement);
@@ -189,6 +317,10 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
                             StringComparer.Ordinal), Clan.PlayerClan);
             if (!success)
             {
+                if (_isFiefTab && !fiefCommitCalled)
+                    FiefPreferenceDiagnostics.Rejected(_settlement, _fiefTemplate,
+                        _selectedMode ?? FiefWeightMode.Default,
+                        "PopupIdentityOrEligibilityChanged");
                 InformationManager.DisplayMessage(new InformationMessage(
                     new TextObject("{=ModifiedArmy_RecruitmentWeightApplyFailed}Recruitment weights could not be applied because settlement ownership or troop eligibility changed.").ToString(),
                     Colors.Red));

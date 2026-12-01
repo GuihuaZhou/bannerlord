@@ -113,20 +113,28 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
         public bool TrySetFiefWeights(Settlement settlement, FiefWeightMode mode, Clan actor)
         {
             FiefPartyManager manager = Campaign.Current?.GetCampaignBehavior<FiefPartyManager>();
+            FiefPartyData candidate = settlement?.IsFortification == true
+                ? manager?.GetFiefData(settlement) : null;
+            FiefPartyTemplate candidateTemplate = candidate?.GetFiefPartyTemplate();
             if (settlement?.IsFortification != true || actor == null ||
-                actor != Clan.PlayerClan || actor != settlement.OwnerClan ||
-                !Enum.IsDefined(typeof(FiefWeightMode), mode) ||
-                !CampaignRecoveryCoordinator.CanMutateCampaignState() ||
-                manager?.IsSessionReady != true ||
-                !manager.TryGetReadyFiefData(settlement, out FiefPartyData data))
-                return false;
+                actor != Clan.PlayerClan || actor != settlement.OwnerClan)
+                return RejectFiefWrite(settlement, candidateTemplate, mode, "InvalidOwnerOrSettlement");
+            if (!Enum.IsDefined(typeof(FiefWeightMode), mode))
+                return RejectFiefWrite(settlement, candidateTemplate, mode, "UnknownMode");
+            if (!CampaignRecoveryCoordinator.CanMutateCampaignState() ||
+                manager?.IsSessionReady != true || candidate?.IsRuntimeReady != true)
+                return RejectFiefWrite(settlement, candidateTemplate, mode, "RuntimeNotReady");
+            FiefPartyData data = candidate;
             FiefPartyTemplate template = data.GetFiefPartyTemplate();
             bool portFallback = settlement.IsTown && settlement.HasPort &&
                 template?.TemplateId == settlement.Culture?.StringId + "_town";
             if (template == null || template.TemplateId != data.ExpectedTemplateId &&
-                !portFallback) return false;
+                !portFallback)
+                return RejectFiefWrite(settlement, template, mode, "TemplateChanged");
             var weights = template.GetTroopWeights(mode);
-            if (weights.Count == 0 || weights.Values.All(value => value == 0)) return false;
+            if (weights.Count == 0 || weights.Values.All(value => value == 0))
+                return RejectFiefWrite(settlement, template, mode, "InvalidPreset");
+            var before = GetFiefWeights(settlement);
             var record = new SettlementFiefPreferenceRecord
             {
                 SettlementId = settlement.StringId,
@@ -134,9 +142,27 @@ namespace ModifiedArmy.Recruitment.Preferences.Behaviors
                 TemplateId = template.TemplateId,
                 ActiveWeights = weights.ToDictionary(x => x.Key, x => x.Value)
             };
-            if (!data.UpdateTroopWeights(weights)) return false;
+            try
+            {
+                if (!data.UpdateTroopWeights(weights))
+                    return RejectFiefWrite(settlement, template, mode, "RuntimeUpdateRejected");
+            }
+            catch (Exception exception)
+            {
+                FiefPreferenceDiagnostics.Failed(settlement, template, mode, exception);
+                throw;
+            }
             _fiefRecords[settlement.StringId] = record;
+            FiefPreferenceDiagnostics.Applied(settlement, template, mode,
+                before, GetFiefWeights(settlement));
             return true;
+        }
+
+        private static bool RejectFiefWrite(Settlement settlement,
+            FiefPartyTemplate template, FiefWeightMode mode, string reason)
+        {
+            FiefPreferenceDiagnostics.Rejected(settlement, template, mode, reason);
+            return false;
         }
 
         /// <summary>

@@ -13,13 +13,15 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
     internal sealed class RecruitmentWeightTroopItemVM : ViewModel
     {
         private readonly Action<RecruitmentWeightTroopItemVM> _openEncyclopedia;
+        private readonly Action _weightChanged;
         private int _weight;
         private readonly bool _isWeightEditable;
 
         internal RecruitmentWeightTroopItemVM(CharacterObject troop,
             int weight, int defaultWeight,
             Action<RecruitmentWeightTroopItemVM> openEncyclopedia,
-            bool isWeightEditable = true)
+            bool isWeightEditable = true,
+            Action weightChanged = null)
         {
             Troop = troop ?? throw new ArgumentNullException(nameof(troop));
             _isWeightEditable = isWeightEditable;
@@ -30,6 +32,7 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
                 ? Behaviors.SettlementProfessionalPreferenceBehavior.NormalizeProfessionalWeight(weight)
                 : weight;
             _openEncyclopedia = openEncyclopedia;
+            _weightChanged = weightChanged;
             NameText = troop.Name.ToString();
             Visual = new CharacterImageIdentifierVM(
                 CampaignUIHelper.GetCharacterCode(troop, false));
@@ -60,6 +63,7 @@ namespace ModifiedArmy.Recruitment.Preferences.Presentation
                 OnPropertyChangedWithValue(normalized, nameof(Weight));
                 OnPropertyChangedWithValue(CanDecrease, nameof(CanDecrease));
                 OnPropertyChangedWithValue(CanIncrease, nameof(CanIncrease));
+                if (IsWeightEditable) _weightChanged?.Invoke();
             }
         }
 

@@ -19,7 +19,7 @@
     <string id="FiefPartyData_ReturnTroopsToSettlement_1" text="[封邑兵役] {PARTY_NAME}向{SETTLEMENT_NAME}归还了{RETURNED_COUNT}名士兵，恢复动员Hearth {HEARTH_COST}点。当前登记兵力{TROOP_COUNT}人，封建供养占用{OCCUPIED_HEARTH}/{FEUDAL_BUDGET_HEARTH}点。" />
     <string id="FiefPartyData_WeeklyUpdate_0" text="[封邑兵生产] {SETTLEMENT_NAME}实际产出{MANIFEST}。登记兵力={TROOP_COUNT}，总供养占用={OCCUPIED_HEARTH}/{FEUDAL_BUDGET_HEARTH}。村庄明细：{VILLAGE_DETAILS}。" />
     <string id="ModifiedArmy_FiefProductionVillageDetail" text="{VILLAGE_NAME}（{VILLAGE_ID}）：产出={PRODUCED} [{MANIFEST}]，有效Hearth={EFFECTIVE_HEARTH}，占用前={OCCUPIED_BEFORE}，占用后={OCCUPIED_AFTER}，预算={BUDGET}，剩余={REMAINING}，恢复冻结={RECOVERY}" />
-    <string id="ModifiedArmy_FiefProductionNoCommit" text="[封邑兵生产] 封邑={SETTLEMENT_ID}，批准={APPROVED}，实际产出=0，原因={REASON}。" />
+    <string id="ModifiedArmy_FiefProductionNoCommit" text="[封邑兵生产] {SETTLEMENT_NAME}（所属家族 {OWNER_NAME}，ID={SETTLEMENT_ID}）：批准={APPROVED}，实际产出=0，原因码={REASON}。" />
     <string id="ModifiedArmy_FiefSupplyQuotaDaily" text="[封建供养] 隶属于{FIEF_NAME}的{VILLAGE_NAME}今日有{EFFECTIVE_HEARTH}点有效Hearth，其中{FEUDAL_BUDGET}点分配给封建兵。各兵种分配如下：{BRANCHES}。" />
     <string id="ModifiedArmy_FiefSupplyQuotaEntry" text="{TROOP_NAME}：权重{WEIGHT}，配额{QUOTA}，当前占用{OCCUPIED}，尚可使用{REMAINING}" />
     <string id="ModifiedArmy_FiefAdmissionResult" text="[封建供养] {FIEF_NAME}的{VILLAGE_NAME}尝试将{REQUESTED}名{TROOP_NAME}加入{DESTINATION}，实际接收{ACCEPTED}名。{BRANCH_NAME}分支配额为{QUOTA}，当前占用{OCCUPIED}，每人需要{UNIT_COST}点Hearth，目前最多可接收{CAPACITY}名。结果代码：{REASON_CODE}。" />
@@ -472,5 +472,11 @@
     <string id="ModifiedArmy_WeightCancelChanges" text="取消修改" />
     <string id="ModifiedArmy_WeightFiefHint" text="权重为零时停止新增该分支的供给，现有士兵不受影响。" />
     <string id="ModifiedArmy_WeightFiefEmpty" text="当前封建兵模板不可用。" />
+    <string id="ModifiedArmy_WeightTroopType" text="兵种类型" />
+    <string id="ModifiedArmy_WeightScheme" text="招募方案" />
+    <string id="ModifiedArmy_WeightCustom" text="自定义" />
+    <string id="ModifiedArmy_FiefWeightPreview" text="[封建权重] {SETTLEMENT_NAME}（ID={SETTLEMENT_ID}）预览模板 {TEMPLATE_ID} 的 {MODE} 模式：{BEFORE} → {AFTER}。尚未应用。" />
+    <string id="ModifiedArmy_FiefWeightApplied" text="[封建权重] {SETTLEMENT_NAME}（ID={SETTLEMENT_ID}）已应用模板 {TEMPLATE_ID} 的 {MODE} 模式：{BEFORE} → {AFTER}。" />
+    <string id="ModifiedArmy_FiefWeightRejected" text="[封建权重] {SETTLEMENT_NAME}（ID={SETTLEMENT_ID}）未能应用模板 {TEMPLATE_ID} 的 {MODE} 模式，原因码={REASON}。" />
   </strings>
 </base>
