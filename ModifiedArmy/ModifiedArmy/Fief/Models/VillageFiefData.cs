@@ -283,7 +283,7 @@ namespace ModifiedArmy.Models.Fief
         }
 
         /// <summary>Clears only the derived daily view during runtime repair.</summary>
-        private void InvalidateDailySupplyBranchQuotas()
+        internal void InvalidateDailySupplyBranchQuotas()
         {
             _supplyQuotaCampaignDay = int.MinValue;
             _supplyQuotaTemplate = null;

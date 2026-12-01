@@ -28,7 +28,8 @@ namespace ModifiedArmy.Models.Fief
         /// <summary>
         /// 模板唯一标识符
         /// </summary>
-        public string TemplateId => StringId;
+        public string TemplateId => _sourceTemplateId ?? StringId;
+        private string _sourceTemplateId;
 
         public CultureObject Culture => culture;
 
@@ -36,9 +37,57 @@ namespace ModifiedArmy.Models.Fief
 
         private readonly List<TroopProductionEntry> _troopEntries =
             new List<TroopProductionEntry>();
+        private readonly List<FiefTroopWeightProfile> _troopWeightProfiles = new();
+        private bool _isRuntimeInstance;
 
         public IReadOnlyList<TroopProductionEntry> TroopEntries =>
             _troopEntries;
+
+        /// <summary>Returns a detached snapshot of the XML preset weights.</summary>
+        public IReadOnlyDictionary<string, int> GetTroopWeights(FiefWeightMode mode)
+        {
+            if (!Enum.IsDefined(typeof(FiefWeightMode), mode))
+                throw new ArgumentOutOfRangeException(nameof(mode));
+            return new System.Collections.ObjectModel.ReadOnlyDictionary<string, int>(
+                _troopWeightProfiles.ToDictionary(p => p.Troop.StringId,
+                    p => p.GetWeight(mode), StringComparer.Ordinal));
+        }
+
+        /// <summary>Creates an independent, unregistered settlement template.</summary>
+        public FiefPartyTemplate CreateInstance()
+        {
+            var instance = new FiefPartyTemplate();
+            instance._isRuntimeInstance = true;
+            instance._sourceTemplateId = TemplateId;
+            instance.culture = culture;
+            foreach (var profile in _troopWeightProfiles)
+            {
+                instance._troopWeightProfiles.Add(profile);
+                instance._troopEntries.Add(new TroopProductionEntry(profile.Troop,
+                    profile.DefaultWeight, _troopEntries[instance._troopEntries.Count]
+                        .RequiredBarracksLevel));
+            }
+            instance.InitAllEnableTroops();
+            return instance;
+        }
+
+        /// <summary>Atomically changes effective weights while keeping troop identity stable.</summary>
+        internal bool TryUpdateTroopWeights(IReadOnlyDictionary<string, int> weights)
+        {
+            if (!_isRuntimeInstance || weights == null ||
+                weights.Count != _troopEntries.Count ||
+                weights.Values.Any(value => value < 0) ||
+                _troopEntries.Any(entry => !weights.ContainsKey(entry.Troop.StringId)) ||
+                weights.Values.All(value => value == 0)) return false;
+            for (int index = 0; index < _troopEntries.Count; index++)
+            {
+                var old = _troopEntries[index];
+                _troopEntries[index] = new TroopProductionEntry(old.Troop,
+                    weights[old.Troop.StringId], old.RequiredBarracksLevel);
+            }
+            InitAllEnableTroops();
+            return true;
+        }
 
         /// <summary>
         /// 所有基础兵种
@@ -141,6 +190,16 @@ namespace ModifiedArmy.Models.Fief
             int troopWeight = troopNode.Attributes?["weight"] == null
                 ? 1
                 : XmlHelper.ReadInt(troopNode, "weight");
+            if (_troopWeightProfiles.Any(p => p.Troop.StringId == troop.StringId))
+                throw new InvalidOperationException("Duplicate fief troop in template: " + troop.StringId);
+            int quality = TroopProductionTemplateUtility.ReadOptionalInt(troopNode,
+                "qualityWeight", troopWeight);
+            int quantity = TroopProductionTemplateUtility.ReadOptionalInt(troopNode,
+                "quantityWeight", troopWeight);
+            if (troopWeight < 0 || quality < 0 || quantity < 0)
+                throw new InvalidOperationException("Negative fief troop preset: " + troop.StringId);
+            _troopWeightProfiles.Add(new FiefTroopWeightProfile(troop,
+                troopWeight, quality, quantity));
             _troopEntries.Add(new TroopProductionEntry(
                 troop,
                 troopWeight,
@@ -160,7 +219,7 @@ namespace ModifiedArmy.Models.Fief
             foreach (TroopProductionEntry entry in _troopEntries)
             {
                 AddUpgradeTree(entry.Troop);
-                if (entry?.Troop == null || entry.Weight <= 0) continue;
+                if (entry?.Troop == null) continue;
                 RegisterSupplyTree(entry.Troop, entry,
                     new HashSet<CharacterObject>());
             }

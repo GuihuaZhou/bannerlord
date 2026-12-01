@@ -73,6 +73,16 @@ namespace ModifiedArmy.Models.Fief
         /// </summary>
         public FiefPartyTemplate GetFiefPartyTemplate() => _fiefPartyTemplate;
 
+        /// <summary>Updates this settlement's template and invalidates derived village quotas.</summary>
+        internal bool UpdateTroopWeights(IReadOnlyDictionary<string, int> weights)
+        {
+            if (!IsRuntimeReady || _fiefPartyTemplate?.TryUpdateTroopWeights(weights) != true)
+                return false;
+            foreach (VillageFiefData village in OrderedVillages())
+                village.InvalidateDailySupplyBranchQuotas();
+            return true;
+        }
+
         public Settlement GetSettlement() => _settlement;
 
         private FiefProductionConfig GetFiefProductionConfig() =>
@@ -433,7 +443,7 @@ namespace ModifiedArmy.Models.Fief
 
             if (_fiefPartyTemplate == null)
             {
-                _fiefPartyTemplate = ResolveFiefPartyTemplate(_settlement);
+                _fiefPartyTemplate = ResolveFiefPartyTemplate(_settlement)?.CreateInstance();
             }
 
             if (_fiefPartyTemplate == null)
