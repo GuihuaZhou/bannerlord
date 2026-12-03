@@ -293,7 +293,7 @@
       <!-- id：本组配置对应的游戏文化对象ID。 -->
       <Culture id="Culture.aserai">
         <!-- fief/professional/mercenary：阿塞莱选择封邑兵、职业驻军兵、雇佣兵的相对权重。 -->
-        <MilitaryDoctrine fief="2" professional="3" mercenary="5"/>
+        <MilitaryDoctrine fief="3" professional="4" mercenary="3"/>
         <Professional>
           <Garrison baseSize="140" townBonus="80">
             <Town>
