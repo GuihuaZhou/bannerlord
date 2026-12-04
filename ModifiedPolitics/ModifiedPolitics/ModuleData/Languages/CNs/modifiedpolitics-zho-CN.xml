@@ -559,5 +559,21 @@
     <string id="MP_RelationInterrupted" text="[氏族关系] {KINGDOM}：决议“{DECISION}”结算中断；原因码=NATIVE_SETTLEMENT_EXCEPTION；异常类型={ERROR}；部分结果：{CHANGED}对氏族关系发生变化，省略{OMITTED}对。净变化：{DETAILS}" />
     <string id="MP_RelationNoChanges" text="无" />
     <string id="MP_RelationDiagnosticFailed" text="[氏族关系] {KINGDOM}：决议关系诊断失败；原因码=DIAGNOSTIC_EXCEPTION；异常类型={ERROR}。本体执行逻辑未改变。" />
+    <!-- Military relation patch installation results. -->
+    <string id="MP_MilitaryRelationReady" text="[氏族关系] {FEATURE}：关系补丁已加载，保留本体公式及事件执行顺序。" />
+    <string id="MP_MilitaryRelationRejected" text="[氏族关系] {FEATURE}：关系补丁未应用；原因码=IL_PATTERN_MISMATCH；已保留本体指令。" />
+    <string id="MP_MilitaryRelationSiege" text="发起围攻" />
+    <string id="MP_MilitaryRelationRaid" text="劫掠村庄" />
+    <string id="MP_MilitaryRelationCapture" text="攻占定居点" />
+    <string id="MP_MilitaryRelationAftermath" text="战后处置" />
+    <!-- Military relation event diagnostics. -->
+    <string id="MP_MilitaryRelationMercy" text="战后处置：饶恕" />
+    <string id="MP_MilitaryRelationPillage" text="战后处置：洗劫" />
+    <string id="MP_MilitaryRelationDevastate" text="战后处置：毁灭" />
+    <string id="MP_MilitaryRelationPair" text="{FIRST_CLAN}（{FIRST}）／{SECOND_CLAN}（{SECOND}）：{BEFORE} → {AFTER}" />
+    <string id="MP_MilitaryRelationSettled" text="[氏族关系] {KINGDOM}：{SETTLEMENT}的{EVENT}结算完成；{CHANGED}对关系发生变化，省略{OMITTED}对。净变化：{DETAILS}" />
+    <string id="MP_MilitaryRelationInterrupted" text="[氏族关系] {KINGDOM}：{SETTLEMENT}的{EVENT}结算中断；原因码=NATIVE_SETTLEMENT_EXCEPTION；异常类型={ERROR}；部分结果：{CHANGED}对关系发生变化，省略{OMITTED}对。净变化：{DETAILS}" />
+    <string id="MP_MilitaryRelationNoClan" text="无氏族" />
+    <string id="MP_MilitaryRelationDiagnosticFailed" text="[氏族关系] {KINGDOM}：{SETTLEMENT}的{EVENT}关系诊断失败；原因码=DIAGNOSTIC_EXCEPTION；异常类型={ERROR}。本体执行逻辑未改变。" />
 </strings>
 </base>
