@@ -30,5 +30,15 @@
     <string id="osa_tv_vlandia_lord_helmet_l" text="西式弯顶锥形护面盔罩锁甲头套"/>
     <string id="osa_tv_vlandia_armor_f" text="西式衬垫锁甲"/>
     <string id="osa_tv_vlandia_armor_r" text="西式重型衬垫外衣罩长锁甲"/>
+    <string id="osa_tv_nord_helmet_g" text="诺德文德尔锁甲护目盔"/>
+    <string id="osa_tv_nord_helmet_c" text="诺德文德尔锁甲帽盔"/>
+    <string id="osa_tv_sturgia_armor_f" text="北方复合札甲"/>
+    <string id="osa_tv_sturgia_armor_f2" text="北方精饰复合札甲"/>
+    <string id="osa_ar_wolf_head_cloak_b" text="棕色狼皮披风"/>
+    <string id="osa_tv_sturgia_shoulders_a" text="诺德大型札甲护肩"/>
+    <string id="osa_brass_lamellar_cape_z" text="北方札甲披肩"/>
+    <string id="osa_tv_sturgia_shoulders_d" text="大型钢制札甲护肩"/>
+    <string id="osa_tv_khuzait_shoulder_f" text="东方重型钢札护肩"/>
+    <string id="osa_ar_vlandia_shoulders_d" text="西方皮衬札甲护肩"/>
   </strings>
 </base>

@@ -920,9 +920,15 @@
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
+				<!-- Original helmet retained for rollback:
 				<equipment
 					slot="Head"
 					id="Item.visored_helmet_over_laced_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.TV_vlandia_helmet_q" />
 				<equipment
 					slot="Gloves"
 					id="Item.reinforced_mail_mitten" />
@@ -952,9 +958,15 @@
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
+				<!-- Original helmet retained for rollback:
 				<equipment
 					slot="Head"
 					id="Item.visored_helmet_over_padded_cloth" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.TV_vlandia_helmet_p" />
 				<equipment
 					slot="Gloves"
 					id="Item.reinforced_mail_mitten" />
@@ -989,9 +1001,15 @@
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
+				<!-- Original helmet retained for rollback:
 				<equipment
 					slot="Head"
 					id="Item.visored_helmet_over_padded_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.TV_vlandia_helmet_q2" />
 				<equipment
 					slot="Gloves"
 					id="Item.reinforced_mail_mitten" />
@@ -1036,6 +1054,72 @@
 				<equipment
 					slot="Head"
 					id="Item.tv_vlandia_lord_helmet_l" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.scale_shoulder_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_sergeant roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_mace_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_c" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.TV_vlandia_helmet_q" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_helmet_b5" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.scale_shoulder_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_sergeant roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_sword_4_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_c" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.TV_vlandia_helmet_p" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.TV_vlandia_helmet_p2" />
 				<equipment
 					slot="Gloves"
 					id="Item.reinforced_mail_mitten" />
@@ -1224,7 +1308,7 @@
 					id="Item.western_spear_4_t4" />
 				<equipment
 					slot="Body"
-					id="Item.red_coat_over_mail" />
+					id="Item.AR_vlandia_scale_c" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -2210,6 +2294,7 @@
 					slot="Cape"
 					id="Item.mail_shoulders" />
 			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_vanguard roster 3. -->
 			<EquipmentRoster>
 				<equipment
 					slot="Item0"
@@ -2226,9 +2311,48 @@
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
 				<equipment
 					slot="Head"
 					id="Item.segmented_skullcap_over_mail_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_helmet_j2" />
+				<equipment
+					slot="Gloves"
+					id="Item.mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_vanguard roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.wide_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_sword_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.red_coat_over_mail" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.segmented_skullcap_over_mail_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.TV_vlandia_helmet_q2" />
 				<equipment
 					slot="Gloves"
 					id="Item.mail_mitten" />
@@ -2305,9 +2429,10 @@
 				<equipment
 					slot="Item2"
 					id="Item.vlandia_mace_2_t4" />
+				<!-- Body armor copied from the matching vlandian_sergeant roster. -->
 				<equipment
 					slot="Body"
-					id="Item.hauberk" />
+					id="Item.TV_vlandia_armor_c" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_cavalier_boots" />
@@ -2328,19 +2453,22 @@
 				<equipment
 					slot="Item2"
 					id="Item.vlandia_sword_4_t4" />
+				<!-- Body armor copied from the matching vlandian_sergeant roster. -->
 				<equipment
 					slot="Body"
-					id="Item.hauberk" />
+					id="Item.AR_vlandia_armor_c" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
+				<!-- Helmet copied from the matching vlandian_sergeant roster. -->
 				<equipment
 					slot="Head"
-					id="Item.visored_helmet_over_laced_coif" />
+					id="Item.TV_vlandia_helmet_p" />
 				<equipment
 					slot="Gloves"
 					id="Item.mail_mitten" />
 			</EquipmentRoster>
+			<!-- Additional roster based on vlandian_knight roster 1. -->
 			<EquipmentRoster>
 				<equipment
 					slot="Item0"
@@ -2351,15 +2479,93 @@
 				<equipment
 					slot="Item2"
 					id="Item.vlandia_mace_2_t4" />
+				<!-- Body armor copied from the matching vlandian_sergeant roster. -->
 				<equipment
 					slot="Body"
-					id="Item.hauberk" />
+					id="Item.LE_vlandia_armor_a" />
 				<equipment
 					slot="Leg"
-					id="Item.mail_chausses" />
+					id="Item.mail_cavalier_boots" />
 				<equipment
 					slot="Head"
 					id="Item.visored_helmet_over_laced_coif" />
+				<equipment
+					slot="Gloves"
+					id="Item.mail_mitten" />
+			</EquipmentRoster>
+			<!-- Additional roster based on vlandian_knight roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.flat_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_sword_4_t4" />
+				<!-- Body armor copied from the matching vlandian_sergeant roster. -->
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_f" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Helmet copied from the matching vlandian_sergeant roster. -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_l" />
+				<equipment
+					slot="Gloves"
+					id="Item.mail_mitten" />
+			</EquipmentRoster>
+			<!-- Additional roster based on vlandian_knight roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.flat_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_mace_2_t4" />
+				<!-- Body armor copied from the matching vlandian_sergeant roster. -->
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_c" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_cavalier_boots" />
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_laced_coif" />
+				<equipment
+					slot="Gloves"
+					id="Item.mail_mitten" />
+			</EquipmentRoster>
+			<!-- Additional roster based on vlandian_knight roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.flat_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_sword_4_t4" />
+				<!-- Body armor copied from the matching vlandian_sergeant roster. -->
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_c" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Helmet copied from the matching vlandian_sergeant roster. -->
+				<equipment
+					slot="Head"
+					id="Item.TV_vlandia_helmet_p2" />
 				<equipment
 					slot="Gloves"
 					id="Item.mail_mitten" />
@@ -2431,7 +2637,7 @@
 					id="Item.vlandia_mace_2_t4" />
 				<equipment
 					slot="Body"
-					id="Item.coat_of_plates_over_mail" />
+					id="Item.TV_vlandia_armor_g" />
 				<equipment
 					slot="Leg"
 					id="Item.strapped_mail_chausses" />
@@ -2457,7 +2663,7 @@
 					id="Item.vlandia_sword_4_t4" />
 				<equipment
 					slot="Body"
-					id="Item.coat_of_plates_over_mail" />
+					id="Item.AR_vlandia_armor_a" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -2483,7 +2689,7 @@
 					id="Item.vlandia_axe_2_t4" />
 				<equipment
 					slot="Body"
-					id="Item.coat_of_plates_over_mail" />
+					id="Item.TV_vlandia_armor_g" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -2496,6 +2702,171 @@
 				<equipment
 					slot="Cape"
 					id="Item.pauldron_over_scale_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_champion roster 1; original rosters remain unchanged. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.wide_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_mace_2_t4" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_a" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_mail_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_l2" />
+				<equipment
+					slot="Gloves"
+					id="Item.lordly_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.noble_pauldron_with_scarf" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_champion roster 2; original rosters remain unchanged. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.wide_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_sword_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_g" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_mail_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_l" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.scale_shoulder_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_champion roster 3; original rosters remain unchanged. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.vlandia_infantry_shield_a" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_axe_2_t4" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_a" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.full_helm_over_cloth_headwrap" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_k" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.pauldron_over_scale_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_champion roster 3; original rosters remain unchanged. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.vlandia_infantry_shield_a" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_axe_2_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_g" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.full_helm_over_cloth_headwrap" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_a2" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.pauldron_over_scale_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_champion roster 1; original rosters remain unchanged. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.wide_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_mace_2_t4" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_a" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_mail_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_a" />
+				<equipment
+					slot="Gloves"
+					id="Item.lordly_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.noble_pauldron_with_scarf" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="vlandia_troop_civilian_template_t3"
@@ -2559,7 +2930,7 @@
 					id="Item.vlandia_sword_4_t4" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_fortified_armor" />
+					id="Item.TV_vlandia_armor_g" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -2585,7 +2956,7 @@
 					id="Item.vlandia_axe_2_t4" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_fortified_armor" />
+					id="Item.AR_vlandia_armor_a" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -2611,7 +2982,7 @@
 					id="Item.vlandia_mace_2_t4" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_fortified_armor" />
+					id="Item.TV_vlandia_armor_g" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -2624,6 +2995,171 @@
 				<equipment
 					slot="Cape"
 					id="Item.scale_shoulder_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_banner_knight roster 1; original rosters remain unchanged. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.vlandia_infantry_shield_a" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_sword_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_a" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_mail_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_l2" />
+				<equipment
+					slot="Gloves"
+					id="Item.lordly_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.noble_pauldron_with_scarf" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_banner_knight roster 2; original rosters remain unchanged. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.vlandia_infantry_shield_a" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_axe_2_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_g" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_mail_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_l" />
+				<equipment
+					slot="Gloves"
+					id="Item.lordly_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.pauldron_over_scale_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_banner_knight roster 3; original rosters remain unchanged. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.wide_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_mace_2_t4" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_a" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.full_helm_over_mail_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_k" />
+				<equipment
+					slot="Gloves"
+					id="Item.lordly_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.scale_shoulder_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_banner_knight roster 3; original rosters remain unchanged. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.wide_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_mace_2_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_g" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.full_helm_over_mail_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_a2" />
+				<equipment
+					slot="Gloves"
+					id="Item.lordly_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.scale_shoulder_armor" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_banner_knight roster 1; original rosters remain unchanged. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.vlandia_infantry_shield_a" />
+				<equipment
+					slot="Item2"
+					id="Item.vlandia_sword_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_a" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<!-- Source helmet retained for rollback:
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_mail_coif" />
+				-->
+				<!-- External item from Open Source Armory (OpenSourceArmory). -->
+				<equipment
+					slot="Head"
+					id="Item.tv_vlandia_lord_helmet_a" />
+				<equipment
+					slot="Gloves"
+					id="Item.lordly_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.noble_pauldron_with_scarf" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="vlandia_troop_civilian_template_t3"
