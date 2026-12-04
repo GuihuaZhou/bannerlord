@@ -18,10 +18,10 @@ using TaleWorlds.Localization;
 
 namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 {
-	// Token: 0x020000AC RID: 172
+	// Token: 0x020000B1 RID: 177
 	public class TownManagementVM : ViewModel
 	{
-		// Token: 0x0600105B RID: 4187 RVA: 0x000426AC File Offset: 0x000408AC
+		// Token: 0x0600109E RID: 4254 RVA: 0x00043A2C File Offset: 0x00041C2C
 		public TownManagementVM()
 		{
 			this._settlement = Settlement.CurrentSettlement;
@@ -46,6 +46,10 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			{
 				this.CurrentGovernorTooltip = new BasicTooltipViewModel(() => CampaignUIHelper.GetHeroGovernorEffectsTooltip(this.CurrentGovernor.Hero, this._settlement));
 			}
+			else
+			{
+				this.CurrentGovernorTooltip = new BasicTooltipViewModel(() => this.GetAssignGovernorTooltip());
+			}
 			this.UpdateGovernorSelectionProperties();
 			this.RefreshCurrentDevelopment();
 			this.RefreshTownManagementStats();
@@ -65,7 +69,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			this.RefreshValues();
 		}
 
-		// Token: 0x0600105C RID: 4188 RVA: 0x000428E8 File Offset: 0x00040AE8
+		// Token: 0x0600109F RID: 4255 RVA: 0x00043C84 File Offset: 0x00041E84
 		public override void RefreshValues()
 		{
 			base.RefreshValues();
@@ -99,28 +103,28 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			this.CurrentGovernor.RefreshValues();
 		}
 
-		// Token: 0x0600105D RID: 4189 RVA: 0x00042A80 File Offset: 0x00040C80
+		// Token: 0x060010A0 RID: 4256 RVA: 0x00043E1C File Offset: 0x0004201C
 		private void RefreshTownManagementStats()
 		{
 			this.MiddleFirstTextList.Clear();
 			this.MiddleSecondTextList.Clear();
 			ExplainedNumber taxExplanation = Campaign.Current.Models.SettlementTaxModel.CalculateTownTax(this._settlement.Town, true);
-			int taxValue = (int)taxExplanation.ResultNumber;
+			int taxValue = MathF.Round(taxExplanation.ResultNumber);
 			BasicTooltipViewModel hint = new BasicTooltipViewModel(() => CampaignUIHelper.GetTooltipForAccumulatingPropertyWithResult(GameTexts.FindText("str_town_management_population_tax", null).ToString(), (float)taxValue, ref taxExplanation));
 			GameTexts.SetVariable("LEFT", GameTexts.FindText("str_town_management_population_tax", null));
 			this.MiddleFirstTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_LEFT_colon", null), taxValue, 0, TownManagementDescriptionItemVM.DescriptionType.Gold, hint));
 			BasicTooltipViewModel hint2 = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownDailyProductionTooltip(this._settlement.Town));
-			this.MiddleFirstTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_daily_production", null), (int)Campaign.Current.Models.BuildingConstructionModel.CalculateDailyConstructionPower(this._settlement.Town, false).ResultNumber, 0, TownManagementDescriptionItemVM.DescriptionType.Production, hint2));
+			this.MiddleFirstTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_daily_production", null), MathF.Round(Campaign.Current.Models.BuildingConstructionModel.CalculateDailyConstructionPower(this._settlement.Town, false).ResultNumber), 0, TownManagementDescriptionItemVM.DescriptionType.Production, hint2));
 			BasicTooltipViewModel hint3 = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownProsperityTooltip(this._settlement.Town));
-			this.MiddleFirstTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_prosperity", null), (int)this._settlement.Town.Prosperity, MathF.Round(Campaign.Current.Models.SettlementProsperityModel.CalculateProsperityChange(this._settlement.Town, false).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Prosperity, hint3));
+			this.MiddleFirstTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_prosperity", null), MathF.Round(this._settlement.Town.Prosperity), MathF.Round(Campaign.Current.Models.SettlementProsperityModel.CalculateProsperityChange(this._settlement.Town, false).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Prosperity, hint3));
 			BasicTooltipViewModel hint4 = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownFoodTooltip(this._settlement.Town));
-			this.MiddleFirstTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_food", null), (int)this._settlement.Town.FoodStocks, MathF.Round(Campaign.Current.Models.SettlementFoodModel.CalculateTownFoodStocksChange(this._settlement.Town, true, false).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Food, hint4));
+			this.MiddleFirstTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_food", null), MathF.Round(this._settlement.Town.FoodStocks), MathF.Round(Campaign.Current.Models.SettlementFoodModel.CalculateTownFoodStocksChange(this._settlement.Town, true, false).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Food, hint4));
 			BasicTooltipViewModel hint5 = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownLoyaltyTooltip(this._settlement.Town));
-			this.MiddleSecondTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_loyalty", null), (int)this._settlement.Town.Loyalty, MathF.Round(Campaign.Current.Models.SettlementLoyaltyModel.CalculateLoyaltyChange(this._settlement.Town, false).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Loyalty, hint5));
+			this.MiddleSecondTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_loyalty", null), MathF.Round(this._settlement.Town.Loyalty), MathF.Round(Campaign.Current.Models.SettlementLoyaltyModel.CalculateLoyaltyChange(this._settlement.Town, false).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Loyalty, hint5));
 			BasicTooltipViewModel hint6 = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownSecurityTooltip(this._settlement.Town));
-			this.MiddleSecondTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_security", null), (int)this._settlement.Town.Security, MathF.Round(Campaign.Current.Models.SettlementSecurityModel.CalculateSecurityChange(this._settlement.Town, false).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Security, hint6));
+			this.MiddleSecondTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_security", null), MathF.Round(this._settlement.Town.Security), MathF.Round(Campaign.Current.Models.SettlementSecurityModel.CalculateSecurityChange(this._settlement.Town, false).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Security, hint6));
 			BasicTooltipViewModel hint7 = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownMilitiaTooltip(this._settlement.Town));
-			this.MiddleSecondTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_militia", null), (int)this._settlement.Militia, MathF.Round(Campaign.Current.Models.SettlementMilitiaModel.CalculateMilitiaChange(this._settlement, false).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Militia, hint7));
+			this.MiddleSecondTextList.Add(new TownManagementDescriptionItemVM(GameTexts.FindText("str_town_management_militia", null), MathF.Round(this._settlement.Militia), MathF.Round(Campaign.Current.Models.SettlementMilitiaModel.CalculateMilitiaChange(this._settlement, false).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Militia, hint7));
 			BasicTooltipViewModel hint8 = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownGarrisonTooltip(this._settlement.Town));
 			Collection<TownManagementDescriptionItemVM> middleSecondTextList = this.MiddleSecondTextList;
 			TextObject title = GameTexts.FindText("str_town_management_garrison", null);
@@ -128,14 +132,14 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			middleSecondTextList.Add(new TownManagementDescriptionItemVM(title, (garrisonParty != null) ? garrisonParty.Party.NumberOfAllMembers : 0, MathF.Round(SettlementHelper.GetGarrisonChangeExplainedNumber(this._settlement.Town).ResultNumber), TownManagementDescriptionItemVM.DescriptionType.Garrison, hint8));
 		}
 
-		// Token: 0x0600105E RID: 4190 RVA: 0x00042E22 File Offset: 0x00041022
+		// Token: 0x060010A1 RID: 4257 RVA: 0x000441DA File Offset: 0x000423DA
 		private void OnChangeInBuildingQueue()
 		{
 			this.OnProjectSelectionDone();
 			this.RefreshTownManagementStats();
 		}
 
-		// Token: 0x0600105F RID: 4191 RVA: 0x00042E30 File Offset: 0x00041030
+		// Token: 0x060010A2 RID: 4258 RVA: 0x000441E8 File Offset: 0x000423E8
 		private void RefreshCurrentDevelopment()
 		{
 			if (this._settlement.Town.CurrentBuilding != null)
@@ -149,7 +153,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x06001060 RID: 4192 RVA: 0x00042EB4 File Offset: 0x000410B4
+		// Token: 0x060010A3 RID: 4259 RVA: 0x0004426C File Offset: 0x0004246C
 		private void OnProjectSelectionDone()
 		{
 			List<Building> localDevelopmentList = this.ProjectSelection.LocalDevelopmentList;
@@ -165,7 +169,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			this.RefreshCurrentDevelopment();
 		}
 
-		// Token: 0x06001061 RID: 4193 RVA: 0x00042F44 File Offset: 0x00041144
+		// Token: 0x060010A4 RID: 4260 RVA: 0x000442FC File Offset: 0x000424FC
 		private void OnGovernorSelectionDone(Hero selectedGovernor)
 		{
 			if (selectedGovernor != this.CurrentGovernor.Hero)
@@ -179,14 +183,14 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 				else
 				{
 					ChangeGovernorAction.RemoveGovernorOfIfExists(this._settlement.Town);
-					this.CurrentGovernorTooltip = new BasicTooltipViewModel();
+					this.CurrentGovernorTooltip = new BasicTooltipViewModel(() => this.GetAssignGovernorTooltip());
 				}
 			}
 			this.UpdateGovernorSelectionProperties();
 			this.RefreshTownManagementStats();
 		}
 
-		// Token: 0x06001062 RID: 4194 RVA: 0x00042FF4 File Offset: 0x000411F4
+		// Token: 0x060010A5 RID: 4261 RVA: 0x000443B8 File Offset: 0x000425B8
 		private void UpdateGovernorSelectionProperties()
 		{
 			this.HasGovernor = (this.CurrentGovernor.Hero != null);
@@ -195,7 +199,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			this.GovernorSelectionDisabledHint = new HintViewModel(hintText, null);
 		}
 
-		// Token: 0x06001063 RID: 4195 RVA: 0x00043030 File Offset: 0x00041230
+		// Token: 0x060010A6 RID: 4262 RVA: 0x000443F4 File Offset: 0x000425F4
 		private bool GetCanChangeGovernor(out TextObject disabledReason)
 		{
 			HeroVM currentGovernor = this.CurrentGovernor;
@@ -228,36 +232,42 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			return true;
 		}
 
-		// Token: 0x06001064 RID: 4196 RVA: 0x000430F3 File Offset: 0x000412F3
+		// Token: 0x060010A7 RID: 4263 RVA: 0x000444B7 File Offset: 0x000426B7
 		private void OnReserveUpdated()
 		{
 			this.RefreshCurrentDevelopment();
 			this.RefreshTownManagementStats();
 		}
 
-		// Token: 0x06001065 RID: 4197 RVA: 0x00043101 File Offset: 0x00041301
+		// Token: 0x060010A8 RID: 4264 RVA: 0x000444C5 File Offset: 0x000426C5
 		public void ExecuteDone()
 		{
 			this.OnProjectSelectionDone();
 			this.Show = false;
 		}
 
-		// Token: 0x06001066 RID: 4198 RVA: 0x00043110 File Offset: 0x00041310
+		// Token: 0x060010A9 RID: 4265 RVA: 0x000444D4 File Offset: 0x000426D4
 		public override void OnFinalize()
 		{
 			base.OnFinalize();
 			this.DoneInputKey.OnFinalize();
 		}
 
-		// Token: 0x06001067 RID: 4199 RVA: 0x00043123 File Offset: 0x00041323
+		// Token: 0x060010AA RID: 4266 RVA: 0x000444E7 File Offset: 0x000426E7
+		private string GetAssignGovernorTooltip()
+		{
+			return GameTexts.FindText("str_clan_assign_governor", null).ToString();
+		}
+
+		// Token: 0x060010AB RID: 4267 RVA: 0x000444F9 File Offset: 0x000426F9
 		public void SetDoneInputKey(HotKey hotKey)
 		{
 			this.DoneInputKey = InputKeyItemVM.CreateFromHotKey(hotKey, true);
 		}
 
-		// Token: 0x1700054A RID: 1354
-		// (get) Token: 0x06001068 RID: 4200 RVA: 0x00043132 File Offset: 0x00041332
-		// (set) Token: 0x06001069 RID: 4201 RVA: 0x0004313A File Offset: 0x0004133A
+		// Token: 0x17000557 RID: 1367
+		// (get) Token: 0x060010AC RID: 4268 RVA: 0x00044508 File Offset: 0x00042708
+		// (set) Token: 0x060010AD RID: 4269 RVA: 0x00044510 File Offset: 0x00042710
 		[DataSourceProperty]
 		public InputKeyItemVM DoneInputKey
 		{
@@ -275,9 +285,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700054B RID: 1355
-		// (get) Token: 0x0600106A RID: 4202 RVA: 0x00043158 File Offset: 0x00041358
-		// (set) Token: 0x0600106B RID: 4203 RVA: 0x00043160 File Offset: 0x00041360
+		// Token: 0x17000558 RID: 1368
+		// (get) Token: 0x060010AE RID: 4270 RVA: 0x0004452E File Offset: 0x0004272E
+		// (set) Token: 0x060010AF RID: 4271 RVA: 0x00044536 File Offset: 0x00042736
 		[DataSourceProperty]
 		public string CompletionText
 		{
@@ -295,9 +305,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700054C RID: 1356
-		// (get) Token: 0x0600106C RID: 4204 RVA: 0x00043183 File Offset: 0x00041383
-		// (set) Token: 0x0600106D RID: 4205 RVA: 0x0004318B File Offset: 0x0004138B
+		// Token: 0x17000559 RID: 1369
+		// (get) Token: 0x060010B0 RID: 4272 RVA: 0x00044559 File Offset: 0x00042759
+		// (set) Token: 0x060010B1 RID: 4273 RVA: 0x00044561 File Offset: 0x00042761
 		[DataSourceProperty]
 		public string GovernorText
 		{
@@ -315,9 +325,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700054D RID: 1357
-		// (get) Token: 0x0600106E RID: 4206 RVA: 0x000431AE File Offset: 0x000413AE
-		// (set) Token: 0x0600106F RID: 4207 RVA: 0x000431B6 File Offset: 0x000413B6
+		// Token: 0x1700055A RID: 1370
+		// (get) Token: 0x060010B2 RID: 4274 RVA: 0x00044584 File Offset: 0x00042784
+		// (set) Token: 0x060010B3 RID: 4275 RVA: 0x0004458C File Offset: 0x0004278C
 		[DataSourceProperty]
 		public string ManageText
 		{
@@ -335,9 +345,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700054E RID: 1358
-		// (get) Token: 0x06001070 RID: 4208 RVA: 0x000431D9 File Offset: 0x000413D9
-		// (set) Token: 0x06001071 RID: 4209 RVA: 0x000431E1 File Offset: 0x000413E1
+		// Token: 0x1700055B RID: 1371
+		// (get) Token: 0x060010B4 RID: 4276 RVA: 0x000445AF File Offset: 0x000427AF
+		// (set) Token: 0x060010B5 RID: 4277 RVA: 0x000445B7 File Offset: 0x000427B7
 		[DataSourceProperty]
 		public string DoneText
 		{
@@ -355,9 +365,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700054F RID: 1359
-		// (get) Token: 0x06001072 RID: 4210 RVA: 0x00043204 File Offset: 0x00041404
-		// (set) Token: 0x06001073 RID: 4211 RVA: 0x0004320C File Offset: 0x0004140C
+		// Token: 0x1700055C RID: 1372
+		// (get) Token: 0x060010B6 RID: 4278 RVA: 0x000445DA File Offset: 0x000427DA
+		// (set) Token: 0x060010B7 RID: 4279 RVA: 0x000445E2 File Offset: 0x000427E2
 		[DataSourceProperty]
 		public string WallsText
 		{
@@ -375,9 +385,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000550 RID: 1360
-		// (get) Token: 0x06001074 RID: 4212 RVA: 0x0004322F File Offset: 0x0004142F
-		// (set) Token: 0x06001075 RID: 4213 RVA: 0x00043237 File Offset: 0x00041437
+		// Token: 0x1700055D RID: 1373
+		// (get) Token: 0x060010B8 RID: 4280 RVA: 0x00044605 File Offset: 0x00042805
+		// (set) Token: 0x060010B9 RID: 4281 RVA: 0x0004460D File Offset: 0x0004280D
 		[DataSourceProperty]
 		public string CurrentProjectText
 		{
@@ -395,9 +405,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000551 RID: 1361
-		// (get) Token: 0x06001076 RID: 4214 RVA: 0x0004325A File Offset: 0x0004145A
-		// (set) Token: 0x06001077 RID: 4215 RVA: 0x00043262 File Offset: 0x00041462
+		// Token: 0x1700055E RID: 1374
+		// (get) Token: 0x060010BA RID: 4282 RVA: 0x00044630 File Offset: 0x00042830
+		// (set) Token: 0x060010BB RID: 4283 RVA: 0x00044638 File Offset: 0x00042838
 		[DataSourceProperty]
 		public string TitleText
 		{
@@ -415,9 +425,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000552 RID: 1362
-		// (get) Token: 0x06001078 RID: 4216 RVA: 0x00043285 File Offset: 0x00041485
-		// (set) Token: 0x06001079 RID: 4217 RVA: 0x0004328D File Offset: 0x0004148D
+		// Token: 0x1700055F RID: 1375
+		// (get) Token: 0x060010BC RID: 4284 RVA: 0x0004465B File Offset: 0x0004285B
+		// (set) Token: 0x060010BD RID: 4285 RVA: 0x00044663 File Offset: 0x00042863
 		[DataSourceProperty]
 		public bool HasGovernor
 		{
@@ -435,9 +445,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000553 RID: 1363
-		// (get) Token: 0x0600107A RID: 4218 RVA: 0x000432AB File Offset: 0x000414AB
-		// (set) Token: 0x0600107B RID: 4219 RVA: 0x000432B3 File Offset: 0x000414B3
+		// Token: 0x17000560 RID: 1376
+		// (get) Token: 0x060010BE RID: 4286 RVA: 0x00044681 File Offset: 0x00042881
+		// (set) Token: 0x060010BF RID: 4287 RVA: 0x00044689 File Offset: 0x00042889
 		[DataSourceProperty]
 		public bool IsGovernorSelectionEnabled
 		{
@@ -455,9 +465,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000554 RID: 1364
-		// (get) Token: 0x0600107C RID: 4220 RVA: 0x000432D1 File Offset: 0x000414D1
-		// (set) Token: 0x0600107D RID: 4221 RVA: 0x000432D9 File Offset: 0x000414D9
+		// Token: 0x17000561 RID: 1377
+		// (get) Token: 0x060010C0 RID: 4288 RVA: 0x000446A7 File Offset: 0x000428A7
+		// (set) Token: 0x060010C1 RID: 4289 RVA: 0x000446AF File Offset: 0x000428AF
 		[DataSourceProperty]
 		public bool IsTown
 		{
@@ -475,9 +485,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000555 RID: 1365
-		// (get) Token: 0x0600107E RID: 4222 RVA: 0x000432F7 File Offset: 0x000414F7
-		// (set) Token: 0x0600107F RID: 4223 RVA: 0x000432FF File Offset: 0x000414FF
+		// Token: 0x17000562 RID: 1378
+		// (get) Token: 0x060010C2 RID: 4290 RVA: 0x000446CD File Offset: 0x000428CD
+		// (set) Token: 0x060010C3 RID: 4291 RVA: 0x000446D5 File Offset: 0x000428D5
 		[DataSourceProperty]
 		public bool Show
 		{
@@ -495,9 +505,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000556 RID: 1366
-		// (get) Token: 0x06001080 RID: 4224 RVA: 0x0004331D File Offset: 0x0004151D
-		// (set) Token: 0x06001081 RID: 4225 RVA: 0x00043325 File Offset: 0x00041525
+		// Token: 0x17000563 RID: 1379
+		// (get) Token: 0x060010C4 RID: 4292 RVA: 0x000446F3 File Offset: 0x000428F3
+		// (set) Token: 0x060010C5 RID: 4293 RVA: 0x000446FB File Offset: 0x000428FB
 		[DataSourceProperty]
 		public bool IsThereCurrentProject
 		{
@@ -515,9 +525,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000557 RID: 1367
-		// (get) Token: 0x06001082 RID: 4226 RVA: 0x00043343 File Offset: 0x00041543
-		// (set) Token: 0x06001083 RID: 4227 RVA: 0x0004334B File Offset: 0x0004154B
+		// Token: 0x17000564 RID: 1380
+		// (get) Token: 0x060010C6 RID: 4294 RVA: 0x00044719 File Offset: 0x00042919
+		// (set) Token: 0x060010C7 RID: 4295 RVA: 0x00044721 File Offset: 0x00042921
 		[DataSourceProperty]
 		public bool IsSelectingGovernor
 		{
@@ -535,9 +545,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000558 RID: 1368
-		// (get) Token: 0x06001084 RID: 4228 RVA: 0x00043369 File Offset: 0x00041569
-		// (set) Token: 0x06001085 RID: 4229 RVA: 0x00043371 File Offset: 0x00041571
+		// Token: 0x17000565 RID: 1381
+		// (get) Token: 0x060010C8 RID: 4296 RVA: 0x0004473F File Offset: 0x0004293F
+		// (set) Token: 0x060010C9 RID: 4297 RVA: 0x00044747 File Offset: 0x00042947
 		[DataSourceProperty]
 		public MBBindingList<TownManagementDescriptionItemVM> MiddleFirstTextList
 		{
@@ -555,9 +565,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000559 RID: 1369
-		// (get) Token: 0x06001086 RID: 4230 RVA: 0x0004338E File Offset: 0x0004158E
-		// (set) Token: 0x06001087 RID: 4231 RVA: 0x00043396 File Offset: 0x00041596
+		// Token: 0x17000566 RID: 1382
+		// (get) Token: 0x060010CA RID: 4298 RVA: 0x00044764 File Offset: 0x00042964
+		// (set) Token: 0x060010CB RID: 4299 RVA: 0x0004476C File Offset: 0x0004296C
 		[DataSourceProperty]
 		public MBBindingList<TownManagementDescriptionItemVM> MiddleSecondTextList
 		{
@@ -575,9 +585,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700055A RID: 1370
-		// (get) Token: 0x06001088 RID: 4232 RVA: 0x000433B3 File Offset: 0x000415B3
-		// (set) Token: 0x06001089 RID: 4233 RVA: 0x000433BB File Offset: 0x000415BB
+		// Token: 0x17000567 RID: 1383
+		// (get) Token: 0x060010CC RID: 4300 RVA: 0x00044789 File Offset: 0x00042989
+		// (set) Token: 0x060010CD RID: 4301 RVA: 0x00044791 File Offset: 0x00042991
 		[DataSourceProperty]
 		public MBBindingList<TownManagementShopItemVM> Shops
 		{
@@ -595,9 +605,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700055B RID: 1371
-		// (get) Token: 0x0600108A RID: 4234 RVA: 0x000433D9 File Offset: 0x000415D9
-		// (set) Token: 0x0600108B RID: 4235 RVA: 0x000433E1 File Offset: 0x000415E1
+		// Token: 0x17000568 RID: 1384
+		// (get) Token: 0x060010CE RID: 4302 RVA: 0x000447AF File Offset: 0x000429AF
+		// (set) Token: 0x060010CF RID: 4303 RVA: 0x000447B7 File Offset: 0x000429B7
 		[DataSourceProperty]
 		public MBBindingList<TownManagementVillageItemVM> Villages
 		{
@@ -615,9 +625,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700055C RID: 1372
-		// (get) Token: 0x0600108C RID: 4236 RVA: 0x000433FF File Offset: 0x000415FF
-		// (set) Token: 0x0600108D RID: 4237 RVA: 0x00043407 File Offset: 0x00041607
+		// Token: 0x17000569 RID: 1385
+		// (get) Token: 0x060010D0 RID: 4304 RVA: 0x000447D5 File Offset: 0x000429D5
+		// (set) Token: 0x060010D1 RID: 4305 RVA: 0x000447DD File Offset: 0x000429DD
 		[DataSourceProperty]
 		public HintViewModel GovernorSelectionDisabledHint
 		{
@@ -635,9 +645,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700055D RID: 1373
-		// (get) Token: 0x0600108E RID: 4238 RVA: 0x00043425 File Offset: 0x00041625
-		// (set) Token: 0x0600108F RID: 4239 RVA: 0x0004342D File Offset: 0x0004162D
+		// Token: 0x1700056A RID: 1386
+		// (get) Token: 0x060010D2 RID: 4306 RVA: 0x000447FB File Offset: 0x000429FB
+		// (set) Token: 0x060010D3 RID: 4307 RVA: 0x00044803 File Offset: 0x00042A03
 		[DataSourceProperty]
 		public string VillagesText
 		{
@@ -655,9 +665,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700055E RID: 1374
-		// (get) Token: 0x06001090 RID: 4240 RVA: 0x00043450 File Offset: 0x00041650
-		// (set) Token: 0x06001091 RID: 4241 RVA: 0x00043458 File Offset: 0x00041658
+		// Token: 0x1700056B RID: 1387
+		// (get) Token: 0x060010D4 RID: 4308 RVA: 0x00044826 File Offset: 0x00042A26
+		// (set) Token: 0x060010D5 RID: 4309 RVA: 0x0004482E File Offset: 0x00042A2E
 		[DataSourceProperty]
 		public string ShopsInSettlementText
 		{
@@ -675,9 +685,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x1700055F RID: 1375
-		// (get) Token: 0x06001092 RID: 4242 RVA: 0x0004347B File Offset: 0x0004167B
-		// (set) Token: 0x06001093 RID: 4243 RVA: 0x00043483 File Offset: 0x00041683
+		// Token: 0x1700056C RID: 1388
+		// (get) Token: 0x060010D6 RID: 4310 RVA: 0x00044851 File Offset: 0x00042A51
+		// (set) Token: 0x060010D7 RID: 4311 RVA: 0x00044859 File Offset: 0x00042A59
 		[DataSourceProperty]
 		public bool IsCurrentProjectDaily
 		{
@@ -695,9 +705,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000560 RID: 1376
-		// (get) Token: 0x06001094 RID: 4244 RVA: 0x000434A1 File Offset: 0x000416A1
-		// (set) Token: 0x06001095 RID: 4245 RVA: 0x000434A9 File Offset: 0x000416A9
+		// Token: 0x1700056D RID: 1389
+		// (get) Token: 0x060010D8 RID: 4312 RVA: 0x00044877 File Offset: 0x00042A77
+		// (set) Token: 0x060010D9 RID: 4313 RVA: 0x0004487F File Offset: 0x00042A7F
 		[DataSourceProperty]
 		public int CurrentProjectProgress
 		{
@@ -715,9 +725,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000561 RID: 1377
-		// (get) Token: 0x06001096 RID: 4246 RVA: 0x000434C7 File Offset: 0x000416C7
-		// (set) Token: 0x06001097 RID: 4247 RVA: 0x000434CF File Offset: 0x000416CF
+		// Token: 0x1700056E RID: 1390
+		// (get) Token: 0x060010DA RID: 4314 RVA: 0x0004489D File Offset: 0x00042A9D
+		// (set) Token: 0x060010DB RID: 4315 RVA: 0x000448A5 File Offset: 0x00042AA5
 		[DataSourceProperty]
 		public SettlementProjectSelectionVM ProjectSelection
 		{
@@ -735,9 +745,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000562 RID: 1378
-		// (get) Token: 0x06001098 RID: 4248 RVA: 0x000434ED File Offset: 0x000416ED
-		// (set) Token: 0x06001099 RID: 4249 RVA: 0x000434F5 File Offset: 0x000416F5
+		// Token: 0x1700056F RID: 1391
+		// (get) Token: 0x060010DC RID: 4316 RVA: 0x000448C3 File Offset: 0x00042AC3
+		// (set) Token: 0x060010DD RID: 4317 RVA: 0x000448CB File Offset: 0x00042ACB
 		[DataSourceProperty]
 		public SettlementGovernorSelectionVM GovernorSelection
 		{
@@ -755,9 +765,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000563 RID: 1379
-		// (get) Token: 0x0600109A RID: 4250 RVA: 0x00043513 File Offset: 0x00041713
-		// (set) Token: 0x0600109B RID: 4251 RVA: 0x0004351B File Offset: 0x0004171B
+		// Token: 0x17000570 RID: 1392
+		// (get) Token: 0x060010DE RID: 4318 RVA: 0x000448E9 File Offset: 0x00042AE9
+		// (set) Token: 0x060010DF RID: 4319 RVA: 0x000448F1 File Offset: 0x00042AF1
 		[DataSourceProperty]
 		public TownManagementReserveControlVM ReserveControl
 		{
@@ -775,9 +785,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000564 RID: 1380
-		// (get) Token: 0x0600109C RID: 4252 RVA: 0x00043539 File Offset: 0x00041739
-		// (set) Token: 0x0600109D RID: 4253 RVA: 0x00043541 File Offset: 0x00041741
+		// Token: 0x17000571 RID: 1393
+		// (get) Token: 0x060010E0 RID: 4320 RVA: 0x0004490F File Offset: 0x00042B0F
+		// (set) Token: 0x060010E1 RID: 4321 RVA: 0x00044917 File Offset: 0x00042B17
 		[DataSourceProperty]
 		public BasicTooltipViewModel CurrentGovernorTooltip
 		{
@@ -795,9 +805,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000565 RID: 1381
-		// (get) Token: 0x0600109E RID: 4254 RVA: 0x0004355F File Offset: 0x0004175F
-		// (set) Token: 0x0600109F RID: 4255 RVA: 0x00043567 File Offset: 0x00041767
+		// Token: 0x17000572 RID: 1394
+		// (get) Token: 0x060010E2 RID: 4322 RVA: 0x00044935 File Offset: 0x00042B35
+		// (set) Token: 0x060010E3 RID: 4323 RVA: 0x0004493D File Offset: 0x00042B3D
 		[DataSourceProperty]
 		public HeroVM CurrentGovernor
 		{
@@ -815,9 +825,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x17000566 RID: 1382
-		// (get) Token: 0x060010A0 RID: 4256 RVA: 0x00043585 File Offset: 0x00041785
-		// (set) Token: 0x060010A1 RID: 4257 RVA: 0x0004358D File Offset: 0x0004178D
+		// Token: 0x17000573 RID: 1395
+		// (get) Token: 0x060010E4 RID: 4324 RVA: 0x0004495B File Offset: 0x00042B5B
+		// (set) Token: 0x060010E5 RID: 4325 RVA: 0x00044963 File Offset: 0x00042B63
 		[DataSourceProperty]
 		public BasicTooltipViewModel ConsumptionTooltip
 		{
@@ -835,94 +845,94 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement
 			}
 		}
 
-		// Token: 0x04000778 RID: 1912
+		// Token: 0x0400078C RID: 1932
 		private readonly Settlement _settlement;
 
-		// Token: 0x04000779 RID: 1913
+		// Token: 0x0400078D RID: 1933
 		private InputKeyItemVM _doneInputKey;
 
-		// Token: 0x0400077A RID: 1914
+		// Token: 0x0400078E RID: 1934
 		private bool _isThereCurrentProject;
 
-		// Token: 0x0400077B RID: 1915
+		// Token: 0x0400078F RID: 1935
 		private bool _isSelectingGovernor;
 
-		// Token: 0x0400077C RID: 1916
+		// Token: 0x04000790 RID: 1936
 		private SettlementProjectSelectionVM _projectSelection;
 
-		// Token: 0x0400077D RID: 1917
+		// Token: 0x04000791 RID: 1937
 		private SettlementGovernorSelectionVM _governorSelection;
 
-		// Token: 0x0400077E RID: 1918
+		// Token: 0x04000792 RID: 1938
 		private TownManagementReserveControlVM _reserveControl;
 
-		// Token: 0x0400077F RID: 1919
+		// Token: 0x04000793 RID: 1939
 		private MBBindingList<TownManagementDescriptionItemVM> _middleLeftTextList;
 
-		// Token: 0x04000780 RID: 1920
+		// Token: 0x04000794 RID: 1940
 		private MBBindingList<TownManagementDescriptionItemVM> _middleRightTextList;
 
-		// Token: 0x04000781 RID: 1921
+		// Token: 0x04000795 RID: 1941
 		private MBBindingList<TownManagementShopItemVM> _shops;
 
-		// Token: 0x04000782 RID: 1922
+		// Token: 0x04000796 RID: 1942
 		private MBBindingList<TownManagementVillageItemVM> _villages;
 
-		// Token: 0x04000783 RID: 1923
+		// Token: 0x04000797 RID: 1943
 		private HintViewModel _governorSelectionDisabledHint;
 
-		// Token: 0x04000784 RID: 1924
+		// Token: 0x04000798 RID: 1944
 		private bool _show;
 
-		// Token: 0x04000785 RID: 1925
+		// Token: 0x04000799 RID: 1945
 		private bool _isTown;
 
-		// Token: 0x04000786 RID: 1926
+		// Token: 0x0400079A RID: 1946
 		private bool _hasGovernor;
 
-		// Token: 0x04000787 RID: 1927
+		// Token: 0x0400079B RID: 1947
 		private bool _isGovernorSelectionEnabled;
 
-		// Token: 0x04000788 RID: 1928
+		// Token: 0x0400079C RID: 1948
 		private string _titleText;
 
-		// Token: 0x04000789 RID: 1929
+		// Token: 0x0400079D RID: 1949
 		private bool _isCurrentProjectDaily;
 
-		// Token: 0x0400078A RID: 1930
+		// Token: 0x0400079E RID: 1950
 		private int _currentProjectProgress;
 
-		// Token: 0x0400078B RID: 1931
+		// Token: 0x0400079F RID: 1951
 		private string _currentProjectText;
 
-		// Token: 0x0400078C RID: 1932
+		// Token: 0x040007A0 RID: 1952
 		private HeroVM _currentGovernor;
 
-		// Token: 0x0400078D RID: 1933
+		// Token: 0x040007A1 RID: 1953
 		private BasicTooltipViewModel _currentGovernorTooltip;
 
-		// Token: 0x0400078E RID: 1934
+		// Token: 0x040007A2 RID: 1954
 		private string _manageText;
 
-		// Token: 0x0400078F RID: 1935
+		// Token: 0x040007A3 RID: 1955
 		private string _doneText;
 
-		// Token: 0x04000790 RID: 1936
+		// Token: 0x040007A4 RID: 1956
 		private string _wallsText;
 
-		// Token: 0x04000791 RID: 1937
+		// Token: 0x040007A5 RID: 1957
 		private string _completionText;
 
-		// Token: 0x04000792 RID: 1938
+		// Token: 0x040007A6 RID: 1958
 		private string _villagesText;
 
-		// Token: 0x04000793 RID: 1939
+		// Token: 0x040007A7 RID: 1959
 		private string _shopsInSettlementText;
 
-		// Token: 0x04000794 RID: 1940
+		// Token: 0x040007A8 RID: 1960
 		private BasicTooltipViewModel _consumptionTooltip;
 
-		// Token: 0x04000795 RID: 1941
+		// Token: 0x040007A9 RID: 1961
 		private string _governorText;
 	}
 }

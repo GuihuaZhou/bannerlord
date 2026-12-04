@@ -22,11 +22,11 @@ using TaleWorlds.SaveSystem;
 
 namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 {
-	// Token: 0x020003DB RID: 987
+	// Token: 0x020003F8 RID: 1016
 	public class CaravansCampaignBehavior : CampaignBehaviorBase
 	{
-		// Token: 0x17000E27 RID: 3623
-		// (get) Token: 0x06003B36 RID: 15158 RVA: 0x000F644C File Offset: 0x000F464C
+		// Token: 0x17000E82 RID: 3714
+		// (get) Token: 0x06003DCA RID: 15818 RVA: 0x00102EBC File Offset: 0x001010BC
 		private int MaxNumberOfItemsToBuyFromSingleCategory
 		{
 			get
@@ -35,8 +35,8 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x17000E28 RID: 3624
-		// (get) Token: 0x06003B37 RID: 15159 RVA: 0x000F6462 File Offset: 0x000F4662
+		// Token: 0x17000E83 RID: 3715
+		// (get) Token: 0x06003DCB RID: 15819 RVA: 0x00102ED2 File Offset: 0x001010D2
 		public ITradeAgreementsCampaignBehavior TradeAgreementsCampaignBehavior
 		{
 			get
@@ -49,7 +49,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B38 RID: 15160 RVA: 0x000F6482 File Offset: 0x000F4682
+		// Token: 0x06003DCC RID: 15820 RVA: 0x00102EF2 File Offset: 0x001010F2
 		private float GetDistanceLimitVeryFarAsDaysForNavigationType(bool isNavalCaravan)
 		{
 			if (!isNavalCaravan)
@@ -59,31 +59,31 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return this._navalCaravanVeryFarCache;
 		}
 
-		// Token: 0x06003B39 RID: 15161 RVA: 0x000F6494 File Offset: 0x000F4694
+		// Token: 0x06003DCD RID: 15821 RVA: 0x00102F04 File Offset: 0x00101104
 		private float GetDistanceLimitFarAsDaysForNavigationType(bool isNavalCaravan)
 		{
 			return this.GetDistanceLimitVeryFarAsDaysForNavigationType(isNavalCaravan) * 0.75f;
 		}
 
-		// Token: 0x06003B3A RID: 15162 RVA: 0x000F64A3 File Offset: 0x000F46A3
+		// Token: 0x06003DCE RID: 15822 RVA: 0x00102F13 File Offset: 0x00101113
 		private float GetDistanceLimitMediumAsDaysForNavigationType(bool isNavalCaravan)
 		{
 			return this.GetDistanceLimitVeryFarAsDaysForNavigationType(isNavalCaravan) * 0.5f;
 		}
 
-		// Token: 0x06003B3B RID: 15163 RVA: 0x000F64B2 File Offset: 0x000F46B2
+		// Token: 0x06003DCF RID: 15823 RVA: 0x00102F22 File Offset: 0x00101122
 		private float GetDistanceLimitCloseAsDaysForNavigationType(bool isNavalCaravan)
 		{
 			return this.GetDistanceLimitVeryFarAsDaysForNavigationType(isNavalCaravan) * 0.25f;
 		}
 
-		// Token: 0x06003B3C RID: 15164 RVA: 0x000F64C4 File Offset: 0x000F46C4
+		// Token: 0x06003DD0 RID: 15824 RVA: 0x00102F34 File Offset: 0x00101134
 		public CaravansCampaignBehavior()
 		{
 			this._tradeActionLogPool = new CaravansCampaignBehavior.TradeActionLogPool(4096);
 		}
 
-		// Token: 0x06003B3D RID: 15165 RVA: 0x000F6574 File Offset: 0x000F4774
+		// Token: 0x06003DD1 RID: 15825 RVA: 0x00102FE4 File Offset: 0x001011E4
 		public override void RegisterEvents()
 		{
 			CampaignEvents.SettlementEntered.AddNonSerializedListener(this, new Action<MobileParty, Settlement, Hero>(this.OnSettlementEntered));
@@ -102,7 +102,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			CampaignEvents.KingdomDestroyedEvent.AddNonSerializedListener(this, new Action<Kingdom>(this.OnKingdomDestroyed));
 		}
 
-		// Token: 0x06003B3E RID: 15166 RVA: 0x000F66C3 File Offset: 0x000F48C3
+		// Token: 0x06003DD2 RID: 15826 RVA: 0x00103133 File Offset: 0x00101333
 		private void OnKingdomDestroyed(Kingdom destroyedKingdom)
 		{
 			if (this._prohibitedKingdomsForPlayerCaravans.Contains(destroyedKingdom))
@@ -111,7 +111,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B3F RID: 15167 RVA: 0x000F66E0 File Offset: 0x000F48E0
+		// Token: 0x06003DD3 RID: 15827 RVA: 0x00103150 File Offset: 0x00101350
 		private void OnGameLoadFinished()
 		{
 			this.CreatePriceDataCache();
@@ -124,7 +124,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B40 RID: 15168 RVA: 0x000F675C File Offset: 0x000F495C
+		// Token: 0x06003DD4 RID: 15828 RVA: 0x001031CC File Offset: 0x001013CC
 		private void OnSiegeEventStarted(SiegeEvent siegeEvent)
 		{
 			for (int i = 0; i < siegeEvent.BesiegedSettlement.Parties.Count; i++)
@@ -136,7 +136,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B41 RID: 15169 RVA: 0x000F67B2 File Offset: 0x000F49B2
+		// Token: 0x06003DD5 RID: 15829 RVA: 0x00103222 File Offset: 0x00101422
 		private void OnLootDistributedToParty(PartyBase winnerParty, PartyBase defeatedParty, ItemRoster lootedItems)
 		{
 			if (winnerParty.IsMobile && defeatedParty.IsMobile && defeatedParty.MobileParty.IsCaravan)
@@ -145,7 +145,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B42 RID: 15170 RVA: 0x000F67E4 File Offset: 0x000F49E4
+		// Token: 0x06003DD6 RID: 15830 RVA: 0x00103254 File Offset: 0x00101454
 		private void OnNewGameCreatedPartialFollowUpEndEvent(CampaignGameStarter obj)
 		{
 			for (int i = 0; i < 2; i++)
@@ -162,7 +162,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B43 RID: 15171 RVA: 0x000F6874 File Offset: 0x000F4A74
+		// Token: 0x06003DD7 RID: 15831 RVA: 0x001032E4 File Offset: 0x001014E4
 		public override void SyncData(IDataStore dataStore)
 		{
 			dataStore.SyncData<Dictionary<MobileParty, CampaignTime>>("_tradeRumorTakenCaravans", ref this._tradeRumorTakenCaravans);
@@ -173,7 +173,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			dataStore.SyncData<List<Kingdom>>("_prohibitedKingdomsForPlayerCaravans", ref this._prohibitedKingdomsForPlayerCaravans);
 		}
 
-		// Token: 0x06003B44 RID: 15172 RVA: 0x000F68F0 File Offset: 0x000F4AF0
+		// Token: 0x06003DD8 RID: 15832 RVA: 0x00103360 File Offset: 0x00101560
 		private void DoInitialTradeRuns()
 		{
 			foreach (MobileParty mobileParty in MobileParty.AllCaravanParties)
@@ -220,7 +220,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B45 RID: 15173 RVA: 0x000F6AD0 File Offset: 0x000F4CD0
+		// Token: 0x06003DD9 RID: 15833 RVA: 0x00103540 File Offset: 0x00101740
 		public void OnSessionLaunched(CampaignGameStarter campaignGameStarter)
 		{
 			this.CacheVeryFarDistances();
@@ -228,7 +228,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			this.UpdateAverageValues();
 		}
 
-		// Token: 0x06003B46 RID: 15174 RVA: 0x000F6AE8 File Offset: 0x000F4CE8
+		// Token: 0x06003DDA RID: 15834 RVA: 0x00103558 File Offset: 0x00101758
 		private void CacheVeryFarDistances()
 		{
 			MobileParty.NavigationType navigationType = MobileParty.NavigationType.Naval;
@@ -243,7 +243,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			this._defaultCaravanVeryFarCache = num2 / num3;
 		}
 
-		// Token: 0x06003B47 RID: 15175 RVA: 0x000F6B58 File Offset: 0x000F4D58
+		// Token: 0x06003DDB RID: 15835 RVA: 0x001035C8 File Offset: 0x001017C8
 		private void OnMapEventEnded(MapEvent mapEvent)
 		{
 			foreach (PartyBase partyBase in mapEvent.InvolvedParties)
@@ -314,7 +314,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B48 RID: 15176 RVA: 0x000F6EB0 File Offset: 0x000F50B0
+		// Token: 0x06003DDC RID: 15836 RVA: 0x00103920 File Offset: 0x00101B20
 		public void SpawnCaravan(Hero hero, bool initialSpawn = false)
 		{
 			bool flag = Campaign.Current.Models.CaravanModel.GetEliteCaravanSpawnChance(hero) > hero.RandomFloat();
@@ -345,7 +345,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B49 RID: 15177 RVA: 0x000F7018 File Offset: 0x000F5218
+		// Token: 0x06003DDD RID: 15837 RVA: 0x00103A88 File Offset: 0x00101C88
 		private void UpdateAverageValues()
 		{
 			Dictionary<ItemCategory, ValueTuple<float, int>> dictionary = new Dictionary<ItemCategory, ValueTuple<float, int>>();
@@ -372,7 +372,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B4A RID: 15178 RVA: 0x000F7124 File Offset: 0x000F5324
+		// Token: 0x06003DDE RID: 15838 RVA: 0x00103B94 File Offset: 0x00101D94
 		private void CreatePriceDataCache()
 		{
 			foreach (ItemCategory itemCategory in ItemCategories.All)
@@ -405,7 +405,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B4B RID: 15179 RVA: 0x000F7264 File Offset: 0x000F5464
+		// Token: 0x06003DDF RID: 15839 RVA: 0x00103CD4 File Offset: 0x00101ED4
 		public void DailyTick()
 		{
 			this.DeleteExpiredTradeRumorTakenCaravans();
@@ -413,7 +413,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			this.CreatePriceDataCache();
 		}
 
-		// Token: 0x06003B4C RID: 15180 RVA: 0x000F7278 File Offset: 0x000F5478
+		// Token: 0x06003DE0 RID: 15840 RVA: 0x00103CE8 File Offset: 0x00101EE8
 		private void DailyTickHero(Hero hero)
 		{
 			if (hero != Hero.MainHero && MBRandom.RandomFloat < 0.75f && Campaign.Current.Models.CaravanModel.CanHeroCreateCaravan(hero))
@@ -422,7 +422,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B4D RID: 15181 RVA: 0x000F72B0 File Offset: 0x000F54B0
+		// Token: 0x06003DE1 RID: 15841 RVA: 0x00103D20 File Offset: 0x00101F20
 		private void DeleteExpiredTradeRumorTakenCaravans()
 		{
 			List<MobileParty> list = new List<MobileParty>();
@@ -439,7 +439,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B4E RID: 15182 RVA: 0x000F7378 File Offset: 0x000F5578
+		// Token: 0x06003DE2 RID: 15842 RVA: 0x00103DE8 File Offset: 0x00101FE8
 		private void DeleteExpiredLootedCaravans()
 		{
 			List<MobileParty> list = new List<MobileParty>();
@@ -456,7 +456,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B4F RID: 15183 RVA: 0x000F7440 File Offset: 0x000F5640
+		// Token: 0x06003DE3 RID: 15843 RVA: 0x00103EB0 File Offset: 0x001020B0
 		private Town GetDestinationForMobileParty(MobileParty party)
 		{
 			Settlement targetSettlement = party.TargetSettlement;
@@ -467,7 +467,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return targetSettlement.Town;
 		}
 
-		// Token: 0x06003B50 RID: 15184 RVA: 0x000F7454 File Offset: 0x000F5654
+		// Token: 0x06003DE4 RID: 15844 RVA: 0x00103EC4 File Offset: 0x001020C4
 		public void HourlyTickParty(MobileParty mobileParty)
 		{
 			if (!Campaign.Current.GameStarted)
@@ -538,7 +538,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B51 RID: 15185 RVA: 0x000F7684 File Offset: 0x000F5884
+		// Token: 0x06003DE5 RID: 15845 RVA: 0x001040F4 File Offset: 0x001022F4
 		public void OnSettlementEntered(MobileParty mobileParty, Settlement settlement, Hero hero)
 		{
 			Town town = settlement.Town;
@@ -577,11 +577,12 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 			if (mobileParty != null && mobileParty.IsCaravan && mobileParty.HasLandNavigationCapability && settlement.IsTown && settlement.Town.Governor != null && settlement.Town.Governor.GetPerkValue(DefaultPerks.Trade.Tollgates))
 			{
-				settlement.Town.TradeTaxAccumulated += MathF.Round(DefaultPerks.Trade.Tollgates.SecondaryBonus);
+				int num = MathF.Round(DefaultPerks.Trade.Tollgates.SecondaryBonus);
+				settlement.Town.TradeTaxAccumulated += num;
 			}
 		}
 
-		// Token: 0x06003B52 RID: 15186 RVA: 0x000F77E4 File Offset: 0x000F59E4
+		// Token: 0x06003DE6 RID: 15846 RVA: 0x00104258 File Offset: 0x00102458
 		private void DiscardShips(MobileParty convoy)
 		{
 			MBList<ValueTuple<Ship, float>> mblist = new MBList<ValueTuple<Ship, float>>();
@@ -604,7 +605,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B53 RID: 15187 RVA: 0x000F78E4 File Offset: 0x000F5AE4
+		// Token: 0x06003DE7 RID: 15847 RVA: 0x00104358 File Offset: 0x00102558
 		private void RefillConvoyTroops(MobileParty convoy)
 		{
 			PartyTemplateObject randomCaravanTemplate = CaravanHelper.GetRandomCaravanTemplate(convoy.Owner.Culture, convoy.CaravanPartyComponent.IsElite, false);
@@ -640,7 +641,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B54 RID: 15188 RVA: 0x000F7A74 File Offset: 0x000F5C74
+		// Token: 0x06003DE8 RID: 15848 RVA: 0x001044E8 File Offset: 0x001026E8
 		private void AdjustConvoyShips(MobileParty caravan, Town town)
 		{
 			if (town.AvailableShips.Count > 0 && caravan.PartyTradeGold > 10000 && caravan.Ships.Count < Campaign.Current.Models.PartyShipLimitModel.GetIdealShipNumber(caravan))
@@ -649,7 +650,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B55 RID: 15189 RVA: 0x000F7AC8 File Offset: 0x000F5CC8
+		// Token: 0x06003DE9 RID: 15849 RVA: 0x0010453C File Offset: 0x0010273C
 		private void BuyShips(MobileParty caravan, Town town)
 		{
 			MBList<ValueTuple<Ship, float>> mblist = new MBList<ValueTuple<Ship, float>>();
@@ -694,13 +695,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B56 RID: 15190 RVA: 0x000F7C62 File Offset: 0x000F5E62
+		// Token: 0x06003DEA RID: 15850 RVA: 0x001046D6 File Offset: 0x001028D6
 		private float GetShipPriority(MobileParty convoy, Ship ship, bool isForSelling)
 		{
 			return Campaign.Current.Models.PartyShipLimitModel.GetShipPriority(convoy, ship, isForSelling);
 		}
 
-		// Token: 0x06003B57 RID: 15191 RVA: 0x000F7C7C File Offset: 0x000F5E7C
+		// Token: 0x06003DEB RID: 15851 RVA: 0x001046F0 File Offset: 0x001028F0
 		public void OnSettlementLeft(MobileParty mobileParty, Settlement settlement)
 		{
 			if (mobileParty != null && mobileParty != MobileParty.MainParty && (mobileParty.IsCaravan || mobileParty.IsLordParty))
@@ -726,7 +727,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B58 RID: 15192 RVA: 0x000F7D1C File Offset: 0x000F5F1C
+		// Token: 0x06003DEC RID: 15852 RVA: 0x00104790 File Offset: 0x00102990
 		private void OnMobilePartyDestroyed(MobileParty mobileParty, PartyBase destroyerParty)
 		{
 			if (mobileParty.IsCaravan)
@@ -752,7 +753,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B59 RID: 15193 RVA: 0x000F7DA9 File Offset: 0x000F5FA9
+		// Token: 0x06003DED RID: 15853 RVA: 0x0010481D File Offset: 0x00102A1D
 		private void OnMobilePartyCreated(MobileParty mobileParty)
 		{
 			if (mobileParty.IsCaravan)
@@ -761,7 +762,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B5A RID: 15194 RVA: 0x000F7DC4 File Offset: 0x000F5FC4
+		// Token: 0x06003DEE RID: 15854 RVA: 0x00104838 File Offset: 0x00102A38
 		private Town ThinkNextDestination(MobileParty caravanParty, out MobileParty.NavigationType bestNavigationType, out bool isFromPort, out bool isTargetingPort)
 		{
 			this.RefreshTotalValueOfItemsAtCategoryForParty(caravanParty);
@@ -773,7 +774,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return town;
 		}
 
-		// Token: 0x06003B5B RID: 15195 RVA: 0x000F7DF8 File Offset: 0x000F5FF8
+		// Token: 0x06003DEF RID: 15855 RVA: 0x0010486C File Offset: 0x00102A6C
 		private Town FindNextDestinationForCaravan(MobileParty caravanParty, bool distanceCut, out MobileParty.NavigationType bestNavigationType, out bool isFromPort, out bool isTargetingPort)
 		{
 			float num = 0f;
@@ -805,7 +806,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return result;
 		}
 
-		// Token: 0x06003B5C RID: 15196 RVA: 0x000F7F68 File Offset: 0x000F6168
+		// Token: 0x06003DF0 RID: 15856 RVA: 0x001049DC File Offset: 0x00102BDC
 		private void AdjustVeryFarAddition(bool isNavalCaravan, float distanceAsDays, float minimumAddition, ref float veryFarAddition)
 		{
 			float distanceLimitVeryFarAsDaysForNavigationType = this.GetDistanceLimitVeryFarAsDaysForNavigationType(isNavalCaravan);
@@ -830,7 +831,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B5D RID: 15197 RVA: 0x000F7FE8 File Offset: 0x000F61E8
+		// Token: 0x06003DF1 RID: 15857 RVA: 0x00104A5C File Offset: 0x00102C5C
 		private float GetTradeScoreForTown(MobileParty caravanParty, Town town, CampaignTime lastHomeVisitTimeOfCaravan, float caravanFullness, bool distanceCut, out MobileParty.NavigationType bestNavigationType, out bool isTargetingPort)
 		{
 			bool hasNavalNavigationCapability = caravanParty.HasNavalNavigationCapability;
@@ -909,7 +910,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return (num9 + num10) * num6 * num15 * num7 * num11 * num12 * num13 * num14 * num4;
 		}
 
-		// Token: 0x06003B5E RID: 15198 RVA: 0x000F843C File Offset: 0x000F663C
+		// Token: 0x06003DF2 RID: 15858 RVA: 0x00104EB0 File Offset: 0x001030B0
 		private float CalculateTownSellScoreForCategory(MobileParty party, TownMarketData marketData, int i, float limitValue)
 		{
 			ItemRosterElement itemRosterElement = party.Party.ItemRoster[i];
@@ -926,7 +927,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return 0f;
 		}
 
-		// Token: 0x06003B5F RID: 15199 RVA: 0x000F8526 File Offset: 0x000F6726
+		// Token: 0x06003DF3 RID: 15859 RVA: 0x00104F9A File Offset: 0x0010319A
 		private void SetPlayerInteraction(MobileParty mobileParty, CaravansCampaignBehavior.PlayerInteraction interaction)
 		{
 			if (this._interactedCaravans.ContainsKey(mobileParty))
@@ -937,7 +938,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			this._interactedCaravans.Add(mobileParty, interaction);
 		}
 
-		// Token: 0x06003B60 RID: 15200 RVA: 0x000F8554 File Offset: 0x000F6754
+		// Token: 0x06003DF4 RID: 15860 RVA: 0x00104FC8 File Offset: 0x001031C8
 		private CaravansCampaignBehavior.PlayerInteraction GetPlayerInteraction(MobileParty mobileParty)
 		{
 			CaravansCampaignBehavior.PlayerInteraction result;
@@ -948,7 +949,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return CaravansCampaignBehavior.PlayerInteraction.None;
 		}
 
-		// Token: 0x06003B61 RID: 15201 RVA: 0x000F8574 File Offset: 0x000F6774
+		// Token: 0x06003DF5 RID: 15861 RVA: 0x00104FE8 File Offset: 0x001031E8
 		private float CalculateTownBuyScoreForCategory(TownMarketData marketData, int categoryIndex, MobileParty mobileParty)
 		{
 			ItemCategory itemCategory = ItemCategories.All[categoryIndex];
@@ -964,7 +965,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return 0f;
 		}
 
-		// Token: 0x06003B62 RID: 15202 RVA: 0x000F85F0 File Offset: 0x000F67F0
+		// Token: 0x06003DF6 RID: 15862 RVA: 0x00105064 File Offset: 0x00103264
 		private bool GetCategoryPriceData(ItemCategory category, MobileParty mobileParty, out CaravansCampaignBehavior.PriceIndexData priceIndex)
 		{
 			bool result = true;
@@ -976,7 +977,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return result;
 		}
 
-		// Token: 0x06003B63 RID: 15203 RVA: 0x000F8638 File Offset: 0x000F6838
+		// Token: 0x06003DF7 RID: 15863 RVA: 0x001050AC File Offset: 0x001032AC
 		private void RefreshTotalValueOfItemsAtCategoryForParty(MobileParty caravanParty)
 		{
 			this._totalValueOfItemsAtCategory.Clear();
@@ -997,13 +998,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B64 RID: 15204 RVA: 0x000F86D4 File Offset: 0x000F68D4
+		// Token: 0x06003DF8 RID: 15864 RVA: 0x00105148 File Offset: 0x00103348
 		private bool ShouldPartyUseCoastalPrices(MobileParty mobileParty)
 		{
 			return mobileParty.IsCaravan && mobileParty.CaravanPartyComponent.CanHaveNavalNavigationCapability;
 		}
 
-		// Token: 0x06003B65 RID: 15205 RVA: 0x000F86EC File Offset: 0x000F68EC
+		// Token: 0x06003DF9 RID: 15865 RVA: 0x00105160 File Offset: 0x00103360
 		private void SellGoodsInternal(MobileParty mobileParty, Town town, bool sellHorses, List<ValueTuple<EquipmentElement, int>> soldItems, float priceIndexSellLimit = 1.1f, bool toLoseWeight = false)
 		{
 			int itemAverageWeight = Campaign.Current.Models.InventoryCapacityModel.GetItemAverageWeight();
@@ -1089,7 +1090,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B66 RID: 15206 RVA: 0x000F8A90 File Offset: 0x000F6C90
+		// Token: 0x06003DFA RID: 15866 RVA: 0x00105504 File Offset: 0x00103704
 		private void SellGoods(MobileParty mobileParty, Town town, float priceIndexSellLimit = 1.1f, bool toLoseWeight = false)
 		{
 			this.RefreshTotalValueOfItemsAtCategoryForParty(mobileParty);
@@ -1102,7 +1103,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B67 RID: 15207 RVA: 0x000F8AE4 File Offset: 0x000F6CE4
+		// Token: 0x06003DFB RID: 15867 RVA: 0x00105558 File Offset: 0x00103758
 		private void OnSellItems(MobileParty caravanParty, ItemRosterElement rosterElement, Town soldTown)
 		{
 			int itemPrice = soldTown.GetItemPrice(rosterElement.EquipmentElement.Item, caravanParty, true);
@@ -1119,7 +1120,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B68 RID: 15208 RVA: 0x000F8B94 File Offset: 0x000F6D94
+		// Token: 0x06003DFC RID: 15868 RVA: 0x00105608 File Offset: 0x00103808
 		private void BuyGoods(MobileParty caravanParty, Town town)
 		{
 			CaravansCampaignBehavior.<>c__DisplayClass80_0 CS$<>8__locals1 = new CaravansCampaignBehavior.<>c__DisplayClass80_0();
@@ -1153,13 +1154,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B69 RID: 15209 RVA: 0x000F8DE5 File Offset: 0x000F6FE5
+		// Token: 0x06003DFD RID: 15869 RVA: 0x00105859 File Offset: 0x00103A59
 		private float CalculateBudgetFactor(MobileParty caravanParty)
 		{
 			return 0.1f + MathF.Clamp((float)caravanParty.PartyTradeGold / 5000f, 0f, 1f);
 		}
 
-		// Token: 0x06003B6A RID: 15210 RVA: 0x000F8E0C File Offset: 0x000F700C
+		// Token: 0x06003DFE RID: 15870 RVA: 0x00105880 File Offset: 0x00103A80
 		private float CalculateCapacityFactor(MobileParty caravanParty)
 		{
 			float num = caravanParty.TotalWeightCarried / ((float)caravanParty.InventoryCapacity + 1f);
@@ -1167,7 +1168,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return 1.1f - MathF.Clamp(num, 0f, 1f);
 		}
 
-		// Token: 0x06003B6B RID: 15211 RVA: 0x000F8E4C File Offset: 0x000F704C
+		// Token: 0x06003DFF RID: 15871 RVA: 0x001058C0 File Offset: 0x00103AC0
 		private void BuyCategory(MobileParty caravanParty, Town town, ItemCategory category, float budgetFactor, float capacityFactor, List<ValueTuple<EquipmentElement, int>> boughtItems)
 		{
 			float num = this.CalculateBuyValue(category, town, caravanParty, budgetFactor, capacityFactor);
@@ -1270,7 +1271,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B6C RID: 15212 RVA: 0x000F92A8 File Offset: 0x000F74A8
+		// Token: 0x06003E00 RID: 15872 RVA: 0x00105D1C File Offset: 0x00103F1C
 		private int CaravanTotalValue(MobileParty caravanParty)
 		{
 			float num = 0f;
@@ -1282,7 +1283,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return (int)num + caravanParty.PartyTradeGold;
 		}
 
-		// Token: 0x06003B6D RID: 15213 RVA: 0x000F930C File Offset: 0x000F750C
+		// Token: 0x06003E01 RID: 15873 RVA: 0x00105D80 File Offset: 0x00103F80
 		private float CalculateBuyValue(ItemCategory category, Town town, MobileParty caravanParty, float budgetFactor, float capacityFactor)
 		{
 			if (!category.IsTradeGood && !category.IsAnimal)
@@ -1319,7 +1320,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return ((category == DefaultItemCategories.PackAnimal && caravanParty.HasLandNavigationCapability) ? 1.5f : 1f) * num7 * num6 * num3 * (num4 * budgetFactor + num5 * capacityFactor);
 		}
 
-		// Token: 0x06003B6E RID: 15214 RVA: 0x000F9454 File Offset: 0x000F7654
+		// Token: 0x06003E02 RID: 15874 RVA: 0x00105EC8 File Offset: 0x001040C8
 		private float GetGlobalItemSellPrice(ItemObject item, MobileParty mobileParty)
 		{
 			CaravansCampaignBehavior.PriceIndexData priceIndexData;
@@ -1330,7 +1331,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return priceIndexData.AverageBuySellPriceIndex * (float)item.Value;
 		}
 
-		// Token: 0x06003B6F RID: 15215 RVA: 0x000F9488 File Offset: 0x000F7688
+		// Token: 0x06003E03 RID: 15875 RVA: 0x00105EFC File Offset: 0x001040FC
 		private List<Kingdom> GetSuitableKingdomsAsTradePartnerForPlayerCaravans()
 		{
 			List<Kingdom> list = new List<Kingdom>();
@@ -1344,7 +1345,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return list;
 		}
 
-		// Token: 0x06003B70 RID: 15216 RVA: 0x000F94F0 File Offset: 0x000F76F0
+		// Token: 0x06003E04 RID: 15876 RVA: 0x00105F64 File Offset: 0x00104164
 		private List<Kingdom> GetSuitableKingdomsForHomeSettlement()
 		{
 			List<Kingdom> list = new List<Kingdom>();
@@ -1358,7 +1359,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return list;
 		}
 
-		// Token: 0x06003B71 RID: 15217 RVA: 0x000F955C File Offset: 0x000F775C
+		// Token: 0x06003E05 RID: 15877 RVA: 0x00105FD0 File Offset: 0x001041D0
 		private List<Settlement> GetSuitableHomeSettlementsForKingdom(Kingdom kingdom)
 		{
 			List<Settlement> list = new List<Settlement>();
@@ -1374,7 +1375,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return list;
 		}
 
-		// Token: 0x06003B72 RID: 15218 RVA: 0x000F95E4 File Offset: 0x000F77E4
+		// Token: 0x06003E06 RID: 15878 RVA: 0x00106058 File Offset: 0x00104258
 		protected void AddDialogs(CampaignGameStarter starter)
 		{
 			starter.AddPlayerLine("caravan_companion_talk_start", "hero_main_options", "caravan_companion_talk_start", "{=q0RY0dQG}We need to talk business.", new ConversationSentence.OnConditionDelegate(this.companion_is_caravan_leader_on_condition), null, 100, null, null);
@@ -1494,13 +1495,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			starter.AddDialogLine("caravan_surrender_leave", "caravan_end_talk_surrender", "close_window", "{=uPwKhAps}Can we leave now?", new ConversationSentence.OnConditionDelegate(this.conversation_caravan_looted_leave_on_condition), new ConversationSentence.OnConsequenceDelegate(this.conversation_caravan_surrender_leave_on_consequence), 100, null);
 		}
 
-		// Token: 0x06003B73 RID: 15219 RVA: 0x000F9FD1 File Offset: 0x000F81D1
+		// Token: 0x06003E07 RID: 15879 RVA: 0x00106A45 File Offset: 0x00104C45
 		private bool caravan_companion_change_home_settlement_on_condition()
 		{
 			return !MobileParty.ConversationParty.IsCurrentlyUsedByAQuest;
 		}
 
-		// Token: 0x06003B74 RID: 15220 RVA: 0x000F9FE2 File Offset: 0x000F81E2
+		// Token: 0x06003E08 RID: 15880 RVA: 0x00106A56 File Offset: 0x00104C56
 		private bool caravan_companion_change_home_settlement_clickable_condition(out TextObject explanation)
 		{
 			if (this.GetSuitableKingdomsForHomeSettlement().Count == 0)
@@ -1512,13 +1513,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x06003B75 RID: 15221 RVA: 0x000FA004 File Offset: 0x000F8204
+		// Token: 0x06003E09 RID: 15881 RVA: 0x00106A78 File Offset: 0x00104C78
 		private void caravan_companion_change_home_settlement_on_consequence()
 		{
 			ConversationSentence.SetObjectsToRepeatOver(this.GetSuitableKingdomsForHomeSettlement(), 5);
 		}
 
-		// Token: 0x06003B76 RID: 15222 RVA: 0x000FA014 File Offset: 0x000F8214
+		// Token: 0x06003E0A RID: 15882 RVA: 0x00106A88 File Offset: 0x00104C88
 		private bool caravan_companion_ask_change_home_settlement_2_on_condition()
 		{
 			MobileParty conversationParty = MobileParty.ConversationParty;
@@ -1528,7 +1529,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x06003B77 RID: 15223 RVA: 0x000FA048 File Offset: 0x000F8248
+		// Token: 0x06003E0B RID: 15883 RVA: 0x00106ABC File Offset: 0x00104CBC
 		private bool caravan_companion_ask_change_home_settlement_3_on_condition()
 		{
 			Kingdom kingdom = ConversationSentence.CurrentProcessedRepeatObject as Kingdom;
@@ -1540,14 +1541,14 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return false;
 		}
 
-		// Token: 0x06003B78 RID: 15224 RVA: 0x000FA07C File Offset: 0x000F827C
+		// Token: 0x06003E0C RID: 15884 RVA: 0x00106AF0 File Offset: 0x00104CF0
 		private void caravan_companion_ask_change_home_settlement_3_on_consequence()
 		{
 			Kingdom kingdom = ConversationSentence.SelectedRepeatObject as Kingdom;
 			ConversationSentence.SetObjectsToRepeatOver(this.GetSuitableHomeSettlementsForKingdom(kingdom), 5);
 		}
 
-		// Token: 0x06003B79 RID: 15225 RVA: 0x000FA0A4 File Offset: 0x000F82A4
+		// Token: 0x06003E0D RID: 15885 RVA: 0x00106B18 File Offset: 0x00104D18
 		private bool caravan_companion_ask_change_home_settlement_4_on_condition()
 		{
 			Settlement settlement = ConversationSentence.CurrentProcessedRepeatObject as Settlement;
@@ -1559,7 +1560,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return false;
 		}
 
-		// Token: 0x06003B7A RID: 15226 RVA: 0x000FA0D0 File Offset: 0x000F82D0
+		// Token: 0x06003E0E RID: 15886 RVA: 0x00106B44 File Offset: 0x00104D44
 		private void caravan_companion_ask_change_home_settlement_4_on_consequence()
 		{
 			Settlement settlement = ConversationSentence.SelectedRepeatObject as Settlement;
@@ -1567,7 +1568,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			MobileParty.ConversationParty.CaravanPartyComponent.ChangeHomeSettlement(settlement);
 		}
 
-		// Token: 0x06003B7B RID: 15227 RVA: 0x000FA108 File Offset: 0x000F8308
+		// Token: 0x06003E0F RID: 15887 RVA: 0x00106B7C File Offset: 0x00104D7C
 		private bool caravan_companion_change_home_settlement_end_on_condition()
 		{
 			MobileParty conversationParty = MobileParty.ConversationParty;
@@ -1585,19 +1586,19 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x06003B7C RID: 15228 RVA: 0x000FA17B File Offset: 0x000F837B
+		// Token: 0x06003E10 RID: 15888 RVA: 0x00106BEF File Offset: 0x00104DEF
 		private bool caravan_companion_prohibit_kingdoms_on_condition()
 		{
 			return !MobileParty.ConversationParty.IsCurrentlyUsedByAQuest;
 		}
 
-		// Token: 0x06003B7D RID: 15229 RVA: 0x000FA18C File Offset: 0x000F838C
+		// Token: 0x06003E11 RID: 15889 RVA: 0x00106C00 File Offset: 0x00104E00
 		private void caravan_companion_prohibit_kingdoms_on_consequence()
 		{
 			ConversationSentence.SetObjectsToRepeatOver(this.GetSuitableKingdomsAsTradePartnerForPlayerCaravans(), 5);
 		}
 
-		// Token: 0x06003B7E RID: 15230 RVA: 0x000FA19A File Offset: 0x000F839A
+		// Token: 0x06003E12 RID: 15890 RVA: 0x00106C0E File Offset: 0x00104E0E
 		private bool caravan_companion_prohibit_kingdoms_clickable_condition(out TextObject explanation)
 		{
 			if (this.GetSuitableKingdomsAsTradePartnerForPlayerCaravans().Count == 0)
@@ -1609,7 +1610,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x06003B7F RID: 15231 RVA: 0x000FA1BC File Offset: 0x000F83BC
+		// Token: 0x06003E13 RID: 15891 RVA: 0x00106C30 File Offset: 0x00104E30
 		private bool caravan_companion_prohibit_kingdoms_selected_2_on_condition()
 		{
 			Kingdom kingdom = ConversationSentence.CurrentProcessedRepeatObject as Kingdom;
@@ -1632,7 +1633,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return false;
 		}
 
-		// Token: 0x06003B80 RID: 15232 RVA: 0x000FA22C File Offset: 0x000F842C
+		// Token: 0x06003E14 RID: 15892 RVA: 0x00106CA0 File Offset: 0x00104EA0
 		private void caravan_companion_prohibit_kingdoms_selected_2_on_consequence()
 		{
 			Kingdom kingdom = ConversationSentence.SelectedRepeatObject as Kingdom;
@@ -1654,26 +1655,26 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			MBTextManager.SetTextVariable("DESPITE_WAR", textObject, false);
 		}
 
-		// Token: 0x06003B81 RID: 15233 RVA: 0x000FA2B4 File Offset: 0x000F84B4
+		// Token: 0x06003E15 RID: 15893 RVA: 0x00106D28 File Offset: 0x00104F28
 		private void conversation_caravan_fight_forced_on_consequence()
 		{
 			this.SetPlayerInteraction(MobileParty.ConversationParty, CaravansCampaignBehavior.PlayerInteraction.Hostile);
 			BeHostileAction.ApplyEncounterHostileAction(MobileParty.MainParty.Party, MobileParty.ConversationParty.Party);
 		}
 
-		// Token: 0x06003B82 RID: 15234 RVA: 0x000FA2DC File Offset: 0x000F84DC
+		// Token: 0x06003E16 RID: 15894 RVA: 0x00106D50 File Offset: 0x00104F50
 		private bool companion_is_caravan_leader_on_condition()
 		{
 			return Hero.OneToOneConversationHero != null && MobileParty.ConversationParty != null && MobileParty.ConversationParty.Party.Owner == Hero.MainHero && MobileParty.ConversationParty.IsCaravan && (Hero.OneToOneConversationHero.IsPlayerCompanion || Hero.OneToOneConversationHero.Clan == Clan.PlayerClan);
 		}
 
-		// Token: 0x06003B83 RID: 15235 RVA: 0x000FA33C File Offset: 0x000F853C
+		// Token: 0x06003E17 RID: 15895 RVA: 0x00106DB0 File Offset: 0x00104FB0
 		private bool player_caravan_talk_start_on_condition()
 		{
 			return Hero.OneToOneConversationHero == null && MobileParty.ConversationParty != null && MobileParty.ConversationParty.Party.Owner == Hero.MainHero && MobileParty.ConversationParty.IsCaravan && PartyBase.MainParty.Side == BattleSideEnum.Attacker;
 		}
 
-		// Token: 0x06003B84 RID: 15236 RVA: 0x000FA388 File Offset: 0x000F8588
+		// Token: 0x06003E18 RID: 15896 RVA: 0x00106DFC File Offset: 0x00104FFC
 		private void player_take_prisoner_consequence()
 		{
 			if (MobileParty.MainParty.MapFaction.IsAtWarWith(PlayerEncounter.EncounteredMobileParty.MapFaction))
@@ -1682,15 +1683,15 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B85 RID: 15237 RVA: 0x000FA3AC File Offset: 0x000F85AC
+		// Token: 0x06003E19 RID: 15897 RVA: 0x00106E20 File Offset: 0x00105020
 		private bool conversation_warn_player_on_condition()
 		{
 			IFaction mapFaction = MobileParty.ConversationParty.MapFaction;
-			MBTextManager.SetTextVariable("KINGDOM", mapFaction.IsKingdomFaction ? ((Kingdom)mapFaction).EncyclopediaTitle : mapFaction.Name, false);
+			MBTextManager.SetTextVariable("KINGDOM", mapFaction.IsKingdomFaction ? ((Kingdom)mapFaction).FormalName : mapFaction.Name, false);
 			return PlayerEncounter.Current != null && !PlayerEncounter.LeaveEncounter && !MobileParty.MainParty.MapFaction.IsAtWarWith(MobileParty.ConversationParty.MapFaction);
 		}
 
-		// Token: 0x06003B86 RID: 15238 RVA: 0x000FA418 File Offset: 0x000F8618
+		// Token: 0x06003E1A RID: 15898 RVA: 0x00106E8C File Offset: 0x0010508C
 		private bool caravan_start_talk_on_condition()
 		{
 			if (MobileParty.ConversationParty == null || !MobileParty.ConversationParty.IsCaravan)
@@ -1727,13 +1728,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x06003B87 RID: 15239 RVA: 0x000FA574 File Offset: 0x000F8774
+		// Token: 0x06003E1B RID: 15899 RVA: 0x00106FE8 File Offset: 0x001051E8
 		private bool caravan_loot_on_condition()
 		{
 			return MobileParty.ConversationParty != null && MobileParty.ConversationParty.IsCaravan && MobileParty.ConversationParty.Party.MapFaction != Hero.MainHero.MapFaction && MobileParty.ConversationParty.Party.Owner != Hero.MainHero;
 		}
 
-		// Token: 0x06003B88 RID: 15240 RVA: 0x000FA5CC File Offset: 0x000F87CC
+		// Token: 0x06003E1C RID: 15900 RVA: 0x00107040 File Offset: 0x00105240
 		private bool caravan_loot_on_clickable_condition(out TextObject explanation)
 		{
 			if (this._lootedCaravans.ContainsKey(MobileParty.ConversationParty))
@@ -1829,7 +1830,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x06003B89 RID: 15241 RVA: 0x000FA908 File Offset: 0x000F8B08
+		// Token: 0x06003E1D RID: 15901 RVA: 0x0010737C File Offset: 0x0010557C
 		private bool caravan_buy_products_on_condition()
 		{
 			if (MobileParty.ConversationParty != null && MobileParty.ConversationParty.IsCaravan)
@@ -1849,19 +1850,19 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return false;
 		}
 
-		// Token: 0x06003B8A RID: 15242 RVA: 0x000FA966 File Offset: 0x000F8B66
+		// Token: 0x06003E1E RID: 15902 RVA: 0x001073DA File Offset: 0x001055DA
 		private void caravan_player_leave_encounter_on_consequence()
 		{
 			PlayerEncounter.LeaveEncounter = true;
 		}
 
-		// Token: 0x06003B8B RID: 15243 RVA: 0x000FA96E File Offset: 0x000F8B6E
+		// Token: 0x06003E1F RID: 15903 RVA: 0x001073E2 File Offset: 0x001055E2
 		private bool caravan_ask_trade_rumors_on_condition()
 		{
 			return !MobileParty.ConversationParty.IsInRaftState;
 		}
 
-		// Token: 0x06003B8C RID: 15244 RVA: 0x000FA980 File Offset: 0x000F8B80
+		// Token: 0x06003E20 RID: 15904 RVA: 0x001073F4 File Offset: 0x001055F4
 		private void caravan_ask_trade_rumors_on_consequence()
 		{
 			Town destinationForMobileParty = this.GetDestinationForMobileParty(MobileParty.ConversationParty);
@@ -1920,7 +1921,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B8D RID: 15245 RVA: 0x000FACE8 File Offset: 0x000F8EE8
+		// Token: 0x06003E21 RID: 15905 RVA: 0x0010775C File Offset: 0x0010595C
 		private void caravan_talk_leave_on_consequence()
 		{
 			if (PlayerEncounter.Current != null)
@@ -1929,7 +1930,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003B8E RID: 15246 RVA: 0x000FACF7 File Offset: 0x000F8EF7
+		// Token: 0x06003E22 RID: 15906 RVA: 0x0010776B File Offset: 0x0010596B
 		private bool conversation_caravan_player_trade_end_on_condition()
 		{
 			if (MobileParty.ConversationParty != null && MobileParty.ConversationParty.IsCaravan)
@@ -1939,7 +1940,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x06003B8F RID: 15247 RVA: 0x000FAD18 File Offset: 0x000F8F18
+		// Token: 0x06003E23 RID: 15907 RVA: 0x0010778C File Offset: 0x0010598C
 		private bool conversation_caravan_not_bribe_on_condition()
 		{
 			if (MobileParty.ConversationParty == null || !MobileParty.ConversationParty.IsCaravan)
@@ -1961,32 +1962,32 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return !this.IsBribeFeasible();
 		}
 
-		// Token: 0x06003B90 RID: 15248 RVA: 0x000FAD7F File Offset: 0x000F8F7F
+		// Token: 0x06003E24 RID: 15908 RVA: 0x001077F3 File Offset: 0x001059F3
 		private bool conversation_caravan_not_surrender_on_condition()
 		{
 			return MobileParty.ConversationParty != null && MobileParty.ConversationParty.IsCaravan && !MobileParty.ConversationParty.IsInRaftState && !this.IsSurrenderFeasible();
 		}
 
-		// Token: 0x06003B91 RID: 15249 RVA: 0x000FADAD File Offset: 0x000F8FAD
+		// Token: 0x06003E25 RID: 15909 RVA: 0x00107821 File Offset: 0x00105A21
 		private void conversation_caravan_fight_on_consequence()
 		{
 			this.SetPlayerInteraction(MobileParty.ConversationParty, CaravansCampaignBehavior.PlayerInteraction.Hostile);
 			BeHostileAction.ApplyEncounterHostileAction(PartyBase.MainParty, MobileParty.ConversationParty.Party);
 		}
 
-		// Token: 0x06003B92 RID: 15250 RVA: 0x000FADCF File Offset: 0x000F8FCF
+		// Token: 0x06003E26 RID: 15910 RVA: 0x00107843 File Offset: 0x00105A43
 		private bool conversation_caravan_give_goods_on_condition()
 		{
 			return MobileParty.ConversationParty != null && MobileParty.ConversationParty.IsCaravan;
 		}
 
-		// Token: 0x06003B93 RID: 15251 RVA: 0x000FADE4 File Offset: 0x000F8FE4
+		// Token: 0x06003E27 RID: 15911 RVA: 0x00107858 File Offset: 0x00105A58
 		private bool conversation_caravan_looted_leave_on_condition()
 		{
 			return MobileParty.ConversationParty != null && MobileParty.ConversationParty.IsCaravan;
 		}
 
-		// Token: 0x06003B94 RID: 15252 RVA: 0x000FADFC File Offset: 0x000F8FFC
+		// Token: 0x06003E28 RID: 15912 RVA: 0x00107870 File Offset: 0x00105A70
 		private void conversation_caravan_looted_leave_on_consequence()
 		{
 			int amount;
@@ -2010,7 +2011,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			PlayerEncounter.LeaveEncounter = true;
 		}
 
-		// Token: 0x06003B95 RID: 15253 RVA: 0x000FAEC4 File Offset: 0x000F90C4
+		// Token: 0x06003E29 RID: 15913 RVA: 0x00107938 File Offset: 0x00105B38
 		private void conversation_caravan_surrender_leave_on_consequence()
 		{
 			ItemRoster itemRoster = new ItemRoster(MobileParty.ConversationParty.ItemRoster);
@@ -2045,7 +2046,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			PlayerEncounter.LeaveEncounter = true;
 		}
 
-		// Token: 0x06003B96 RID: 15254 RVA: 0x000FAF98 File Offset: 0x000F9198
+		// Token: 0x06003E2A RID: 15914 RVA: 0x00107A0C File Offset: 0x00105C0C
 		private void conversation_caravan_took_prisoner_on_consequence()
 		{
 			MobileParty encounteredMobileParty = PlayerEncounter.EncounteredMobileParty;
@@ -2087,21 +2088,21 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			PlayerEncounter.LeaveEncounter = true;
 		}
 
-		// Token: 0x06003B97 RID: 15255 RVA: 0x000FB0DC File Offset: 0x000F92DC
+		// Token: 0x06003E2B RID: 15915 RVA: 0x00107B50 File Offset: 0x00105D50
 		private bool IsBribeFeasible()
 		{
 			float resultNumber = Campaign.Current.Models.EncounterModel.GetBribeChance(MobileParty.ConversationParty, MobileParty.MainParty).ResultNumber;
 			return MobileParty.ConversationParty.Party.RandomFloatWithSeed(5U, 1f) <= resultNumber;
 		}
 
-		// Token: 0x06003B98 RID: 15256 RVA: 0x000FB12C File Offset: 0x000F932C
+		// Token: 0x06003E2C RID: 15916 RVA: 0x00107BA0 File Offset: 0x00105DA0
 		private bool IsSurrenderFeasible()
 		{
 			float surrenderChance = Campaign.Current.Models.EncounterModel.GetSurrenderChance(MobileParty.ConversationParty, MobileParty.MainParty);
 			return MobileParty.ConversationParty.Party.RandomFloatWithSeed(7U, 1f) <= surrenderChance;
 		}
 
-		// Token: 0x06003B99 RID: 15257 RVA: 0x000FB174 File Offset: 0x000F9374
+		// Token: 0x06003E2D RID: 15917 RVA: 0x00107BE8 File Offset: 0x00105DE8
 		private void BribeAmount(PartyBase party, out int gold, out ItemRoster items)
 		{
 			int num = 0;
@@ -2154,97 +2155,97 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			items = itemRoster;
 		}
 
-		// Token: 0x06003B9A RID: 15258 RVA: 0x000FB358 File Offset: 0x000F9558
+		// Token: 0x06003E2E RID: 15918 RVA: 0x00107DCC File Offset: 0x00105FCC
 		private bool CanTradeWith(IFaction caravanFaction, IFaction targetFaction)
 		{
 			Kingdom item;
 			return !caravanFaction.IsAtWarWith(targetFaction) && (caravanFaction != Hero.MainHero.MapFaction || (item = (targetFaction as Kingdom)) == null || !this._prohibitedKingdomsForPlayerCaravans.Contains(item));
 		}
 
-		// Token: 0x0400124E RID: 4686
+		// Token: 0x04001327 RID: 4903
 		private const float InventoryFullnessGoal = 0.9f;
 
-		// Token: 0x0400124F RID: 4687
+		// Token: 0x04001328 RID: 4904
 		private const float AverageCaravanWaitAtSettlement = 3f;
 
-		// Token: 0x04001250 RID: 4688
+		// Token: 0x04001329 RID: 4905
 		private const float ProfitRateRumorThreshold = 1.2f;
 
-		// Token: 0x04001251 RID: 4689
+		// Token: 0x0400132A RID: 4906
 		private const float ReferenceBudgetValue = 5000f;
 
-		// Token: 0x04001252 RID: 4690
+		// Token: 0x0400132B RID: 4907
 		private const float HighSecurityThreshold = 75f;
 
-		// Token: 0x04001253 RID: 4691
+		// Token: 0x0400132C RID: 4908
 		private const float MustDiscardPriorityValue = -3.4028235E+38f;
 
-		// Token: 0x04001254 RID: 4692
+		// Token: 0x0400132D RID: 4909
 		private const float CaravanTradeAgreementBonus = 2f;
 
-		// Token: 0x04001255 RID: 4693
+		// Token: 0x0400132E RID: 4910
 		private const float ConvoyTradeAgreementBonus = 1.5f;
 
-		// Token: 0x04001256 RID: 4694
+		// Token: 0x0400132F RID: 4911
 		private float _navalCaravanVeryFarCache = -1f;
 
-		// Token: 0x04001257 RID: 4695
+		// Token: 0x04001330 RID: 4912
 		private float _defaultCaravanVeryFarCache = -1f;
 
-		// Token: 0x04001258 RID: 4696
+		// Token: 0x04001331 RID: 4913
 		private ITradeAgreementsCampaignBehavior _tradeAgreementsBehavior;
 
-		// Token: 0x04001259 RID: 4697
+		// Token: 0x04001332 RID: 4914
 		private Dictionary<MobileParty, CampaignTime> _tradeRumorTakenCaravans = new Dictionary<MobileParty, CampaignTime>();
 
-		// Token: 0x0400125A RID: 4698
+		// Token: 0x04001333 RID: 4915
 		private Dictionary<MobileParty, CampaignTime> _caravanLastHomeTownVisitTime = new Dictionary<MobileParty, CampaignTime>();
 
-		// Token: 0x0400125B RID: 4699
+		// Token: 0x04001334 RID: 4916
 		private Dictionary<MobileParty, CampaignTime> _lootedCaravans = new Dictionary<MobileParty, CampaignTime>();
 
-		// Token: 0x0400125C RID: 4700
+		// Token: 0x04001335 RID: 4917
 		private Dictionary<MobileParty, CaravansCampaignBehavior.PlayerInteraction> _interactedCaravans = new Dictionary<MobileParty, CaravansCampaignBehavior.PlayerInteraction>();
 
-		// Token: 0x0400125D RID: 4701
+		// Token: 0x04001336 RID: 4918
 		private Dictionary<MobileParty, List<CaravansCampaignBehavior.TradeActionLog>> _tradeActionLogs = new Dictionary<MobileParty, List<CaravansCampaignBehavior.TradeActionLog>>();
 
-		// Token: 0x0400125E RID: 4702
+		// Token: 0x04001337 RID: 4919
 		private CaravansCampaignBehavior.TradeActionLogPool _tradeActionLogPool;
 
-		// Token: 0x0400125F RID: 4703
+		// Token: 0x04001338 RID: 4920
 		private List<Kingdom> _prohibitedKingdomsForPlayerCaravans = new List<Kingdom>();
 
-		// Token: 0x04001260 RID: 4704
+		// Token: 0x04001339 RID: 4921
 		private int _packAnimalCategoryIndex = -1;
 
-		// Token: 0x04001261 RID: 4705
+		// Token: 0x0400133A RID: 4922
 		private readonly Dictionary<ItemCategory, float> _averageValuesCached = new Dictionary<ItemCategory, float>();
 
-		// Token: 0x04001262 RID: 4706
+		// Token: 0x0400133B RID: 4923
 		private readonly Dictionary<ItemCategory, CaravansCampaignBehavior.PriceIndexData> _priceDictionary = new Dictionary<ItemCategory, CaravansCampaignBehavior.PriceIndexData>();
 
-		// Token: 0x04001263 RID: 4707
+		// Token: 0x0400133C RID: 4924
 		private readonly Dictionary<ItemCategory, CaravansCampaignBehavior.PriceIndexData> _coastalPriceDictionary = new Dictionary<ItemCategory, CaravansCampaignBehavior.PriceIndexData>();
 
-		// Token: 0x04001264 RID: 4708
+		// Token: 0x0400133D RID: 4925
 		private readonly Dictionary<ItemCategory, int> _totalValueOfItemsAtCategory = new Dictionary<ItemCategory, int>();
 
-		// Token: 0x020007C1 RID: 1985
+		// Token: 0x02000809 RID: 2057
 		public class CaravansCampaignBehaviorTypeDefiner : SaveableTypeDefiner
 		{
-			// Token: 0x0600635B RID: 25435 RVA: 0x001C1B94 File Offset: 0x001BFD94
+			// Token: 0x060066D6 RID: 26326 RVA: 0x001D1EDA File Offset: 0x001D00DA
 			public CaravansCampaignBehaviorTypeDefiner() : base(60000)
 			{
 			}
 
-			// Token: 0x0600635C RID: 25436 RVA: 0x001C1BA1 File Offset: 0x001BFDA1
+			// Token: 0x060066D7 RID: 26327 RVA: 0x001D1EE7 File Offset: 0x001D00E7
 			protected override void DefineEnumTypes()
 			{
 				base.AddEnumDefinition(typeof(CaravansCampaignBehavior.PlayerInteraction), 1, null);
 			}
 
-			// Token: 0x0600635D RID: 25437 RVA: 0x001C1BB5 File Offset: 0x001BFDB5
+			// Token: 0x060066D8 RID: 26328 RVA: 0x001D1EFB File Offset: 0x001D00FB
 			protected override void DefineContainerDefinitions()
 			{
 				base.ConstructContainerDefinition(typeof(Dictionary<MobileParty, CaravansCampaignBehavior.PlayerInteraction>));
@@ -2252,48 +2253,48 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 				base.ConstructContainerDefinition(typeof(Dictionary<MobileParty, List<CaravansCampaignBehavior.TradeActionLog>>));
 			}
 
-			// Token: 0x0600635E RID: 25438 RVA: 0x001C1BE7 File Offset: 0x001BFDE7
+			// Token: 0x060066D9 RID: 26329 RVA: 0x001D1F2D File Offset: 0x001D012D
 			protected override void DefineClassTypes()
 			{
 				base.AddClassDefinition(typeof(CaravansCampaignBehavior.TradeActionLog), 2, null);
 			}
 		}
 
-		// Token: 0x020007C2 RID: 1986
+		// Token: 0x0200080A RID: 2058
 		private enum PlayerInteraction
 		{
-			// Token: 0x04001F4D RID: 8013
+			// Token: 0x040020DB RID: 8411
 			None,
-			// Token: 0x04001F4E RID: 8014
+			// Token: 0x040020DC RID: 8412
 			Friendly,
-			// Token: 0x04001F4F RID: 8015
+			// Token: 0x040020DD RID: 8413
 			TradedWith,
-			// Token: 0x04001F50 RID: 8016
+			// Token: 0x040020DE RID: 8414
 			Hostile
 		}
 
-		// Token: 0x020007C3 RID: 1987
+		// Token: 0x0200080B RID: 2059
 		private struct PriceIndexData
 		{
-			// Token: 0x0600635F RID: 25439 RVA: 0x001C1BFB File Offset: 0x001BFDFB
+			// Token: 0x060066DA RID: 26330 RVA: 0x001D1F41 File Offset: 0x001D0141
 			public PriceIndexData(float averageBuySellPriceIndex, float minBuySellPriceIndex)
 			{
 				this.AverageBuySellPriceIndex = averageBuySellPriceIndex;
 				this.MinBuySellPriceIndex = minBuySellPriceIndex;
 			}
 
-			// Token: 0x04001F51 RID: 8017
+			// Token: 0x040020DF RID: 8415
 			internal readonly float AverageBuySellPriceIndex;
 
-			// Token: 0x04001F52 RID: 8018
+			// Token: 0x040020E0 RID: 8416
 			internal readonly float MinBuySellPriceIndex;
 		}
 
-		// Token: 0x020007C4 RID: 1988
+		// Token: 0x0200080C RID: 2060
 		internal class TradeActionLog
 		{
-			// Token: 0x1700153D RID: 5437
-			// (get) Token: 0x06006360 RID: 25440 RVA: 0x001C1C0B File Offset: 0x001BFE0B
+			// Token: 0x1700159F RID: 5535
+			// (get) Token: 0x060066DB RID: 26331 RVA: 0x001D1F51 File Offset: 0x001D0151
 			public float ProfitRate
 			{
 				get
@@ -2302,14 +2303,14 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 				}
 			}
 
-			// Token: 0x06006361 RID: 25441 RVA: 0x001C1C1C File Offset: 0x001BFE1C
+			// Token: 0x060066DC RID: 26332 RVA: 0x001D1F62 File Offset: 0x001D0162
 			public void OnSellAction(Settlement soldSettlement, int sellPrice)
 			{
 				this.SellPrice = sellPrice;
 				this.SoldSettlement = soldSettlement;
 			}
 
-			// Token: 0x06006362 RID: 25442 RVA: 0x001C1C2C File Offset: 0x001BFE2C
+			// Token: 0x060066DD RID: 26333 RVA: 0x001D1F72 File Offset: 0x001D0172
 			public void Reset()
 			{
 				this.BoughtSettlement = null;
@@ -2318,13 +2319,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 				this.BuyPrice = 0;
 			}
 
-			// Token: 0x06006363 RID: 25443 RVA: 0x001C1C4A File Offset: 0x001BFE4A
+			// Token: 0x060066DE RID: 26334 RVA: 0x001D1F90 File Offset: 0x001D0190
 			internal static void AutoGeneratedStaticCollectObjectsTradeActionLog(object o, List<object> collectedObjects)
 			{
 				((CaravansCampaignBehavior.TradeActionLog)o).AutoGeneratedInstanceCollectObjects(collectedObjects);
 			}
 
-			// Token: 0x06006364 RID: 25444 RVA: 0x001C1C58 File Offset: 0x001BFE58
+			// Token: 0x060066DF RID: 26335 RVA: 0x001D1F9E File Offset: 0x001D019E
 			protected virtual void AutoGeneratedInstanceCollectObjects(List<object> collectedObjects)
 			{
 				collectedObjects.Add(this.BoughtSettlement);
@@ -2333,72 +2334,72 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 				CampaignTime.AutoGeneratedStaticCollectObjectsCampaignTime(this.BoughtTime, collectedObjects);
 			}
 
-			// Token: 0x06006365 RID: 25445 RVA: 0x001C1C94 File Offset: 0x001BFE94
+			// Token: 0x060066E0 RID: 26336 RVA: 0x001D1FDA File Offset: 0x001D01DA
 			internal static object AutoGeneratedGetMemberValueBoughtSettlement(object o)
 			{
 				return ((CaravansCampaignBehavior.TradeActionLog)o).BoughtSettlement;
 			}
 
-			// Token: 0x06006366 RID: 25446 RVA: 0x001C1CA1 File Offset: 0x001BFEA1
+			// Token: 0x060066E1 RID: 26337 RVA: 0x001D1FE7 File Offset: 0x001D01E7
 			internal static object AutoGeneratedGetMemberValueBuyPrice(object o)
 			{
 				return ((CaravansCampaignBehavior.TradeActionLog)o).BuyPrice;
 			}
 
-			// Token: 0x06006367 RID: 25447 RVA: 0x001C1CB3 File Offset: 0x001BFEB3
+			// Token: 0x060066E2 RID: 26338 RVA: 0x001D1FF9 File Offset: 0x001D01F9
 			internal static object AutoGeneratedGetMemberValueSellPrice(object o)
 			{
 				return ((CaravansCampaignBehavior.TradeActionLog)o).SellPrice;
 			}
 
-			// Token: 0x06006368 RID: 25448 RVA: 0x001C1CC5 File Offset: 0x001BFEC5
+			// Token: 0x060066E3 RID: 26339 RVA: 0x001D200B File Offset: 0x001D020B
 			internal static object AutoGeneratedGetMemberValueItemRosterElement(object o)
 			{
 				return ((CaravansCampaignBehavior.TradeActionLog)o).ItemRosterElement;
 			}
 
-			// Token: 0x06006369 RID: 25449 RVA: 0x001C1CD7 File Offset: 0x001BFED7
+			// Token: 0x060066E4 RID: 26340 RVA: 0x001D201D File Offset: 0x001D021D
 			internal static object AutoGeneratedGetMemberValueSoldSettlement(object o)
 			{
 				return ((CaravansCampaignBehavior.TradeActionLog)o).SoldSettlement;
 			}
 
-			// Token: 0x0600636A RID: 25450 RVA: 0x001C1CE4 File Offset: 0x001BFEE4
+			// Token: 0x060066E5 RID: 26341 RVA: 0x001D202A File Offset: 0x001D022A
 			internal static object AutoGeneratedGetMemberValueBoughtTime(object o)
 			{
 				return ((CaravansCampaignBehavior.TradeActionLog)o).BoughtTime;
 			}
 
-			// Token: 0x04001F53 RID: 8019
+			// Token: 0x040020E1 RID: 8417
 			[SaveableField(0)]
 			public Settlement BoughtSettlement;
 
-			// Token: 0x04001F54 RID: 8020
+			// Token: 0x040020E2 RID: 8418
 			[SaveableField(1)]
 			public int BuyPrice;
 
-			// Token: 0x04001F55 RID: 8021
+			// Token: 0x040020E3 RID: 8419
 			[SaveableField(2)]
 			public int SellPrice;
 
-			// Token: 0x04001F56 RID: 8022
+			// Token: 0x040020E4 RID: 8420
 			[SaveableField(3)]
 			public ItemRosterElement ItemRosterElement;
 
-			// Token: 0x04001F57 RID: 8023
+			// Token: 0x040020E5 RID: 8421
 			[SaveableField(4)]
 			public Settlement SoldSettlement;
 
-			// Token: 0x04001F58 RID: 8024
+			// Token: 0x040020E6 RID: 8422
 			[SaveableField(5)]
 			public CampaignTime BoughtTime;
 		}
 
-		// Token: 0x020007C5 RID: 1989
+		// Token: 0x0200080D RID: 2061
 		internal class TradeActionLogPool
 		{
-			// Token: 0x1700153E RID: 5438
-			// (get) Token: 0x0600636C RID: 25452 RVA: 0x001C1CFE File Offset: 0x001BFEFE
+			// Token: 0x170015A0 RID: 5536
+			// (get) Token: 0x060066E7 RID: 26343 RVA: 0x001D2044 File Offset: 0x001D0244
 			public int Size
 			{
 				get
@@ -2412,11 +2413,11 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 				}
 			}
 
-			// Token: 0x1700153F RID: 5439
-			// (get) Token: 0x0600636D RID: 25453 RVA: 0x001C1D11 File Offset: 0x001BFF11
+			// Token: 0x170015A1 RID: 5537
+			// (get) Token: 0x060066E8 RID: 26344 RVA: 0x001D2057 File Offset: 0x001D0257
 			private int MaxSize { get; }
 
-			// Token: 0x0600636E RID: 25454 RVA: 0x001C1D1C File Offset: 0x001BFF1C
+			// Token: 0x060066E9 RID: 26345 RVA: 0x001D2060 File Offset: 0x001D0260
 			public TradeActionLogPool(int size)
 			{
 				this.MaxSize = size;
@@ -2427,7 +2428,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 				}
 			}
 
-			// Token: 0x0600636F RID: 25455 RVA: 0x001C1D60 File Offset: 0x001BFF60
+			// Token: 0x060066EA RID: 26346 RVA: 0x001D20A4 File Offset: 0x001D02A4
 			public CaravansCampaignBehavior.TradeActionLog CreateNewLog(Settlement boughtSettlement, int buyPrice, ItemRosterElement itemRosterElement)
 			{
 				CaravansCampaignBehavior.TradeActionLog tradeActionLog = (this._stack.Count > 0) ? this._stack.Pop() : new CaravansCampaignBehavior.TradeActionLog();
@@ -2438,7 +2439,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 				return tradeActionLog;
 			}
 
-			// Token: 0x06006370 RID: 25456 RVA: 0x001C1DAD File Offset: 0x001BFFAD
+			// Token: 0x060066EB RID: 26347 RVA: 0x001D20F1 File Offset: 0x001D02F1
 			public void ReleaseLog(CaravansCampaignBehavior.TradeActionLog log)
 			{
 				log.Reset();
@@ -2448,13 +2449,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 				}
 			}
 
-			// Token: 0x06006371 RID: 25457 RVA: 0x001C1DD4 File Offset: 0x001BFFD4
+			// Token: 0x060066EC RID: 26348 RVA: 0x001D2118 File Offset: 0x001D0318
 			public override string ToString()
 			{
 				return string.Format("TrackPool: {0}", this.Size);
 			}
 
-			// Token: 0x04001F5A RID: 8026
+			// Token: 0x040020E8 RID: 8424
 			private Stack<CaravansCampaignBehavior.TradeActionLog> _stack;
 		}
 	}

@@ -4,11 +4,11 @@ using TaleWorlds.Localization;
 
 namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 {
-	// Token: 0x020003CB RID: 971
+	// Token: 0x020003E7 RID: 999
 	public class DefaultBuildingTypes
 	{
-		// Token: 0x17000DDE RID: 3550
-		// (get) Token: 0x06003987 RID: 14727 RVA: 0x000EA20D File Offset: 0x000E840D
+		// Token: 0x17000E57 RID: 3671
+		// (get) Token: 0x06003C1E RID: 15390 RVA: 0x000F4195 File Offset: 0x000F2395
 		private static DefaultBuildingTypes Instance
 		{
 			get
@@ -17,8 +17,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DDF RID: 3551
-		// (get) Token: 0x06003988 RID: 14728 RVA: 0x000EA219 File Offset: 0x000E8419
+		// Token: 0x17000E58 RID: 3672
+		// (get) Token: 0x06003C1F RID: 15391 RVA: 0x000F41A1 File Offset: 0x000F23A1
 		public static BuildingType SettlementFortifications
 		{
 			get
@@ -27,8 +27,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DE0 RID: 3552
-		// (get) Token: 0x06003989 RID: 14729 RVA: 0x000EA225 File Offset: 0x000E8425
+		// Token: 0x17000E59 RID: 3673
+		// (get) Token: 0x06003C20 RID: 15392 RVA: 0x000F41AD File Offset: 0x000F23AD
 		public static BuildingType SettlementBarracks
 		{
 			get
@@ -37,8 +37,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DE1 RID: 3553
-		// (get) Token: 0x0600398A RID: 14730 RVA: 0x000EA231 File Offset: 0x000E8431
+		// Token: 0x17000E5A RID: 3674
+		// (get) Token: 0x06003C21 RID: 15393 RVA: 0x000F41B9 File Offset: 0x000F23B9
 		public static BuildingType SettlementTrainingFields
 		{
 			get
@@ -47,8 +47,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DE2 RID: 3554
-		// (get) Token: 0x0600398B RID: 14731 RVA: 0x000EA23D File Offset: 0x000E843D
+		// Token: 0x17000E5B RID: 3675
+		// (get) Token: 0x06003C22 RID: 15394 RVA: 0x000F41C5 File Offset: 0x000F23C5
 		public static BuildingType SettlementGuardHouse
 		{
 			get
@@ -57,8 +57,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DE3 RID: 3555
-		// (get) Token: 0x0600398C RID: 14732 RVA: 0x000EA249 File Offset: 0x000E8449
+		// Token: 0x17000E5C RID: 3676
+		// (get) Token: 0x06003C23 RID: 15395 RVA: 0x000F41D1 File Offset: 0x000F23D1
 		public static BuildingType SettlementTaxOffice
 		{
 			get
@@ -67,8 +67,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DE4 RID: 3556
-		// (get) Token: 0x0600398D RID: 14733 RVA: 0x000EA255 File Offset: 0x000E8455
+		// Token: 0x17000E5D RID: 3677
+		// (get) Token: 0x06003C24 RID: 15396 RVA: 0x000F41DD File Offset: 0x000F23DD
 		public static BuildingType SettlementWarehouse
 		{
 			get
@@ -77,8 +77,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DE5 RID: 3557
-		// (get) Token: 0x0600398E RID: 14734 RVA: 0x000EA261 File Offset: 0x000E8461
+		// Token: 0x17000E5E RID: 3678
+		// (get) Token: 0x06003C25 RID: 15397 RVA: 0x000F41E9 File Offset: 0x000F23E9
 		public static BuildingType SettlementMason
 		{
 			get
@@ -87,8 +87,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DE6 RID: 3558
-		// (get) Token: 0x0600398F RID: 14735 RVA: 0x000EA26D File Offset: 0x000E846D
+		// Token: 0x17000E5F RID: 3679
+		// (get) Token: 0x06003C26 RID: 15398 RVA: 0x000F41F5 File Offset: 0x000F23F5
 		public static BuildingType SettlementSiegeWorkshop
 		{
 			get
@@ -97,8 +97,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DE7 RID: 3559
-		// (get) Token: 0x06003990 RID: 14736 RVA: 0x000EA279 File Offset: 0x000E8479
+		// Token: 0x17000E60 RID: 3680
+		// (get) Token: 0x06003C27 RID: 15399 RVA: 0x000F4201 File Offset: 0x000F2401
 		public static BuildingType SettlementWaterworks
 		{
 			get
@@ -107,8 +107,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DE8 RID: 3560
-		// (get) Token: 0x06003991 RID: 14737 RVA: 0x000EA285 File Offset: 0x000E8485
+		// Token: 0x17000E61 RID: 3681
+		// (get) Token: 0x06003C28 RID: 15400 RVA: 0x000F420D File Offset: 0x000F240D
 		public static BuildingType SettlementCourthouse
 		{
 			get
@@ -117,8 +117,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DE9 RID: 3561
-		// (get) Token: 0x06003992 RID: 14738 RVA: 0x000EA291 File Offset: 0x000E8491
+		// Token: 0x17000E62 RID: 3682
+		// (get) Token: 0x06003C29 RID: 15401 RVA: 0x000F4219 File Offset: 0x000F2419
 		public static BuildingType SettlementMarketplace
 		{
 			get
@@ -127,8 +127,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DEA RID: 3562
-		// (get) Token: 0x06003993 RID: 14739 RVA: 0x000EA29D File Offset: 0x000E849D
+		// Token: 0x17000E63 RID: 3683
+		// (get) Token: 0x06003C2A RID: 15402 RVA: 0x000F4225 File Offset: 0x000F2425
 		public static BuildingType SettlementRoadsAndPaths
 		{
 			get
@@ -137,8 +137,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DEB RID: 3563
-		// (get) Token: 0x06003994 RID: 14740 RVA: 0x000EA2A9 File Offset: 0x000E84A9
+		// Token: 0x17000E64 RID: 3684
+		// (get) Token: 0x06003C2B RID: 15403 RVA: 0x000F4231 File Offset: 0x000F2431
 		public static BuildingType CastleFortifications
 		{
 			get
@@ -147,8 +147,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DEC RID: 3564
-		// (get) Token: 0x06003995 RID: 14741 RVA: 0x000EA2B5 File Offset: 0x000E84B5
+		// Token: 0x17000E65 RID: 3685
+		// (get) Token: 0x06003C2C RID: 15404 RVA: 0x000F423D File Offset: 0x000F243D
 		public static BuildingType CastleBarracks
 		{
 			get
@@ -157,8 +157,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DED RID: 3565
-		// (get) Token: 0x06003996 RID: 14742 RVA: 0x000EA2C1 File Offset: 0x000E84C1
+		// Token: 0x17000E66 RID: 3686
+		// (get) Token: 0x06003C2D RID: 15405 RVA: 0x000F4249 File Offset: 0x000F2449
 		public static BuildingType CastleTrainingFields
 		{
 			get
@@ -167,8 +167,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DEE RID: 3566
-		// (get) Token: 0x06003997 RID: 14743 RVA: 0x000EA2CD File Offset: 0x000E84CD
+		// Token: 0x17000E67 RID: 3687
+		// (get) Token: 0x06003C2E RID: 15406 RVA: 0x000F4255 File Offset: 0x000F2455
 		public static BuildingType CastleGuardHouse
 		{
 			get
@@ -177,8 +177,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DEF RID: 3567
-		// (get) Token: 0x06003998 RID: 14744 RVA: 0x000EA2D9 File Offset: 0x000E84D9
+		// Token: 0x17000E68 RID: 3688
+		// (get) Token: 0x06003C2F RID: 15407 RVA: 0x000F4261 File Offset: 0x000F2461
 		public static BuildingType CastleCastallansOffice
 		{
 			get
@@ -187,8 +187,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DF0 RID: 3568
-		// (get) Token: 0x06003999 RID: 14745 RVA: 0x000EA2E5 File Offset: 0x000E84E5
+		// Token: 0x17000E69 RID: 3689
+		// (get) Token: 0x06003C30 RID: 15408 RVA: 0x000F426D File Offset: 0x000F246D
 		public static BuildingType CastleSiegeWorkshop
 		{
 			get
@@ -197,8 +197,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DF1 RID: 3569
-		// (get) Token: 0x0600399A RID: 14746 RVA: 0x000EA2F1 File Offset: 0x000E84F1
+		// Token: 0x17000E6A RID: 3690
+		// (get) Token: 0x06003C31 RID: 15409 RVA: 0x000F4279 File Offset: 0x000F2479
 		public static BuildingType CastleCraftmansQuarters
 		{
 			get
@@ -207,8 +207,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DF2 RID: 3570
-		// (get) Token: 0x0600399B RID: 14747 RVA: 0x000EA2FD File Offset: 0x000E84FD
+		// Token: 0x17000E6B RID: 3691
+		// (get) Token: 0x06003C32 RID: 15410 RVA: 0x000F4285 File Offset: 0x000F2485
 		public static BuildingType CastleFarmlands
 		{
 			get
@@ -217,8 +217,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DF3 RID: 3571
-		// (get) Token: 0x0600399C RID: 14748 RVA: 0x000EA309 File Offset: 0x000E8509
+		// Token: 0x17000E6C RID: 3692
+		// (get) Token: 0x06003C33 RID: 15411 RVA: 0x000F4291 File Offset: 0x000F2491
 		public static BuildingType CastleGranary
 		{
 			get
@@ -227,8 +227,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DF4 RID: 3572
-		// (get) Token: 0x0600399D RID: 14749 RVA: 0x000EA315 File Offset: 0x000E8515
+		// Token: 0x17000E6D RID: 3693
+		// (get) Token: 0x06003C34 RID: 15412 RVA: 0x000F429D File Offset: 0x000F249D
 		public static BuildingType CastleMason
 		{
 			get
@@ -237,8 +237,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DF5 RID: 3573
-		// (get) Token: 0x0600399E RID: 14750 RVA: 0x000EA321 File Offset: 0x000E8521
+		// Token: 0x17000E6E RID: 3694
+		// (get) Token: 0x06003C35 RID: 15413 RVA: 0x000F42A9 File Offset: 0x000F24A9
 		public static BuildingType CastleRoadsAndPaths
 		{
 			get
@@ -247,8 +247,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DF6 RID: 3574
-		// (get) Token: 0x0600399F RID: 14751 RVA: 0x000EA32D File Offset: 0x000E852D
+		// Token: 0x17000E6F RID: 3695
+		// (get) Token: 0x06003C36 RID: 15414 RVA: 0x000F42B5 File Offset: 0x000F24B5
 		public static BuildingType SettlementDailyHousing
 		{
 			get
@@ -257,8 +257,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DF7 RID: 3575
-		// (get) Token: 0x060039A0 RID: 14752 RVA: 0x000EA339 File Offset: 0x000E8539
+		// Token: 0x17000E70 RID: 3696
+		// (get) Token: 0x06003C37 RID: 15415 RVA: 0x000F42C1 File Offset: 0x000F24C1
 		public static BuildingType SettlementDailyTrainMilitia
 		{
 			get
@@ -267,8 +267,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DF8 RID: 3576
-		// (get) Token: 0x060039A1 RID: 14753 RVA: 0x000EA345 File Offset: 0x000E8545
+		// Token: 0x17000E71 RID: 3697
+		// (get) Token: 0x06003C38 RID: 15416 RVA: 0x000F42CD File Offset: 0x000F24CD
 		public static BuildingType SettlementDailyFestivalAndGames
 		{
 			get
@@ -277,8 +277,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DF9 RID: 3577
-		// (get) Token: 0x060039A2 RID: 14754 RVA: 0x000EA351 File Offset: 0x000E8551
+		// Token: 0x17000E72 RID: 3698
+		// (get) Token: 0x06003C39 RID: 15417 RVA: 0x000F42D9 File Offset: 0x000F24D9
 		public static BuildingType SettlementDailyIrrigation
 		{
 			get
@@ -287,8 +287,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DFA RID: 3578
-		// (get) Token: 0x060039A3 RID: 14755 RVA: 0x000EA35D File Offset: 0x000E855D
+		// Token: 0x17000E73 RID: 3699
+		// (get) Token: 0x06003C3A RID: 15418 RVA: 0x000F42E5 File Offset: 0x000F24E5
 		public static BuildingType CastleDailySlackenGarrison
 		{
 			get
@@ -297,8 +297,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DFB RID: 3579
-		// (get) Token: 0x060039A4 RID: 14756 RVA: 0x000EA369 File Offset: 0x000E8569
+		// Token: 0x17000E74 RID: 3700
+		// (get) Token: 0x06003C3B RID: 15419 RVA: 0x000F42F1 File Offset: 0x000F24F1
 		public static BuildingType CastleDailyRaiseTroops
 		{
 			get
@@ -307,8 +307,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DFC RID: 3580
-		// (get) Token: 0x060039A5 RID: 14757 RVA: 0x000EA375 File Offset: 0x000E8575
+		// Token: 0x17000E75 RID: 3701
+		// (get) Token: 0x06003C3C RID: 15420 RVA: 0x000F42FD File Offset: 0x000F24FD
 		public static BuildingType CastleDailyDrills
 		{
 			get
@@ -317,8 +317,8 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x17000DFD RID: 3581
-		// (get) Token: 0x060039A6 RID: 14758 RVA: 0x000EA381 File Offset: 0x000E8581
+		// Token: 0x17000E76 RID: 3702
+		// (get) Token: 0x06003C3D RID: 15421 RVA: 0x000F4309 File Offset: 0x000F2509
 		public static BuildingType CastleDailyIrrigation
 		{
 			get
@@ -327,13 +327,13 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}
 		}
 
-		// Token: 0x060039A7 RID: 14759 RVA: 0x000EA38D File Offset: 0x000E858D
+		// Token: 0x06003C3E RID: 15422 RVA: 0x000F4315 File Offset: 0x000F2515
 		public DefaultBuildingTypes()
 		{
 			this.RegisterAll();
 		}
 
-		// Token: 0x060039A8 RID: 14760 RVA: 0x000EA39C File Offset: 0x000E859C
+		// Token: 0x06003C3F RID: 15423 RVA: 0x000F4324 File Offset: 0x000F2524
 		private void RegisterAll()
 		{
 			this._buildingSettlementFortifications = this.Create("building_settlement_fortifications");
@@ -370,13 +370,13 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			this.InitializeAll();
 		}
 
-		// Token: 0x060039A9 RID: 14761 RVA: 0x000EA5BE File Offset: 0x000E87BE
+		// Token: 0x06003C40 RID: 15424 RVA: 0x000F4546 File Offset: 0x000F2746
 		private BuildingType Create(string stringId)
 		{
 			return Game.Current.ObjectManager.RegisterPresumedObject<BuildingType>(new BuildingType(stringId));
 		}
 
-		// Token: 0x060039AA RID: 14762 RVA: 0x000EA5D8 File Offset: 0x000E87D8
+		// Token: 0x06003C41 RID: 15425 RVA: 0x000F4560 File Offset: 0x000F2760
 		private void InitializeAll()
 		{
 			this._buildingSettlementFortifications.Initialize(new TextObject("{=CVdK1ax1}Fortifications", null), new TextObject("{=dIM6xa2O}Better fortifications and higher walls around town, also increases the max garrison limit since it provides more space for the resident troops.", null), new int[]
@@ -467,7 +467,7 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			}, new Tuple<BuildingEffectEnum, BuildingEffectIncrementType, float, float, float>[]
 			{
 				new Tuple<BuildingEffectEnum, BuildingEffectIncrementType, float, float, float>(BuildingEffectEnum.ConstructionPerDay, BuildingEffectIncrementType.Add, 3f, 6f, 9f),
-				new Tuple<BuildingEffectEnum, BuildingEffectIncrementType, float, float, float>(BuildingEffectEnum.WallRepairSpeed, BuildingEffectIncrementType.AddFactor, 0.05f, 0.15f, 0.3f)
+				new Tuple<BuildingEffectEnum, BuildingEffectIncrementType, float, float, float>(BuildingEffectEnum.WallRepairSpeed, BuildingEffectIncrementType.AddFactor, 0.1f, 0.2f, 0.3f)
 			}, false, 0f, 0);
 			this._buildingSettlementWaterworks.Initialize(new TextObject("{=DA0y7B3S}Waterworks", null), new TextObject("{=SfbwSASh}Waterways and sanitation, decrease food consumption.", null), new int[]
 			{
@@ -610,7 +610,7 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			{
 				new Tuple<BuildingEffectEnum, BuildingEffectIncrementType, float, float, float>(BuildingEffectEnum.Prosperity, BuildingEffectIncrementType.Add, 2f, 2f, 2f)
 			});
-			this._buildingSettlementDailyTrainMilitia.InitializeDailyProject(new TextObject("{=p1Y3EU5O}Train Militia", null), new TextObject("{=61J1wa6k}Schedule drills for commoners, increasing militia recruitment.", null), new Tuple<BuildingEffectEnum, BuildingEffectIncrementType, float, float, float>[]
+			this._buildingSettlementDailyTrainMilitia.InitializeDailyProject(new TextObject("{=p1Y3EU5O}Train Militia", null), new TextObject("{=61J1wa6k}Schedule drills for commoners, increasing militia recruitment and auto recruitment.", null), new Tuple<BuildingEffectEnum, BuildingEffectIncrementType, float, float, float>[]
 			{
 				new Tuple<BuildingEffectEnum, BuildingEffectIncrementType, float, float, float>(BuildingEffectEnum.Militia, BuildingEffectIncrementType.Add, 2f, 2f, 2f),
 				new Tuple<BuildingEffectEnum, BuildingEffectIncrementType, float, float, float>(BuildingEffectEnum.GarrisonAutoRecruitment, BuildingEffectIncrementType.Add, 1f, 1f, 1f)
@@ -642,100 +642,100 @@ namespace TaleWorlds.CampaignSystem.Settlements.Buildings
 			});
 		}
 
-		// Token: 0x040011E0 RID: 4576
+		// Token: 0x0400127E RID: 4734
 		public const int MaxBuildingLevel = 3;
 
-		// Token: 0x040011E1 RID: 4577
+		// Token: 0x0400127F RID: 4735
 		private BuildingType _buildingSettlementFortifications;
 
-		// Token: 0x040011E2 RID: 4578
+		// Token: 0x04001280 RID: 4736
 		private BuildingType _buildingSettlementMarketplace;
 
-		// Token: 0x040011E3 RID: 4579
+		// Token: 0x04001281 RID: 4737
 		private BuildingType _buildingSettlementTrainingFields;
 
-		// Token: 0x040011E4 RID: 4580
+		// Token: 0x04001282 RID: 4738
 		private BuildingType _buildingSettlementBarracks;
 
-		// Token: 0x040011E5 RID: 4581
+		// Token: 0x04001283 RID: 4739
 		private BuildingType _buildingSettlementSiegeWorkshop;
 
-		// Token: 0x040011E6 RID: 4582
+		// Token: 0x04001284 RID: 4740
 		private BuildingType _buildingSettlementGuardHouse;
 
-		// Token: 0x040011E7 RID: 4583
+		// Token: 0x04001285 RID: 4741
 		private BuildingType _buildingSettlementTaxOffice;
 
-		// Token: 0x040011E8 RID: 4584
+		// Token: 0x04001286 RID: 4742
 		private BuildingType _buildingSettlementWarehouse;
 
-		// Token: 0x040011E9 RID: 4585
+		// Token: 0x04001287 RID: 4743
 		private BuildingType _buildingSettlementMason;
 
-		// Token: 0x040011EA RID: 4586
+		// Token: 0x04001288 RID: 4744
 		private BuildingType _buildingSettlementCourthouse;
 
-		// Token: 0x040011EB RID: 4587
+		// Token: 0x04001289 RID: 4745
 		private BuildingType _buildingSettlementWaterworks;
 
-		// Token: 0x040011EC RID: 4588
+		// Token: 0x0400128A RID: 4746
 		private BuildingType _buildingSettlementRoadsAndPaths;
 
-		// Token: 0x040011ED RID: 4589
+		// Token: 0x0400128B RID: 4747
 		private BuildingType _buildingCastleFortifications;
 
-		// Token: 0x040011EE RID: 4590
+		// Token: 0x0400128C RID: 4748
 		private BuildingType _buildingCastleBarracks;
 
-		// Token: 0x040011EF RID: 4591
+		// Token: 0x0400128D RID: 4749
 		private BuildingType _buildingCastleTrainingFields;
 
-		// Token: 0x040011F0 RID: 4592
+		// Token: 0x0400128E RID: 4750
 		private BuildingType _buildingCastleGranary;
 
-		// Token: 0x040011F1 RID: 4593
+		// Token: 0x0400128F RID: 4751
 		private BuildingType _buildingCastleGuardHouse;
 
-		// Token: 0x040011F2 RID: 4594
+		// Token: 0x04001290 RID: 4752
 		private BuildingType _buildingCastleCastallansOffice;
 
-		// Token: 0x040011F3 RID: 4595
+		// Token: 0x04001291 RID: 4753
 		private BuildingType _buildingCastleSiegeWorkshop;
 
-		// Token: 0x040011F4 RID: 4596
+		// Token: 0x04001292 RID: 4754
 		private BuildingType _buildingCastleCraftmansQuarters;
 
-		// Token: 0x040011F5 RID: 4597
+		// Token: 0x04001293 RID: 4755
 		private BuildingType _buildingCastleFarmlands;
 
-		// Token: 0x040011F6 RID: 4598
+		// Token: 0x04001294 RID: 4756
 		private BuildingType _buildingSettlementDailyHousing;
 
-		// Token: 0x040011F7 RID: 4599
+		// Token: 0x04001295 RID: 4757
 		private BuildingType _buildingCastleMason;
 
-		// Token: 0x040011F8 RID: 4600
+		// Token: 0x04001296 RID: 4758
 		private BuildingType _buildingCastleRoadsAndPaths;
 
-		// Token: 0x040011F9 RID: 4601
+		// Token: 0x04001297 RID: 4759
 		private BuildingType _buildingSettlementDailyIrrigation;
 
-		// Token: 0x040011FA RID: 4602
+		// Token: 0x04001298 RID: 4760
 		private BuildingType _buildingSettlementDailyTrainMilitia;
 
-		// Token: 0x040011FB RID: 4603
+		// Token: 0x04001299 RID: 4761
 		private BuildingType _buildingCastleDailySlackenGarrison;
 
-		// Token: 0x040011FC RID: 4604
+		// Token: 0x0400129A RID: 4762
 		private BuildingType _buildingSettlementDailyFestivalAndGames;
 
-		// Token: 0x040011FD RID: 4605
+		// Token: 0x0400129B RID: 4763
 		private BuildingType _buildingCastleDailyRaiseTroops;
 
-		// Token: 0x040011FE RID: 4606
+		// Token: 0x0400129C RID: 4764
 		private BuildingType _buildingCastleDailyDrills;
 
-		// Token: 0x040011FF RID: 4607
+		// Token: 0x0400129D RID: 4765
 		private BuildingType _buildingCastleDailyIrrigation;
 	}
 }

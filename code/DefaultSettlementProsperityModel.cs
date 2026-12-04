@@ -11,10 +11,10 @@ using TaleWorlds.Localization;
 
 namespace TaleWorlds.CampaignSystem.GameComponents
 {
-	// Token: 0x0200014E RID: 334
+	// Token: 0x02000157 RID: 343
 	public class DefaultSettlementProsperityModel : SettlementProsperityModel
 	{
-		// Token: 0x060019F0 RID: 6640 RVA: 0x00082170 File Offset: 0x00080370
+		// Token: 0x06001AB9 RID: 6841 RVA: 0x0008786C File Offset: 0x00085A6C
 		public override ExplainedNumber CalculateProsperityChange(Town fortification, bool includeDescriptions = false)
 		{
 			ExplainedNumber result = new ExplainedNumber(0f, includeDescriptions, null);
@@ -22,7 +22,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return result;
 		}
 
-		// Token: 0x060019F1 RID: 6641 RVA: 0x00082198 File Offset: 0x00080398
+		// Token: 0x06001ABA RID: 6842 RVA: 0x00087894 File Offset: 0x00085A94
 		public override ExplainedNumber CalculateHearthChange(Village village, bool includeDescriptions = false)
 		{
 			ExplainedNumber result = new ExplainedNumber(0f, includeDescriptions, null);
@@ -30,7 +30,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return result;
 		}
 
-		// Token: 0x060019F2 RID: 6642 RVA: 0x000821C0 File Offset: 0x000803C0
+		// Token: 0x06001ABB RID: 6843 RVA: 0x000878BC File Offset: 0x00085ABC
 		private void CalculateHearthChangeInternal(Village village, ref ExplainedNumber result, bool includeDescriptions)
 		{
 			if (village.VillageState == Village.VillageStates.Normal)
@@ -47,9 +47,9 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 			if (village.Bound != null && village.VillageState == Village.VillageStates.Normal)
 			{
-				PerkHelper.AddPerkBonusForTown(DefaultPerks.Medicine.BushDoctor, village.Bound.Town, ref result);
-				PerkHelper.AddPerkBonusForTown(DefaultPerks.Athletics.Energetic, village.Bound.Town, ref result);
-				PerkHelper.AddPerkBonusForTown(DefaultPerks.Steward.AidCorps, village.Bound.Town, ref result);
+				PerkHelper.AddPerkBonusForTown(DefaultPerks.Medicine.BushDoctor, village.Bound.Town, true, ref result);
+				PerkHelper.AddPerkBonusForTown(DefaultPerks.Athletics.Energetic, village.Bound.Town, false, ref result);
+				PerkHelper.AddPerkBonusForTown(DefaultPerks.Steward.AidCorps, village.Bound.Town, false, ref result);
 				if (village.Bound.IsFortification)
 				{
 					village.Bound.Town.AddEffectOfBuildings(BuildingEffectEnum.VillageHeartsPerDay, ref result);
@@ -59,17 +59,39 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			{
 				result.AddFactor(DefaultCulturalFeats.EmpireVillageHearthFeat.EffectBonus, GameTexts.FindText("str_culture", null));
 			}
+			Settlement bound = village.Bound;
+			Hero hero;
+			if (bound == null)
+			{
+				hero = null;
+			}
+			else
+			{
+				Town town = bound.Town;
+				hero = ((town != null) ? town.Governor : null);
+			}
+			Hero hero2 = hero;
+			if (hero2 != null)
+			{
+				Settlement currentSettlement = hero2.CurrentSettlement;
+				Town town2 = (currentSettlement != null) ? currentSettlement.Town : null;
+				Settlement bound2 = village.Bound;
+				if (town2 == ((bound2 != null) ? bound2.Town : null) && result.ResultNumber >= 0f)
+				{
+					TraitEffectHelper.ApplyTraitEffect(hero2, DefaultPersonalityTraitEffects.MercyHearthGrowthEffect, ref result);
+				}
+			}
 			Campaign.Current.Models.IssueModel.GetIssueEffectsOfSettlement(DefaultIssueEffects.VillageHearth, village.Settlement, ref result);
 		}
 
-		// Token: 0x060019F3 RID: 6643 RVA: 0x00082358 File Offset: 0x00080558
+		// Token: 0x06001ABC RID: 6844 RVA: 0x00087AB8 File Offset: 0x00085CB8
 		private void CalculateProsperityChangeInternal(Town fortification, ref ExplainedNumber explainedNumber)
 		{
 			float foodChange = fortification.FoodChange;
 			if (fortification.Owner.IsStarving)
 			{
 				ExplainedNumber explainedNumber2 = new ExplainedNumber((float)((foodChange < 0f) ? ((int)foodChange) : 0), false, null);
-				PerkHelper.AddPerkBonusForTown(DefaultPerks.Medicine.HelpingHands, fortification, ref explainedNumber2);
+				PerkHelper.AddPerkBonusForTown(DefaultPerks.Medicine.HelpingHands, fortification, false, ref explainedNumber2);
 				explainedNumber.Add(explainedNumber2.ResultNumber * 0.5f, DefaultSettlementProsperityModel.FoodShortageText, null);
 			}
 			if (fortification.IsTown)
@@ -144,7 +166,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					explainedNumber.Add((float)num3 * 0.1f, DefaultSettlementProsperityModel.ProsperityFromMarketText, null);
 				}
 			}
-			PerkHelper.AddPerkBonusForTown(DefaultPerks.Medicine.PristineStreets, fortification, ref explainedNumber);
+			PerkHelper.AddPerkBonusForTown(DefaultPerks.Medicine.PristineStreets, fortification, true, ref explainedNumber);
 			if (PerkHelper.GetPerkValueForTown(DefaultPerks.Engineering.Apprenticeship, fortification))
 			{
 				float num4 = 0f;
@@ -164,7 +186,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			{
 				if (building2.CurrentLevel > 0 && !building2.BuildingType.IsMilitaryProject && !building2.BuildingType.IsDailyProject)
 				{
-					PerkHelper.AddPerkBonusForTown(DefaultPerks.Medicine.CleanInfrastructure, fortification, ref explainedNumber);
+					PerkHelper.AddPerkBonusForTown(DefaultPerks.Medicine.CleanInfrastructure, fortification, true, ref explainedNumber);
 				}
 			}
 			if (fortification.Loyalty > (float)Campaign.Current.Models.SettlementLoyaltyModel.ThresholdForProsperityBoost && foodChange > 0f)
@@ -201,28 +223,28 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			this.GetSettlementProsperityChangeDueToIssues(fortification.Settlement, ref explainedNumber);
 		}
 
-		// Token: 0x060019F4 RID: 6644 RVA: 0x000828F4 File Offset: 0x00080AF4
+		// Token: 0x06001ABD RID: 6845 RVA: 0x0008805C File Offset: 0x0008625C
 		private void GetSettlementProsperityChangeDueToIssues(Settlement settlement, ref ExplainedNumber result)
 		{
 			Campaign.Current.Models.IssueModel.GetIssueEffectsOfSettlement(DefaultIssueEffects.SettlementProsperity, settlement, ref result);
 		}
 
-		// Token: 0x0400089D RID: 2205
+		// Token: 0x040008D9 RID: 2265
 		private readonly TextObject SurplusFoodText = GameTexts.FindText("str_surplus_food", null);
 
-		// Token: 0x0400089E RID: 2206
+		// Token: 0x040008DA RID: 2266
 		private readonly TextObject LoyaltyText = GameTexts.FindText("str_loyalty", null);
 
-		// Token: 0x0400089F RID: 2207
+		// Token: 0x040008DB RID: 2267
 		private static readonly TextObject FoodShortageText = new TextObject("{=qTFKvGSg}Food Shortage", null);
 
-		// Token: 0x040008A0 RID: 2208
+		// Token: 0x040008DC RID: 2268
 		private static readonly TextObject ProsperityFromMarketText = new TextObject("{=RNT5hMVb}Goods From Market", null);
 
-		// Token: 0x040008A1 RID: 2209
+		// Token: 0x040008DD RID: 2269
 		private static readonly TextObject RaidedText = new TextObject("{=RVas572P}Raided", null);
 
-		// Token: 0x040008A2 RID: 2210
+		// Token: 0x040008DE RID: 2270
 		private static readonly TextObject HousingCostsText = new TextObject("{=ByRAgJy4}Housing Costs", null);
 	}
 }

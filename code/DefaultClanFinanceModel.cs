@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Helpers;
+using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,11 +15,25 @@ using TaleWorlds.Localization;
 
 namespace TaleWorlds.CampaignSystem.GameComponents
 {
-	// Token: 0x02000102 RID: 258
+	// Token: 0x0200010A RID: 266
 	public class DefaultClanFinanceModel : ClanFinanceModel
 	{
-		// Token: 0x17000637 RID: 1591
-		// (get) Token: 0x060016BE RID: 5822 RVA: 0x00067E70 File Offset: 0x00066070
+		// Token: 0x17000661 RID: 1633
+		// (get) Token: 0x0600177C RID: 6012 RVA: 0x0006D3C5 File Offset: 0x0006B5C5
+		private ITradeAgreementsCampaignBehavior TradeAgreementsBehavior
+		{
+			get
+			{
+				if (this._tradeAgreementsCampaignBehavior == null)
+				{
+					this._tradeAgreementsCampaignBehavior = Campaign.Current.GetCampaignBehavior<ITradeAgreementsCampaignBehavior>();
+				}
+				return this._tradeAgreementsCampaignBehavior;
+			}
+		}
+
+		// Token: 0x17000662 RID: 1634
+		// (get) Token: 0x0600177D RID: 6013 RVA: 0x0006D3E5 File Offset: 0x0006B5E5
 		public override int PartyGoldLowerThreshold
 		{
 			get
@@ -27,7 +42,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x060016BF RID: 5823 RVA: 0x00067E78 File Offset: 0x00066078
+		// Token: 0x0600177E RID: 6014 RVA: 0x0006D3EC File Offset: 0x0006B5EC
 		public override ExplainedNumber CalculateClanGoldChange(Clan clan, bool includeDescriptions = false, bool applyWithdrawals = false, bool includeDetails = false)
 		{
 			ExplainedNumber result = new ExplainedNumber(0f, includeDescriptions, null);
@@ -36,7 +51,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return result;
 		}
 
-		// Token: 0x060016C0 RID: 5824 RVA: 0x00067EAC File Offset: 0x000660AC
+		// Token: 0x0600177F RID: 6015 RVA: 0x0006D420 File Offset: 0x0006B620
 		public override ExplainedNumber CalculateClanIncome(Clan clan, bool includeDescriptions = false, bool applyWithdrawals = false, bool includeDetails = false)
 		{
 			ExplainedNumber result = new ExplainedNumber(0f, includeDescriptions, null);
@@ -44,7 +59,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return result;
 		}
 
-		// Token: 0x060016C1 RID: 5825 RVA: 0x00067ED4 File Offset: 0x000660D4
+		// Token: 0x06001780 RID: 6016 RVA: 0x0006D448 File Offset: 0x0006B648
 		private void CalculateClanIncomeInternal(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals = false, bool includeDetails = false)
 		{
 			if (clan.IsEliminated)
@@ -73,6 +88,10 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			{
 				this.AddIncomeFromTribute(clan, ref goldChange, applyWithdrawals, includeDetails);
 				this.AddIncomeFromCallToWarAgrements(clan, ref goldChange, applyWithdrawals);
+				if (clan.Kingdom != null && this.TradeAgreementsBehavior != null)
+				{
+					this.AddIncomeFromTradeAgreements(clan, ref goldChange, applyWithdrawals, includeDetails);
+				}
 			}
 			if (clan.Gold < 30000 && clan.Kingdom != null && clan.Leader != Hero.MainHero && !clan.IsUnderMercenaryService)
 			{
@@ -86,7 +105,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x060016C2 RID: 5826 RVA: 0x00068034 File Offset: 0x00066234
+		// Token: 0x06001781 RID: 6017 RVA: 0x0006D5C4 File Offset: 0x0006B7C4
 		public void CalculateClanExpensesInternal(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals = false, bool includeDetails = false)
 		{
 			this.AddExpensesFromPartiesAndGarrisons(clan, ref goldChange, applyWithdrawals, includeDetails);
@@ -103,7 +122,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				{
 					clan.Kingdom.KingdomBudgetWallet += num;
 				}
-				goldChange.Add((float)(-(float)num), Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._kingdomBudgetStr, null), null);
+				goldChange.Add((float)(-(float)num), DefaultClanFinanceModel._kingdomBudgetText, null);
 			}
 			if (clan.DebtToKingdom > 0)
 			{
@@ -119,7 +138,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x060016C3 RID: 5827 RVA: 0x00068118 File Offset: 0x00066318
+		// Token: 0x06001782 RID: 6018 RVA: 0x0006D698 File Offset: 0x0006B898
 		private void AddPlayerExpenseForWorkshops(ref ExplainedNumber goldChange)
 		{
 			int num = 0;
@@ -130,10 +149,10 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					num -= workshop.Expense;
 				}
 			}
-			goldChange.Add((float)num, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._shopExpenseStr, null), null);
+			goldChange.Add((float)num, DefaultClanFinanceModel._shopExpenseText, null);
 		}
 
-		// Token: 0x060016C4 RID: 5828 RVA: 0x000681B0 File Offset: 0x000663B0
+		// Token: 0x06001783 RID: 6019 RVA: 0x0006D720 File Offset: 0x0006B920
 		public override ExplainedNumber CalculateClanExpenses(Clan clan, bool includeDescriptions = false, bool applyWithdrawals = false, bool includeDetails = false)
 		{
 			ExplainedNumber result = new ExplainedNumber(0f, includeDescriptions, null);
@@ -141,7 +160,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return result;
 		}
 
-		// Token: 0x060016C5 RID: 5829 RVA: 0x000681D8 File Offset: 0x000663D8
+		// Token: 0x06001784 RID: 6020 RVA: 0x0006D748 File Offset: 0x0006B948
 		private void AddPaymentForDebts(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			if (clan.Kingdom != null && clan.DebtToKingdom > 0)
@@ -152,50 +171,57 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					num = MathF.Min(num, (int)((float)clan.Gold + goldChange.ResultNumber));
 					clan.DebtToKingdom -= num;
 				}
-				goldChange.Add((float)(-(float)num), Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._debtStr, null), null);
+				goldChange.Add((float)(-(float)num), DefaultClanFinanceModel._debtText, null);
 			}
 		}
 
-		// Token: 0x060016C6 RID: 5830 RVA: 0x00068244 File Offset: 0x00066444
+		// Token: 0x06001785 RID: 6021 RVA: 0x0006D7A4 File Offset: 0x0006B9A4
 		private void AddRulingClanIncome(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals, bool includeDetails)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(0f, goldChange.IncludeDescriptions, null);
-			int num = 0;
-			int num2 = 0;
-			bool flag = clan.Kingdom.ActivePolicies.Contains(DefaultPolicies.LandTax);
-			float num3 = 0f;
-			foreach (Town town in clan.Fiefs)
+			Kingdom kingdom = clan.Kingdom;
+			if (kingdom.ActivePolicies.Contains(DefaultPolicies.LandTax))
 			{
-				num += (int)Campaign.Current.Models.SettlementTaxModel.CalculateTownTax(town, false).ResultNumber;
-				num2++;
-			}
-			if (flag)
-			{
-				foreach (Village village in clan.Kingdom.Villages)
+				float num = 0f;
+				foreach (Village village in kingdom.Villages)
 				{
 					if (!village.IsOwnerUnassigned && village.Settlement.OwnerClan != clan && village.VillageState != Village.VillageStates.Looted && village.VillageState != Village.VillageStates.BeingRaided)
 					{
-						int num4 = (int)((float)village.TradeTaxAccumulated / this.RevenueSmoothenFraction());
-						num3 += (float)num4 * 0.05f;
+						int num2 = (int)((float)village.TradeTaxAccumulated / this.RevenueSmoothenFraction());
+						num += (float)num2 * 0.05f;
 					}
 				}
-				if (num3 > 1E-05f)
+				if (num > 1E-05f)
 				{
-					explainedNumber.Add((float)((int)num3), DefaultPolicies.LandTax.Name, null);
+					explainedNumber.Add((float)((int)num), DefaultPolicies.LandTax.Name, null);
 				}
 			}
-			Kingdom kingdom = clan.Kingdom;
-			if (kingdom.RulingClan == clan)
+			if (kingdom.ActivePolicies.Contains(DefaultPolicies.WarTax))
 			{
-				if (kingdom.ActivePolicies.Contains(DefaultPolicies.WarTax))
+				float num3 = 0f;
+				foreach (Town town in kingdom.Fiefs)
 				{
-					int num5 = (int)((float)num * 0.05f);
-					explainedNumber.Add((float)num5, DefaultPolicies.WarTax.Name, null);
+					num3 += Campaign.Current.Models.SettlementTaxModel.CalculateTownTax(town, false).ResultNumber;
 				}
-				if (kingdom.ActivePolicies.Contains(DefaultPolicies.DebasementOfTheCurrency))
+				int num4 = (int)(num3 * 0.05f);
+				explainedNumber.Add((float)num4, DefaultPolicies.WarTax.Name, null);
+			}
+			if (kingdom.ActivePolicies.Contains(DefaultPolicies.CrownDuty))
+			{
+				foreach (Town town2 in kingdom.Fiefs)
 				{
-					explainedNumber.Add((float)(num2 * 100), DefaultPolicies.DebasementOfTheCurrency.Name, null);
+					int num5 = (int)((float)town2.TradeTaxAccumulated * 0.05f);
+					explainedNumber.Add((float)num5, DefaultPolicies.CrownDuty.Name, null);
+					if (applyWithdrawals)
+					{
+						town2.TradeTaxAccumulated -= num5;
+					}
 				}
+			}
+			if (kingdom.ActivePolicies.Contains(DefaultPolicies.DebasementOfTheCurrency))
+			{
+				int count = kingdom.Fiefs.Count;
+				explainedNumber.Add((float)(count * 100), DefaultPolicies.DebasementOfTheCurrency.Name, null);
 			}
 			int num6 = 0;
 			int num7 = 0;
@@ -237,7 +263,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x060016C7 RID: 5831 RVA: 0x00068574 File Offset: 0x00066774
+		// Token: 0x06001786 RID: 6022 RVA: 0x0006DB48 File Offset: 0x0006BD48
 		private void AddExpensesForHiredMercenaries(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			Kingdom kingdom = clan.Kingdom;
@@ -247,7 +273,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				if (kingdom.MercenaryWallet < 0)
 				{
 					int num2 = (int)((float)(-(float)kingdom.MercenaryWallet) * num);
-					DefaultClanFinanceModel.ApplyShareForExpenses(clan, ref goldChange, applyWithdrawals, num2, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._mercenaryExpensesStr, null));
+					DefaultClanFinanceModel.ApplyShareForExpenses(clan, ref goldChange, applyWithdrawals, num2, DefaultClanFinanceModel._mercenaryExpensesText);
 					if (applyWithdrawals)
 					{
 						kingdom.MercenaryWallet += num2;
@@ -256,7 +282,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x060016C8 RID: 5832 RVA: 0x000685D8 File Offset: 0x000667D8
+		// Token: 0x06001787 RID: 6023 RVA: 0x0006DB9C File Offset: 0x0006BD9C
 		private void AddExpensesForTributes(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			Kingdom kingdom = clan.Kingdom;
@@ -266,7 +292,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				if (kingdom.TributeWallet < 0)
 				{
 					int num2 = (int)((float)(-(float)kingdom.TributeWallet) * num);
-					DefaultClanFinanceModel.ApplyShareForExpenses(clan, ref goldChange, applyWithdrawals, num2, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._tributeExpensesStr, null));
+					DefaultClanFinanceModel.ApplyShareForExpenses(clan, ref goldChange, applyWithdrawals, num2, DefaultClanFinanceModel._tributeExpensesText);
 					if (applyWithdrawals)
 					{
 						kingdom.TributeWallet += num2;
@@ -275,7 +301,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x060016C9 RID: 5833 RVA: 0x0006863C File Offset: 0x0006683C
+		// Token: 0x06001788 RID: 6024 RVA: 0x0006DBF0 File Offset: 0x0006BDF0
 		private void AddExpensesForCallToWarAgreements(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			Kingdom kingdom = clan.Kingdom;
@@ -290,7 +316,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					num3 = MathF.Max(0, num4 - 5000);
 					clan.DebtToKingdom += num2 - num3;
 				}
-				DefaultClanFinanceModel.ApplyShareForExpenses(clan, ref goldChange, applyWithdrawals, num3, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._callToWarExpenses, null));
+				DefaultClanFinanceModel.ApplyShareForExpenses(clan, ref goldChange, applyWithdrawals, num3, DefaultClanFinanceModel._callToWarExpenses);
 				if (applyWithdrawals)
 				{
 					kingdom.CallToWarWallet += num2;
@@ -298,8 +324,8 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x060016CA RID: 5834 RVA: 0x000686E4 File Offset: 0x000668E4
-		private static void ApplyShareForExpenses(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals, int expenseShare, TextObject mercenaryExpensesStr)
+		// Token: 0x06001789 RID: 6025 RVA: 0x0006DC84 File Offset: 0x0006BE84
+		private static void ApplyShareForExpenses(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals, int expenseShare, TextObject mercenaryExpensesText)
 		{
 			if (applyWithdrawals)
 			{
@@ -311,10 +337,10 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					clan.DebtToKingdom += num2;
 				}
 			}
-			goldChange.Add((float)(-(float)expenseShare), mercenaryExpensesStr, null);
+			goldChange.Add((float)(-(float)expenseShare), mercenaryExpensesText, null);
 		}
 
-		// Token: 0x060016CB RID: 5835 RVA: 0x0006872C File Offset: 0x0006692C
+		// Token: 0x0600178A RID: 6026 RVA: 0x0006DCCC File Offset: 0x0006BECC
 		private void AddSettlementIncome(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals, bool includeDetails)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(0f, goldChange.IncludeDescriptions, null);
@@ -323,9 +349,18 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				ExplainedNumber explainedNumber2 = Campaign.Current.Models.SettlementTaxModel.CalculateTownTax(town, false);
 				ExplainedNumber explainedNumber3 = Campaign.Current.Models.ClanFinanceModel.CalculateTownIncomeFromTariffs(clan, town, applyWithdrawals);
 				int num = Campaign.Current.Models.ClanFinanceModel.CalculateTownIncomeFromProjects(town);
-				explainedNumber.Add((float)((int)explainedNumber2.ResultNumber), Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._townTaxStr, null), town.Name);
-				explainedNumber.Add((float)((int)explainedNumber3.ResultNumber), Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._tariffTaxStr, null), town.Name);
-				explainedNumber.Add((float)num, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._projectsIncomeStr, null), null);
+				if (explainedNumber.IncludeDescriptions)
+				{
+					explainedNumber.Add((float)((int)explainedNumber2.ResultNumber), Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._townTaxStr, null), town.Name);
+					explainedNumber.Add((float)((int)explainedNumber3.ResultNumber), Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._tariffTaxStr, null), town.Name);
+					explainedNumber.Add((float)num, DefaultClanFinanceModel._projectsIncomeText, null);
+				}
+				else
+				{
+					explainedNumber.Add((float)((int)explainedNumber2.ResultNumber), null, null);
+					explainedNumber.Add((float)((int)explainedNumber3.ResultNumber), null, null);
+					explainedNumber.Add((float)num, null, null);
+				}
 				foreach (Village village in town.Villages)
 				{
 					int num2 = this.CalculateVillageIncome(clan, village, applyWithdrawals);
@@ -334,21 +369,21 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 			if (!includeDetails)
 			{
-				goldChange.Add(explainedNumber.ResultNumber, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._settlementIncome, null), null);
+				goldChange.Add(explainedNumber.ResultNumber, DefaultClanFinanceModel._settlementIncome, null);
 				return;
 			}
-			goldChange.AddFromExplainedNumber(explainedNumber, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._settlementIncome, null));
+			goldChange.AddFromExplainedNumber(explainedNumber, DefaultClanFinanceModel._settlementIncome);
 		}
 
-		// Token: 0x060016CC RID: 5836 RVA: 0x00068908 File Offset: 0x00066B08
+		// Token: 0x0600178B RID: 6027 RVA: 0x0006DEB0 File Offset: 0x0006C0B0
 		public override ExplainedNumber CalculateTownIncomeFromTariffs(Clan clan, Town town, bool applyWithdrawals = false)
 		{
 			ExplainedNumber result = new ExplainedNumber((float)((int)((float)town.TradeTaxAccumulated / this.RevenueSmoothenFraction())), false, null);
 			int num = MathF.Round(result.ResultNumber);
-			PerkHelper.AddPerkBonusForTown(DefaultPerks.Trade.ContentTrades, town, ref result);
-			PerkHelper.AddPerkBonusForTown(DefaultPerks.Crossbow.Steady, town, ref result);
-			PerkHelper.AddPerkBonusForTown(DefaultPerks.Roguery.SaltTheEarth, town, ref result);
-			PerkHelper.AddPerkBonusForTown(DefaultPerks.Steward.GivingHands, town, ref result);
+			PerkHelper.AddPerkBonusForTown(DefaultPerks.Trade.ContentTrades, town, true, ref result);
+			PerkHelper.AddPerkBonusForTown(DefaultPerks.Crossbow.Steady, town, false, ref result);
+			PerkHelper.AddPerkBonusForTown(DefaultPerks.Roguery.SaltTheEarth, town, false, ref result);
+			PerkHelper.AddPerkBonusForTown(DefaultPerks.Steward.GivingHands, town, false, ref result);
 			this.CalculateSettlementProjectTariffBonuses(town, ref result);
 			if (applyWithdrawals)
 			{
@@ -361,25 +396,25 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return result;
 		}
 
-		// Token: 0x060016CD RID: 5837 RVA: 0x000689A5 File Offset: 0x00066BA5
+		// Token: 0x0600178C RID: 6028 RVA: 0x0006DF55 File Offset: 0x0006C155
 		private void CalculateSettlementProjectTariffBonuses(Town town, ref ExplainedNumber result)
 		{
 			town.AddEffectOfBuildings(BuildingEffectEnum.TariffIncome, ref result);
 		}
 
-		// Token: 0x060016CE RID: 5838 RVA: 0x000689B0 File Offset: 0x00066BB0
+		// Token: 0x0600178D RID: 6029 RVA: 0x0006DF60 File Offset: 0x0006C160
 		public override int CalculateTownIncomeFromProjects(Town town)
 		{
 			ExplainedNumber explainedNumber = default(ExplainedNumber);
-			if (town.CurrentDefaultBuilding != null && town.Governor != null && town.Governor.GetPerkValue(DefaultPerks.Engineering.ArchitecturalCommisions))
+			if (town.CurrentDefaultBuilding != null && town.Governor != null)
 			{
-				explainedNumber.Add((float)((int)DefaultPerks.Engineering.ArchitecturalCommisions.SecondaryBonus), null, null);
+				PerkHelper.AddPerkBonusForTown(DefaultPerks.Engineering.ArchitecturalCommisions, town, false, ref explainedNumber);
 			}
 			town.AddEffectOfBuildings(BuildingEffectEnum.DenarByBoundVillageHeartPerDay, ref explainedNumber);
 			return (int)explainedNumber.ResultNumber;
 		}
 
-		// Token: 0x060016CF RID: 5839 RVA: 0x00068A10 File Offset: 0x00066C10
+		// Token: 0x0600178E RID: 6030 RVA: 0x0006DFA8 File Offset: 0x0006C1A8
 		public override int CalculateVillageIncome(Clan clan, Village village, bool applyWithdrawals = false)
 		{
 			int num = (village.VillageState == Village.VillageStates.Looted || village.VillageState == Village.VillageStates.BeingRaided) ? 0 : ((int)((float)village.TradeTaxAccumulated / this.RevenueSmoothenFraction()));
@@ -390,7 +425,8 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 			if (village.Bound.Town != null && village.Bound.Town.Governor != null && village.Bound.Town.Governor.GetPerkValue(DefaultPerks.Scouting.ForestKin))
 			{
-				num += MathF.Round((float)num * DefaultPerks.Scouting.ForestKin.SecondaryBonus);
+				int num3 = MathF.Round((float)num * DefaultPerks.Scouting.ForestKin.SecondaryBonus);
+				num += num3;
 			}
 			Settlement bound = village.Bound;
 			bool flag;
@@ -418,7 +454,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num;
 		}
 
-		// Token: 0x060016D0 RID: 5840 RVA: 0x00068B44 File Offset: 0x00066D44
+		// Token: 0x0600178F RID: 6031 RVA: 0x0006E0E0 File Offset: 0x0006C2E0
 		private static float CalculateShareFactor(Clan clan)
 		{
 			Kingdom kingdom = clan.Kingdom;
@@ -440,7 +476,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}) + ((clan == kingdom.RulingClan) ? 1 : 0) + 1) / (float)num;
 		}
 
-		// Token: 0x060016D1 RID: 5841 RVA: 0x00068BD0 File Offset: 0x00066DD0
+		// Token: 0x06001790 RID: 6032 RVA: 0x0006E16C File Offset: 0x0006C36C
 		private void AddMercenaryIncome(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			if (clan.IsUnderMercenaryService && clan.Leader != null && clan.Kingdom != null)
@@ -450,11 +486,11 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				{
 					clan.Kingdom.MercenaryWallet -= num;
 				}
-				goldChange.Add((float)num, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._mercenaryStr, null), null);
+				goldChange.Add((float)num, DefaultClanFinanceModel._mercenaryText, null);
 			}
 		}
 
-		// Token: 0x060016D2 RID: 5842 RVA: 0x00068C58 File Offset: 0x00066E58
+		// Token: 0x06001791 RID: 6033 RVA: 0x0006E1E4 File Offset: 0x0006C3E4
 		private void AddIncomeFromKingdomBudget(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			int num = (clan.Gold < 5000) ? 2000 : ((clan.Gold < 10000) ? 1500 : ((clan.Gold < 20000) ? 1000 : 500));
@@ -465,10 +501,10 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			{
 				clan.Kingdom.KingdomBudgetWallet -= num2;
 			}
-			goldChange.Add((float)num2, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._kingdomSupport, null), null);
+			goldChange.Add((float)num2, DefaultClanFinanceModel._kingdomSupportText, null);
 		}
 
-		// Token: 0x060016D3 RID: 5843 RVA: 0x00068D20 File Offset: 0x00066F20
+		// Token: 0x06001792 RID: 6034 RVA: 0x0006E29C File Offset: 0x0006C49C
 		private void AddPlayerClanIncomeFromOwnedAlleys(ref ExplainedNumber goldChange)
 		{
 			int num = 0;
@@ -476,10 +512,10 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			{
 				num += Campaign.Current.Models.AlleyModel.GetDailyIncomeOfAlley(alley);
 			}
-			goldChange.Add((float)num, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._alley, null), null);
+			goldChange.Add((float)num, DefaultClanFinanceModel._alleyText, null);
 		}
 
-		// Token: 0x060016D4 RID: 5844 RVA: 0x00068DA8 File Offset: 0x00066FA8
+		// Token: 0x06001793 RID: 6035 RVA: 0x0006E314 File Offset: 0x0006C514
 		private void AddIncomeFromTribute(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals, bool includeDetails)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(0f, goldChange.IncludeDescriptions, null);
@@ -518,13 +554,56 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 			if (!includeDetails)
 			{
-				goldChange.Add(explainedNumber.ResultNumber, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._tributeIncomes, null), null);
+				goldChange.Add(explainedNumber.ResultNumber, DefaultClanFinanceModel._tributeIncomes, null);
 				return;
 			}
-			goldChange.AddFromExplainedNumber(explainedNumber, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._tributeIncomes, null));
+			goldChange.AddFromExplainedNumber(explainedNumber, DefaultClanFinanceModel._tributeIncomes);
 		}
 
-		// Token: 0x060016D5 RID: 5845 RVA: 0x00068F40 File Offset: 0x00067140
+		// Token: 0x06001794 RID: 6036 RVA: 0x0006E48C File Offset: 0x0006C68C
+		private void AddIncomeFromTradeAgreements(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals, bool includeDetails)
+		{
+			foreach (Kingdom kingdom in Kingdom.All)
+			{
+				TradeAgreementsCampaignBehavior.TradeAgreement tradeAgreement;
+				if (kingdom != clan.Kingdom && !kingdom.IsEliminated && this.TradeAgreementsBehavior.HasTradeAgreement(kingdom, clan.Kingdom, out tradeAgreement))
+				{
+					this.AddIncomeFromTradeAgreements(clan, ref tradeAgreement, ref goldChange, applyWithdrawals, includeDetails);
+				}
+			}
+		}
+
+		// Token: 0x06001795 RID: 6037 RVA: 0x0006E50C File Offset: 0x0006C70C
+		private void AddIncomeFromTradeAgreements(Clan clan, ref TradeAgreementsCampaignBehavior.TradeAgreement tradeAgreement, ref ExplainedNumber goldChange, bool applyWithdrawals, bool includeDetails)
+		{
+			bool flag = clan.Kingdom == tradeAgreement.Kingdom1;
+			int num = flag ? tradeAgreement.Kingdom1GoldGained : tradeAgreement.Kingdom2GoldGained;
+			if (num > 0)
+			{
+				ExplainedNumber explainedNumber = new ExplainedNumber(0f, goldChange.IncludeDescriptions, null);
+				float num2 = 1f / (float)clan.Kingdom.Clans.Count((Clan x) => !x.IsUnderMercenaryService);
+				int num3 = (int)((float)num * num2);
+				if (num3 > 0)
+				{
+					TextObject textObject = Game.Current.GameTextManager.FindText("str_finance_trade_agreement_income", null).SetTextVariable("KINGDOM", flag ? tradeAgreement.Kingdom2.Name : tradeAgreement.Kingdom1.Name);
+					explainedNumber.Add((float)num3, textObject, null);
+					if (!includeDetails)
+					{
+						goldChange.Add(explainedNumber.ResultNumber, textObject, null);
+					}
+					else
+					{
+						goldChange.AddFromExplainedNumber(explainedNumber, textObject);
+					}
+					if (applyWithdrawals)
+					{
+						this.TradeAgreementsBehavior.OnTradeGoldDistributedInKingdom(tradeAgreement.Kingdom1, tradeAgreement.Kingdom2, clan, num3);
+					}
+				}
+			}
+		}
+
+		// Token: 0x06001796 RID: 6038 RVA: 0x0006E620 File Offset: 0x0006C820
 		private void AddIncomeFromCallToWarAgrements(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			if (clan.Kingdom != null && clan.Kingdom.CallToWarWallet > 0)
@@ -539,11 +618,11 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 						CampaignEventDispatcher.Instance.OnPlayerEarnedGoldFromAsset(DefaultClanFinanceModel.AssetIncomeType.TributesEarned, num2);
 					}
 				}
-				goldChange.Add((float)num2, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._callToWarIncomes, null), null);
+				goldChange.Add((float)num2, DefaultClanFinanceModel._callToWarIncomes, null);
 			}
 		}
 
-		// Token: 0x060016D6 RID: 5846 RVA: 0x00068FC4 File Offset: 0x000671C4
+		// Token: 0x06001797 RID: 6039 RVA: 0x0006E694 File Offset: 0x0006C894
 		private void AddIncomeFromParties(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals, bool includeDetails)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(0f, goldChange.IncludeDescriptions, null);
@@ -579,13 +658,13 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 			if (!includeDetails)
 			{
-				goldChange.Add(explainedNumber.ResultNumber, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._caravanAndPartyIncome, null), null);
+				goldChange.Add(explainedNumber.ResultNumber, DefaultClanFinanceModel._caravanAndPartyIncome, null);
 				return;
 			}
-			goldChange.AddFromExplainedNumber(explainedNumber, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._caravanAndPartyIncome, null));
+			goldChange.AddFromExplainedNumber(explainedNumber, DefaultClanFinanceModel._caravanAndPartyIncome);
 		}
 
-		// Token: 0x060016D7 RID: 5847 RVA: 0x000693A4 File Offset: 0x000675A4
+		// Token: 0x06001798 RID: 6040 RVA: 0x0006EA54 File Offset: 0x0006CC54
 		private int AddIncomeFromParty(MobileParty party, Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			int num = 0;
@@ -627,12 +706,12 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num;
 		}
 
-		// Token: 0x060016D8 RID: 5848 RVA: 0x000694C4 File Offset: 0x000676C4
+		// Token: 0x06001799 RID: 6041 RVA: 0x0006EB74 File Offset: 0x0006CD74
 		private void AddExpensesFromPartiesAndGarrisons(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals, bool includeDetails)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(0f, goldChange.IncludeDescriptions, null);
 			int num = this.AddExpenseFromLeaderParty(clan, goldChange, applyWithdrawals);
-			explainedNumber.Add((float)num, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._mainPartywageStr, null), null);
+			explainedNumber.Add((float)num, DefaultClanFinanceModel._mainPartywageText, null);
 			foreach (Hero hero in clan.AliveLords)
 			{
 				foreach (CaravanPartyComponent caravanPartyComponent in hero.OwnedCaravans)
@@ -640,7 +719,14 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					if (caravanPartyComponent.MobileParty.IsActive && caravanPartyComponent.MobileParty.LeaderHero != clan.Leader)
 					{
 						int num2 = this.AddPartyExpense(caravanPartyComponent.MobileParty, clan, goldChange, applyWithdrawals);
-						explainedNumber.Add((float)num2, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._partyExpensesStr, null), caravanPartyComponent.Name);
+						if (explainedNumber.IncludeDescriptions)
+						{
+							explainedNumber.Add((float)num2, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._partyExpensesStr, null), caravanPartyComponent.Name);
+						}
+						else
+						{
+							explainedNumber.Add((float)num2, null, null);
+						}
 					}
 				}
 			}
@@ -649,7 +735,14 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				foreach (CaravanPartyComponent caravanPartyComponent2 in hero2.OwnedCaravans)
 				{
 					int num3 = this.AddPartyExpense(caravanPartyComponent2.MobileParty, clan, goldChange, applyWithdrawals);
-					explainedNumber.Add((float)num3, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._partyExpensesStr, null), caravanPartyComponent2.Name);
+					if (explainedNumber.IncludeDescriptions)
+					{
+						explainedNumber.Add((float)num3, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._partyExpensesStr, null), caravanPartyComponent2.Name);
+					}
+					else
+					{
+						explainedNumber.Add((float)num3, null, null);
+					}
 				}
 			}
 			foreach (WarPartyComponent warPartyComponent in clan.WarPartyComponents)
@@ -657,7 +750,14 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				if (warPartyComponent.MobileParty.IsActive && warPartyComponent.MobileParty.LeaderHero != clan.Leader)
 				{
 					int num4 = this.AddPartyExpense(warPartyComponent.MobileParty, clan, goldChange, applyWithdrawals);
-					explainedNumber.Add((float)num4, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._partyExpensesStr, null), warPartyComponent.Name);
+					if (explainedNumber.IncludeDescriptions)
+					{
+						explainedNumber.Add((float)num4, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._partyExpensesStr, null), warPartyComponent.Name);
+					}
+					else
+					{
+						explainedNumber.Add((float)num4, null, null);
+					}
 				}
 			}
 			foreach (Town town in clan.Fiefs)
@@ -665,20 +765,27 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				if (town.GarrisonParty != null && town.GarrisonParty.IsActive)
 				{
 					int num5 = this.AddPartyExpense(town.GarrisonParty, clan, goldChange, applyWithdrawals);
-					TextObject textObject = new TextObject("{=fsTBcLvA}{SETTLEMENT} Garrison", null);
-					textObject.SetTextVariable("SETTLEMENT", town.Name);
-					explainedNumber.Add((float)num5, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._partyExpensesStr, null), textObject);
+					if (explainedNumber.IncludeDescriptions)
+					{
+						TextObject textObject = new TextObject("{=fsTBcLvA}{SETTLEMENT} Garrison", null);
+						textObject.SetTextVariable("SETTLEMENT", town.Name);
+						explainedNumber.Add((float)num5, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._partyExpensesStr, null), textObject);
+					}
+					else
+					{
+						explainedNumber.Add((float)num5, null, null);
+					}
 				}
 			}
 			if (!includeDetails)
 			{
-				goldChange.Add(explainedNumber.ResultNumber, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._garrisonAndPartyExpenses, null), null);
+				goldChange.Add(explainedNumber.ResultNumber, DefaultClanFinanceModel._garrisonAndPartyExpenses, null);
 				return;
 			}
-			goldChange.AddFromExplainedNumber(explainedNumber, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._garrisonAndPartyExpenses, null));
+			goldChange.AddFromExplainedNumber(explainedNumber, DefaultClanFinanceModel._garrisonAndPartyExpenses);
 		}
 
-		// Token: 0x060016D9 RID: 5849 RVA: 0x00069834 File Offset: 0x00067A34
+		// Token: 0x0600179A RID: 6042 RVA: 0x0006EF20 File Offset: 0x0006D120
 		private void AddExpensesForAutoRecruitment(Clan clan, ref ExplainedNumber goldChange, bool applyWithdrawals = false)
 		{
 			int num = clan.AutoRecruitmentExpenses / 5;
@@ -686,10 +793,10 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			{
 				clan.AutoRecruitmentExpenses -= num;
 			}
-			goldChange.Add((float)(-(float)num), Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._autoRecruitmentStr, null), null);
+			goldChange.Add((float)(-(float)num), DefaultClanFinanceModel._autoRecruitmentText, null);
 		}
 
-		// Token: 0x060016DA RID: 5850 RVA: 0x0006987C File Offset: 0x00067A7C
+		// Token: 0x0600179B RID: 6043 RVA: 0x0006EF58 File Offset: 0x0006D158
 		private int AddExpenseFromLeaderParty(Clan clan, ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			Hero leader = clan.Leader;
@@ -706,7 +813,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return 0;
 		}
 
-		// Token: 0x060016DB RID: 5851 RVA: 0x000698D4 File Offset: 0x00067AD4
+		// Token: 0x0600179C RID: 6044 RVA: 0x0006EFB0 File Offset: 0x0006D1B0
 		private int AddPartyExpense(MobileParty party, Clan clan, ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			int num = clan.Gold + (int)goldChange.ResultNumber;
@@ -746,19 +853,19 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return 0;
 		}
 
-		// Token: 0x060016DC RID: 5852 RVA: 0x000699D5 File Offset: 0x00067BD5
+		// Token: 0x0600179D RID: 6045 RVA: 0x0006F0B1 File Offset: 0x0006D2B1
 		public override int CalculateOwnerIncomeFromCaravan(MobileParty caravan)
 		{
 			return (int)((float)MathF.Max(0, caravan.PartyTradeGold - Campaign.Current.Models.CaravanModel.GetInitialTradeGold(caravan.Owner, caravan.CaravanPartyComponent.CanHaveNavalNavigationCapability, false)) / this.RevenueSmoothenFraction());
 		}
 
-		// Token: 0x060016DD RID: 5853 RVA: 0x00069A13 File Offset: 0x00067C13
+		// Token: 0x0600179E RID: 6046 RVA: 0x0006F0EF File Offset: 0x0006D2EF
 		public override int CalculateOwnerIncomeFromWorkshop(Workshop workshop)
 		{
 			return (int)((float)MathF.Max(0, workshop.ProfitMade) / this.RevenueSmoothenFraction());
 		}
 
-		// Token: 0x060016DE RID: 5854 RVA: 0x00069A2C File Offset: 0x00067C2C
+		// Token: 0x0600179F RID: 6047 RVA: 0x0006F108 File Offset: 0x0006D308
 		private void CalculateHeroIncomeFromAssets(Hero hero, ref ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			int num = 0;
@@ -778,7 +885,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					}
 				}
 			}
-			goldChange.Add((float)num, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._caravanIncomeStr, null), null);
+			goldChange.Add((float)num, goldChange.IncludeDescriptions ? Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._caravanIncomeStr, null) : null, null);
 			this.CalculateHeroIncomeFromWorkshops(hero, ref goldChange, applyWithdrawals);
 			if (hero.CurrentSettlement != null)
 			{
@@ -792,7 +899,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x060016DF RID: 5855 RVA: 0x00069B78 File Offset: 0x00067D78
+		// Token: 0x060017A0 RID: 6048 RVA: 0x0006F260 File Offset: 0x0006D460
 		private void CalculateHeroIncomeFromWorkshops(Hero hero, ref ExplainedNumber goldChange, bool applyWithdrawals)
 		{
 			int num = 0;
@@ -814,7 +921,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					num2++;
 				}
 			}
-			goldChange.Add((float)num, Game.Current.GameTextManager.FindText(DefaultClanFinanceModel._shopIncomeStr, null), null);
+			goldChange.Add((float)num, DefaultClanFinanceModel._shopIncomeText, null);
 			bool flag;
 			if (hero.Clan != null)
 			{
@@ -827,17 +934,18 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 			if (flag && applyWithdrawals && num2 > 0)
 			{
-				hero.Clan.AddRenown((float)num2 * DefaultPerks.Trade.ArtisanCommunity.PrimaryBonus, true);
+				float value = (float)num2 * DefaultPerks.Trade.ArtisanCommunity.PrimaryBonus;
+				hero.Clan.AddRenown(value, true);
 			}
 		}
 
-		// Token: 0x060016E0 RID: 5856 RVA: 0x00069C7C File Offset: 0x00067E7C
+		// Token: 0x060017A1 RID: 6049 RVA: 0x0006F358 File Offset: 0x0006D558
 		public override float RevenueSmoothenFraction()
 		{
 			return 5f;
 		}
 
-		// Token: 0x060016E1 RID: 5857 RVA: 0x00069C84 File Offset: 0x00067E84
+		// Token: 0x060017A2 RID: 6050 RVA: 0x0006F360 File Offset: 0x0006D560
 		private int CalculatePartyWage(MobileParty mobileParty, int budget, bool applyWithdrawals)
 		{
 			int totalWage = mobileParty.TotalWage;
@@ -850,7 +958,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num;
 		}
 
-		// Token: 0x060016E2 RID: 5858 RVA: 0x00069CB0 File Offset: 0x00067EB0
+		// Token: 0x060017A3 RID: 6051 RVA: 0x0006F38C File Offset: 0x0006D58C
 		public override int CalculateNotableDailyGoldChange(Hero hero, bool applyWithdrawals)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(0f, false, null);
@@ -858,7 +966,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return (int)explainedNumber.ResultNumber;
 		}
 
-		// Token: 0x060016E3 RID: 5859 RVA: 0x00069CE0 File Offset: 0x00067EE0
+		// Token: 0x060017A4 RID: 6052 RVA: 0x0006F3BC File Offset: 0x0006D5BC
 		private static void ApplyMoraleEffect(MobileParty mobileParty, int wage, int paymentAmount)
 		{
 			if (paymentAmount < wage && wage > 0)
@@ -884,114 +992,117 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x04000779 RID: 1913
+		// Token: 0x040007D3 RID: 2003
 		private static readonly string _townTaxStr = "str_finance_town_tax";
 
-		// Token: 0x0400077A RID: 1914
+		// Token: 0x040007D4 RID: 2004
 		private static readonly string _partyIncomeStr = "str_finance_party_income";
 
-		// Token: 0x0400077B RID: 1915
-		private static readonly string _caravanIncomeStr = "str_finance_caravan_income";
-
-		// Token: 0x0400077C RID: 1916
-		private static readonly string _convoyIncomeStr = "str_finance_convoy_income";
-
-		// Token: 0x0400077D RID: 1917
-		private static readonly string _projectsIncomeStr = "str_finance_projects_income";
-
-		// Token: 0x0400077E RID: 1918
+		// Token: 0x040007D5 RID: 2005
 		private static readonly string _partyExpensesStr = "str_finance_party_expenses";
 
-		// Token: 0x0400077F RID: 1919
-		private static readonly string _shopIncomeStr = "str_finance_shop_income";
-
-		// Token: 0x04000780 RID: 1920
-		private static readonly string _shopExpenseStr = "str_finance_shop_expense";
-
-		// Token: 0x04000781 RID: 1921
-		private static readonly string _mercenaryStr = "str_finance_mercenary";
-
-		// Token: 0x04000782 RID: 1922
-		private static readonly string _mercenaryExpensesStr = "str_finance_mercenary_expenses";
-
-		// Token: 0x04000783 RID: 1923
-		private static readonly string _tributeExpensesStr = "str_finance_tribute_expenses";
-
-		// Token: 0x04000784 RID: 1924
-		private static readonly string _tributeIncomeStr = "str_finance_tribute_income";
-
-		// Token: 0x04000785 RID: 1925
-		private static readonly string _tributeIncomes = "str_finance_tribute_incomes";
-
-		// Token: 0x04000786 RID: 1926
-		private static readonly string _callToWarExpenses = "str_finance_call_to_war_expenses";
-
-		// Token: 0x04000787 RID: 1927
-		private static readonly string _callToWarIncomes = "str_finance_call_to_war_incomes";
-
-		// Token: 0x04000788 RID: 1928
-		private static readonly string _settlementIncome = "str_finance_settlement_income";
-
-		// Token: 0x04000789 RID: 1929
-		private static readonly string _mainPartywageStr = "str_finance_main_party_wage";
-
-		// Token: 0x0400078A RID: 1930
-		private static readonly string _caravanAndPartyIncome = "str_finance_caravan_and_party_income";
-
-		// Token: 0x0400078B RID: 1931
-		private static readonly string _garrisonAndPartyExpenses = "str_finance_garrison_and_party_expenses";
-
-		// Token: 0x0400078C RID: 1932
-		private static readonly string _debtStr = "str_finance_debt";
-
-		// Token: 0x0400078D RID: 1933
-		private static readonly string _kingdomSupport = "str_finance_kingdom_support";
-
-		// Token: 0x0400078E RID: 1934
-		private static readonly string _kingdomBudgetStr = "str_finance_kingdom_budget";
-
-		// Token: 0x0400078F RID: 1935
+		// Token: 0x040007D6 RID: 2006
 		private static readonly string _tariffTaxStr = "str_finance_tariff_tax";
 
-		// Token: 0x04000790 RID: 1936
-		private static readonly string _autoRecruitmentStr = "str_finance_auto_recruitment";
+		// Token: 0x040007D7 RID: 2007
+		private static readonly TextObject _projectsIncomeText = Game.Current.GameTextManager.FindText("str_finance_projects_income", null);
 
-		// Token: 0x04000791 RID: 1937
-		private static readonly string _alley = "str_finance_alley";
+		// Token: 0x040007D8 RID: 2008
+		private static readonly string _caravanIncomeStr = "str_finance_caravan_income";
 
-		// Token: 0x04000792 RID: 1938
+		// Token: 0x040007D9 RID: 2009
+		private static readonly string _convoyIncomeStr = "str_finance_convoy_income";
+
+		// Token: 0x040007DA RID: 2010
+		private static readonly TextObject _shopExpenseText = Game.Current.GameTextManager.FindText("str_finance_shop_expense", null);
+
+		// Token: 0x040007DB RID: 2011
+		private static readonly TextObject _mercenaryText = Game.Current.GameTextManager.FindText("str_finance_mercenary", null);
+
+		// Token: 0x040007DC RID: 2012
+		private static readonly TextObject _mercenaryExpensesText = Game.Current.GameTextManager.FindText("str_finance_mercenary_expenses", null);
+
+		// Token: 0x040007DD RID: 2013
+		private static readonly string _tributeIncomeStr = "str_finance_tribute_income";
+
+		// Token: 0x040007DE RID: 2014
+		private static readonly TextObject _tributeExpensesText = Game.Current.GameTextManager.FindText("str_finance_tribute_expenses", null);
+
+		// Token: 0x040007DF RID: 2015
+		private static readonly TextObject _tributeIncomes = Game.Current.GameTextManager.FindText("str_finance_tribute_incomes", null);
+
+		// Token: 0x040007E0 RID: 2016
+		private static readonly TextObject _callToWarExpenses = Game.Current.GameTextManager.FindText("str_finance_call_to_war_expenses", null);
+
+		// Token: 0x040007E1 RID: 2017
+		private static readonly TextObject _callToWarIncomes = Game.Current.GameTextManager.FindText("str_finance_call_to_war_incomes", null);
+
+		// Token: 0x040007E2 RID: 2018
+		private static readonly TextObject _settlementIncome = Game.Current.GameTextManager.FindText("str_finance_settlement_income", null);
+
+		// Token: 0x040007E3 RID: 2019
+		private static readonly TextObject _mainPartywageText = Game.Current.GameTextManager.FindText("str_finance_main_party_wage", null);
+
+		// Token: 0x040007E4 RID: 2020
+		private static readonly TextObject _caravanAndPartyIncome = Game.Current.GameTextManager.FindText("str_finance_caravan_and_party_income", null);
+
+		// Token: 0x040007E5 RID: 2021
+		private static readonly TextObject _garrisonAndPartyExpenses = Game.Current.GameTextManager.FindText("str_finance_garrison_and_party_expenses", null);
+
+		// Token: 0x040007E6 RID: 2022
+		private static readonly TextObject _debtText = Game.Current.GameTextManager.FindText("str_finance_debt", null);
+
+		// Token: 0x040007E7 RID: 2023
+		private static readonly TextObject _kingdomSupportText = Game.Current.GameTextManager.FindText("str_finance_kingdom_support", null);
+
+		// Token: 0x040007E8 RID: 2024
+		private static readonly TextObject _kingdomBudgetText = Game.Current.GameTextManager.FindText("str_finance_kingdom_budget", null);
+
+		// Token: 0x040007E9 RID: 2025
+		private static readonly TextObject _autoRecruitmentText = Game.Current.GameTextManager.FindText("str_finance_auto_recruitment", null);
+
+		// Token: 0x040007EA RID: 2026
+		private static readonly TextObject _alleyText = Game.Current.GameTextManager.FindText("str_finance_alley", null);
+
+		// Token: 0x040007EB RID: 2027
+		private static readonly TextObject _shopIncomeText = Game.Current.GameTextManager.FindText("str_finance_shop_income", null);
+
+		// Token: 0x040007EC RID: 2028
+		private ITradeAgreementsCampaignBehavior _tradeAgreementsCampaignBehavior;
+
+		// Token: 0x040007ED RID: 2029
 		private const int PartyGoldIncomeThreshold = 10000;
 
-		// Token: 0x04000793 RID: 1939
+		// Token: 0x040007EE RID: 2030
 		private const int payGarrisonWagesTreshold = 8000;
 
-		// Token: 0x04000794 RID: 1940
+		// Token: 0x040007EF RID: 2031
 		private const int payClanPartiesTreshold = 4000;
 
-		// Token: 0x04000795 RID: 1941
+		// Token: 0x040007F0 RID: 2032
 		private const int payLeaderPartyWageTreshold = 2000;
 
-		// Token: 0x02000573 RID: 1395
+		// Token: 0x020005AC RID: 1452
 		private enum TransactionType
 		{
-			// Token: 0x04001706 RID: 5894
+			// Token: 0x040018AD RID: 6317
 			Income = 1,
-			// Token: 0x04001707 RID: 5895
+			// Token: 0x040018AE RID: 6318
 			Both = 0,
-			// Token: 0x04001708 RID: 5896
+			// Token: 0x040018AF RID: 6319
 			Expense = -1
 		}
 
-		// Token: 0x02000574 RID: 1396
+		// Token: 0x020005AD RID: 1453
 		public enum AssetIncomeType
 		{
-			// Token: 0x0400170A RID: 5898
+			// Token: 0x040018B1 RID: 6321
 			Workshop,
-			// Token: 0x0400170B RID: 5899
+			// Token: 0x040018B2 RID: 6322
 			Caravan,
-			// Token: 0x0400170C RID: 5900
+			// Token: 0x040018B3 RID: 6323
 			Taxes,
-			// Token: 0x0400170D RID: 5901
+			// Token: 0x040018B4 RID: 6324
 			TributesEarned
 		}
 	}

@@ -13,11 +13,11 @@ using TaleWorlds.Localization;
 
 namespace TaleWorlds.CampaignSystem.GameComponents
 {
-	// Token: 0x0200013C RID: 316
+	// Token: 0x02000145 RID: 325
 	public class DefaultPartyWageModel : PartyWageModel
 	{
-		// Token: 0x1700068B RID: 1675
-		// (get) Token: 0x0600191D RID: 6429 RVA: 0x0007D151 File Offset: 0x0007B351
+		// Token: 0x170006B4 RID: 1716
+		// (get) Token: 0x06001A1F RID: 6687 RVA: 0x000834BD File Offset: 0x000816BD
 		public override int MaxWagePaymentLimit
 		{
 			get
@@ -26,7 +26,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x0600191E RID: 6430 RVA: 0x0007D158 File Offset: 0x0007B358
+		// Token: 0x06001A20 RID: 6688 RVA: 0x000834C4 File Offset: 0x000816C4
 		public override int GetCharacterWage(CharacterObject character)
 		{
 			int num;
@@ -64,7 +64,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num;
 		}
 
-		// Token: 0x0600191F RID: 6431 RVA: 0x0007D1C8 File Offset: 0x0007B3C8
+		// Token: 0x06001A21 RID: 6689 RVA: 0x00083534 File Offset: 0x00081734
 		public override ExplainedNumber GetTotalWage(MobileParty mobileParty, TroopRoster troopRoster, bool includeDescriptions = false)
 		{
 			int num = 0;
@@ -98,7 +98,8 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					{
 						if (mobileParty.LeaderHero != null && mobileParty.LeaderHero.GetPerkValue(DefaultPerks.Steward.PaidInPromise))
 						{
-							num += MathF.Round((float)character.TroopWage * (1f + DefaultPerks.Steward.PaidInPromise.PrimaryBonus));
+							int num9 = MathF.Round((float)character.TroopWage * (1f + DefaultPerks.Steward.PaidInPromise.PrimaryBonus));
+							num += num9;
 						}
 						else
 						{
@@ -108,34 +109,34 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				}
 				else
 				{
-					int num9 = character.TroopWage * elementCopyAtIndex.Number;
-					num += num9;
+					int num10 = character.TroopWage * elementCopyAtIndex.Number;
+					num += num10;
 					if (character.Culture.IsBandit)
 					{
-						num6 += num9;
+						num6 += num10;
 					}
 					if (character.IsInfantry)
 					{
-						num2 += num9;
+						num2 += num10;
 					}
 					if (character.IsMounted)
 					{
-						num3 += num9;
+						num3 += num10;
 					}
 					if (character.Occupation == Occupation.CaravanGuard)
 					{
-						num7 += num9;
+						num7 += num10;
 					}
 					if (character.Occupation == Occupation.Mercenary)
 					{
-						num8 += num9;
+						num8 += num10;
 					}
 					if (character.IsRanged)
 					{
-						num4 += num9;
+						num4 += num10;
 						if (character.Tier >= 4)
 						{
-							num5 += num9;
+							num5 += num10;
 						}
 					}
 				}
@@ -144,14 +145,14 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			{
 				num -= num6;
 				ExplainedNumber explainedNumber = new ExplainedNumber((float)num6, false, null);
-				PerkHelper.AddPerkBonusForCharacter(DefaultPerks.Roguery.DeepPockets, mobileParty.LeaderHero.CharacterObject, false, ref explainedNumber, false);
+				PerkHelper.AddPerkBonusForCharacter(DefaultPerks.Roguery.DeepPockets, mobileParty.LeaderHero.CharacterObject, false, ref explainedNumber, mobileParty.CurrentBattleEnvironment);
 				num += (int)explainedNumber.ResultNumber;
 			}
 			if (num5 > 0)
 			{
 				num -= num5;
 				ExplainedNumber explainedNumber2 = new ExplainedNumber((float)num5, false, null);
-				PerkHelper.AddPerkBonusForParty(DefaultPerks.Crossbow.PickedShots, mobileParty, true, ref explainedNumber2, mobileParty.IsCurrentlyAtSea);
+				PerkHelper.AddPerkBonusForParty(DefaultPerks.Crossbow.PickedShots, mobileParty, true, ref explainedNumber2, BattleEnvironment.Any);
 				num += (int)explainedNumber2.ResultNumber;
 			}
 			ExplainedNumber result = new ExplainedNumber((float)num, includeDescriptions, null);
@@ -164,9 +165,9 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				{
 					if (mobileParty.CurrentSettlement.IsFortification)
 					{
-						PerkHelper.AddPerkBonusForTown(DefaultPerks.OneHanded.MilitaryTradition, mobileParty.CurrentSettlement.Town, ref result);
-						PerkHelper.AddPerkBonusForTown(DefaultPerks.TwoHanded.Berserker, mobileParty.CurrentSettlement.Town, ref result);
-						PerkHelper.AddPerkBonusForTown(DefaultPerks.Steward.DrillSergant, mobileParty.CurrentSettlement.Town, ref result);
+						PerkHelper.AddPerkBonusForTown(DefaultPerks.OneHanded.MilitaryTradition, mobileParty.CurrentSettlement.Town, false, ref result);
+						PerkHelper.AddPerkBonusForTown(DefaultPerks.TwoHanded.Berserker, mobileParty.CurrentSettlement.Town, false, ref result);
+						PerkHelper.AddPerkBonusForTown(DefaultPerks.Steward.DrillSergant, mobileParty.CurrentSettlement.Town, false, ref result);
 						float troopRatio = (float)num2 / result.BaseNumber;
 						this.CalculatePartialGarrisonWageReduction(troopRatio, mobileParty, DefaultPerks.Polearm.StandardBearer, ref result, true);
 						float troopRatio2 = (float)num4 / result.BaseNumber;
@@ -176,74 +177,86 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					}
 					if (mobileParty.CurrentSettlement.IsCastle)
 					{
-						PerkHelper.AddPerkBonusForTown(DefaultPerks.Bow.HunterClan, mobileParty.CurrentSettlement.Town, ref result);
-						PerkHelper.AddPerkBonusForTown(DefaultPerks.Steward.StiffUpperLip, mobileParty.CurrentSettlement.Town, ref result);
+						PerkHelper.AddPerkBonusForTown(DefaultPerks.Bow.HunterClan, mobileParty.CurrentSettlement.Town, false, ref result);
+						PerkHelper.AddPerkBonusForTown(DefaultPerks.Steward.StiffUpperLip, mobileParty.CurrentSettlement.Town, false, ref result);
 					}
-					if (mobileParty.CurrentSettlement.Owner.Culture.HasFeat(DefaultCulturalFeats.EmpireGarrisonWageFeat))
-					{
-						result.AddFactor(DefaultCulturalFeats.EmpireGarrisonWageFeat.EffectBonus, GameTexts.FindText("str_culture", null));
-					}
+					FeatHelper.ApplyCultureFeat(mobileParty.CurrentSettlement.Owner.Culture, DefaultCulturalFeats.EmpireGarrisonWageFeat, ref result);
 					mobileParty.CurrentSettlement.Town.AddEffectOfBuildings(BuildingEffectEnum.GarrisonWageReduction, ref explainedNumber3);
 				}
 			}
 			float value = (mobileParty.LeaderHero != null && mobileParty.LeaderHero.Clan.Kingdom != null && !mobileParty.LeaderHero.Clan.IsUnderMercenaryService && mobileParty.LeaderHero.Clan.Kingdom.ActivePolicies.Contains(DefaultPolicies.MilitaryCoronae)) ? 0.1f : 0f;
 			if (mobileParty.HasPerk(DefaultPerks.Trade.SwordForBarter, true))
 			{
-				float num10 = (float)num7 / result.BaseNumber;
-				if (num10 > 0f)
+				float num11 = (float)num7 / result.BaseNumber;
+				if (num11 > 0f)
 				{
-					float value2 = DefaultPerks.Trade.SwordForBarter.SecondaryBonus * num10;
+					float value2 = DefaultPerks.Trade.SwordForBarter.SecondaryBonus * num11;
 					result.AddFactor(value2, DefaultPerks.Trade.SwordForBarter.Name);
 				}
 			}
 			if (mobileParty.HasPerk(DefaultPerks.Steward.Contractors, false))
 			{
-				float num11 = (float)num8 / result.BaseNumber;
-				if (num11 > 0f)
+				float num12 = (float)num8 / result.BaseNumber;
+				if (num12 > 0f)
 				{
-					float value3 = DefaultPerks.Steward.Contractors.PrimaryBonus * num11;
-					result.AddFactor(value3, DefaultPerks.Steward.Contractors.Name);
+					result.AddFactor(DefaultPerks.Steward.Contractors.PrimaryBonus * num12, DefaultPerks.Steward.Contractors.Name);
 				}
 			}
 			if (mobileParty.HasPerk(DefaultPerks.Trade.MercenaryConnections, true))
 			{
-				float num12 = (float)num8 / result.BaseNumber;
-				if (num12 > 0f)
+				float num13 = (float)num8 / result.BaseNumber;
+				if (num13 > 0f)
 				{
-					float value4 = DefaultPerks.Trade.MercenaryConnections.SecondaryBonus * num12;
-					result.AddFactor(value4, DefaultPerks.Trade.MercenaryConnections.Name);
+					result.AddFactor(DefaultPerks.Trade.MercenaryConnections.SecondaryBonus * num13, DefaultPerks.Trade.MercenaryConnections.Name);
 				}
 			}
 			result.AddFactor(value, DefaultPolicies.MilitaryCoronae.Name);
-			result.AddFactor(explainedNumber3.ResultNumber - 1f, DefaultPartyWageModel._buildingEffects);
-			if (PartyBaseHelper.HasFeat(mobileParty.Party, DefaultCulturalFeats.AseraiIncreasedWageFeat))
-			{
-				result.AddFactor(DefaultCulturalFeats.AseraiIncreasedWageFeat.EffectBonus, DefaultPartyWageModel._cultureText);
-			}
-			if (!mobileParty.IsCurrentlyAtSea && mobileParty.HasPerk(DefaultPerks.Steward.Frugal, false))
-			{
-				result.AddFactor(DefaultPerks.Steward.Frugal.PrimaryBonus, DefaultPerks.Steward.Frugal.Name);
-			}
+			result.AddFactor(explainedNumber3.ResultNumber - 1f, this._buildingEffects);
+			FeatHelper.ApplyCultureFeat(mobileParty.Party, DefaultCulturalFeats.AseraiIncreasedWageFeat, ref result);
+			PerkHelper.AddPerkBonusForParty(DefaultPerks.Steward.Frugal, mobileParty, true, ref result, BattleEnvironment.Any);
 			if (mobileParty.Army != null)
 			{
-				PerkHelper.AddPerkBonusForParty(DefaultPerks.Steward.EfficientCampaigner, mobileParty, false, ref result, mobileParty.IsCurrentlyAtSea);
+				PerkHelper.AddPerkBonusForParty(DefaultPerks.Steward.EfficientCampaigner, mobileParty, false, ref result, BattleEnvironment.Any);
 			}
-			if (mobileParty.SiegeEvent != null && mobileParty.SiegeEvent.BesiegerCamp.HasInvolvedPartyForEventType(mobileParty.Party, MapEvent.BattleTypes.Siege) && mobileParty.HasPerk(DefaultPerks.Steward.MasterOfWarcraft, false))
+			if (mobileParty.SiegeEvent != null && mobileParty.SiegeEvent.BesiegerCamp.HasInvolvedPartyForEventType(mobileParty.Party, MapEvent.BattleTypes.Siege))
 			{
-				result.AddFactor(DefaultPerks.Steward.MasterOfWarcraft.PrimaryBonus, DefaultPerks.Steward.MasterOfWarcraft.Name);
+				PerkHelper.AddPerkBonusForParty(DefaultPerks.Steward.MasterOfWarcraft, mobileParty, true, ref result, BattleEnvironment.Any);
 			}
 			if (mobileParty.EffectiveQuartermaster != null)
 			{
-				PerkHelper.AddEpicPerkBonusForCharacter(DefaultPerks.Steward.PriceOfLoyalty, mobileParty.EffectiveQuartermaster.CharacterObject, DefaultSkills.Steward, true, ref result, Campaign.Current.Models.CharacterDevelopmentModel.MaxSkillRequiredForEpicPerkBonus, false);
+				PerkHelper.AddEpicPerkBonusForCharacter(DefaultPerks.Steward.PriceOfLoyalty, mobileParty.EffectiveQuartermaster.CharacterObject, DefaultSkills.Steward, true, ref result, Campaign.Current.Models.CharacterDevelopmentModel.MaxSkillRequiredForEpicPerkBonus, -1, mobileParty.CurrentBattleEnvironment);
 			}
-			if (mobileParty.CurrentSettlement != null && mobileParty.LeaderHero != null && mobileParty.LeaderHero.GetPerkValue(DefaultPerks.Trade.ContentTrades))
+			if (mobileParty.CurrentSettlement != null)
 			{
-				result.AddFactor(DefaultPerks.Trade.ContentTrades.SecondaryBonus, DefaultPerks.Trade.ContentTrades.Name);
+				PerkHelper.AddPerkBonusForParty(DefaultPerks.Trade.ContentTrades, mobileParty, false, ref result, BattleEnvironment.Any);
+			}
+			if (mobileParty.LeaderHero != null)
+			{
+				TraitEffectHelper.ApplyTraitEffect(mobileParty.LeaderHero, DefaultPersonalityTraitEffects.GenerosityUpkeepReductionEffect, ref result);
+			}
+			else if (mobileParty.IsGarrison)
+			{
+				Settlement currentSettlement2 = mobileParty.CurrentSettlement;
+				Hero hero;
+				if (currentSettlement2 == null)
+				{
+					hero = null;
+				}
+				else
+				{
+					Town town = currentSettlement2.Town;
+					hero = ((town != null) ? town.Governor : null);
+				}
+				Hero hero2 = hero;
+				if (hero2 != null && hero2.CurrentSettlement == mobileParty.CurrentSettlement)
+				{
+					TraitEffectHelper.ApplyTraitEffect(hero2, DefaultPersonalityTraitEffects.GenerosityUpkeepReductionEffect, ref result);
+				}
 			}
 			return result;
 		}
 
-		// Token: 0x06001920 RID: 6432 RVA: 0x0007D81C File Offset: 0x0007BA1C
+		// Token: 0x06001A22 RID: 6690 RVA: 0x00083B68 File Offset: 0x00081D68
 		private void CalculatePartialGarrisonWageReduction(float troopRatio, MobileParty mobileParty, PerkObject perk, ref ExplainedNumber garrisonWageReductionMultiplier, bool isSecondaryEffect)
 		{
 			if (troopRatio > 0f && mobileParty.CurrentSettlement.Town.Governor != null && PerkHelper.GetPerkValueForTown(perk, mobileParty.CurrentSettlement.Town))
@@ -252,7 +265,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x06001921 RID: 6433 RVA: 0x0007D87C File Offset: 0x0007BA7C
+		// Token: 0x06001A23 RID: 6691 RVA: 0x00083BC8 File Offset: 0x00081DC8
 		public override ExplainedNumber GetTroopRecruitmentCost(CharacterObject troop, Hero buyerHero, bool withoutItemCost = false)
 		{
 			ExplainedNumber result;
@@ -306,71 +319,51 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			bool flag = troop.Occupation == Occupation.Mercenary || troop.Occupation == Occupation.Gangster || troop.Occupation == Occupation.CaravanGuard;
 			if (flag)
 			{
-				result.AddFactor(2f, null);
+				result.Add(result.BaseNumber * 2f, null, null);
 			}
 			if (buyerHero != null)
 			{
-				if (troop.Tier >= 2 && buyerHero.GetPerkValue(DefaultPerks.Throwing.HeadHunter))
+				MobileParty partyBelongedTo = buyerHero.PartyBelongedTo;
+				if (partyBelongedTo != null)
 				{
-					result.AddFactor(DefaultPerks.Throwing.HeadHunter.SecondaryBonus, null);
+					if (troop.Tier >= 2)
+					{
+						PerkHelper.AddPerkBonusForParty(DefaultPerks.Throwing.HeadHunter, partyBelongedTo, false, ref result, BattleEnvironment.Any);
+					}
+					if (troop.IsInfantry)
+					{
+						PerkHelper.AddPerkBonusForParty(DefaultPerks.OneHanded.ChinkInTheArmor, partyBelongedTo, false, ref result, BattleEnvironment.Any);
+						PerkHelper.AddPerkBonusForParty(DefaultPerks.TwoHanded.ShowOfStrength, partyBelongedTo, false, ref result, BattleEnvironment.Any);
+						PerkHelper.AddPerkBonusForParty(DefaultPerks.Polearm.HardyFrontline, partyBelongedTo, false, ref result, BattleEnvironment.Any);
+					}
+					else if (troop.IsRanged)
+					{
+						PerkHelper.AddPerkBonusForParty(DefaultPerks.Bow.RenownedArcher, partyBelongedTo, false, ref result, BattleEnvironment.Any);
+						PerkHelper.AddPerkBonusForParty(DefaultPerks.Crossbow.Piercer, partyBelongedTo, false, ref result, BattleEnvironment.Any);
+					}
+					PerkHelper.AddPerkBonusForParty(DefaultPerks.Steward.Frugal, partyBelongedTo, false, ref result, BattleEnvironment.Any);
 				}
-				if (troop.IsInfantry)
+				if (troop.IsMounted)
 				{
-					if (buyerHero.GetPerkValue(DefaultPerks.OneHanded.ChinkInTheArmor))
-					{
-						result.AddFactor(DefaultPerks.OneHanded.ChinkInTheArmor.SecondaryBonus, null);
-					}
-					if (buyerHero.GetPerkValue(DefaultPerks.TwoHanded.ShowOfStrength))
-					{
-						result.AddFactor(DefaultPerks.TwoHanded.ShowOfStrength.SecondaryBonus, null);
-					}
-					if (buyerHero.GetPerkValue(DefaultPerks.Polearm.HardyFrontline))
-					{
-						result.AddFactor(DefaultPerks.Polearm.HardyFrontline.SecondaryBonus, null);
-					}
-				}
-				else if (troop.IsRanged)
-				{
-					if (buyerHero.GetPerkValue(DefaultPerks.Bow.RenownedArcher))
-					{
-						result.AddFactor(DefaultPerks.Bow.RenownedArcher.SecondaryBonus, null);
-					}
-					if (buyerHero.GetPerkValue(DefaultPerks.Crossbow.Piercer))
-					{
-						result.AddFactor(DefaultPerks.Crossbow.Piercer.SecondaryBonus, null);
-					}
-				}
-				if (troop.IsMounted && buyerHero.Culture.HasFeat(DefaultCulturalFeats.KhuzaitRecruitUpgradeFeat))
-				{
-					result.AddFactor(DefaultCulturalFeats.KhuzaitRecruitUpgradeFeat.EffectBonus, GameTexts.FindText("str_culture", null));
-				}
-				if (buyerHero.IsPartyLeader && buyerHero.GetPerkValue(DefaultPerks.Steward.Frugal))
-				{
-					result.AddFactor(DefaultPerks.Steward.Frugal.SecondaryBonus, null);
+					FeatHelper.ApplyCultureFeat(buyerHero.Culture, DefaultCulturalFeats.KhuzaitRecruitUpgradeFeat, ref result);
 				}
 				if (flag)
 				{
-					if (buyerHero.GetPerkValue(DefaultPerks.Trade.SwordForBarter))
-					{
-						result.AddFactor(DefaultPerks.Trade.SwordForBarter.PrimaryBonus, null);
-					}
-					if (buyerHero.GetPerkValue(DefaultPerks.Charm.SlickNegotiator))
-					{
-						result.AddFactor(DefaultPerks.Charm.SlickNegotiator.PrimaryBonus, null);
-					}
+					PerkHelper.AddPerkBonusForCharacter(DefaultPerks.Trade.SwordForBarter, buyerHero.CharacterObject, true, ref result, BattleEnvironment.Any);
+					PerkHelper.AddPerkBonusForCharacter(DefaultPerks.Charm.SlickNegotiator, buyerHero.CharacterObject, true, ref result, BattleEnvironment.Any);
 				}
-				result.LimitMin(1f);
 			}
+			result.LimitMin(1f);
 			return result;
 		}
 
-		// Token: 0x04000848 RID: 2120
-		private static readonly TextObject _cultureText = GameTexts.FindText("str_culture", null);
+		// Token: 0x040008AC RID: 2220
+		private readonly TextObject _cultureText = GameTexts.FindText("str_culture", null);
 
-		// Token: 0x04000849 RID: 2121
-		private static readonly TextObject _buildingEffects = GameTexts.FindText("str_building_effects", null);
+		// Token: 0x040008AD RID: 2221
+		private readonly TextObject _buildingEffects = GameTexts.FindText("str_building_effects", null);
 
-		// Token: 0x0400084A RID: 2122
+		// Token: 0x040008AE RID: 2222
 		private const float MercenaryWageFactor = 1.5f;
 	}
 }

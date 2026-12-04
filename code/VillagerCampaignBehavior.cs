@@ -18,10 +18,10 @@ using TaleWorlds.SaveSystem;
 
 namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 {
-	// Token: 0x02000451 RID: 1105
+	// Token: 0x02000473 RID: 1139
 	public class VillagerCampaignBehavior : CampaignBehaviorBase
 	{
-		// Token: 0x0600475E RID: 18270 RVA: 0x00165A74 File Offset: 0x00163C74
+		// Token: 0x06004A1C RID: 18972 RVA: 0x00174700 File Offset: 0x00172900
 		public override void RegisterEvents()
 		{
 			CampaignEvents.HourlyTickSettlementEvent.AddNonSerializedListener(this, new Action<Settlement>(this.HourlyTickSettlement));
@@ -34,7 +34,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			CampaignEvents.OnSiegeEventStartedEvent.AddNonSerializedListener(this, new Action<SiegeEvent>(this.OnSiegeEventStarted));
 		}
 
-		// Token: 0x0600475F RID: 18271 RVA: 0x00165B3C File Offset: 0x00163D3C
+		// Token: 0x06004A1D RID: 18973 RVA: 0x001747C8 File Offset: 0x001729C8
 		private void OnSiegeEventStarted(SiegeEvent siegeEvent)
 		{
 			for (int i = 0; i < siegeEvent.BesiegedSettlement.Parties.Count; i++)
@@ -46,7 +46,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06004760 RID: 18272 RVA: 0x00165B92 File Offset: 0x00163D92
+		// Token: 0x06004A1E RID: 18974 RVA: 0x0017481E File Offset: 0x00172A1E
 		private void OnLootDistributedToParty(PartyBase winnerParty, PartyBase defeatedParty, ItemRoster lootedItems)
 		{
 			if (winnerParty.IsMobile && defeatedParty.IsMobile && defeatedParty.MobileParty.IsVillager)
@@ -55,7 +55,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06004761 RID: 18273 RVA: 0x00165BC4 File Offset: 0x00163DC4
+		// Token: 0x06004A1F RID: 18975 RVA: 0x00174850 File Offset: 0x00172A50
 		public override void SyncData(IDataStore dataStore)
 		{
 			dataStore.SyncData<float>("_collectFoodWaitHoursProgress", ref this._collectFoodWaitHoursProgress);
@@ -65,7 +65,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			dataStore.SyncData<Dictionary<Village, CampaignTime>>("_villageLastVillagerSendTime", ref this._villageLastVillagerSendTime);
 		}
 
-		// Token: 0x06004762 RID: 18274 RVA: 0x00165C2C File Offset: 0x00163E2C
+		// Token: 0x06004A20 RID: 18976 RVA: 0x001748B8 File Offset: 0x00172AB8
 		private void DeleteExpiredLootedVillagers()
 		{
 			List<MobileParty> list = new List<MobileParty>();
@@ -82,13 +82,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06004763 RID: 18275 RVA: 0x00165CF4 File Offset: 0x00163EF4
+		// Token: 0x06004A21 RID: 18977 RVA: 0x00174980 File Offset: 0x00172B80
 		public void DailyTick()
 		{
 			this.DeleteExpiredLootedVillagers();
 		}
 
-		// Token: 0x06004764 RID: 18276 RVA: 0x00165CFC File Offset: 0x00163EFC
+		// Token: 0x06004A22 RID: 18978 RVA: 0x00174988 File Offset: 0x00172B88
 		private void TickVillageThink(Settlement settlement)
 		{
 			Village village = settlement.Village;
@@ -98,7 +98,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06004765 RID: 18277 RVA: 0x00165D30 File Offset: 0x00163F30
+		// Token: 0x06004A23 RID: 18979 RVA: 0x001749BC File Offset: 0x00172BBC
 		private void ThinkAboutSendingItemToTown(Village village)
 		{
 			if (MBRandom.RandomFloat < 0.15f)
@@ -140,7 +140,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06004766 RID: 18278 RVA: 0x00165EAC File Offset: 0x001640AC
+		// Token: 0x06004A24 RID: 18980 RVA: 0x00174B38 File Offset: 0x00172D38
 		private void AddVillagersToParty(MobileParty villagerParty, int numberOfVillagersToAdd)
 		{
 			if (numberOfVillagersToAdd > (int)villagerParty.HomeSettlement.Village.Hearth)
@@ -152,7 +152,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			villagerParty.MemberRoster.AddToCounts(character, numberOfVillagersToAdd, false, 0, 0, true, -1);
 		}
 
-		// Token: 0x06004767 RID: 18279 RVA: 0x00165F30 File Offset: 0x00164130
+		// Token: 0x06004A25 RID: 18981 RVA: 0x00174BBC File Offset: 0x00172DBC
 		private void CreateVillagerParty(Village village)
 		{
 			MobileParty mobileParty = VillagerPartyComponent.CreateVillagerParty(village.Settlement.Culture.VillagerPartyTemplate.StringId + "_1", village);
@@ -160,7 +160,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			EnterSettlementAction.ApplyForParty(mobileParty, village.Settlement);
 		}
 
-		// Token: 0x06004768 RID: 18280 RVA: 0x00165F98 File Offset: 0x00164198
+		// Token: 0x06004A26 RID: 18982 RVA: 0x00174C24 File Offset: 0x00172E24
 		private void LoadAndSendVillagerParty(Village village, MobileParty villagerParty)
 		{
 			if (!this._villageLastVillagerSendTime.ContainsKey(village))
@@ -175,7 +175,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			this.SendVillagerPartyToTradeBoundTown(villagerParty);
 		}
 
-		// Token: 0x06004769 RID: 18281 RVA: 0x00165FE8 File Offset: 0x001641E8
+		// Token: 0x06004A27 RID: 18983 RVA: 0x00174C74 File Offset: 0x00172E74
 		private static void MoveItemsToVillagerParty(Village village, MobileParty villagerParty)
 		{
 			ItemRoster itemRoster = village.Settlement.ItemRoster;
@@ -209,7 +209,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x0600476A RID: 18282 RVA: 0x001660DC File Offset: 0x001642DC
+		// Token: 0x06004A28 RID: 18984 RVA: 0x00174D68 File Offset: 0x00172F68
 		private void OnMobilePartyDestroyed(MobileParty mobileParty, PartyBase destroyerParty)
 		{
 			if (this._interactedVillagers.ContainsKey(mobileParty))
@@ -218,7 +218,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x0600476B RID: 18283 RVA: 0x001660F9 File Offset: 0x001642F9
+		// Token: 0x06004A29 RID: 18985 RVA: 0x00174D85 File Offset: 0x00172F85
 		private void HourlyTickSettlement(Settlement settlement)
 		{
 			this.DestroyVillagerPartyIfMemberCountIsZero(settlement);
@@ -226,7 +226,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			this.TickVillageThink(settlement);
 		}
 
-		// Token: 0x0600476C RID: 18284 RVA: 0x00166110 File Offset: 0x00164310
+		// Token: 0x06004A2A RID: 18986 RVA: 0x00174D9C File Offset: 0x00172F9C
 		private void DestroyVillagerPartyIfMemberCountIsZero(Settlement settlement)
 		{
 			Village village = settlement.Village;
@@ -236,7 +236,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x0600476D RID: 18285 RVA: 0x0016616C File Offset: 0x0016436C
+		// Token: 0x06004A2B RID: 18987 RVA: 0x00174DF8 File Offset: 0x00172FF8
 		private void HourlyTickParty(MobileParty villagerParty)
 		{
 			if (!villagerParty.IsVillager || villagerParty.MapEvent != null || !villagerParty.HasLandNavigationCapability)
@@ -276,7 +276,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x0600476E RID: 18286 RVA: 0x001662D4 File Offset: 0x001644D4
+		// Token: 0x06004A2C RID: 18988 RVA: 0x00174F60 File Offset: 0x00173160
 		private void TrySendingVillagerPartyToVillage(MobileParty villagerParty)
 		{
 			bool flag = true;
@@ -291,7 +291,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x0600476F RID: 18287 RVA: 0x00166360 File Offset: 0x00164560
+		// Token: 0x06004A2D RID: 18989 RVA: 0x00174FEC File Offset: 0x001731EC
 		private void SendVillagerPartyToTradeBoundTown(MobileParty villagerParty)
 		{
 			Settlement tradeBound = villagerParty.HomeSettlement.Village.TradeBound;
@@ -301,7 +301,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06004770 RID: 18288 RVA: 0x00166394 File Offset: 0x00164594
+		// Token: 0x06004A2E RID: 18990 RVA: 0x00175020 File Offset: 0x00173220
 		private void OnSettlementEntered(MobileParty mobileParty, Settlement settlement, Hero hero)
 		{
 			if (mobileParty != null && mobileParty.IsActive && mobileParty.IsVillager)
@@ -318,12 +318,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 				}
 				if (settlement.IsTown && settlement.Town.Governor != null && settlement.Town.Governor.GetPerkValue(DefaultPerks.Trade.TravelingRumors))
 				{
-					settlement.Town.TradeTaxAccumulated += MathF.Round(DefaultPerks.Trade.TravelingRumors.SecondaryBonus);
+					int num2 = MathF.Round(DefaultPerks.Trade.TravelingRumors.SecondaryBonus);
+					settlement.Town.TradeTaxAccumulated += num2;
 				}
 			}
 		}
 
-		// Token: 0x06004771 RID: 18289 RVA: 0x0016646E File Offset: 0x0016466E
+		// Token: 0x06004A2F RID: 18991 RVA: 0x001750FC File Offset: 0x001732FC
 		private void SetPlayerInteraction(MobileParty mobileParty, VillagerCampaignBehavior.PlayerInteraction interaction)
 		{
 			if (this._interactedVillagers.ContainsKey(mobileParty))
@@ -334,7 +335,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			this._interactedVillagers.Add(mobileParty, interaction);
 		}
 
-		// Token: 0x06004772 RID: 18290 RVA: 0x0016649C File Offset: 0x0016469C
+		// Token: 0x06004A30 RID: 18992 RVA: 0x00175128 File Offset: 0x00173328
 		private VillagerCampaignBehavior.PlayerInteraction GetPlayerInteraction(MobileParty mobileParty)
 		{
 			VillagerCampaignBehavior.PlayerInteraction result;
@@ -345,7 +346,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return VillagerCampaignBehavior.PlayerInteraction.None;
 		}
 
-		// Token: 0x06004773 RID: 18291 RVA: 0x001664BC File Offset: 0x001646BC
+		// Token: 0x06004A31 RID: 18993 RVA: 0x00175148 File Offset: 0x00173348
 		private void ThinkAboutSendingInsideVillagersToTheirHomeVillage(Settlement settlement)
 		{
 			if ((settlement.IsVillage || settlement.IsTown) && !settlement.IsUnderSiege && settlement.Party.MapEvent == null)
@@ -368,7 +369,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06004774 RID: 18292 RVA: 0x00166568 File Offset: 0x00164768
+		// Token: 0x06004A32 RID: 18994 RVA: 0x001751F4 File Offset: 0x001733F4
 		private void MoveVillagersToSettlementWithBestNavigationType(MobileParty villagerParty, Settlement settlement)
 		{
 			MobileParty.NavigationType navigationType;
@@ -378,31 +379,31 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			SetPartyAiAction.GetActionForVisitingSettlement(villagerParty, settlement, navigationType, isFromPort, false);
 		}
 
-		// Token: 0x06004775 RID: 18293 RVA: 0x0016658D File Offset: 0x0016478D
+		// Token: 0x06004A33 RID: 18995 RVA: 0x00175219 File Offset: 0x00173419
 		public void OnSessionLaunched(CampaignGameStarter campaignGameStarter)
 		{
 			this.AddDialogs(campaignGameStarter);
 			this.AddMenus(campaignGameStarter);
 		}
 
-		// Token: 0x06004776 RID: 18294 RVA: 0x0016659D File Offset: 0x0016479D
+		// Token: 0x06004A34 RID: 18996 RVA: 0x00175229 File Offset: 0x00173429
 		protected void AddDialogs(CampaignGameStarter campaignGameSystemStarter)
 		{
 			this.AddVillageFarmerTradeAndLootDialogs(campaignGameSystemStarter);
 		}
 
-		// Token: 0x06004777 RID: 18295 RVA: 0x001665A6 File Offset: 0x001647A6
+		// Token: 0x06004A35 RID: 18997 RVA: 0x00175232 File Offset: 0x00173432
 		private void AddMenus(CampaignGameStarter campaignGameSystemStarter)
 		{
 		}
 
-		// Token: 0x06004778 RID: 18296 RVA: 0x001665A8 File Offset: 0x001647A8
+		// Token: 0x06004A36 RID: 18998 RVA: 0x00175234 File Offset: 0x00173434
 		private void take_food_confirm_forget_it_on_consequence(MenuCallbackArgs args)
 		{
 			GameMenu.SwitchToMenu("village_hostile_action");
 		}
 
-		// Token: 0x06004779 RID: 18297 RVA: 0x001665B4 File Offset: 0x001647B4
+		// Token: 0x06004A37 RID: 18999 RVA: 0x00175240 File Offset: 0x00173440
 		public bool taking_food_from_villagers_wait_on_condition(MenuCallbackArgs args)
 		{
 			int skillValue = MobilePartyHelper.GetHeroWithHighestSkill(MobileParty.MainParty, DefaultSkills.Roguery).GetSkillValue(DefaultSkills.Roguery);
@@ -411,7 +412,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x0600477A RID: 18298 RVA: 0x00166614 File Offset: 0x00164814
+		// Token: 0x06004A38 RID: 19000 RVA: 0x001752A0 File Offset: 0x001734A0
 		public bool press_into_service_confirm_on_condition(MenuCallbackArgs args)
 		{
 			int skillValue = MobilePartyHelper.GetHeroWithHighestSkill(MobileParty.MainParty, DefaultSkills.Roguery).GetSkillValue(DefaultSkills.Roguery);
@@ -420,7 +421,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x0600477B RID: 18299 RVA: 0x00166672 File Offset: 0x00164872
+		// Token: 0x06004A39 RID: 19001 RVA: 0x001752FE File Offset: 0x001734FE
 		public void taking_food_from_villagers_wait_on_consequence(MenuCallbackArgs args)
 		{
 			Village village = Settlement.CurrentSettlement.Village;
@@ -428,7 +429,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			ChangeVillageStateAction.ApplyBySettingToNormal(MobileParty.MainParty.CurrentSettlement);
 		}
 
-		// Token: 0x0600477C RID: 18300 RVA: 0x00166698 File Offset: 0x00164898
+		// Token: 0x06004A3A RID: 19002 RVA: 0x00175324 File Offset: 0x00173524
 		private void press_into_service_confirm_on_consequence(MenuCallbackArgs args)
 		{
 			Village village = Settlement.CurrentSettlement.Village;
@@ -436,7 +437,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			ChangeVillageStateAction.ApplyBySettingToNormal(MobileParty.MainParty.CurrentSettlement);
 		}
 
-		// Token: 0x0600477D RID: 18301 RVA: 0x001666C0 File Offset: 0x001648C0
+		// Token: 0x06004A3B RID: 19003 RVA: 0x0017534C File Offset: 0x0017354C
 		private void AddVillageFarmerTradeAndLootDialogs(CampaignGameStarter starter)
 		{
 			starter.AddDialogLine("village_farmer_talk_start", "start", "village_farmer_talk", "{=ddymPMWg}{VILLAGER_GREETING}", new ConversationSentence.OnConditionDelegate(this.village_farmer_talk_start_on_condition), null, 100, null);
@@ -504,7 +505,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			starter.AddDialogLine("village_farmer_surrender_leave", "villager_start_encounter", "close_window", "{=yoWl6w1I}Heaven will avenge us, you butcher!", null, new ConversationSentence.OnConsequenceDelegate(this.conversation_village_farmer_fight_forced_on_consequence), 100, null);
 		}
 
-		// Token: 0x0600477E RID: 18302 RVA: 0x00166B88 File Offset: 0x00164D88
+		// Token: 0x06004A3C RID: 19004 RVA: 0x00175814 File Offset: 0x00173A14
 		private bool village_farmer_loot_on_clickable_condition(out TextObject explanation)
 		{
 			if (this._lootedVillagers.ContainsKey(MobileParty.ConversationParty))
@@ -526,7 +527,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x0600477F RID: 18303 RVA: 0x00166BE8 File Offset: 0x00164DE8
+		// Token: 0x06004A3D RID: 19005 RVA: 0x00175874 File Offset: 0x00173A74
 		private bool village_farmer_talk_start_on_condition()
 		{
 			PartyBase encounteredParty = PlayerEncounter.EncounteredParty;
@@ -583,19 +584,19 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return false;
 		}
 
-		// Token: 0x06004780 RID: 18304 RVA: 0x00166DDB File Offset: 0x00164FDB
+		// Token: 0x06004A3E RID: 19006 RVA: 0x00175A67 File Offset: 0x00173C67
 		private bool village_farmer_loot_on_condition()
 		{
 			return MobileParty.ConversationParty != null && MobileParty.ConversationParty.IsVillager && MobileParty.ConversationParty.Party.MapFaction != Hero.MainHero.MapFaction;
 		}
 
-		// Token: 0x06004781 RID: 18305 RVA: 0x00166E10 File Offset: 0x00165010
+		// Token: 0x06004A3F RID: 19007 RVA: 0x00175A9C File Offset: 0x00173C9C
 		private void conversation_village_farmer_leave_on_consequence()
 		{
 			PlayerEncounter.LeaveEncounter = true;
 		}
 
-		// Token: 0x06004782 RID: 18306 RVA: 0x00166E18 File Offset: 0x00165018
+		// Token: 0x06004A40 RID: 19008 RVA: 0x00175AA4 File Offset: 0x00173CA4
 		private bool village_farmer_buy_products_on_condition()
 		{
 			bool flag = true;
@@ -643,7 +644,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return false;
 		}
 
-		// Token: 0x06004783 RID: 18307 RVA: 0x0016700C File Offset: 0x0016520C
+		// Token: 0x06004A41 RID: 19009 RVA: 0x00175C98 File Offset: 0x00173E98
 		private void conversation_player_decided_to_buy_on_consequence()
 		{
 			if (MobileParty.ConversationParty.IsVillager && MobileParty.ConversationParty.ItemRoster.Count > 0)
@@ -669,25 +670,25 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			PlayerEncounter.LeaveEncounter = true;
 		}
 
-		// Token: 0x06004784 RID: 18308 RVA: 0x00167145 File Offset: 0x00165345
+		// Token: 0x06004A42 RID: 19010 RVA: 0x00175DD1 File Offset: 0x00173FD1
 		private bool conversation_village_farmer_not_bribe_on_condition()
 		{
 			return MobileParty.ConversationParty != null && MobileParty.ConversationParty.IsVillager && !this.IsBribeFeasible();
 		}
 
-		// Token: 0x06004785 RID: 18309 RVA: 0x00167165 File Offset: 0x00165365
+		// Token: 0x06004A43 RID: 19011 RVA: 0x00175DF1 File Offset: 0x00173FF1
 		private bool conversation_village_farmer_not_surrender_on_condition()
 		{
 			return MobileParty.ConversationParty != null && MobileParty.ConversationParty.IsVillager && !this.IsSurrenderFeasible();
 		}
 
-		// Token: 0x06004786 RID: 18310 RVA: 0x00167185 File Offset: 0x00165385
+		// Token: 0x06004A44 RID: 19012 RVA: 0x00175E11 File Offset: 0x00174011
 		private bool conversation_village_farmer_looted_leave_on_condition()
 		{
 			return MobileParty.ConversationParty != null && MobileParty.ConversationParty.IsVillager;
 		}
 
-		// Token: 0x06004787 RID: 18311 RVA: 0x0016719C File Offset: 0x0016539C
+		// Token: 0x06004A45 RID: 19013 RVA: 0x00175E28 File Offset: 0x00174028
 		private bool conversation_warn_player_on_condition()
 		{
 			IFaction mapFaction = MobileParty.ConversationParty.MapFaction;
@@ -695,7 +696,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return !MobileParty.MainParty.MapFaction.IsAtWarWith(MobileParty.ConversationParty.MapFaction);
 		}
 
-		// Token: 0x06004788 RID: 18312 RVA: 0x001671E4 File Offset: 0x001653E4
+		// Token: 0x06004A46 RID: 19014 RVA: 0x00175E70 File Offset: 0x00174070
 		private void conversation_village_farmer_took_prisoner_on_consequence()
 		{
 			ItemRoster itemRoster = new ItemRoster(PlayerEncounter.EncounteredParty.ItemRoster);
@@ -728,20 +729,20 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			PlayerEncounter.LeaveEncounter = true;
 		}
 
-		// Token: 0x06004789 RID: 18313 RVA: 0x00167330 File Offset: 0x00165530
+		// Token: 0x06004A47 RID: 19015 RVA: 0x00175FBC File Offset: 0x001741BC
 		private void conversation_village_farmer_fight_on_consequence()
 		{
 			this.SetPlayerInteraction(MobileParty.ConversationParty, VillagerCampaignBehavior.PlayerInteraction.Hostile);
 		}
 
-		// Token: 0x0600478A RID: 18314 RVA: 0x0016733E File Offset: 0x0016553E
+		// Token: 0x06004A48 RID: 19016 RVA: 0x00175FCA File Offset: 0x001741CA
 		private void conversation_village_farmer_fight_forced_on_consequence()
 		{
 			this.SetPlayerInteraction(MobileParty.ConversationParty, VillagerCampaignBehavior.PlayerInteraction.Hostile);
 			BeHostileAction.ApplyEncounterHostileAction(MobileParty.MainParty.Party, MobileParty.ConversationParty.Party);
 		}
 
-		// Token: 0x0600478B RID: 18315 RVA: 0x00167368 File Offset: 0x00165568
+		// Token: 0x06004A49 RID: 19017 RVA: 0x00175FF4 File Offset: 0x001741F4
 		private bool conversation_village_farmer_give_goods_on_condition()
 		{
 			int num;
@@ -826,7 +827,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x0600478C RID: 18316 RVA: 0x00167658 File Offset: 0x00165858
+		// Token: 0x06004A4A RID: 19018 RVA: 0x001762E4 File Offset: 0x001744E4
 		private void conversation_village_farmer_looted_leave_on_consequence()
 		{
 			int amount;
@@ -850,7 +851,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			PlayerEncounter.LeaveEncounter = true;
 		}
 
-		// Token: 0x0600478D RID: 18317 RVA: 0x00167714 File Offset: 0x00165914
+		// Token: 0x06004A4B RID: 19019 RVA: 0x001763A0 File Offset: 0x001745A0
 		private void conversation_village_farmer_surrender_leave_on_consequence()
 		{
 			ItemRoster itemRoster = new ItemRoster(MobileParty.ConversationParty.ItemRoster);
@@ -877,21 +878,21 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			PlayerEncounter.LeaveEncounter = true;
 		}
 
-		// Token: 0x0600478E RID: 18318 RVA: 0x001677D4 File Offset: 0x001659D4
+		// Token: 0x06004A4C RID: 19020 RVA: 0x00176460 File Offset: 0x00174660
 		private bool IsBribeFeasible()
 		{
 			float resultNumber = Campaign.Current.Models.EncounterModel.GetBribeChance(MobileParty.ConversationParty, MobileParty.MainParty).ResultNumber;
 			return MobileParty.ConversationParty.Party.RandomFloatWithSeed(3U, 1f) <= resultNumber;
 		}
 
-		// Token: 0x0600478F RID: 18319 RVA: 0x00167824 File Offset: 0x00165A24
+		// Token: 0x06004A4D RID: 19021 RVA: 0x001764B0 File Offset: 0x001746B0
 		private bool IsSurrenderFeasible()
 		{
 			float surrenderChance = Campaign.Current.Models.EncounterModel.GetSurrenderChance(MobileParty.ConversationParty, MobileParty.MainParty);
 			return MobileParty.ConversationParty.Party.RandomFloatWithSeed(4U, 1f) <= surrenderChance;
 		}
 
-		// Token: 0x06004790 RID: 18320 RVA: 0x0016786C File Offset: 0x00165A6C
+		// Token: 0x06004A4E RID: 19022 RVA: 0x001764F8 File Offset: 0x001746F8
 		private void CalculateConversationPartyBribeAmount(out int gold, out ItemRoster items)
 		{
 			int num = 0;
@@ -933,58 +934,58 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			items = itemRoster;
 		}
 
-		// Token: 0x040013F1 RID: 5105
+		// Token: 0x040014D0 RID: 5328
 		private float _collectFoodTotalWaitHours;
 
-		// Token: 0x040013F2 RID: 5106
+		// Token: 0x040014D1 RID: 5329
 		private float _collectVolunteersTotalWaitHours;
 
-		// Token: 0x040013F3 RID: 5107
+		// Token: 0x040014D2 RID: 5330
 		private float _collectFoodWaitHoursProgress;
 
-		// Token: 0x040013F4 RID: 5108
+		// Token: 0x040014D3 RID: 5331
 		private float _collectVolunteerWaitHoursProgress;
 
-		// Token: 0x040013F5 RID: 5109
+		// Token: 0x040014D4 RID: 5332
 		private Dictionary<MobileParty, CampaignTime> _lootedVillagers = new Dictionary<MobileParty, CampaignTime>();
 
-		// Token: 0x040013F6 RID: 5110
+		// Token: 0x040014D5 RID: 5333
 		private Dictionary<MobileParty, VillagerCampaignBehavior.PlayerInteraction> _interactedVillagers = new Dictionary<MobileParty, VillagerCampaignBehavior.PlayerInteraction>();
 
-		// Token: 0x040013F7 RID: 5111
+		// Token: 0x040014D6 RID: 5334
 		private Dictionary<Village, CampaignTime> _villageLastVillagerSendTime = new Dictionary<Village, CampaignTime>();
 
-		// Token: 0x0200086E RID: 2158
+		// Token: 0x020008BD RID: 2237
 		public class VillagerCampaignBehaviorTypeDefiner : SaveableTypeDefiner
 		{
-			// Token: 0x06006869 RID: 26729 RVA: 0x001CA7C8 File Offset: 0x001C89C8
+			// Token: 0x06006C4E RID: 27726 RVA: 0x001DCC78 File Offset: 0x001DAE78
 			public VillagerCampaignBehaviorTypeDefiner() : base(140000)
 			{
 			}
 
-			// Token: 0x0600686A RID: 26730 RVA: 0x001CA7D5 File Offset: 0x001C89D5
+			// Token: 0x06006C4F RID: 27727 RVA: 0x001DCC85 File Offset: 0x001DAE85
 			protected override void DefineEnumTypes()
 			{
 				base.AddEnumDefinition(typeof(VillagerCampaignBehavior.PlayerInteraction), 1, null);
 			}
 
-			// Token: 0x0600686B RID: 26731 RVA: 0x001CA7E9 File Offset: 0x001C89E9
+			// Token: 0x06006C50 RID: 27728 RVA: 0x001DCC99 File Offset: 0x001DAE99
 			protected override void DefineContainerDefinitions()
 			{
 				base.ConstructContainerDefinition(typeof(Dictionary<MobileParty, VillagerCampaignBehavior.PlayerInteraction>));
 			}
 		}
 
-		// Token: 0x0200086F RID: 2159
+		// Token: 0x020008BE RID: 2238
 		private enum PlayerInteraction
 		{
-			// Token: 0x04002436 RID: 9270
+			// Token: 0x04002602 RID: 9730
 			None,
-			// Token: 0x04002437 RID: 9271
+			// Token: 0x04002603 RID: 9731
 			Friendly,
-			// Token: 0x04002438 RID: 9272
+			// Token: 0x04002604 RID: 9732
 			TradedWith,
-			// Token: 0x04002439 RID: 9273
+			// Token: 0x04002605 RID: 9733
 			Hostile
 		}
 	}

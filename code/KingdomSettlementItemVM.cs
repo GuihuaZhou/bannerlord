@@ -13,20 +13,20 @@ using TaleWorlds.Library;
 
 namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settlements
 {
-	// Token: 0x02000067 RID: 103
+	// Token: 0x0200006C RID: 108
 	public class KingdomSettlementItemVM : KingdomItemVM
 	{
-		// Token: 0x17000235 RID: 565
-		// (get) Token: 0x060007DB RID: 2011 RVA: 0x000243D3 File Offset: 0x000225D3
-		// (set) Token: 0x060007DC RID: 2012 RVA: 0x000243DB File Offset: 0x000225DB
+		// Token: 0x1700023B RID: 571
+		// (get) Token: 0x0600080E RID: 2062 RVA: 0x000252E9 File Offset: 0x000234E9
+		// (set) Token: 0x0600080F RID: 2063 RVA: 0x000252F1 File Offset: 0x000234F1
 		public int Garrison { get; private set; }
 
-		// Token: 0x17000236 RID: 566
-		// (get) Token: 0x060007DD RID: 2013 RVA: 0x000243E4 File Offset: 0x000225E4
-		// (set) Token: 0x060007DE RID: 2014 RVA: 0x000243EC File Offset: 0x000225EC
+		// Token: 0x1700023C RID: 572
+		// (get) Token: 0x06000810 RID: 2064 RVA: 0x000252FA File Offset: 0x000234FA
+		// (set) Token: 0x06000811 RID: 2065 RVA: 0x00025302 File Offset: 0x00023502
 		public int Militia { get; private set; }
 
-		// Token: 0x060007DF RID: 2015 RVA: 0x000243F8 File Offset: 0x000225F8
+		// Token: 0x06000812 RID: 2066 RVA: 0x0002530C File Offset: 0x0002350C
 		public KingdomSettlementItemVM(Settlement settlement, Action<KingdomSettlementItemVM> onSelect)
 		{
 			this.Settlement = settlement;
@@ -70,7 +70,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			this.RefreshValues();
 		}
 
-		// Token: 0x060007E0 RID: 2016 RVA: 0x000245D0 File Offset: 0x000227D0
+		// Token: 0x06000813 RID: 2067 RVA: 0x000254E4 File Offset: 0x000236E4
 		public override void RefreshValues()
 		{
 			base.RefreshValues();
@@ -81,7 +81,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			this.UpdateProperties();
 		}
 
-		// Token: 0x060007E1 RID: 2017 RVA: 0x00024608 File Offset: 0x00022808
+		// Token: 0x06000814 RID: 2068 RVA: 0x0002551C File Offset: 0x0002371C
 		protected virtual void UpdateProperties()
 		{
 			this.ItemProperties.Clear();
@@ -137,14 +137,14 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x060007E2 RID: 2018 RVA: 0x00024A70 File Offset: 0x00022C70
+		// Token: 0x06000815 RID: 2069 RVA: 0x00025984 File Offset: 0x00023B84
 		protected override void OnSelect()
 		{
 			base.OnSelect();
 			this._onSelect(this);
 		}
 
-		// Token: 0x060007E3 RID: 2019 RVA: 0x00024A84 File Offset: 0x00022C84
+		// Token: 0x06000816 RID: 2070 RVA: 0x00025998 File Offset: 0x00023B98
 		private void ExecuteBeginHint()
 		{
 			InformationManager.ShowTooltip(typeof(Settlement), new object[]
@@ -154,13 +154,13 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			});
 		}
 
-		// Token: 0x060007E4 RID: 2020 RVA: 0x00024AAD File Offset: 0x00022CAD
+		// Token: 0x06000817 RID: 2071 RVA: 0x000259C1 File Offset: 0x00023BC1
 		private void ExecuteEndHint()
 		{
 			MBInformationManager.HideInformations();
 		}
 
-		// Token: 0x060007E5 RID: 2021 RVA: 0x00024AB4 File Offset: 0x00022CB4
+		// Token: 0x06000818 RID: 2072 RVA: 0x000259C8 File Offset: 0x00023BC8
 		public void ExecuteLink()
 		{
 			if (this.Settlement != null)
@@ -169,9 +169,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x17000237 RID: 567
-		// (get) Token: 0x060007E6 RID: 2022 RVA: 0x00024AD8 File Offset: 0x00022CD8
-		// (set) Token: 0x060007E7 RID: 2023 RVA: 0x00024AE0 File Offset: 0x00022CE0
+		// Token: 0x1700023D RID: 573
+		// (get) Token: 0x06000819 RID: 2073 RVA: 0x000259EC File Offset: 0x00023BEC
+		// (set) Token: 0x0600081A RID: 2074 RVA: 0x000259F4 File Offset: 0x00023BF4
 		[DataSourceProperty]
 		public MBBindingList<SelectableFiefItemPropertyVM> ItemProperties
 		{
@@ -189,9 +189,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x17000238 RID: 568
-		// (get) Token: 0x060007E8 RID: 2024 RVA: 0x00024AFE File Offset: 0x00022CFE
-		// (set) Token: 0x060007E9 RID: 2025 RVA: 0x00024B06 File Offset: 0x00022D06
+		// Token: 0x1700023E RID: 574
+		// (get) Token: 0x0600081B RID: 2075 RVA: 0x00025A12 File Offset: 0x00023C12
+		// (set) Token: 0x0600081C RID: 2076 RVA: 0x00025A1A File Offset: 0x00023C1A
 		[DataSourceProperty]
 		public MBBindingList<KingdomSettlementVillageItemVM> Villages
 		{
@@ -209,9 +209,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x17000239 RID: 569
-		// (get) Token: 0x060007EA RID: 2026 RVA: 0x00024B24 File Offset: 0x00022D24
-		// (set) Token: 0x060007EB RID: 2027 RVA: 0x00024B2C File Offset: 0x00022D2C
+		// Token: 0x1700023F RID: 575
+		// (get) Token: 0x0600081D RID: 2077 RVA: 0x00025A38 File Offset: 0x00023C38
+		// (set) Token: 0x0600081E RID: 2078 RVA: 0x00025A40 File Offset: 0x00023C40
 		[DataSourceProperty]
 		public string IconPath
 		{
@@ -229,9 +229,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x1700023A RID: 570
-		// (get) Token: 0x060007EC RID: 2028 RVA: 0x00024B4F File Offset: 0x00022D4F
-		// (set) Token: 0x060007ED RID: 2029 RVA: 0x00024B57 File Offset: 0x00022D57
+		// Token: 0x17000240 RID: 576
+		// (get) Token: 0x0600081F RID: 2079 RVA: 0x00025A63 File Offset: 0x00023C63
+		// (set) Token: 0x06000820 RID: 2080 RVA: 0x00025A6B File Offset: 0x00023C6B
 		[DataSourceProperty]
 		public int Defenders
 		{
@@ -249,9 +249,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x1700023B RID: 571
-		// (get) Token: 0x060007EE RID: 2030 RVA: 0x00024B75 File Offset: 0x00022D75
-		// (set) Token: 0x060007EF RID: 2031 RVA: 0x00024B7D File Offset: 0x00022D7D
+		// Token: 0x17000241 RID: 577
+		// (get) Token: 0x06000821 RID: 2081 RVA: 0x00025A89 File Offset: 0x00023C89
+		// (set) Token: 0x06000822 RID: 2082 RVA: 0x00025A91 File Offset: 0x00023C91
 		[DataSourceProperty]
 		public string Name
 		{
@@ -269,9 +269,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x1700023C RID: 572
-		// (get) Token: 0x060007F0 RID: 2032 RVA: 0x00024BA0 File Offset: 0x00022DA0
-		// (set) Token: 0x060007F1 RID: 2033 RVA: 0x00024BA8 File Offset: 0x00022DA8
+		// Token: 0x17000242 RID: 578
+		// (get) Token: 0x06000823 RID: 2083 RVA: 0x00025AB4 File Offset: 0x00023CB4
+		// (set) Token: 0x06000824 RID: 2084 RVA: 0x00025ABC File Offset: 0x00023CBC
 		[DataSourceProperty]
 		public string ImageName
 		{
@@ -289,9 +289,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x1700023D RID: 573
-		// (get) Token: 0x060007F2 RID: 2034 RVA: 0x00024BCB File Offset: 0x00022DCB
-		// (set) Token: 0x060007F3 RID: 2035 RVA: 0x00024BD3 File Offset: 0x00022DD3
+		// Token: 0x17000243 RID: 579
+		// (get) Token: 0x06000825 RID: 2085 RVA: 0x00025ADF File Offset: 0x00023CDF
+		// (set) Token: 0x06000826 RID: 2086 RVA: 0x00025AE7 File Offset: 0x00023CE7
 		[DataSourceProperty]
 		public string SettlementImagePath
 		{
@@ -309,9 +309,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x1700023E RID: 574
-		// (get) Token: 0x060007F4 RID: 2036 RVA: 0x00024BF6 File Offset: 0x00022DF6
-		// (set) Token: 0x060007F5 RID: 2037 RVA: 0x00024BFE File Offset: 0x00022DFE
+		// Token: 0x17000244 RID: 580
+		// (get) Token: 0x06000827 RID: 2087 RVA: 0x00025B0A File Offset: 0x00023D0A
+		// (set) Token: 0x06000828 RID: 2088 RVA: 0x00025B12 File Offset: 0x00023D12
 		[DataSourceProperty]
 		public string GovernorName
 		{
@@ -329,9 +329,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x1700023F RID: 575
-		// (get) Token: 0x060007F6 RID: 2038 RVA: 0x00024C21 File Offset: 0x00022E21
-		// (set) Token: 0x060007F7 RID: 2039 RVA: 0x00024C29 File Offset: 0x00022E29
+		// Token: 0x17000245 RID: 581
+		// (get) Token: 0x06000829 RID: 2089 RVA: 0x00025B35 File Offset: 0x00023D35
+		// (set) Token: 0x0600082A RID: 2090 RVA: 0x00025B3D File Offset: 0x00023D3D
 		[DataSourceProperty]
 		public BannerImageIdentifierVM OwnerClanBanner
 		{
@@ -349,9 +349,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x17000240 RID: 576
-		// (get) Token: 0x060007F8 RID: 2040 RVA: 0x00024C47 File Offset: 0x00022E47
-		// (set) Token: 0x060007F9 RID: 2041 RVA: 0x00024C4F File Offset: 0x00022E4F
+		// Token: 0x17000246 RID: 582
+		// (get) Token: 0x0600082B RID: 2091 RVA: 0x00025B5B File Offset: 0x00023D5B
+		// (set) Token: 0x0600082C RID: 2092 RVA: 0x00025B63 File Offset: 0x00023D63
 		[DataSourceProperty]
 		public BannerImageIdentifierVM OwnerClanBanner_9
 		{
@@ -369,9 +369,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x17000241 RID: 577
-		// (get) Token: 0x060007FA RID: 2042 RVA: 0x00024C6D File Offset: 0x00022E6D
-		// (set) Token: 0x060007FB RID: 2043 RVA: 0x00024C75 File Offset: 0x00022E75
+		// Token: 0x17000247 RID: 583
+		// (get) Token: 0x0600082D RID: 2093 RVA: 0x00025B81 File Offset: 0x00023D81
+		// (set) Token: 0x0600082E RID: 2094 RVA: 0x00025B89 File Offset: 0x00023D89
 		[DataSourceProperty]
 		public HeroVM Owner
 		{
@@ -389,9 +389,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x17000242 RID: 578
-		// (get) Token: 0x060007FC RID: 2044 RVA: 0x00024C93 File Offset: 0x00022E93
-		// (set) Token: 0x060007FD RID: 2045 RVA: 0x00024C9B File Offset: 0x00022E9B
+		// Token: 0x17000248 RID: 584
+		// (get) Token: 0x0600082F RID: 2095 RVA: 0x00025BA7 File Offset: 0x00023DA7
+		// (set) Token: 0x06000830 RID: 2096 RVA: 0x00025BAF File Offset: 0x00023DAF
 		[DataSourceProperty]
 		public int WallLevel
 		{
@@ -409,9 +409,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x17000243 RID: 579
-		// (get) Token: 0x060007FE RID: 2046 RVA: 0x00024CB9 File Offset: 0x00022EB9
-		// (set) Token: 0x060007FF RID: 2047 RVA: 0x00024CC1 File Offset: 0x00022EC1
+		// Token: 0x17000249 RID: 585
+		// (get) Token: 0x06000831 RID: 2097 RVA: 0x00025BCD File Offset: 0x00023DCD
+		// (set) Token: 0x06000832 RID: 2098 RVA: 0x00025BD5 File Offset: 0x00023DD5
 		[DataSourceProperty]
 		public int Prosperity
 		{
@@ -429,49 +429,49 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settle
 			}
 		}
 
-		// Token: 0x04000360 RID: 864
+		// Token: 0x0400036F RID: 879
 		private readonly Action<KingdomSettlementItemVM> _onSelect;
 
-		// Token: 0x04000361 RID: 865
+		// Token: 0x04000370 RID: 880
 		public readonly Settlement Settlement;
 
-		// Token: 0x04000364 RID: 868
+		// Token: 0x04000373 RID: 883
 		private string _iconPath;
 
-		// Token: 0x04000365 RID: 869
+		// Token: 0x04000374 RID: 884
 		private string _name;
 
-		// Token: 0x04000366 RID: 870
+		// Token: 0x04000375 RID: 885
 		private string _imageName;
 
-		// Token: 0x04000367 RID: 871
+		// Token: 0x04000376 RID: 886
 		private string _settlementImagePath;
 
-		// Token: 0x04000368 RID: 872
+		// Token: 0x04000377 RID: 887
 		private string _governorName;
 
-		// Token: 0x04000369 RID: 873
+		// Token: 0x04000378 RID: 888
 		private BannerImageIdentifierVM _ownerClanBanner;
 
-		// Token: 0x0400036A RID: 874
+		// Token: 0x04000379 RID: 889
 		private BannerImageIdentifierVM _ownerClanBanner_9;
 
-		// Token: 0x0400036B RID: 875
+		// Token: 0x0400037A RID: 890
 		private HeroVM _owner;
 
-		// Token: 0x0400036C RID: 876
+		// Token: 0x0400037B RID: 891
 		private MBBindingList<SelectableFiefItemPropertyVM> _itemProperties;
 
-		// Token: 0x0400036D RID: 877
+		// Token: 0x0400037C RID: 892
 		private MBBindingList<KingdomSettlementVillageItemVM> _villages;
 
-		// Token: 0x0400036E RID: 878
+		// Token: 0x0400037D RID: 893
 		private int _wallLevel;
 
-		// Token: 0x0400036F RID: 879
+		// Token: 0x0400037E RID: 894
 		private int _prosperity;
 
-		// Token: 0x04000370 RID: 880
+		// Token: 0x0400037F RID: 895
 		private int _defenders;
 	}
 }

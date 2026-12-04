@@ -14,10 +14,10 @@ using TaleWorlds.Localization;
 
 namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 {
-	// Token: 0x020003DF RID: 991
+	// Token: 0x020003FC RID: 1020
 	public class ClanVariablesCampaignBehavior : CampaignBehaviorBase
 	{
-		// Token: 0x06003CE8 RID: 15592 RVA: 0x00105838 File Offset: 0x00103A38
+		// Token: 0x06003F7B RID: 16251 RVA: 0x0011214C File Offset: 0x0011034C
 		public override void RegisterEvents()
 		{
 			CampaignEvents.DailyTickClanEvent.AddNonSerializedListener(this, new Action<Clan>(this.DailyTickClan));
@@ -33,7 +33,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			CampaignEvents.WeeklyTickEvent.AddNonSerializedListener(this, new Action(this.WeeklyTickClan));
 		}
 
-		// Token: 0x06003CE9 RID: 15593 RVA: 0x00105944 File Offset: 0x00103B44
+		// Token: 0x06003F7C RID: 16252 RVA: 0x00112258 File Offset: 0x00110458
 		private void OnNewGameCreatedEnd(CampaignGameStarter starter)
 		{
 			foreach (Clan clan in Clan.All)
@@ -45,7 +45,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CEA RID: 15594 RVA: 0x001059A0 File Offset: 0x00103BA0
+		// Token: 0x06003F7D RID: 16253 RVA: 0x001122B4 File Offset: 0x001104B4
 		private void WeeklyTickClan()
 		{
 			foreach (Clan clan in Clan.NonBanditFactions)
@@ -54,12 +54,12 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CEB RID: 15595 RVA: 0x001059EC File Offset: 0x00103BEC
+		// Token: 0x06003F7E RID: 16254 RVA: 0x00112300 File Offset: 0x00110500
 		public override void SyncData(IDataStore dataStore)
 		{
 		}
 
-		// Token: 0x06003CEC RID: 15596 RVA: 0x001059F0 File Offset: 0x00103BF0
+		// Token: 0x06003F7F RID: 16255 RVA: 0x00112304 File Offset: 0x00110504
 		public void OnSettlementOwnerChanged(Settlement settlement, bool openToClaim, Hero newOwner, Hero oldOwner, Hero capturerHero, ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail detail)
 		{
 			if (settlement.IsFortification)
@@ -92,7 +92,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CED RID: 15597 RVA: 0x00105B84 File Offset: 0x00103D84
+		// Token: 0x06003F80 RID: 16256 RVA: 0x00112498 File Offset: 0x00110698
 		private void OnClanChangedKingdom(Clan clan, Kingdom oldKingdom, Kingdom newKingdom, ChangeKingdomAction.ChangeKingdomActionDetail detail, bool showNotification = true)
 		{
 			clan.ConsiderAndUpdateHomeSettlement();
@@ -108,7 +108,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CEE RID: 15598 RVA: 0x00105C24 File Offset: 0x00103E24
+		// Token: 0x06003F81 RID: 16257 RVA: 0x00112538 File Offset: 0x00110738
 		private void OnHeroChangedClan(Hero hero, Clan oldClan)
 		{
 			if (oldClan != null && oldClan.Leader == hero && hero.Clan != oldClan)
@@ -117,7 +117,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CEF RID: 15599 RVA: 0x00105C44 File Offset: 0x00103E44
+		// Token: 0x06003F82 RID: 16258 RVA: 0x00112558 File Offset: 0x00110758
 		private void UpdateGovernorsOfClan(Clan clan)
 		{
 			List<Tuple<Town, float>> list = new List<Tuple<Town, float>>();
@@ -178,7 +178,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CF0 RID: 15600 RVA: 0x00105F48 File Offset: 0x00104148
+		// Token: 0x06003F83 RID: 16259 RVA: 0x0011285C File Offset: 0x00110A5C
 		public void OnNewGameCreated(CampaignGameStarter starter)
 		{
 			foreach (Kingdom kingdom in Kingdom.All)
@@ -206,7 +206,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CF1 RID: 15601 RVA: 0x001060B4 File Offset: 0x001042B4
+		// Token: 0x06003F84 RID: 16260 RVA: 0x001129C8 File Offset: 0x00110BC8
 		private void OnSessionLaunched(CampaignGameStarter campaignGameStarter)
 		{
 			if (MBSaveLoad.IsUpdatingGameVersion && MBSaveLoad.LastLoadedGameVersion < ApplicationVersion.FromString("e1.8.0", 0))
@@ -265,7 +265,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CF2 RID: 15602 RVA: 0x00106320 File Offset: 0x00104520
+		// Token: 0x06003F85 RID: 16261 RVA: 0x00112C34 File Offset: 0x00110E34
 		private void OnGameLoaded(CampaignGameStarter campaignGameStarter)
 		{
 			if (MBSaveLoad.IsUpdatingGameVersion && MBSaveLoad.LastLoadedGameVersion < ApplicationVersion.FromString("v1.1.0", 0))
@@ -306,7 +306,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CF3 RID: 15603 RVA: 0x001064E0 File Offset: 0x001046E0
+		// Token: 0x06003F86 RID: 16262 RVA: 0x00112DF4 File Offset: 0x00110FF4
 		private void OnGameLoadFinished()
 		{
 			foreach (Kingdom kingdom3 in Kingdom.All)
@@ -361,7 +361,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CF4 RID: 15604 RVA: 0x00106754 File Offset: 0x00104954
+		// Token: 0x06003F87 RID: 16263 RVA: 0x00113068 File Offset: 0x00111268
 		private void MakeClanFinancialEvaluation(Clan clan)
 		{
 			int num = clan.IsMinorFaction ? 10000 : 30000;
@@ -406,7 +406,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CF5 RID: 15605 RVA: 0x0010691C File Offset: 0x00104B1C
+		// Token: 0x06003F88 RID: 16264 RVA: 0x00113230 File Offset: 0x00111430
 		private void DailyTickClan(Clan clan)
 		{
 			if (!clan.IsBanditFaction)
@@ -462,7 +462,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CF6 RID: 15606 RVA: 0x00106BF8 File Offset: 0x00104DF8
+		// Token: 0x06003F89 RID: 16265 RVA: 0x0011350C File Offset: 0x0011170C
 		private void UpdateClanSettlementAutoRecruitment(Clan clan)
 		{
 			if (clan.MapFaction != null && clan.MapFaction.IsKingdomFaction)
@@ -477,7 +477,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CF7 RID: 15607 RVA: 0x00106C98 File Offset: 0x00104E98
+		// Token: 0x06003F8A RID: 16266 RVA: 0x001135AC File Offset: 0x001117AC
 		private void UpdateClanSettlementsPaymentLimit(Clan clan)
 		{
 			float averageWage = Campaign.Current.AverageWage;
@@ -496,7 +496,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CF8 RID: 15608 RVA: 0x00106DAC File Offset: 0x00104FAC
+		// Token: 0x06003F8B RID: 16267 RVA: 0x001136C0 File Offset: 0x001118C0
 		private void DailyTickHero(Hero hero)
 		{
 			if (hero.IsActive && hero.IsNotable)
@@ -509,7 +509,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003CF9 RID: 15609 RVA: 0x00106DF0 File Offset: 0x00104FF0
+		// Token: 0x06003F8C RID: 16268 RVA: 0x00113704 File Offset: 0x00111904
 		private void DetermineBasicTroopsForMinorFactions()
 		{
 			foreach (Clan clan in Clan.All)
