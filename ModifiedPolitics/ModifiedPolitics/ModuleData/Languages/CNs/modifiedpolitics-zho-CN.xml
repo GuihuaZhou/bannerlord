@@ -550,5 +550,14 @@
     <string id="MP_TaxPolicyReadOnly" text="AI 管理的政策（只读）" />
     <string id="MP_TaxPolicyTownManagementHint" text="请在定居点管理界面调整" />
     <string id="MP_GovernorCultureNeutral" text="包容治理" />
+    <!-- Election relation diagnostics. -->
+    <string id="MP_RelationPatchReady" text="[氏族关系] 王国决议关系补丁已加载；已解除玩家氏族限制：2处。" />
+    <string id="MP_RelationPatchRejected" text="[氏族关系] 王国决议关系补丁未应用；原因码=IL_PATTERN_MISMATCH；玩家氏族读取数={READS}；匹配限制数={MATCHES}；预期=2。已保留本体指令。" />
+    <string id="MP_RelationBegin" text="[氏族关系] {KINGDOM}：开始结算决议“{DECISION}”；观察{PAIRS}对氏族关系。" />
+    <string id="MP_RelationPair" text="{FIRST}（{FIRST_HERO}）／{SECOND}（{SECOND_HERO}）：{BEFORE} → {AFTER}" />
+    <string id="MP_RelationFinished" text="[氏族关系] {KINGDOM}：决议“{DECISION}”结算完成；{CHANGED}对氏族关系发生变化，省略{OMITTED}对。净变化：{DETAILS}" />
+    <string id="MP_RelationInterrupted" text="[氏族关系] {KINGDOM}：决议“{DECISION}”结算中断；原因码=NATIVE_SETTLEMENT_EXCEPTION；异常类型={ERROR}；部分结果：{CHANGED}对氏族关系发生变化，省略{OMITTED}对。净变化：{DETAILS}" />
+    <string id="MP_RelationNoChanges" text="无" />
+    <string id="MP_RelationDiagnosticFailed" text="[氏族关系] {KINGDOM}：决议关系诊断失败；原因码=DIAGNOSTIC_EXCEPTION；异常类型={ERROR}。本体执行逻辑未改变。" />
 </strings>
 </base>
