@@ -4,6 +4,7 @@ using System.Linq;
 using Helpers;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.BarterSystem;
+using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.Extensions;
@@ -19,11 +20,11 @@ using TaleWorlds.Localization;
 
 namespace TaleWorlds.CampaignSystem.GameComponents
 {
-	// Token: 0x0200010E RID: 270
+	// Token: 0x02000117 RID: 279
 	public class DefaultDiplomacyModel : DiplomacyModel
 	{
-		// Token: 0x17000646 RID: 1606
-		// (get) Token: 0x06001746 RID: 5958 RVA: 0x0006C60E File Offset: 0x0006A80E
+		// Token: 0x17000670 RID: 1648
+		// (get) Token: 0x06001809 RID: 6153 RVA: 0x00071D46 File Offset: 0x0006FF46
 		public override int MinimumRelationWithConversationCharacterToJoinKingdom
 		{
 			get
@@ -32,8 +33,8 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x17000647 RID: 1607
-		// (get) Token: 0x06001747 RID: 5959 RVA: 0x0006C612 File Offset: 0x0006A812
+		// Token: 0x17000671 RID: 1649
+		// (get) Token: 0x0600180A RID: 6154 RVA: 0x00071D4A File Offset: 0x0006FF4A
 		public override int GiftingTownRelationshipBonus
 		{
 			get
@@ -42,8 +43,8 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x17000648 RID: 1608
-		// (get) Token: 0x06001748 RID: 5960 RVA: 0x0006C616 File Offset: 0x0006A816
+		// Token: 0x17000672 RID: 1650
+		// (get) Token: 0x0600180B RID: 6155 RVA: 0x00071D4E File Offset: 0x0006FF4E
 		public override int GiftingCastleRelationshipBonus
 		{
 			get
@@ -52,8 +53,8 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x17000649 RID: 1609
-		// (get) Token: 0x06001749 RID: 5961 RVA: 0x0006C61A File Offset: 0x0006A81A
+		// Token: 0x17000673 RID: 1651
+		// (get) Token: 0x0600180C RID: 6156 RVA: 0x00071D52 File Offset: 0x0006FF52
 		public override int MaxRelationLimit
 		{
 			get
@@ -62,8 +63,8 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x1700064A RID: 1610
-		// (get) Token: 0x0600174A RID: 5962 RVA: 0x0006C61E File Offset: 0x0006A81E
+		// Token: 0x17000674 RID: 1652
+		// (get) Token: 0x0600180D RID: 6157 RVA: 0x00071D56 File Offset: 0x0006FF56
 		public override int MinRelationLimit
 		{
 			get
@@ -72,8 +73,8 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x1700064B RID: 1611
-		// (get) Token: 0x0600174B RID: 5963 RVA: 0x0006C622 File Offset: 0x0006A822
+		// Token: 0x17000675 RID: 1653
+		// (get) Token: 0x0600180E RID: 6158 RVA: 0x00071D5A File Offset: 0x0006FF5A
 		public override int MaxNeutralRelationLimit
 		{
 			get
@@ -82,43 +83,33 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x1700064C RID: 1612
-		// (get) Token: 0x0600174C RID: 5964 RVA: 0x0006C626 File Offset: 0x0006A826
+		// Token: 0x17000676 RID: 1654
+		// (get) Token: 0x0600180F RID: 6159 RVA: 0x00071D5E File Offset: 0x0006FF5E
 		public override int MinNeutralRelationLimit
 		{
 			get
 			{
-				return -25;
+				return -50;
 			}
 		}
 
-		// Token: 0x1700064D RID: 1613
-		// (get) Token: 0x0600174D RID: 5965 RVA: 0x0006C62A File Offset: 0x0006A82A
-		public override float WarDeclarationScorePenaltyAgainstAllies
+		// Token: 0x17000677 RID: 1655
+		// (get) Token: 0x06001810 RID: 6160 RVA: 0x00071D62 File Offset: 0x0006FF62
+		public override float WarDeclarationScorePenaltyAgainstTradePartners
 		{
 			get
 			{
-				return 0.4f;
+				return 0.7f;
 			}
 		}
 
-		// Token: 0x1700064E RID: 1614
-		// (get) Token: 0x0600174E RID: 5966 RVA: 0x0006C631 File Offset: 0x0006A831
-		public override float WarDeclarationScoreBonusAgainstEnemiesOfAllies
-		{
-			get
-			{
-				return 0.3f;
-			}
-		}
-
-		// Token: 0x0600174F RID: 5967 RVA: 0x0006C638 File Offset: 0x0006A838
+		// Token: 0x06001811 RID: 6161 RVA: 0x00071D69 File Offset: 0x0006FF69
 		public override float GetStrengthThresholdForNonMutualWarsToBeIgnoredToJoinKingdom(Kingdom kingdomToJoin)
 		{
 			return kingdomToJoin.CurrentTotalStrength * 0.05f;
 		}
 
-		// Token: 0x06001750 RID: 5968 RVA: 0x0006C648 File Offset: 0x0006A848
+		// Token: 0x06001812 RID: 6162 RVA: 0x00071D78 File Offset: 0x0006FF78
 		public override float GetClanStrength(Clan clan)
 		{
 			float num = 0f;
@@ -131,7 +122,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num + num2 + num3;
 		}
 
-		// Token: 0x06001751 RID: 5969 RVA: 0x0006C6CC File Offset: 0x0006A8CC
+		// Token: 0x06001813 RID: 6163 RVA: 0x00071DFC File Offset: 0x0006FFFC
 		public override float GetHeroCommandingStrengthForClan(Hero hero)
 		{
 			if (!hero.IsAlive)
@@ -173,7 +164,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num12;
 		}
 
-		// Token: 0x06001752 RID: 5970 RVA: 0x0006C860 File Offset: 0x0006AA60
+		// Token: 0x06001814 RID: 6164 RVA: 0x00071F90 File Offset: 0x00070190
 		public override float GetHeroGoverningStrengthForClan(Hero hero)
 		{
 			if (hero.IsAlive)
@@ -204,43 +195,57 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return 0f;
 		}
 
-		// Token: 0x06001753 RID: 5971 RVA: 0x0006C9D0 File Offset: 0x0006ABD0
-		public override float GetRelationIncreaseFactor(Hero hero1, Hero hero2, float relationChange)
+		// Token: 0x06001815 RID: 6165 RVA: 0x00072100 File Offset: 0x00070300
+		public override int GetEffectiveRelationChange(Hero originalHero, Hero originalGainedRelationWith, int relationChange)
 		{
-			ExplainedNumber explainedNumber = new ExplainedNumber(relationChange, false, null);
-			Hero hero3;
-			if (hero1.IsHumanPlayerCharacter || hero2.IsHumanPlayerCharacter)
+			ExplainedNumber explainedNumber = new ExplainedNumber((float)relationChange, false, null);
+			if (explainedNumber.ResultNumber > 0f)
 			{
-				hero3 = (hero1.IsHumanPlayerCharacter ? hero1 : hero2);
-			}
-			else
-			{
-				hero3 = ((MBRandom.RandomFloat < 0.5f) ? hero1 : hero2);
-			}
-			SkillHelper.AddSkillBonusForCharacter(DefaultSkillEffects.CharmRelationBonus, hero3.CharacterObject, ref explainedNumber);
-			if (hero1.IsFemale != hero2.IsFemale)
-			{
-				if (hero3.GetPerkValue(DefaultPerks.Charm.InBloom))
+				Hero hero;
+				if (originalHero.IsHumanPlayerCharacter || originalGainedRelationWith.IsHumanPlayerCharacter)
 				{
-					explainedNumber.AddFactor(DefaultPerks.Charm.InBloom.PrimaryBonus, null);
+					hero = (originalHero.IsHumanPlayerCharacter ? originalHero : originalGainedRelationWith);
+				}
+				else
+				{
+					hero = ((MBRandom.RandomFloat < 0.5f) ? originalHero : originalGainedRelationWith);
+				}
+				SkillHelper.AddSkillBonusForCharacter(DefaultSkillEffects.CharmRelationBonus, hero.CharacterObject, ref explainedNumber);
+				if (originalHero.IsFemale != originalGainedRelationWith.IsFemale)
+				{
+					PerkHelper.AddPerkBonusForCharacter(DefaultPerks.Charm.InBloom, hero.CharacterObject, true, ref explainedNumber, BattleEnvironment.Any);
+				}
+				else
+				{
+					PerkHelper.AddPerkBonusForCharacter(DefaultPerks.Charm.YoungAndRespectful, hero.CharacterObject, true, ref explainedNumber, BattleEnvironment.Any);
+				}
+				if (originalGainedRelationWith.GetTraitLevel(DefaultTraits.Mercy) > 0)
+				{
+					PerkHelper.AddPerkBonusForCharacter(DefaultPerks.Charm.GoodNatured, hero.CharacterObject, false, ref explainedNumber, BattleEnvironment.Any);
+				}
+				if (originalGainedRelationWith.GetTraitLevel(DefaultTraits.Mercy) < 0)
+				{
+					PerkHelper.AddPerkBonusForCharacter(DefaultPerks.Charm.Tribute, hero.CharacterObject, false, ref explainedNumber, BattleEnvironment.Any);
+				}
+				float traitEffectBonus = TraitEffectHelper.GetTraitEffectBonus(originalHero, DefaultPersonalityTraitEffects.HonorRelationGainEffect);
+				float traitEffectBonus2 = TraitEffectHelper.GetTraitEffectBonus(originalGainedRelationWith, DefaultPersonalityTraitEffects.HonorRelationGainEffect);
+				float num = (traitEffectBonus > traitEffectBonus2) ? traitEffectBonus : traitEffectBonus2;
+				if (num != 0f)
+				{
+					explainedNumber.AddFactor(num, new TextObject("{=ENta0wCu}Personality", null));
+				}
+				float num2 = originalGainedRelationWith.IsClanLeader ? TraitEffectHelper.GetTraitEffectBonus(originalHero, DefaultPersonalityTraitEffects.HonorClanLeaderRelationEffect) : 0f;
+				float num3 = originalHero.IsClanLeader ? TraitEffectHelper.GetTraitEffectBonus(originalGainedRelationWith, DefaultPersonalityTraitEffects.HonorClanLeaderRelationEffect) : 0f;
+				float num4 = (num2 < num3) ? num2 : num3;
+				if (num4 != 0f)
+				{
+					explainedNumber.AddFactor(num4, new TextObject("{=ENta0wCu}Personality", null));
 				}
 			}
-			else if (hero3.GetPerkValue(DefaultPerks.Charm.YoungAndRespectful))
-			{
-				explainedNumber.AddFactor(DefaultPerks.Charm.YoungAndRespectful.PrimaryBonus, null);
-			}
-			if (hero3.GetPerkValue(DefaultPerks.Charm.GoodNatured) && hero2.GetTraitLevel(DefaultTraits.Mercy) > 0)
-			{
-				explainedNumber.Add(DefaultPerks.Charm.GoodNatured.SecondaryBonus, DefaultPerks.Charm.GoodNatured.Name, null);
-			}
-			if (hero3.GetPerkValue(DefaultPerks.Charm.Tribute) && hero2.GetTraitLevel(DefaultTraits.Mercy) < 0)
-			{
-				explainedNumber.Add(DefaultPerks.Charm.Tribute.SecondaryBonus, DefaultPerks.Charm.Tribute.Name, null);
-			}
-			return explainedNumber.ResultNumber;
+			return explainedNumber.RoundedResultNumber;
 		}
 
-		// Token: 0x06001754 RID: 5972 RVA: 0x0006CAEC File Offset: 0x0006ACEC
+		// Token: 0x06001816 RID: 6166 RVA: 0x00072294 File Offset: 0x00070494
 		public override int GetInfluenceAwardForSettlementCapturer(Settlement settlement)
 		{
 			int result;
@@ -261,7 +266,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return result;
 		}
 
-		// Token: 0x06001755 RID: 5973 RVA: 0x0006CB74 File Offset: 0x0006AD74
+		// Token: 0x06001817 RID: 6167 RVA: 0x0007231C File Offset: 0x0007051C
 		public override float GetHourlyInfluenceAwardForBeingArmyMember(MobileParty mobileParty)
 		{
 			float num = mobileParty.Party.CalculateCurrentStrength();
@@ -273,7 +278,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num2;
 		}
 
-		// Token: 0x06001756 RID: 5974 RVA: 0x0006CBB4 File Offset: 0x0006ADB4
+		// Token: 0x06001818 RID: 6168 RVA: 0x0007235C File Offset: 0x0007055C
 		public override float GetHourlyInfluenceAwardForRaidingEnemyVillage(MobileParty mobileParty)
 		{
 			int num = 0;
@@ -292,7 +297,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return (MathF.Sqrt((float)num) + 2f) / 240f;
 		}
 
-		// Token: 0x06001757 RID: 5975 RVA: 0x0006CC74 File Offset: 0x0006AE74
+		// Token: 0x06001819 RID: 6169 RVA: 0x0007241C File Offset: 0x0007061C
 		public override float GetHourlyInfluenceAwardForBesiegingEnemyFortification(MobileParty mobileParty)
 		{
 			int num = 0;
@@ -306,7 +311,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return (MathF.Sqrt((float)num) + 2f) / 240f;
 		}
 
-		// Token: 0x06001758 RID: 5976 RVA: 0x0006CD18 File Offset: 0x0006AF18
+		// Token: 0x0600181A RID: 6170 RVA: 0x000724C0 File Offset: 0x000706C0
 		public override float GetScoreOfClanToJoinKingdom(Clan clan, Kingdom kingdom)
 		{
 			if (clan.Kingdom != null && clan.Kingdom.RulingClan == clan)
@@ -336,7 +341,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 			float num7 = clan.CalculateTotalSettlementBaseValue();
 			float num8 = clan.CalculateTotalSettlementValueForFaction(kingdom);
-			int commanderLimit = clan.CommanderLimit;
+			int warPartyLimit = clan.WarPartyLimit;
 			float num9 = 0f;
 			float num10 = 0f;
 			if (!clan.IsMinorFaction)
@@ -351,13 +356,13 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				{
 					if (!clan3.IsUnderMercenaryService && clan3 != clan)
 					{
-						num12 += clan3.CommanderLimit;
+						num12 += clan3.WarPartyLimit;
 					}
 				}
-				num9 = num11 / (float)(num12 + commanderLimit);
+				num9 = num11 / (float)(num12 + warPartyLimit);
 				num10 = -((float)(num12 * num12) * 100f) + 10000f;
 			}
-			float num13 = num9 * MathF.Sqrt((float)commanderLimit) * 0.15f * 0.2f;
+			float num13 = num9 * MathF.Sqrt((float)warPartyLimit) * 0.15f * 0.2f;
 			num13 *= num5 * num6;
 			num13 += (clan.MapFaction.IsAtWarWith(kingdom) ? (num8 - num7) : 0f);
 			num13 += num10;
@@ -368,7 +373,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num13;
 		}
 
-		// Token: 0x06001759 RID: 5977 RVA: 0x0006CFC4 File Offset: 0x0006B1C4
+		// Token: 0x0600181B RID: 6171 RVA: 0x0007276C File Offset: 0x0007096C
 		public override float GetScoreOfClanToLeaveKingdom(Clan clan, Kingdom kingdom)
 		{
 			int relationBetweenClans = FactionManager.GetRelationBetweenClans(kingdom.RulingClan, clan);
@@ -386,7 +391,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			float num6 = 1f + ((kingdom.Culture == clan.Culture) ? 0.15f : ((kingdom.Leader == Hero.MainHero) ? 0f : -0.15f));
 			float num7 = clan.CalculateTotalSettlementBaseValue();
 			float num8 = clan.CalculateTotalSettlementValueForFaction(kingdom);
-			int commanderLimit = clan.CommanderLimit;
+			int warPartyLimit = clan.WarPartyLimit;
 			float num9 = 0f;
 			if (!clan.IsMinorFaction)
 			{
@@ -400,10 +405,10 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 				{
 					if (!clan3.IsUnderMercenaryService && clan3 != clan)
 					{
-						num11 += clan3.CommanderLimit;
+						num11 += clan3.WarPartyLimit;
 					}
 				}
-				num9 = num10 / (float)(num11 + commanderLimit);
+				num9 = num10 / (float)(num11 + warPartyLimit);
 			}
 			float num12 = HeroHelper.CalculateReliabilityConstant(clan.Leader, 1f);
 			float b = (float)(CampaignTime.Now - clan.LastFactionChangeTime).ToDays;
@@ -426,7 +431,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 			float num16 = -70000f - (float)num15 * 10000f - (float)num14 * 30000f;
 			num16 /= 0.15f;
-			float num17 = -num9 * MathF.Sqrt((float)commanderLimit) * 0.15f * 0.2f + num16 * num12 + -num13;
+			float num17 = -num9 * MathF.Sqrt((float)warPartyLimit) * 0.15f * 0.2f + num16 * num12 + -num13;
 			num17 *= num5 * num6;
 			if (num5 < 1f && num7 - num8 < 0f)
 			{
@@ -454,13 +459,13 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num17 + ((kingdom.Leader == Hero.MainHero) ? (-(1000000f * num5)) : 0f);
 		}
 
-		// Token: 0x0600175A RID: 5978 RVA: 0x0006D34C File Offset: 0x0006B54C
+		// Token: 0x0600181C RID: 6172 RVA: 0x00072AF4 File Offset: 0x00070CF4
 		public override float GetScoreOfKingdomToGetClan(Kingdom kingdom, Clan clan)
 		{
 			float num = MathF.Min(2f, MathF.Max(0.33f, 1f + 0.02f * (float)FactionManager.GetRelationBetweenClans(kingdom.RulingClan, clan)));
 			float num2 = 1f + ((kingdom.Culture == clan.Culture) ? 1f : 0f);
-			int commanderLimit = clan.CommanderLimit;
-			float num3 = (clan.CurrentTotalStrength + 150f * (float)commanderLimit) * 20f;
+			int warPartyLimit = clan.WarPartyLimit;
+			float num3 = (clan.CurrentTotalStrength + 150f * (float)warPartyLimit) * 20f;
 			float powerRatioToEnemies = FactionHelper.GetPowerRatioToEnemies(kingdom);
 			float num4 = HeroHelper.CalculateReliabilityConstant(clan.Leader, 1f);
 			float num5 = 1f / MathF.Max(0.4f, MathF.Min(2.5f, MathF.Sqrt(powerRatioToEnemies)));
@@ -468,22 +473,22 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return (clan.CalculateTotalSettlementValueForFaction(kingdom) * 0.1f + num3) * num * num2 * num4;
 		}
 
-		// Token: 0x0600175B RID: 5979 RVA: 0x0006D420 File Offset: 0x0006B620
+		// Token: 0x0600181D RID: 6173 RVA: 0x00072BC8 File Offset: 0x00070DC8
 		public override float GetScoreOfKingdomToSackClan(Kingdom kingdom, Clan clan)
 		{
 			float num = MathF.Min(2f, MathF.Max(0.33f, 1f + 0.02f * (float)FactionManager.GetRelationBetweenClans(kingdom.RulingClan, clan)));
 			float num2 = 1f + ((kingdom.Culture == clan.Culture) ? 1f : 0.5f);
-			int commanderLimit = clan.CommanderLimit;
-			float num3 = (clan.CurrentTotalStrength + 150f * (float)commanderLimit) * 20f;
+			int warPartyLimit = clan.WarPartyLimit;
+			float num3 = (clan.CurrentTotalStrength + 150f * (float)warPartyLimit) * 20f;
 			float num4 = clan.CalculateTotalSettlementValueForFaction(kingdom);
 			return 10f - 1f * num3 * num2 * num - num4;
 		}
 
-		// Token: 0x0600175C RID: 5980 RVA: 0x0006D4B8 File Offset: 0x0006B6B8
+		// Token: 0x0600181E RID: 6174 RVA: 0x00072C60 File Offset: 0x00070E60
 		public override float GetScoreOfMercenaryToJoinKingdom(Clan mercenaryClan, Kingdom kingdom)
 		{
 			int num = (mercenaryClan.Kingdom == kingdom) ? mercenaryClan.MercenaryAwardMultiplier : Campaign.Current.Models.MinorFactionsModel.GetMercenaryAwardFactorToJoinKingdom(mercenaryClan, kingdom, false);
-			float num2 = mercenaryClan.CurrentTotalStrength + (float)mercenaryClan.CommanderLimit * 50f;
+			float num2 = mercenaryClan.CurrentTotalStrength + (float)mercenaryClan.WarPartyLimit * 50f;
 			int mercenaryAwardFactorToJoinKingdom = Campaign.Current.Models.MinorFactionsModel.GetMercenaryAwardFactorToJoinKingdom(mercenaryClan, kingdom, true);
 			if (kingdom.Leader == Hero.MainHero)
 			{
@@ -492,20 +497,20 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return (float)(num - mercenaryAwardFactorToJoinKingdom) * num2 * 0.5f;
 		}
 
-		// Token: 0x0600175D RID: 5981 RVA: 0x0006D53C File Offset: 0x0006B73C
+		// Token: 0x0600181F RID: 6175 RVA: 0x00072CE4 File Offset: 0x00070EE4
 		public override float GetScoreOfMercenaryToLeaveKingdom(Clan mercenaryClan, Kingdom kingdom)
 		{
 			float num = 0.005f * MathF.Min(200f, mercenaryClan.LastFactionChangeTime.ElapsedDaysUntilNow);
 			return 10000f * num - 5000f - this.GetScoreOfMercenaryToJoinKingdom(mercenaryClan, kingdom);
 		}
 
-		// Token: 0x0600175E RID: 5982 RVA: 0x0006D580 File Offset: 0x0006B780
+		// Token: 0x06001820 RID: 6176 RVA: 0x00072D28 File Offset: 0x00070F28
 		public override float GetScoreOfKingdomToHireMercenary(Kingdom kingdom, Clan mercenaryClan)
 		{
 			int num = 0;
 			foreach (Clan clan in kingdom.Clans)
 			{
-				num += clan.CommanderLimit;
+				num += clan.WarPartyLimit;
 			}
 			float num2 = (float)((num < 12) ? ((12 - num) * 100) : 0);
 			int count = kingdom.Settlements.Count;
@@ -513,7 +518,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num2 + (float)num3;
 		}
 
-		// Token: 0x0600175F RID: 5983 RVA: 0x0006D608 File Offset: 0x0006B808
+		// Token: 0x06001821 RID: 6177 RVA: 0x00072DB0 File Offset: 0x00070FB0
 		public override float GetScoreOfKingdomToSackMercenary(Kingdom kingdom, Clan mercenaryClan)
 		{
 			float b = ((float)kingdom.Leader.Gold > 20000f) ? (MathF.Sqrt((float)kingdom.Leader.Gold / 20000f) - 1f) : -1f;
@@ -522,7 +527,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return (MathF.Min(2f + (float)relationBetweenClans / 100f - num, b) * -1f - 0.1f) * 50f * mercenaryClan.CurrentTotalStrength * 5f;
 		}
 
-		// Token: 0x06001760 RID: 5984 RVA: 0x0006D6A0 File Offset: 0x0006B8A0
+		// Token: 0x06001822 RID: 6178 RVA: 0x00072E48 File Offset: 0x00071048
 		public override float GetScoreOfDeclaringPeaceForClan(IFaction factionDeclaresPeace, IFaction factionDeclaredPeace, Clan evaluatingClan, out TextObject reason, bool includeReason = false)
 		{
 			reason = null;
@@ -543,10 +548,12 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			num3 = DefaultDiplomacyModel.ApplyWarProgressToRiskScore(factionDeclaresPeace, factionDeclaredPeace, num3);
 			num2 *= DefaultDiplomacyModel.GetWarScale(factionDeclaresPeace, factionDeclaredPeace);
 			float relationScore = DefaultDiplomacyModel.GetRelationScore(factionDeclaresPeace, factionDeclaredPeace, evaluatingClan);
-			return (DefaultDiplomacyModel.GetSameCultureTownScore(factionDeclaresPeace, factionDeclaredPeace) + num2 * num - num3 + relationScore) * -1f;
+			float sameCultureTownScore = DefaultDiplomacyModel.GetSameCultureTownScore(factionDeclaresPeace, factionDeclaredPeace);
+			float allianceFactorForDeclaringPeace = Campaign.Current.Models.AllianceModel.GetAllianceFactorForDeclaringPeace(factionDeclaresPeace, factionDeclaredPeace);
+			return (sameCultureTownScore + num2 * num - num3 * allianceFactorForDeclaringPeace + relationScore) * -1f;
 		}
 
-		// Token: 0x06001761 RID: 5985 RVA: 0x0006D73C File Offset: 0x0006B93C
+		// Token: 0x06001823 RID: 6179 RVA: 0x00072F00 File Offset: 0x00071100
 		public override float GetScoreOfDeclaringPeace(IFaction factionDeclaresPeace, IFaction factionDeclaredPeace)
 		{
 			float num = DefaultDiplomacyModel.GetExposureScoreToOtherFaction(factionDeclaresPeace, factionDeclaredPeace);
@@ -560,10 +567,11 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			DefaultDiplomacyModel.GetBenefitAndRiskScoreForPeace(factionDeclaresPeace, factionDeclaredPeace, factionDeclaresPeace.Leader.Clan, out num2, out num3);
 			num3 = DefaultDiplomacyModel.ApplyWarProgressToRiskScore(factionDeclaresPeace, factionDeclaredPeace, num3);
 			num2 *= DefaultDiplomacyModel.GetWarScale(factionDeclaresPeace, factionDeclaredPeace);
-			return (DefaultDiplomacyModel.GetSameCultureTownScore(factionDeclaresPeace, factionDeclaredPeace) + num2 * num - num3) * -1f;
+			float allianceFactorForDeclaringPeace = Campaign.Current.Models.AllianceModel.GetAllianceFactorForDeclaringPeace(factionDeclaresPeace, factionDeclaredPeace);
+			return (DefaultDiplomacyModel.GetSameCultureTownScore(factionDeclaresPeace, factionDeclaredPeace) + num2 * num - num3 * allianceFactorForDeclaringPeace) * -1f;
 		}
 
-		// Token: 0x06001762 RID: 5986 RVA: 0x0006D7BC File Offset: 0x0006B9BC
+		// Token: 0x06001824 RID: 6180 RVA: 0x00072F98 File Offset: 0x00071198
 		private TextObject GetReasonForDeclaringPeace(IFaction factionDeclaresPeace, IFaction factionDeclaredPeace, Clan evaluatingClan)
 		{
 			if (DefaultDiplomacyModel.GetExposureScoreToOtherFaction(factionDeclaresPeace, factionDeclaredPeace).ApproximatelyEqualsTo(-3.4028235E+38f, 1E-05f))
@@ -611,7 +619,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return textObject;
 		}
 
-		// Token: 0x06001763 RID: 5987 RVA: 0x0006D8EC File Offset: 0x0006BAEC
+		// Token: 0x06001825 RID: 6181 RVA: 0x000730C8 File Offset: 0x000712C8
 		public override ExplainedNumber GetWarProgressScore(IFaction factionDeclaresWar, IFaction factionDeclaredWar, bool includeDescriptions = false)
 		{
 			ExplainedNumber result = new ExplainedNumber(0f, includeDescriptions, null);
@@ -666,7 +674,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return result;
 		}
 
-		// Token: 0x06001764 RID: 5988 RVA: 0x0006DB3C File Offset: 0x0006BD3C
+		// Token: 0x06001826 RID: 6182 RVA: 0x00073318 File Offset: 0x00071518
 		private static float GetWarScale(IFaction factionDeclaresWar, IFaction factionDeclaredWar)
 		{
 			StanceLink stanceWith = factionDeclaresWar.GetStanceWith(factionDeclaredWar);
@@ -689,7 +697,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num2;
 		}
 
-		// Token: 0x06001765 RID: 5989 RVA: 0x0006DBCC File Offset: 0x0006BDCC
+		// Token: 0x06001827 RID: 6183 RVA: 0x000733A8 File Offset: 0x000715A8
 		public override float GetScoreOfDeclaringWar(IFaction factionDeclaresWar, IFaction factionDeclaredWar, Clan evaluatingClan, out TextObject reason, bool includeReason = false)
 		{
 			reason = null;
@@ -711,38 +719,33 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			DefaultDiplomacyModel.GetBenefitAndRiskScoreForWar(factionDeclaresWar, factionDeclaredWar, evaluatingClan, out num, out num2);
 			float relationScore = DefaultDiplomacyModel.GetRelationScore(factionDeclaresWar, factionDeclaredWar, evaluatingClan);
 			float sameCultureTownScore = DefaultDiplomacyModel.GetSameCultureTownScore(factionDeclaresWar, factionDeclaredWar);
-			float allianceFactor = DefaultDiplomacyModel.GetAllianceFactor(factionDeclaresWar, factionDeclaredWar);
-			return sameCultureTownScore + num * exposureScoreToOtherFaction * allianceFactor - num2 + relationScore;
+			float allianceFactorForDeclaringWar = Campaign.Current.Models.AllianceModel.GetAllianceFactorForDeclaringWar(factionDeclaresWar, factionDeclaredWar);
+			float tradeAgreementFactor = DefaultDiplomacyModel.GetTradeAgreementFactor(factionDeclaresWar, factionDeclaredWar);
+			return sameCultureTownScore + num * exposureScoreToOtherFaction * allianceFactorForDeclaringWar * tradeAgreementFactor - num2 + relationScore;
 		}
 
-		// Token: 0x06001766 RID: 5990 RVA: 0x0006DC60 File Offset: 0x0006BE60
-		private static float GetAllianceFactor(IFaction factionDeclaresWar, IFaction factionDeclaredWar)
+		// Token: 0x06001828 RID: 6184 RVA: 0x00073458 File Offset: 0x00071658
+		private static float GetTradeAgreementFactor(IFaction factionDeclaresWar, IFaction factionDeclaredWar)
 		{
+			float num = 1f;
 			if (factionDeclaresWar.IsKingdomFaction && factionDeclaredWar.IsKingdomFaction)
 			{
-				bool flag = false;
-				float num = 1f;
 				Kingdom kingdom = (Kingdom)factionDeclaresWar;
 				Kingdom kingdom2 = (Kingdom)factionDeclaredWar;
-				foreach (Kingdom kingdom3 in kingdom.AlliedKingdoms)
+				if (!kingdom2.IsAllyWith(kingdom))
 				{
-					if (kingdom3 == kingdom2)
+					ITradeAgreementsCampaignBehavior campaignBehavior = Campaign.Current.GetCampaignBehavior<ITradeAgreementsCampaignBehavior>();
+					TradeAgreementsCampaignBehavior.TradeAgreement tradeAgreement;
+					if (campaignBehavior != null && campaignBehavior.HasTradeAgreement(kingdom, kingdom2, out tradeAgreement))
 					{
-						num *= 1f - Campaign.Current.Models.DiplomacyModel.WarDeclarationScorePenaltyAgainstAllies;
-						break;
-					}
-					if (!flag && kingdom3.IsAtWarWith(kingdom2))
-					{
-						num *= 1f + Campaign.Current.Models.DiplomacyModel.WarDeclarationScoreBonusAgainstEnemiesOfAllies;
-						flag = true;
+						num *= Campaign.Current.Models.DiplomacyModel.WarDeclarationScorePenaltyAgainstTradePartners;
 					}
 				}
-				return num;
 			}
-			return 1f;
+			return num;
 		}
 
-		// Token: 0x06001767 RID: 5991 RVA: 0x0006DD30 File Offset: 0x0006BF30
+		// Token: 0x06001829 RID: 6185 RVA: 0x000734C8 File Offset: 0x000716C8
 		private TextObject GetReasonForDeclaringWar(IFaction factionDeclaresWar, IFaction factionDeclaredWar, Clan evaluatingClan)
 		{
 			DefaultDiplomacyModel.WarStats warStats = DefaultDiplomacyModel.CalculateWarStatsForWar(factionDeclaresWar, factionDeclaredWar, evaluatingClan);
@@ -796,7 +799,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return textObject;
 		}
 
-		// Token: 0x06001768 RID: 5992 RVA: 0x0006DE7C File Offset: 0x0006C07C
+		// Token: 0x0600182A RID: 6186 RVA: 0x00073614 File Offset: 0x00071814
 		private static float ApplyWarProgressToRiskScore(IFaction factionDeclaresPeace, IFaction factionDeclaredPeace, float riskScore)
 		{
 			float resultNumber = Campaign.Current.Models.DiplomacyModel.GetWarProgressScore(factionDeclaresPeace, factionDeclaredPeace, false).ResultNumber;
@@ -814,7 +817,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return riskScore;
 		}
 
-		// Token: 0x06001769 RID: 5993 RVA: 0x0006DF18 File Offset: 0x0006C118
+		// Token: 0x0600182B RID: 6187 RVA: 0x000736B0 File Offset: 0x000718B0
 		private static void GetBenefitAndRiskScoreForPeace(IFaction factionDeclaresPeace, IFaction factionDeclaredPeace, IFaction evaluatingFaction, out float benefitScore, out float riskScore)
 		{
 			DefaultDiplomacyModel.WarStats warStats = DefaultDiplomacyModel.CalculateWarStatsForPeace(factionDeclaresPeace, factionDeclaredPeace, evaluatingFaction);
@@ -825,7 +828,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			benefitScore = MathF.Min(warStats.ValueOfSettlements * 1.5f, benefitScore);
 		}
 
-		// Token: 0x0600176A RID: 5994 RVA: 0x0006DF78 File Offset: 0x0006C178
+		// Token: 0x0600182C RID: 6188 RVA: 0x00073710 File Offset: 0x00071910
 		private static void GetBenefitAndRiskScoreForWar(IFaction factionDeclaresWar, IFaction factionDeclaredWar, IFaction evaluatingFaction, out float benefitScore, out float riskScore)
 		{
 			DefaultDiplomacyModel.WarStats faction1Stats = DefaultDiplomacyModel.CalculateWarStatsForWar(factionDeclaresWar, factionDeclaredWar, evaluatingFaction);
@@ -836,7 +839,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			DefaultDiplomacyModel.UpdateOurBenefitMinusOurRiskBasedOnEvaluatingFaction(evaluatingFaction, ref benefitScore, ref riskScore);
 		}
 
-		// Token: 0x0600176B RID: 5995 RVA: 0x0006DFBC File Offset: 0x0006C1BC
+		// Token: 0x0600182D RID: 6189 RVA: 0x00073754 File Offset: 0x00071954
 		private static void ApplyTributeEffectToBenefitScoreForWar(IFaction factionDeclaresWar, IFaction factionDeclaredWar, IFaction evaluatingFaction, ref float benefitScore)
 		{
 			StanceLink stanceWith = factionDeclaresWar.GetStanceWith(factionDeclaredWar);
@@ -866,7 +869,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x0600176C RID: 5996 RVA: 0x0006E0B8 File Offset: 0x0006C2B8
+		// Token: 0x0600182E RID: 6190 RVA: 0x00073850 File Offset: 0x00071A50
 		public override float GetScoreOfLettingPartyGo(MobileParty party, MobileParty partyToLetGo)
 		{
 			float num = 0f;
@@ -912,25 +915,25 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return -1000f + 0.01999998f * num3 - 0.98f * num8 - 0.98f * num7 + 0.01999998f * num6 + 0.98f * num5 + (num2 * 0.01999998f - 0.98f * num);
 		}
 
-		// Token: 0x0600176D RID: 5997 RVA: 0x0006E3B4 File Offset: 0x0006C5B4
+		// Token: 0x0600182F RID: 6191 RVA: 0x00073B4C File Offset: 0x00071D4C
 		public override float GetValueOfHeroForFaction(Hero examinedHero, IFaction targetFaction, bool forMarriage = false)
 		{
 			return this.GetHeroCommandingStrengthForClan(examinedHero) * 10f;
 		}
 
-		// Token: 0x0600176E RID: 5998 RVA: 0x0006E3C3 File Offset: 0x0006C5C3
+		// Token: 0x06001830 RID: 6192 RVA: 0x00073B5B File Offset: 0x00071D5B
 		public override int GetRelationCostOfExpellingClanFromKingdom()
 		{
 			return -20;
 		}
 
-		// Token: 0x0600176F RID: 5999 RVA: 0x0006E3C7 File Offset: 0x0006C5C7
+		// Token: 0x06001831 RID: 6193 RVA: 0x00073B5F File Offset: 0x00071D5F
 		public override int GetInfluenceCostOfSupportingClan()
 		{
 			return 50;
 		}
 
-		// Token: 0x06001770 RID: 6000 RVA: 0x0006E3CC File Offset: 0x0006C5CC
+		// Token: 0x06001832 RID: 6194 RVA: 0x00073B64 File Offset: 0x00071D64
 		public override int GetInfluenceCostOfExpellingClan(Clan proposingClan)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(200f, false, null);
@@ -938,7 +941,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return MathF.Round(explainedNumber.ResultNumber);
 		}
 
-		// Token: 0x06001771 RID: 6001 RVA: 0x0006E3FC File Offset: 0x0006C5FC
+		// Token: 0x06001833 RID: 6195 RVA: 0x00073B94 File Offset: 0x00071D94
 		public override int GetInfluenceCostOfProposingPeace(Clan proposingClan)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(100f, false, null);
@@ -946,7 +949,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return MathF.Round(explainedNumber.ResultNumber);
 		}
 
-		// Token: 0x06001772 RID: 6002 RVA: 0x0006E42C File Offset: 0x0006C62C
+		// Token: 0x06001834 RID: 6196 RVA: 0x00073BC4 File Offset: 0x00071DC4
 		public override int GetInfluenceCostOfProposingWar(Clan proposingClan)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(200f, false, null);
@@ -958,19 +961,19 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return MathF.Round(explainedNumber.ResultNumber);
 		}
 
-		// Token: 0x06001773 RID: 6003 RVA: 0x0006E48E File Offset: 0x0006C68E
+		// Token: 0x06001835 RID: 6197 RVA: 0x00073C26 File Offset: 0x00071E26
 		public override int GetInfluenceValueOfSupportingClan()
 		{
 			return this.GetInfluenceCostOfSupportingClan() / 4;
 		}
 
-		// Token: 0x06001774 RID: 6004 RVA: 0x0006E498 File Offset: 0x0006C698
+		// Token: 0x06001836 RID: 6198 RVA: 0x00073C30 File Offset: 0x00071E30
 		public override int GetRelationValueOfSupportingClan()
 		{
 			return 1;
 		}
 
-		// Token: 0x06001775 RID: 6005 RVA: 0x0006E49C File Offset: 0x0006C69C
+		// Token: 0x06001837 RID: 6199 RVA: 0x00073C34 File Offset: 0x00071E34
 		public override int GetInfluenceCostOfAnnexation(Clan proposingClan)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(200f, false, null);
@@ -989,13 +992,13 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return MathF.Round(explainedNumber.ResultNumber);
 		}
 
-		// Token: 0x06001776 RID: 6006 RVA: 0x0006E52A File Offset: 0x0006C72A
+		// Token: 0x06001838 RID: 6200 RVA: 0x00073CC2 File Offset: 0x00071EC2
 		public override int GetInfluenceCostOfChangingLeaderOfArmy()
 		{
 			return 30;
 		}
 
-		// Token: 0x06001777 RID: 6007 RVA: 0x0006E530 File Offset: 0x0006C730
+		// Token: 0x06001839 RID: 6201 RVA: 0x00073CC8 File Offset: 0x00071EC8
 		public override int GetInfluenceCostOfDisbandingArmy()
 		{
 			int num = 30;
@@ -1006,7 +1009,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num;
 		}
 
-		// Token: 0x06001778 RID: 6008 RVA: 0x0006E567 File Offset: 0x0006C767
+		// Token: 0x0600183A RID: 6202 RVA: 0x00073CFF File Offset: 0x00071EFF
 		public override int GetRelationCostOfDisbandingArmy(bool isLeaderParty)
 		{
 			if (!isLeaderParty)
@@ -1016,7 +1019,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return -4;
 		}
 
-		// Token: 0x06001779 RID: 6009 RVA: 0x0006E570 File Offset: 0x0006C770
+		// Token: 0x0600183B RID: 6203 RVA: 0x00073D08 File Offset: 0x00071F08
 		public override int GetInfluenceCostOfPolicyProposalAndDisavowal(Clan proposerClan)
 		{
 			ExplainedNumber explainedNumber = new ExplainedNumber(100f, false, null);
@@ -1024,34 +1027,31 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return MathF.Round(explainedNumber.ResultNumber);
 		}
 
-		// Token: 0x0600177A RID: 6010 RVA: 0x0006E5A0 File Offset: 0x0006C7A0
+		// Token: 0x0600183C RID: 6204 RVA: 0x00073D38 File Offset: 0x00071F38
 		public override int GetInfluenceCostOfAbandoningArmy()
 		{
 			return 2;
 		}
 
-		// Token: 0x0600177B RID: 6011 RVA: 0x0006E5A3 File Offset: 0x0006C7A3
+		// Token: 0x0600183D RID: 6205 RVA: 0x00073D3B File Offset: 0x00071F3B
 		private void GetPerkEffectsOnKingdomDecisionInfluenceCost(Clan proposingClan, ref ExplainedNumber cost)
 		{
-			if (proposingClan.Leader.GetPerkValue(DefaultPerks.Charm.Firebrand))
-			{
-				cost.AddFactor(DefaultPerks.Charm.Firebrand.PrimaryBonus, DefaultPerks.Charm.Firebrand.Name);
-			}
+			PerkHelper.AddPerkBonusForCharacter(DefaultPerks.Charm.Firebrand, proposingClan.Leader.CharacterObject, true, ref cost, BattleEnvironment.Any);
 		}
 
-		// Token: 0x0600177C RID: 6012 RVA: 0x0006E5D1 File Offset: 0x0006C7D1
+		// Token: 0x0600183E RID: 6206 RVA: 0x00073D56 File Offset: 0x00071F56
 		private int GetBaseRelationBetweenHeroes(Hero hero1, Hero hero2)
 		{
 			return CharacterRelationManager.GetHeroRelation(hero1, hero2);
 		}
 
-		// Token: 0x0600177D RID: 6013 RVA: 0x0006E5DA File Offset: 0x0006C7DA
+		// Token: 0x0600183F RID: 6207 RVA: 0x00073D5F File Offset: 0x00071F5F
 		public override int GetBaseRelation(Hero hero1, Hero hero2)
 		{
 			return this.GetBaseRelationBetweenHeroes(hero1, hero2);
 		}
 
-		// Token: 0x0600177E RID: 6014 RVA: 0x0006E5E4 File Offset: 0x0006C7E4
+		// Token: 0x06001840 RID: 6208 RVA: 0x00073D6C File Offset: 0x00071F6C
 		public override int GetEffectiveRelation(Hero hero1, Hero hero2)
 		{
 			Hero hero3;
@@ -1066,7 +1066,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return MBMath.ClampInt(baseRelationBetweenHeroes, this.MinRelationLimit, this.MaxRelationLimit);
 		}
 
-		// Token: 0x0600177F RID: 6015 RVA: 0x0006E62C File Offset: 0x0006C82C
+		// Token: 0x06001841 RID: 6209 RVA: 0x00073DB4 File Offset: 0x00071FB4
 		public override void GetHeroesForEffectiveRelation(Hero hero1, Hero hero2, out Hero effectiveHero1, out Hero effectiveHero2)
 		{
 			effectiveHero1 = ((hero1.Clan != null) ? hero1.Clan.Leader : hero1);
@@ -1078,13 +1078,13 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x06001780 RID: 6016 RVA: 0x0006E698 File Offset: 0x0006C898
+		// Token: 0x06001842 RID: 6210 RVA: 0x00073E20 File Offset: 0x00072020
 		public override int GetRelationChangeAfterClanLeaderIsDead(Hero deadLeader, Hero relationHero)
 		{
 			return (int)((float)CharacterRelationManager.GetHeroRelation(deadLeader, relationHero) * 0.7f);
 		}
 
-		// Token: 0x06001781 RID: 6017 RVA: 0x0006E6AC File Offset: 0x0006C8AC
+		// Token: 0x06001843 RID: 6211 RVA: 0x00073E34 File Offset: 0x00072034
 		public override int GetRelationChangeAfterVotingInSettlementOwnerPreliminaryDecision(Hero supporter, bool hasHeroVotedAgainstOwner)
 		{
 			int num;
@@ -1103,7 +1103,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num;
 		}
 
-		// Token: 0x06001782 RID: 6018 RVA: 0x0006E6E7 File Offset: 0x0006C8E7
+		// Token: 0x06001844 RID: 6212 RVA: 0x00073E6F File Offset: 0x0007206F
 		private void GetPersonalityEffects(ref int effectiveRelation, Hero hero1, Hero effectiveHero2)
 		{
 			this.GetTraitEffect(ref effectiveRelation, hero1, effectiveHero2, DefaultTraits.Honor, 2);
@@ -1111,7 +1111,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			this.GetTraitEffect(ref effectiveRelation, hero1, effectiveHero2, DefaultTraits.Mercy, 1);
 		}
 
-		// Token: 0x06001783 RID: 6019 RVA: 0x0006E718 File Offset: 0x0006C918
+		// Token: 0x06001845 RID: 6213 RVA: 0x00073EA0 File Offset: 0x000720A0
 		private void GetTraitEffect(ref int effectiveRelation, Hero hero1, Hero effectiveHero2, TraitObject trait, int effectMagnitude)
 		{
 			int traitLevel = hero1.GetTraitLevel(trait);
@@ -1128,7 +1128,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x06001784 RID: 6020 RVA: 0x0006E750 File Offset: 0x0006C950
+		// Token: 0x06001846 RID: 6214 RVA: 0x00073ED8 File Offset: 0x000720D8
 		public override int GetCharmExperienceFromRelationGain(Hero hero, float relationChange, ChangeRelationAction.ChangeRelationDetail detail)
 		{
 			float num = 20f;
@@ -1168,7 +1168,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return MathF.Round(num * relationChange);
 		}
 
-		// Token: 0x06001785 RID: 6021 RVA: 0x0006E814 File Offset: 0x0006CA14
+		// Token: 0x06001847 RID: 6215 RVA: 0x00073F9C File Offset: 0x0007219C
 		public override uint GetNotificationColor(ChatNotificationType notificationType)
 		{
 			switch (notificationType)
@@ -1206,25 +1206,25 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x06001786 RID: 6022 RVA: 0x0006E8BA File Offset: 0x0006CABA
+		// Token: 0x06001848 RID: 6216 RVA: 0x00074042 File Offset: 0x00072242
 		public override float DenarsToInfluence()
 		{
 			return 0.002f;
 		}
 
-		// Token: 0x06001787 RID: 6023 RVA: 0x0006E8C1 File Offset: 0x0006CAC1
+		// Token: 0x06001849 RID: 6217 RVA: 0x00074049 File Offset: 0x00072249
 		public override float GetDecisionMakingThreshold(IFaction consideringFaction)
 		{
 			return Campaign.Current.Models.DiplomacyModel.GetValueOfSettlementsForFaction(consideringFaction) / 6f;
 		}
 
-		// Token: 0x06001788 RID: 6024 RVA: 0x0006E8DE File Offset: 0x0006CADE
+		// Token: 0x0600184A RID: 6218 RVA: 0x00074066 File Offset: 0x00072266
 		public override bool CanSettlementBeGifted(Settlement settlementToGift)
 		{
 			return settlementToGift.Town != null && !settlementToGift.Town.IsOwnerUnassigned;
 		}
 
-		// Token: 0x06001789 RID: 6025 RVA: 0x0006E8F8 File Offset: 0x0006CAF8
+		// Token: 0x0600184B RID: 6219 RVA: 0x00074080 File Offset: 0x00072280
 		public override float GetValueOfSettlementsForFaction(IFaction faction)
 		{
 			float num = 0f;
@@ -1248,7 +1248,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num;
 		}
 
-		// Token: 0x0600178A RID: 6026 RVA: 0x0006E9A8 File Offset: 0x0006CBA8
+		// Token: 0x0600184C RID: 6220 RVA: 0x00074130 File Offset: 0x00072330
 		public override IEnumerable<BarterGroup> GetBarterGroups()
 		{
 			return new BarterGroup[]
@@ -1262,7 +1262,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			};
 		}
 
-		// Token: 0x0600178B RID: 6027 RVA: 0x0006E9E0 File Offset: 0x0006CBE0
+		// Token: 0x0600184D RID: 6221 RVA: 0x00074168 File Offset: 0x00072368
 		public override bool IsPeaceSuitable(IFaction factionDeclaresPeace, IFaction factionDeclaredPeace)
 		{
 			if (factionDeclaresPeace.IsEliminated || factionDeclaredPeace.IsEliminated)
@@ -1284,7 +1284,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num <= valueOfSettlementsForFaction || factionDeclaresPeace.GetStanceWith(factionDeclaredPeace).WarStartDate.ElapsedDaysUntilNow >= 150f;
 		}
 
-		// Token: 0x0600178C RID: 6028 RVA: 0x0006EA8C File Offset: 0x0006CC8C
+		// Token: 0x0600184E RID: 6222 RVA: 0x00074214 File Offset: 0x00072414
 		public override int GetDailyTributeToPay(Clan factionToPay, Clan factionToReceive, out int tributeDurationInDays)
 		{
 			float scoreOfDeclaringPeace = Campaign.Current.Models.DiplomacyModel.GetScoreOfDeclaringPeace(factionToReceive.MapFaction, factionToPay.MapFaction);
@@ -1338,13 +1338,13 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num4;
 		}
 
-		// Token: 0x0600178D RID: 6029 RVA: 0x0006EC53 File Offset: 0x0006CE53
+		// Token: 0x0600184F RID: 6223 RVA: 0x000743DB File Offset: 0x000725DB
 		public override bool IsClanEligibleToBecomeRuler(Clan clan)
 		{
-			return !clan.IsEliminated && clan.Leader.IsAlive && !clan.IsUnderMercenaryService;
+			return !clan.IsEliminated && clan.Leader.IsAlive && !clan.IsUnderMercenaryService && !clan.IsClanTypeMercenary;
 		}
 
-		// Token: 0x0600178E RID: 6030 RVA: 0x0006EC78 File Offset: 0x0006CE78
+		// Token: 0x06001850 RID: 6224 RVA: 0x00074408 File Offset: 0x00072608
 		public override DiplomacyModel.DiplomacyStance? GetShallowDiplomaticStance(IFaction faction1, IFaction faction2)
 		{
 			if (faction1.IsBanditFaction != faction2.IsBanditFaction)
@@ -1354,7 +1354,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return null;
 		}
 
-		// Token: 0x0600178F RID: 6031 RVA: 0x0006ECA3 File Offset: 0x0006CEA3
+		// Token: 0x06001851 RID: 6225 RVA: 0x00074433 File Offset: 0x00072633
 		public override DiplomacyModel.DiplomacyStance GetDefaultDiplomaticStance(IFaction faction1, IFaction faction2)
 		{
 			if (this.IsAtConstantWar(faction1, faction2))
@@ -1364,19 +1364,19 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return DiplomacyModel.DiplomacyStance.Neutral;
 		}
 
-		// Token: 0x06001790 RID: 6032 RVA: 0x0006ECB4 File Offset: 0x0006CEB4
+		// Token: 0x06001852 RID: 6226 RVA: 0x00074444 File Offset: 0x00072644
 		public override bool IsAtConstantWar(IFaction faction1, IFaction faction2)
 		{
 			if (((faction1.IsOutlaw && faction1.IsMinorFaction && faction2.IsKingdomFaction) || (faction2.IsOutlaw && faction2.IsMinorFaction && faction1.IsKingdomFaction)) && faction1.Culture == faction2.Culture)
 			{
 				return true;
 			}
-			DiplomacyModel.DiplomacyStance? shallowDiplomaticStance = this.GetShallowDiplomaticStance(faction1, faction2);
+			DiplomacyModel.DiplomacyStance? shallowDiplomaticStance = Campaign.Current.Models.DiplomacyModel.GetShallowDiplomaticStance(faction1, faction2);
 			DiplomacyModel.DiplomacyStance diplomacyStance = DiplomacyModel.DiplomacyStance.War;
 			return shallowDiplomaticStance.GetValueOrDefault() == diplomacyStance & shallowDiplomaticStance != null;
 		}
 
-		// Token: 0x06001791 RID: 6033 RVA: 0x0006ED24 File Offset: 0x0006CF24
+		// Token: 0x06001853 RID: 6227 RVA: 0x000744C4 File Offset: 0x000726C4
 		private static DefaultDiplomacyModel.WarStats CalculateWarStatsForPeace(IFaction faction, IFaction targetFaction, IFaction evaluatingFaction)
 		{
 			float num = 0f;
@@ -1454,7 +1454,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			};
 		}
 
-		// Token: 0x06001792 RID: 6034 RVA: 0x0006F054 File Offset: 0x0006D254
+		// Token: 0x06001854 RID: 6228 RVA: 0x000747F4 File Offset: 0x000729F4
 		private static DefaultDiplomacyModel.WarStats CalculateWarStatsForWar(IFaction faction, IFaction targetFaction, IFaction evaluatingFaction)
 		{
 			float val = faction.WarPartyComponents.Sum((WarPartyComponent x) => x.Party.EstimatedStrength);
@@ -1524,7 +1524,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			};
 		}
 
-		// Token: 0x06001793 RID: 6035 RVA: 0x0006F380 File Offset: 0x0006D580
+		// Token: 0x06001855 RID: 6229 RVA: 0x00074B20 File Offset: 0x00072D20
 		private static float GetExposureScoreToOtherFaction(IFaction factionDeclaresWar, IFaction factionDeclaredWar)
 		{
 			HashSet<Settlement> hashSet = new HashSet<Settlement>();
@@ -1549,30 +1549,14 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 					}
 				}
 			}
-			HashSet<Settlement> hashSet2 = new HashSet<Settlement>();
-			foreach (Settlement settlement2 in hashSet)
-			{
-				foreach (Settlement settlement3 in settlement2.Town.GetNeighborFortifications(MobileParty.NavigationType.All))
-				{
-					if (settlement3.MapFaction != factionDeclaresWar && !hashSet.Contains(settlement3) && !hashSet2.Contains(settlement3))
-					{
-						if (settlement3.MapFaction == factionDeclaredWar)
-						{
-							num2 += 0.2f;
-						}
-						num += 0.2f;
-						hashSet2.Add(settlement3);
-					}
-				}
-			}
-			if (num2 < 0.2f)
+			if (num2 < 1f)
 			{
 				return float.MinValue;
 			}
 			return 0.8f + num2 / num;
 		}
 
-		// Token: 0x06001794 RID: 6036 RVA: 0x0006F54C File Offset: 0x0006D74C
+		// Token: 0x06001856 RID: 6230 RVA: 0x00074C28 File Offset: 0x00072E28
 		private static float CalculateBenefitScore(DefaultDiplomacyModel.WarStats faction1Stats, DefaultDiplomacyModel.WarStats faction2Stats)
 		{
 			float num = MathF.Clamp(faction2Stats.ValueOfSettlements, 10000f, 10000000f);
@@ -1581,7 +1565,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num * num3;
 		}
 
-		// Token: 0x06001795 RID: 6037 RVA: 0x0006F5A4 File Offset: 0x0006D7A4
+		// Token: 0x06001857 RID: 6231 RVA: 0x00074C80 File Offset: 0x00072E80
 		private static float CalculateRiskScore(DefaultDiplomacyModel.WarStats faction1Stats, DefaultDiplomacyModel.WarStats faction2Stats)
 		{
 			float num = MathF.Clamp(faction1Stats.ValueOfSettlements, 10000f, 10000000f);
@@ -1590,7 +1574,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return num * num3;
 		}
 
-		// Token: 0x06001796 RID: 6038 RVA: 0x0006F5FC File Offset: 0x0006D7FC
+		// Token: 0x06001858 RID: 6232 RVA: 0x00074CD8 File Offset: 0x00072ED8
 		private static float AdjustValueOfSettlements(float valueOfSettlements)
 		{
 			if (valueOfSettlements <= 2000000f)
@@ -1600,7 +1584,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return (valueOfSettlements - 2000000f) * 0.5f + 10000f + 2000000f;
 		}
 
-		// Token: 0x06001797 RID: 6039 RVA: 0x0006F628 File Offset: 0x0006D828
+		// Token: 0x06001859 RID: 6233 RVA: 0x00074D04 File Offset: 0x00072F04
 		private static float GetRelationScore(IFaction factionDeclaresWar, IFaction factionDeclaredWar, IFaction evaluatingFaction)
 		{
 			float relationWithClan = (float)factionDeclaresWar.Leader.Clan.GetRelationWithClan(factionDeclaredWar.Leader.Clan);
@@ -1622,7 +1606,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return result;
 		}
 
-		// Token: 0x06001798 RID: 6040 RVA: 0x0006F6C4 File Offset: 0x0006D8C4
+		// Token: 0x0600185A RID: 6234 RVA: 0x00074DA0 File Offset: 0x00072FA0
 		private static float GetSameCultureTownScore(IFaction factionDeclaresWar, IFaction factionDeclaredWar)
 		{
 			float b = factionDeclaredWar.Settlements.Sum(delegate(Settlement s)
@@ -1637,7 +1621,7 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			return 0.3f * num;
 		}
 
-		// Token: 0x06001799 RID: 6041 RVA: 0x0006F70C File Offset: 0x0006D90C
+		// Token: 0x0600185B RID: 6235 RVA: 0x00074DE8 File Offset: 0x00072FE8
 		private static void UpdateOurBenefitMinusOurRiskBasedOnEvaluatingFaction(IFaction evaluatingFaction, ref float ourBenefit, ref float ourRisk)
 		{
 			if (ourBenefit.ApproximatelyEqualsTo(ourRisk, 1E-05f))
@@ -1659,64 +1643,58 @@ namespace TaleWorlds.CampaignSystem.GameComponents
 			}
 		}
 
-		// Token: 0x040007B7 RID: 1975
+		// Token: 0x04000802 RID: 2050
 		private const int DailyValueFactorForTributes = 70;
 
-		// Token: 0x040007B8 RID: 1976
+		// Token: 0x04000803 RID: 2051
 		private const float ProsperityValueFactor = 50f;
 
-		// Token: 0x040007B9 RID: 1977
+		// Token: 0x04000804 RID: 2052
 		private const float StrengthFactor = 50f;
 
-		// Token: 0x040007BA RID: 1978
+		// Token: 0x04000805 RID: 2053
 		private const float DenarsToInfluenceValue = 0.002f;
 
-		// Token: 0x040007BB RID: 1979
+		// Token: 0x04000806 RID: 2054
 		private const float RulingClanToJoinOtherKingdomScore = -100000000f;
 
-		// Token: 0x040007BC RID: 1980
+		// Token: 0x04000807 RID: 2055
 		private const float MinStrengthRequiredForFactionToConsiderWar = 500f;
 
-		// Token: 0x040007BD RID: 1981
+		// Token: 0x04000808 RID: 2056
 		private const int MinWarPartyRequiredToConsiderWar = 2;
 
-		// Token: 0x040007BE RID: 1982
+		// Token: 0x04000809 RID: 2057
 		private const float ClanRichnessEffectMultiplier = 0.15f;
 
-		// Token: 0x040007BF RID: 1983
-		private const float FirstDegreeNeighborScore = 1f;
-
-		// Token: 0x040007C0 RID: 1984
-		private const float SecondDegreeNeighborScore = 0.2f;
-
-		// Token: 0x040007C1 RID: 1985
+		// Token: 0x0400080A RID: 2058
 		private const float MaxBenefitValue = 10000000f;
 
-		// Token: 0x040007C2 RID: 1986
+		// Token: 0x0400080B RID: 2059
 		private const float MeaningfulBenefitValue = 2000000f;
 
-		// Token: 0x040007C3 RID: 1987
+		// Token: 0x0400080C RID: 2060
 		private const float MinBenefitValue = 10000f;
 
-		// Token: 0x040007C4 RID: 1988
+		// Token: 0x0400080D RID: 2061
 		private const float DefaultRelationMultiplierForScoreOfWar = -250f;
 
-		// Token: 0x040007C5 RID: 1989
+		// Token: 0x0400080E RID: 2062
 		private const float SameCultureTownMultiplier = 0.3f;
 
-		// Token: 0x040007C6 RID: 1990
+		// Token: 0x0400080F RID: 2063
 		private const float MaxAcceptableProsperityValue = 100000f;
 
-		// Token: 0x0200057B RID: 1403
+		// Token: 0x020005B2 RID: 1458
 		private struct WarStats
 		{
-			// Token: 0x0400173A RID: 5946
+			// Token: 0x040018C3 RID: 6339
 			public float Strength;
 
-			// Token: 0x0400173B RID: 5947
+			// Token: 0x040018C4 RID: 6340
 			public float ValueOfSettlements;
 
-			// Token: 0x0400173C RID: 5948
+			// Token: 0x040018C5 RID: 6341
 			public float TotalStrengthOfEnemies;
 		}
 	}

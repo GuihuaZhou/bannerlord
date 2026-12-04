@@ -10,11 +10,11 @@ using TaleWorlds.SaveSystem;
 
 namespace TaleWorlds.CampaignSystem.Election
 {
-	// Token: 0x020002CE RID: 718
+	// Token: 0x020002E2 RID: 738
 	public class KingdomElection
 	{
-		// Token: 0x17000982 RID: 2434
-		// (get) Token: 0x060026E6 RID: 9958 RVA: 0x000A266E File Offset: 0x000A086E
+		// Token: 0x170009A9 RID: 2473
+		// (get) Token: 0x060027E6 RID: 10214 RVA: 0x000A62C2 File Offset: 0x000A44C2
 		public MBReadOnlyList<DecisionOutcome> PossibleOutcomes
 		{
 			get
@@ -23,14 +23,14 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x17000983 RID: 2435
-		// (get) Token: 0x060026E7 RID: 9959 RVA: 0x000A2676 File Offset: 0x000A0876
-		// (set) Token: 0x060026E8 RID: 9960 RVA: 0x000A267E File Offset: 0x000A087E
+		// Token: 0x170009AA RID: 2474
+		// (get) Token: 0x060027E7 RID: 10215 RVA: 0x000A62CA File Offset: 0x000A44CA
+		// (set) Token: 0x060027E8 RID: 10216 RVA: 0x000A62D2 File Offset: 0x000A44D2
 		[SaveableProperty(7)]
 		public bool IsCancelled { get; private set; }
 
-		// Token: 0x17000984 RID: 2436
-		// (get) Token: 0x060026E9 RID: 9961 RVA: 0x000A2687 File Offset: 0x000A0887
+		// Token: 0x170009AB RID: 2475
+		// (get) Token: 0x060027E9 RID: 10217 RVA: 0x000A62DB File Offset: 0x000A44DB
 		public bool IsPlayerSupporter
 		{
 			get
@@ -39,8 +39,8 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x17000985 RID: 2437
-		// (get) Token: 0x060026EA RID: 9962 RVA: 0x000A2692 File Offset: 0x000A0892
+		// Token: 0x170009AC RID: 2476
+		// (get) Token: 0x060027EA RID: 10218 RVA: 0x000A62E6 File Offset: 0x000A44E6
 		private Supporter PlayerAsSupporter
 		{
 			get
@@ -49,8 +49,8 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x17000986 RID: 2438
-		// (get) Token: 0x060026EB RID: 9963 RVA: 0x000A26BE File Offset: 0x000A08BE
+		// Token: 0x170009AD RID: 2477
+		// (get) Token: 0x060027EB RID: 10219 RVA: 0x000A6312 File Offset: 0x000A4512
 		public bool IsPlayerChooser
 		{
 			get
@@ -59,14 +59,14 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x060026EC RID: 9964 RVA: 0x000A26D0 File Offset: 0x000A08D0
+		// Token: 0x060027EC RID: 10220 RVA: 0x000A6324 File Offset: 0x000A4524
 		public KingdomElection(KingdomDecision decision)
 		{
 			this._decision = decision;
 			this.Setup();
 		}
 
-		// Token: 0x060026ED RID: 9965 RVA: 0x000A26E8 File Offset: 0x000A08E8
+		// Token: 0x060027ED RID: 10221 RVA: 0x000A633C File Offset: 0x000A453C
 		private void Setup()
 		{
 			MBList<DecisionOutcome> initialCandidates = this._decision.DetermineInitialCandidates().ToMBList<DecisionOutcome>();
@@ -87,7 +87,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x060026EE RID: 9966 RVA: 0x000A2834 File Offset: 0x000A0A34
+		// Token: 0x060027EE RID: 10222 RVA: 0x000A6488 File Offset: 0x000A4688
 		public void StartElection()
 		{
 			this.Setup();
@@ -125,7 +125,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x060026EF RID: 9967 RVA: 0x000A2981 File Offset: 0x000A0B81
+		// Token: 0x060027EF RID: 10223 RVA: 0x000A65D5 File Offset: 0x000A47D5
 		public static KingdomElection.ElectionOutcomeSupport GetElectionOutcomeSupport(KingdomDecision decision, Clan sponsor)
 		{
 			KingdomElection kingdomElection = new KingdomElection(decision);
@@ -133,7 +133,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			return kingdomElection.GetDecisionOutcomeSupportForSponsor(sponsor);
 		}
 
-		// Token: 0x060026F0 RID: 9968 RVA: 0x000A2995 File Offset: 0x000A0B95
+		// Token: 0x060027F0 RID: 10224 RVA: 0x000A65E9 File Offset: 0x000A47E9
 		public void SetupResultWithoutPlayerSupport()
 		{
 			this.DetermineSupport(this._possibleOutcomes, false);
@@ -142,7 +142,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			this.DetermineOfficialSupport();
 		}
 
-		// Token: 0x060026F1 RID: 9969 RVA: 0x000A29C8 File Offset: 0x000A0BC8
+		// Token: 0x060027F1 RID: 10225 RVA: 0x000A661C File Offset: 0x000A481C
 		private float DetermineInitialSupport(DecisionOutcome possibleOutcome)
 		{
 			float num = 0f;
@@ -156,14 +156,14 @@ namespace TaleWorlds.CampaignSystem.Election
 			return num;
 		}
 
-		// Token: 0x060026F2 RID: 9970 RVA: 0x000A2A48 File Offset: 0x000A0C48
+		// Token: 0x060027F2 RID: 10226 RVA: 0x000A669C File Offset: 0x000A489C
 		public void StartElectionWithoutPlayer()
 		{
 			this._ignorePlayerSupport = true;
 			this.StartElection();
 		}
 
-		// Token: 0x060026F3 RID: 9971 RVA: 0x000A2A58 File Offset: 0x000A0C58
+		// Token: 0x060027F3 RID: 10227 RVA: 0x000A66AC File Offset: 0x000A48AC
 		public float GetLikelihoodForSponsor(Clan sponsor)
 		{
 			foreach (DecisionOutcome decisionOutcome in this._possibleOutcomes)
@@ -177,7 +177,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			return -1f;
 		}
 
-		// Token: 0x060026F4 RID: 9972 RVA: 0x000A2AD8 File Offset: 0x000A0CD8
+		// Token: 0x060027F4 RID: 10228 RVA: 0x000A672C File Offset: 0x000A492C
 		public float GetWinChanceForSponsor(Clan sponsor)
 		{
 			foreach (DecisionOutcome decisionOutcome in this._possibleOutcomes)
@@ -191,7 +191,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			return -1f;
 		}
 
-		// Token: 0x060026F5 RID: 9973 RVA: 0x000A2B58 File Offset: 0x000A0D58
+		// Token: 0x060027F5 RID: 10229 RVA: 0x000A67AC File Offset: 0x000A49AC
 		public KingdomElection.ElectionOutcomeSupport GetDecisionOutcomeSupportForSponsor(Clan sponsor)
 		{
 			float winChanceForSponsor = this.GetWinChanceForSponsor(sponsor);
@@ -210,7 +210,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			return KingdomElection.ElectionOutcomeSupport.LowSupport;
 		}
 
-		// Token: 0x060026F6 RID: 9974 RVA: 0x000A2B8C File Offset: 0x000A0D8C
+		// Token: 0x060027F6 RID: 10230 RVA: 0x000A67E0 File Offset: 0x000A49E0
 		private void DetermineSupport(MBReadOnlyList<DecisionOutcome> possibleOutcomes, bool calculateRelationshipEffect)
 		{
 			foreach (Supporter supporter in this._supporters)
@@ -228,7 +228,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x060026F7 RID: 9975 RVA: 0x000A2C04 File Offset: 0x000A0E04
+		// Token: 0x060027F7 RID: 10231 RVA: 0x000A6858 File Offset: 0x000A4A58
 		private void UpdateSupport(MBReadOnlyList<DecisionOutcome> possibleOutcomes)
 		{
 			foreach (DecisionOutcome decisionOutcome in this._possibleOutcomes)
@@ -241,7 +241,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			this.DetermineSupport(possibleOutcomes, true);
 		}
 
-		// Token: 0x060026F8 RID: 9976 RVA: 0x000A2CA0 File Offset: 0x000A0EA0
+		// Token: 0x060027F8 RID: 10232 RVA: 0x000A68F4 File Offset: 0x000A4AF4
 		private void ReadyToAiChoose()
 		{
 			this._chosenOutcome = this.GetAiChoice(this._possibleOutcomes);
@@ -251,7 +251,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x060026F9 RID: 9977 RVA: 0x000A2CC8 File Offset: 0x000A0EC8
+		// Token: 0x060027F9 RID: 10233 RVA: 0x000A691C File Offset: 0x000A4B1C
 		private void ApplyChosenOutcome()
 		{
 			this._decision.ApplyChosenOutcome(this._chosenOutcome);
@@ -298,7 +298,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			CampaignEventDispatcher.Instance.OnKingdomDecisionConcluded(this._decision, this._chosenOutcome, this.IsPlayerChooser || this._hasPlayerVoted);
 		}
 
-		// Token: 0x060026FA RID: 9978 RVA: 0x000A2F60 File Offset: 0x000A1160
+		// Token: 0x060027FA RID: 10234 RVA: 0x000A6BB4 File Offset: 0x000A4DB4
 		public int GetRelationChangeWithSponsor(Hero opposerOrSupporter, Supporter.SupportWeights supportWeight, bool isOpposingSides)
 		{
 			int num = 0;
@@ -323,7 +323,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			return num2;
 		}
 
-		// Token: 0x060026FB RID: 9979 RVA: 0x000A2FFC File Offset: 0x000A11FC
+		// Token: 0x060027FB RID: 10235 RVA: 0x000A6C50 File Offset: 0x000A4E50
 		private void HandleInfluenceCosts()
 		{
 			DecisionOutcome decisionOutcome = this._possibleOutcomes[0];
@@ -358,19 +358,19 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x060026FC RID: 9980 RVA: 0x000A3140 File Offset: 0x000A1340
+		// Token: 0x060027FC RID: 10236 RVA: 0x000A6D94 File Offset: 0x000A4F94
 		private void ApplySecondaryEffects(MBReadOnlyList<DecisionOutcome> possibleOutcomes, DecisionOutcome chosenOutcome)
 		{
 			this._decision.ApplySecondaryEffects(possibleOutcomes, chosenOutcome);
 		}
 
-		// Token: 0x060026FD RID: 9981 RVA: 0x000A314F File Offset: 0x000A134F
+		// Token: 0x060027FD RID: 10237 RVA: 0x000A6DA3 File Offset: 0x000A4FA3
 		private int GetInfluenceRequiredToOverrideDecision(DecisionOutcome popularOutcome, DecisionOutcome overridingOutcome)
 		{
 			return Campaign.Current.Models.ClanPoliticsModel.GetInfluenceRequiredToOverrideKingdomDecision(popularOutcome, overridingOutcome, this._decision);
 		}
 
-		// Token: 0x060026FE RID: 9982 RVA: 0x000A3170 File Offset: 0x000A1370
+		// Token: 0x060027FE RID: 10238 RVA: 0x000A6DC4 File Offset: 0x000A4FC4
 		private DecisionOutcome GetAiChoice(MBReadOnlyList<DecisionOutcome> possibleOutcomes)
 		{
 			this.DetermineOfficialSupport();
@@ -399,13 +399,13 @@ namespace TaleWorlds.CampaignSystem.Election
 			return result;
 		}
 
-		// Token: 0x060026FF RID: 9983 RVA: 0x000A3240 File Offset: 0x000A1440
+		// Token: 0x060027FF RID: 10239 RVA: 0x000A6E94 File Offset: 0x000A5094
 		public TextObject GetChosenOutcomeText()
 		{
 			return this._decision.GetChosenOutcomeText(this._chosenOutcome, this._decision.SupportStatusOfFinalDecision, false);
 		}
 
-		// Token: 0x06002700 RID: 9984 RVA: 0x000A3260 File Offset: 0x000A1460
+		// Token: 0x06002800 RID: 10240 RVA: 0x000A6EB4 File Offset: 0x000A50B4
 		private KingdomDecision.SupportStatus GetSupportStatusOfDecisionOutcome(DecisionOutcome chosenOutcome)
 		{
 			KingdomDecision.SupportStatus result = KingdomDecision.SupportStatus.Equal;
@@ -422,7 +422,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			return result;
 		}
 
-		// Token: 0x06002701 RID: 9985 RVA: 0x000A3294 File Offset: 0x000A1494
+		// Token: 0x06002801 RID: 10241 RVA: 0x000A6EE8 File Offset: 0x000A50E8
 		public void DetermineOfficialSupport()
 		{
 			float num = 0.001f;
@@ -442,7 +442,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x06002702 RID: 9986 RVA: 0x000A3394 File Offset: 0x000A1594
+		// Token: 0x06002802 RID: 10242 RVA: 0x000A6FE8 File Offset: 0x000A51E8
 		public float GetWinChanceWithPlayerSupport(DecisionOutcome supportedOutcome, Supporter.SupportWeights supportWeight)
 		{
 			if (this._possibleOutcomes.Contains(supportedOutcome))
@@ -464,19 +464,19 @@ namespace TaleWorlds.CampaignSystem.Election
 			return 0f;
 		}
 
-		// Token: 0x06002703 RID: 9987 RVA: 0x000A3449 File Offset: 0x000A1649
+		// Token: 0x06002803 RID: 10243 RVA: 0x000A709D File Offset: 0x000A529D
 		public int GetInfluenceCostOfOutcome(DecisionOutcome outcome, Clan supporter, Supporter.SupportWeights weight)
 		{
 			return this._decision.GetInfluenceCostOfSupport(supporter, weight);
 		}
 
-		// Token: 0x06002704 RID: 9988 RVA: 0x000A3458 File Offset: 0x000A1658
+		// Token: 0x06002804 RID: 10244 RVA: 0x000A70AC File Offset: 0x000A52AC
 		public TextObject GetSecondaryEffects()
 		{
 			return this._decision.GetSecondaryEffects();
 		}
 
-		// Token: 0x06002705 RID: 9989 RVA: 0x000A3468 File Offset: 0x000A1668
+		// Token: 0x06002805 RID: 10245 RVA: 0x000A70BC File Offset: 0x000A52BC
 		public void OnPlayerSupport(DecisionOutcome decisionOutcome, Supporter.SupportWeights supportWeight)
 		{
 			if (!this.IsPlayerChooser)
@@ -499,13 +499,13 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x06002706 RID: 9990 RVA: 0x000A34F0 File Offset: 0x000A16F0
+		// Token: 0x06002806 RID: 10246 RVA: 0x000A7144 File Offset: 0x000A5344
 		public void OnPlayerAbstainedAsRuler()
 		{
 			this._chosenOutcome = this.GetAiChoice(this._possibleOutcomes);
 		}
 
-		// Token: 0x06002707 RID: 9991 RVA: 0x000A3504 File Offset: 0x000A1704
+		// Token: 0x06002807 RID: 10247 RVA: 0x000A7158 File Offset: 0x000A5358
 		public void ApplySelection()
 		{
 			if (!this.IsCancelled)
@@ -519,19 +519,19 @@ namespace TaleWorlds.CampaignSystem.Election
 			}
 		}
 
-		// Token: 0x06002708 RID: 9992 RVA: 0x000A3528 File Offset: 0x000A1728
+		// Token: 0x06002808 RID: 10248 RVA: 0x000A717C File Offset: 0x000A537C
 		public MBList<DecisionOutcome> GetSortedDecisionOutcomes()
 		{
 			return this._decision.SortDecisionOutcomes(this._possibleOutcomes);
 		}
 
-		// Token: 0x06002709 RID: 9993 RVA: 0x000A353B File Offset: 0x000A173B
+		// Token: 0x06002809 RID: 10249 RVA: 0x000A718F File Offset: 0x000A538F
 		public TextObject GetGeneralTitle()
 		{
 			return this._decision.GetGeneralTitle();
 		}
 
-		// Token: 0x0600270A RID: 9994 RVA: 0x000A3548 File Offset: 0x000A1748
+		// Token: 0x0600280A RID: 10250 RVA: 0x000A719C File Offset: 0x000A539C
 		public TextObject GetTitle()
 		{
 			if (this.IsPlayerChooser)
@@ -541,7 +541,7 @@ namespace TaleWorlds.CampaignSystem.Election
 			return this._decision.GetSupportTitle();
 		}
 
-		// Token: 0x0600270B RID: 9995 RVA: 0x000A3569 File Offset: 0x000A1769
+		// Token: 0x0600280B RID: 10251 RVA: 0x000A71BD File Offset: 0x000A53BD
 		public TextObject GetDescription()
 		{
 			if (this.IsPlayerChooser)
@@ -551,52 +551,52 @@ namespace TaleWorlds.CampaignSystem.Election
 			return this._decision.GetSupportDescription();
 		}
 
-		// Token: 0x04000B73 RID: 2931
+		// Token: 0x04000BA3 RID: 2979
 		private const float StrongSupportThreshold = 0.75f;
 
-		// Token: 0x04000B74 RID: 2932
+		// Token: 0x04000BA4 RID: 2980
 		private const float GoodSupportThreshold = 0.5f;
 
-		// Token: 0x04000B75 RID: 2933
+		// Token: 0x04000BA5 RID: 2981
 		private const float SlightSupportThreshold = 0.2f;
 
-		// Token: 0x04000B76 RID: 2934
+		// Token: 0x04000BA6 RID: 2982
 		[SaveableField(0)]
 		private readonly KingdomDecision _decision;
 
-		// Token: 0x04000B77 RID: 2935
+		// Token: 0x04000BA7 RID: 2983
 		private MBList<DecisionOutcome> _possibleOutcomes;
 
-		// Token: 0x04000B78 RID: 2936
+		// Token: 0x04000BA8 RID: 2984
 		[SaveableField(2)]
 		private List<Supporter> _supporters;
 
-		// Token: 0x04000B79 RID: 2937
+		// Token: 0x04000BA9 RID: 2985
 		[SaveableField(3)]
 		private Clan _chooser;
 
-		// Token: 0x04000B7A RID: 2938
+		// Token: 0x04000BAA RID: 2986
 		[SaveableField(4)]
 		private DecisionOutcome _chosenOutcome;
 
-		// Token: 0x04000B7B RID: 2939
+		// Token: 0x04000BAB RID: 2987
 		[SaveableField(5)]
 		private bool _ignorePlayerSupport;
 
-		// Token: 0x04000B7C RID: 2940
+		// Token: 0x04000BAC RID: 2988
 		[SaveableField(6)]
 		private bool _hasPlayerVoted;
 
-		// Token: 0x0200067A RID: 1658
+		// Token: 0x020006AA RID: 1706
 		public enum ElectionOutcomeSupport
 		{
-			// Token: 0x04001A41 RID: 6721
+			// Token: 0x04001B76 RID: 7030
 			LowSupport,
-			// Token: 0x04001A42 RID: 6722
+			// Token: 0x04001B77 RID: 7031
 			SlightSupport,
-			// Token: 0x04001A43 RID: 6723
+			// Token: 0x04001B78 RID: 7032
 			GoodSupport,
-			// Token: 0x04001A44 RID: 6724
+			// Token: 0x04001B79 RID: 7033
 			StrongSupport
 		}
 	}
