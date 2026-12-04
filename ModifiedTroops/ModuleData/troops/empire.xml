@@ -1489,7 +1489,7 @@
 					id="Item.heavy_nasalhelm_over_laced_cloth" />
 				<equipment
 					slot="Cape"
-					id="Item.AR_vlandia_shoulders_d" />
+					id="Item.imperial_studded_strip_shoulders" />
 			</EquipmentRoster>
 			<EquipmentRoster>
 				<equipment
@@ -1553,7 +1553,7 @@
 					id="Item.ironlame_nasalhelm_over_imperial_mail" />
 				<equipment
 					slot="Cape"
-					id="Item.AR_vlandia_shoulders_d" />
+					id="Item.imperial_studded_strip_shoulders" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="empire_troop_civilian_template_t2"
@@ -1637,7 +1637,7 @@
 					id="Item.empire_helmet_with_metal_strips" />
 				<equipment
 					slot="Cape"
-					id="Item.AR_vlandia_shoulders_d" />
+					id="Item.imperial_studded_strip_shoulders" />
 			</EquipmentRoster>
 			<EquipmentRoster>
 				<equipment
@@ -1730,7 +1730,7 @@
 					id="Item.AR_battania_lord_helmet_p" />
 				<equipment
 					slot="Cape"
-					id="Item.AR_vlandia_shoulders_d" />
+					id="Item.imperial_studded_strip_shoulders" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="empire_troop_civilian_template_t3"
@@ -1826,7 +1826,7 @@
 					id="Item.TV_empire_lord_helmet_b" />
 				<equipment
 					slot="Cape"
-					id="Item.AR_vlandia_shoulders_d" />
+					id="Item.imperial_studded_strip_shoulders" />
 			</EquipmentRoster>
 			<EquipmentRoster>
 				<equipment
@@ -1923,7 +1923,7 @@
 					id="Item.TV_empire_lord_helmet_b" />
 				<equipment
 					slot="Cape"
-					id="Item.AR_vlandia_shoulders_d" />
+					id="Item.imperial_studded_strip_shoulders" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="empire_troop_civilian_template_t3"
