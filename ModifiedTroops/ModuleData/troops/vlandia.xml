@@ -1074,7 +1074,7 @@
 					id="Item.western_spear_4_t4" />
 				<equipment
 					slot="Body"
-					id="Item.TV_vlandia_armor_c" />
+					id="Item.TV_vlandia_armor_n" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -1107,7 +1107,7 @@
 					id="Item.western_spear_4_t4" />
 				<equipment
 					slot="Body"
-					id="Item.AR_vlandia_armor_c" />
+					id="Item.TV_vlandia_armor_k" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -1372,6 +1372,33 @@
 				<equipment
 					slot="Head"
 					id="Item.visored_helmet_over_laced_coif" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on vlandian_veteran_feudal_infantry roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_mace_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.ao_eorling_plates_over_gambeson" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_padded_coif" />
 				<equipment
 					slot="Gloves"
 					id="Item.reinforced_mail_mitten" />
@@ -2280,7 +2307,7 @@
 					id="Item.vlandia_sword_4_t4" />
 				<equipment
 					slot="Body"
-					id="Item.red_coat_over_mail" />
+					id="Item.TV_vlandia_armor_n" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -2307,7 +2334,7 @@
 					id="Item.vlandia_sword_4_t4" />
 				<equipment
 					slot="Body"
-					id="Item.red_coat_over_mail" />
+					id="Item.TV_vlandia_armor_k" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -2533,7 +2560,7 @@
 				<!-- Body armor copied from the matching vlandian_sergeant roster. -->
 				<equipment
 					slot="Body"
-					id="Item.TV_vlandia_armor_c" />
+					id="Item.TV_vlandia_armor_n" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_cavalier_boots" />
@@ -2558,7 +2585,7 @@
 				<!-- Body armor copied from the matching vlandian_sergeant roster. -->
 				<equipment
 					slot="Body"
-					id="Item.AR_vlandia_armor_c" />
+					id="Item.TV_vlandia_armor_k" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />

@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Open Source Armory item overrides. Original IDs preserve existing equipment references;
+     meshes and localization remain owned by OpenSourceArmory, which must load first. -->
+<Items>
+	<Item
+		id="TV_sturgia_armor_f"
+		name="{=osa_tv_sturgia_armor_f}Northern Lamellar Over Hauberk"
+		mesh="TV_sturgia_armor_f"
+		culture="Culture.sturgia"
+		weight="21.5"
+		Type="BodyArmor"
+		appearance="3">
+		<ItemComponent>
+			<Armor
+				body_armor="40"
+				leg_armor="10"
+				arm_armor="12"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="TV_sturgia_armor_f2"
+		name="{=osa_tv_sturgia_armor_f2}Northern Decorated Lamellar Over Hauberk"
+		mesh="TV_sturgia_armor_f2"
+		culture="Culture.sturgia"
+		weight="21.5"
+		Type="BodyArmor"
+		appearance="3">
+		<ItemComponent>
+			<Armor
+				body_armor="40"
+				leg_armor="10"
+				arm_armor="12"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="TV_sturgia_armor_e"
+		name="{=osa_tv_sturgia_armor_e}Northern Heavy Lamellar Over Hauberk"
+		mesh="TV_sturgia_armor_e"
+		culture="Culture.sturgia"
+		weight="28"
+		appearance="3"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="45"
+				leg_armor="18"
+				arm_armor="12"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="TV_sturgia_armor_e2"
+		name="{=osa_tv_sturgia_armor_e2}Northern Heavy Decorated Lamellar Over Hauberk"
+		mesh="TV_sturgia_armor_e2"
+		culture="Culture.sturgia"
+		weight="28"
+		appearance="3"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="45"
+				leg_armor="18"
+				arm_armor="12"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="DZ_sturgia_armor_a"
+		name="{=osa_dz_sturgia_armor_a}Northern Lamellar Vest Over Gambeson"
+		mesh="DZ_sturgia_armor_a"
+		culture="Culture.sturgia"
+		subtype="body_armor"
+		weight="9.5"
+		difficulty="0"
+		appearance="1.5"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="7"
+				arm_armor="7"
+				has_gender_variations="true"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="DZ_sturgia_armor_a2"
+		name="{=osa_dz_sturgia_armor_a2}Northern Decorated Lamellar Vest Over Gambeson"
+		mesh="DZ_sturgia_armor_a2"
+		culture="Culture.sturgia"
+		subtype="body_armor"
+		weight="9.5"
+		difficulty="0"
+		appearance="1.5"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="7"
+				arm_armor="7"
+				has_gender_variations="true"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="DZ_sturgia_armor_a3"
+		name="{=osa_dz_sturgia_armor_a3}Northern Gilded Lamellar Vest Over Gambeson"
+		mesh="DZ_sturgia_armor_a3"
+		culture="Culture.sturgia"
+		subtype="body_armor"
+		weight="9.5"
+		difficulty="0"
+		appearance="1.5"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="7"
+				arm_armor="7"
+				has_gender_variations="true"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="tv_aserai_lamellar_a2"
+		name="{=osa_tv_aserai_lamellar_a2}Southern Brass Lamellar Vest Over Padded Silk Kaftan"
+		subtype="body_armor"
+		mesh="tv_aserai_lamellar_a2"
+		culture="Culture.aserai"
+		weight="6.2"
+		appearance="1.8"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="28"
+				leg_armor="5"
+				arm_armor="5"
+				has_gender_variations="true"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="tv_aserai_lamellar_d2"
+		name="{=osa_tv_aserai_lamellar_d2}Southern Steel Lamellar Vest Over Padded Silk Kaftan"
+		mesh="tv_aserai_lamellar_d2"
+		culture="Culture.aserai"
+		weight="6.2"
+		Type="BodyArmor"
+		appearance="1.8"
+		subtype="body_armor">
+		<ItemComponent>
+			<Armor
+				body_armor="28"
+				leg_armor="5"
+				arm_armor="5"
+				has_gender_variations="true"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="tv_aserai_lamellar_a"
+		name="{=osa_tv_aserai_lamellar_a}Southern Brass Lamellar Vest Over Mailed Silk Kaftan"
+		subtype="body_armor"
+		mesh="tv_aserai_lamellar_a"
+		culture="Culture.aserai"
+		weight="6.2"
+		appearance="1.8"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="5"
+				arm_armor="10"
+				has_gender_variations="true"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="tv_aserai_lamellar_d"
+		name="{=osa_tv_aserai_lamellar_d}Southern Steel Lamellar Vest Over Mailed Silk Kaftan"
+		mesh="tv_aserai_lamellar_d"
+		culture="Culture.aserai"
+		weight="6.2"
+		Type="BodyArmor"
+		appearance="1.8"
+		subtype="body_armor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="5"
+				arm_armor="10"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate"
+				has_gender_variations="true" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+</Items>

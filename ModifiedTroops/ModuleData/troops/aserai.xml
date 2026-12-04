@@ -254,6 +254,60 @@
 					slot="Gloves"
 					id="Item.rough_tied_bracers" />
 			</EquipmentRoster>
+			<!-- Additional equipment roster based on aserai_footman roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.aserai_mace_3_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.oval_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.southern_spear_4_t3" />
+				<equipment
+					slot="Head"
+					id="Item.pointed_skullcap_over_laced_coif" />
+				<equipment
+					slot="Body"
+					id="Item.tv_aserai_lamellar_a2" />
+				<equipment
+					slot="Leg"
+					id="Item.steppe_leather_boots" />
+				<equipment
+					slot="Cape"
+					id="Item.wrapped_scarf" />
+				<equipment
+					slot="Gloves"
+					id="Item.buttoned_leather_bracers" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on aserai_footman roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.aserai_mace_3_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.oval_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.southern_spear_4_t3" />
+				<equipment
+					slot="Head"
+					id="Item.pointed_skullcap_over_laced_coif" />
+				<equipment
+					slot="Body"
+					id="Item.tv_aserai_lamellar_d2" />
+				<equipment
+					slot="Leg"
+					id="Item.steppe_leather_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.rough_tied_bracers" />
+				<equipment
+					slot="Cape"
+					id="Item.wrapped_scarf" />
+			</EquipmentRoster>
 			<EquipmentSet
 				id="aserai_troop_civilian_template_t1"
 				civilian="true" />
@@ -1035,6 +1089,87 @@
 					slot="Cape"
 					id="Item.mail_shoulders" />
 			</EquipmentRoster>
+			<!-- Additional equipment roster based on aserai_infantry roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.aserai_sword_3_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.desert_oval_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.southern_spear_4_t3" />
+				<equipment
+					slot="Head"
+					id="Item.pointed_skullcap_with_mail" />
+				<equipment
+					slot="Body"
+					id="Item.tv_aserai_lamellar_a" />
+				<equipment
+					slot="Leg"
+					id="Item.eastern_leather_boots" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+				<equipment
+					slot="Gloves"
+					id="Item.eastern_plated_leather_vambraces" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on aserai_infantry roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.aserai_sword_3_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.desert_oval_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.southern_spear_4_t3" />
+				<equipment
+					slot="Head"
+					id="Item.pointed_skullcap_with_mail" />
+				<equipment
+					slot="Body"
+					id="Item.tv_aserai_lamellar_d" />
+				<equipment
+					slot="Leg"
+					id="Item.eastern_leather_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.eastern_plated_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on aserai_infantry roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.aserai_sword_3_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.desert_oval_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.southern_spear_3_t3" />
+				<equipment
+					slot="Head"
+					id="Item.pointed_skullcap_with_mail" />
+				<equipment
+					slot="Body"
+					id="Item.TV_aserai_robe_a" />
+				<equipment
+					slot="Leg"
+					id="Item.eastern_leather_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.eastern_plated_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
 			<EquipmentSet
 				id="aserai_troop_civilian_template_t2"
 				civilian="true" />
@@ -1654,7 +1789,7 @@
 					id="Item.trailed_desert_helmet" />
 				<equipment
 					slot="Body"
-					id="Item.aserai_armor_02" />
+					id="Item.tv_aserai_lamellar_a2" />
 				<equipment
 					slot="Leg"
 					id="Item.steppe_leather_boots" />
@@ -1675,6 +1810,27 @@
 				<equipment
 					slot="Body"
 					id="Item.ringed_desert_armor" />
+				<equipment
+					slot="Leg"
+					id="Item.steppe_leather_boots" />
+				<equipment
+					slot="Cape"
+					id="Item.wrapped_scarf" />
+				<equipment
+					slot="Gloves"
+					id="Item.buttoned_leather_bracers" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on aserai_mameluke_axeman roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.aserai_2haxe_1_t3" />
+				<equipment
+					slot="Head"
+					id="Item.trailed_desert_helmet" />
+				<equipment
+					slot="Body"
+					id="Item.tv_aserai_lamellar_d2" />
 				<equipment
 					slot="Leg"
 					id="Item.steppe_leather_boots" />
@@ -1767,7 +1923,7 @@
 					id="Item.brass_aserai_helmet_open" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_lamellar_gambeson" />
+					id="Item.tv_aserai_lamellar_a" />
 				<equipment
 					slot="Leg"
 					id="Item.strapped_mail_chausses" />
@@ -1791,6 +1947,30 @@
 				<equipment
 					slot="Body"
 					id="Item.sturgian_lamellar_gambeson_heavy" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.rough_tied_bracers" />
+				<equipment
+					slot="Cape"
+					id="Item.aserai_scale_shoulder_d" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on aserai_mameluke_guard roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.aserai_2haxe_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.southern_throwing_axe_1_t4" />
+				<equipment
+					slot="Head"
+					id="Item.brass_aserai_helmet_open" />
+				<equipment
+					slot="Body"
+					id="Item.tv_aserai_lamellar_d" />
 				<equipment
 					slot="Leg"
 					id="Item.strapped_mail_chausses" />

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Remove only the original items replaced by the companion XML. -->
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+	<xsl:output omit-xml-declaration="yes"/>
+	<xsl:template match="@*|node()">
+		<xsl:copy>
+			<xsl:apply-templates select="@*|node()"/>
+		</xsl:copy>
+	</xsl:template>
+	<xsl:template match="Item[@id='TV_sturgia_armor_f']"/>
+	<xsl:template match="Item[@id='TV_sturgia_armor_f2']"/>
+	<xsl:template match="Item[@id='TV_sturgia_armor_e']"/>
+	<xsl:template match="Item[@id='TV_sturgia_armor_e2']"/>
+	<xsl:template match="Item[@id='DZ_sturgia_armor_a']"/>
+	<xsl:template match="Item[@id='DZ_sturgia_armor_a2']"/>
+	<xsl:template match="Item[@id='DZ_sturgia_armor_a3']"/>
+	<xsl:template match="Item[@id='tv_aserai_lamellar_a2']"/>
+	<xsl:template match="Item[@id='tv_aserai_lamellar_d2']"/>
+	<xsl:template match="Item[@id='tv_aserai_lamellar_a']"/>
+	<xsl:template match="Item[@id='tv_aserai_lamellar_d']"/>
+</xsl:stylesheet>

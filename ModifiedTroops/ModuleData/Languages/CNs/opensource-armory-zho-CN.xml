@@ -40,5 +40,31 @@
     <string id="osa_tv_sturgia_shoulders_d" text="大型钢制札甲护肩"/>
     <string id="osa_tv_khuzait_shoulder_f" text="东方重型钢札护肩"/>
     <string id="osa_ar_vlandia_shoulders_d" text="西方皮衬札甲护肩"/>
+    <string id="osa_tv_sturgia_armor_e" text="北方重型复合札甲"/>
+    <string id="osa_tv_sturgia_armor_e2" text="北方重型精饰复合札甲"/>
+    <string id="osa_dz_sturgia_armor_a" text="北方棉衬札甲"/>
+    <string id="osa_dz_sturgia_armor_a2" text="北方精饰棉衬札甲"/>
+    <string id="osa_dz_sturgia_armor_a3" text="北方镀金棉衬札甲"/>
+    <string id="osa_dz_sturgia_armor_b2" text="北方精饰锁棉衬札甲"/>
+    <string id="osa_dz_sturgia_armor_b3" text="北方镀金锁棉衬札甲"/>
+    <string id="osa_dz_sturgia_armor_b" text="北方锁棉衬札甲"/>
+    <string id="osa_tv_aserai_lamellar_a2" text="南方黄铜丝衬札甲"/>
+    <string id="osa_tv_aserai_lamellar_d2" text="南方钢制丝衬札甲"/>
+    <string id="osa_tv_aserai_lamellar_a" text="南方黄铜锁丝衬札甲"/>
+    <string id="osa_tv_aserai_lamellar_d" text="南方钢制锁丝衬札甲"/>
+    <string id="osa_tv_vlandia_armor_n" text="西方精饰锁甲棉衣"/>
+    <string id="osa_tv_vlandia_armor_k" text="西方精饰罩衣长锁甲"/>
+    <string id="osa_tv_aserai_robe_a" text="南方精饰双层锁甲袍"/>
+    <string id="osa_ao_eorling_plates_over_gambeson" text="西方铁制棉衬鳞甲"/>
+    <string id="osa_tv_vlandia_helmet_p" text="西方尖顶闭面锁甲盔"/>
+    <string id="51EcVnzd" text="系带衬帽覆面盔"/>
+    <string id="osa_tv_vlandia_armor_g" text="西方精饰罩衣锁甲布面甲"/>
+    <string id="osa_ar_vlandia_armor_a" text="西方重型棉衬锁甲外衣"/>
+    <string id="osa_tv_vlandia_lord_helmet_l2" text="西方镀金弯顶锥形覆面盔配锁甲头套"/>
+    <string id="osa_tv_vlandia_lord_helmet_a2" text="西方镀金面罩棱纹盔配锁甲"/>
+    <string id="osa_tv_vlandia_lord_helmet_a" text="西方钢制面罩棱纹盔配锁甲"/>
+    <string id="osa_tv_khuzait_lord_helmet_k" text="东方镀金贵族札甲盔"/>
+    <string id="osa_ar_battania_lord_helmet_p" text="高地镀金贵族重型鳞甲护鼻盔"/>
+    <string id="osa_ar_battania_lord_helmet_q" text="高地贵族重型鳞甲护鼻盔"/>
   </strings>
 </base>

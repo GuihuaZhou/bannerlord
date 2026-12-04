@@ -445,7 +445,7 @@
 					id="Item.sturgian_helmet_open" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_chainmale_longsleeve" />
+					id="Item.DZ_sturgia_armor_a2" />
 				<equipment
 					slot="Leg"
 					id="Item.turndown_leather_boots" />
@@ -468,7 +468,7 @@
 					id="Item.sturgian_helmet_open" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_chainmale_longsleeve" />
+					id="Item.DZ_sturgia_armor_a" />
 				<equipment
 					slot="Leg"
 					id="Item.turndown_leather_boots" />
@@ -558,7 +558,7 @@
 					id="Item.northern_goggled_helmet" />
 				<equipment
 					slot="Body"
-					id="Item.northern_brass_lamellar_over_mail" />
+					id="Item.TV_sturgia_armor_e2" />
 				<equipment
 					slot="Leg"
 					id="Item.strapped_mail_chausses" />
@@ -581,7 +581,7 @@
 					id="Item.northern_goggled_helmet" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_chainmale_longsleeve" />
+					id="Item.TV_sturgia_armor_e" />
 				<equipment
 					slot="Leg"
 					id="Item.strapped_mail_chausses" />
@@ -611,6 +611,78 @@
 				<equipment
 					slot="Gloves"
 					id="Item.northern_brass_bracers" />
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_shoulder_white" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on hire_veteran_northern_greatsman roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.sturgia_2haxe_1_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.northern_throwing_axe_1_t1" />
+				<equipment
+					slot="Head"
+					id="Item.northern_goggled_helmet" />
+				<equipment
+					slot="Body"
+					id="Item.DZ_sturgia_armor_b2" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.northern_brass_bracers" />
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_shoulder_white" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on hire_veteran_northern_greatsman roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.sturgia_2haxe_1_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.northern_throwing_axe_1_t1" />
+				<equipment
+					slot="Head"
+					id="Item.northern_goggled_helmet" />
+				<equipment
+					slot="Body"
+					id="Item.DZ_sturgia_armor_b3" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.northern_brass_bracers" />
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_shoulder_white" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on hire_veteran_northern_greatsman roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.sturgia_2haxe_1_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.northern_throwing_axe_1_t1" />
+				<equipment
+					slot="Head"
+					id="Item.northern_goggled_helmet" />
+				<equipment
+					slot="Body"
+					id="Item.DZ_sturgia_armor_b" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.northern_plated_gloves" />
 				<equipment
 					slot="Cape"
 					id="Item.brass_lamellar_shoulder_white" />
@@ -679,7 +751,7 @@
 					id="Item.sturgian_helmet_open" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_chainmale_longsleeve" />
+					id="Item.DZ_sturgia_armor_a2" />
 				<equipment
 					slot="Leg"
 					id="Item.turndown_leather_boots" />
@@ -705,7 +777,7 @@
 					id="Item.sturgian_helmet_open" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_chainmale_longsleeve" />
+					id="Item.DZ_sturgia_armor_a" />
 				<equipment
 					slot="Leg"
 					id="Item.turndown_leather_boots" />
@@ -802,7 +874,7 @@
 					id="Item.northern_goggled_helmet" />
 				<equipment
 					slot="Body"
-					id="Item.northern_brass_lamellar_over_mail" />
+					id="Item.TV_sturgia_armor_e2" />
 				<equipment
 					slot="Cape"
 					id="Item.brass_lamellar_shoulder_white" />
@@ -831,7 +903,7 @@
 					id="Item.brass_lamellar_shoulder_white" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_chainmale_longsleeve" />
+					id="Item.TV_sturgia_armor_e" />
 				<equipment
 					slot="Leg"
 					id="Item.strapped_mail_chausses" />
@@ -858,6 +930,87 @@
 				<equipment
 					slot="Body"
 					id="Item.sturgian_chainmale_longsleeve" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on hire_veteran_northern_axeman roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.sturgia_axe_5_t5" />
+				<equipment
+					slot="Item1"
+					id="Item.heavy_round_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.northern_throwing_axe_1_t1" />
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_shoulder_white" />
+				<equipment
+					slot="Head"
+					id="Item.northern_goggled_helmet" />
+				<equipment
+					slot="Body"
+					id="Item.DZ_sturgia_armor_b2" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on hire_veteran_northern_axeman roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.sturgia_axe_5_t5" />
+				<equipment
+					slot="Item1"
+					id="Item.heavy_round_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.northern_throwing_axe_1_t1" />
+				<equipment
+					slot="Head"
+					id="Item.northern_goggled_helmet" />
+				<equipment
+					slot="Body"
+					id="Item.DZ_sturgia_armor_b3" />
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_shoulder_white" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster based on hire_veteran_northern_axeman roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.sturgia_axe_5_t5" />
+				<equipment
+					slot="Item1"
+					id="Item.heavy_round_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.northern_throwing_axe_1_t1" />
+				<equipment
+					slot="Head"
+					id="Item.lendman_helmet_over_mail" />
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_shoulder_white" />
+				<equipment
+					slot="Body"
+					id="Item.DZ_sturgia_armor_b" />
 				<equipment
 					slot="Leg"
 					id="Item.strapped_mail_chausses" />
