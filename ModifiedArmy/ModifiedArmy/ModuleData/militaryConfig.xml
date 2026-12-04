@@ -236,7 +236,7 @@
             <Tier Level="6" Hearth="22" />
           </FeudalSupply>
           <!-- freeWageDays：帝国封邑兵免薪天数；returnCooldownWeeks：返乡后重新可征召的冷却周数。 -->
-          <Service freeWageDays="35" returnCooldownWeeks="2"/>
+          <Service freeWageDays="28" returnCooldownWeeks="2"/>
           <Production>
             <!-- Town：帝国城镇封邑兵每日补员率与每兵繁荣度成本。 -->
             <Town dailyRate="1.25" prosperityCostPerTroop="5"/>
@@ -279,7 +279,7 @@
             <Tier Level="6" Hearth="24" />
           </FeudalSupply>
           <!-- freeWageDays：瓦兰迪亚封邑兵免薪天数；returnCooldownWeeks：返乡冷却周数。 -->
-          <Service freeWageDays="42" returnCooldownWeeks="2"/>
+          <Service freeWageDays="42" returnCooldownWeeks="3"/>
           <Production>
             <!-- Town：瓦兰迪亚城镇封邑兵每日补员率与每兵繁荣度成本。 -->
             <Town dailyRate="4.00" prosperityCostPerTroop="10"/>

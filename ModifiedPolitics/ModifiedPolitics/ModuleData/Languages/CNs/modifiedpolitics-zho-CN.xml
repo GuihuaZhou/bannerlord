@@ -512,15 +512,15 @@
     <string id="MP_GovernorNoticeAppointed" text="你的家族成员{HERO}已被任命为{NEW_SETTLEMENT}总督。" />
     <string id="MP_GovernorNoticeMoved" text="你的家族成员{HERO}已从{OLD_SETTLEMENT}调任至{NEW_SETTLEMENT}。" />
     <string id="MP_GovernorManualChangeFailed" text="无法执行总督变更：该操作会使地方官职失效，或当前战役状态已经变化。" />
-    <string id="MP_FeudalTaxRelief" text="封建兵税赋减免" />
+    <string id="MP_FeudalTaxRelief" text="封邑减免" />
     <string id="MP_BuildingDecision" text="[建设] {SETTLEMENT}决定修建{BUILDING}." />
     <string id="MP_BuildingRecoveryFailed" text="[建设] {SETTLEMENT}没有排队中的建筑或可用的日常项目, 恢复失败." />
     <string id="MP_BuildingRecoveryStillNull" text="[建设] {SETTLEMENT}已选择日常项目{PROJECT}, 但当前建设项目仍然缺失." />
     <string id="MP_BuildingRecovered" text="[建设] {SETTLEMENT}的当前建设项目缺失, 已恢复为日常项目{PROJECT}." />
     <string id="MP_BuildingBoostInvested" text="[建设] {CLAN}向{SETTLEMENT}投入{AMOUNT}第纳尔加速建设, 家族金库由{GOLD_BEFORE}变为{GOLD_AFTER}, 当前建设储备为{RESERVE}." />
     <string id="MP_BuildingReconciliationSummary" text="[建设] 启动恢复共检查{CHECKED}座定居点, 修复{REPAIRED}座, 失败{FAILED}座." />
-    <string id="MP_PopulationSupportShortfall" text="人口支持不足" />
-    <string id="MP_NaturalPopulationGrowth" text="人口自然增长" />
+    <string id="MP_PopulationSupportShortfall" text="人口不足" />
+    <string id="MP_NaturalPopulationGrowth" text="自然增长" />
     <string id="MP_PopulationHearth" text="户数" />
     <string id="MP_PopulationNaturalChange" text="自然增长" />
     <string id="MP_PopulationCapacity" text="繁荣度上限" />
@@ -540,6 +540,10 @@
     <string id="MP_TaxLevelHigh" text="高" />
     <string id="MP_TaxLevelVeryHigh" text="极高" />
     <string id="MP_TaxIncomeMultiplier" text="税收：×{MULTIPLIER}" />
+    <string id="MP_CulturalLandFactor" text="文化加成" />
+    <string id="MP_CulturalTariffFactor" text="文化加成" />
+    <string id="MP_FiscalGross" text="毛收入" />
+    <string id="MP_TownManagementTariffs" text="定居点关税" />
     <string id="MP_TaxDailyEffects" text="每日：忠诚度 {LOYALTY}，繁荣度 {PROSPERITY}" />
     <string id="MP_TaxDailyEffectsCompact" text="每日忠诚度 {LOYALTY} / 繁荣度 {PROSPERITY}" />
     <string id="MP_TaxPolicyPlayerManaged" text="由你的家族管理" />

@@ -1,3 +1,5 @@
+// Fief troop ledger: village rosters and persisted service/return batches remain
+// authoritative. Fiscal queries are read-only and preserve serialized identities.
 using Bannerlord.UIExtenderEx;
 using HarmonyLib;
 using ModifiedArmy.common;
@@ -241,28 +243,44 @@ namespace ModifiedArmy.Models.Fief
             return false;
         }
 
+        /// <summary>Preserves legacy whole-fief floating aggregation, sharing standard-wage arithmetic with single-village queries.</summary>
         internal float CalculateFeudalTaxReliefAmount(float wageRatio)
+        {
+            double relief = CalculateStandardWageRelief(OrderedVillages()
+                .Select(village => village.QueryFeudalTroops(_fiefPartyTemplate)), wageRatio);
+            return (float)Math.Min(float.MaxValue, relief);
+        }
+
+        /// <summary>Queries only the current village, including recovery and wounded troops, without repairing records.</summary>
+        internal double CalculateVillageFeudalTaxReliefAmount(Settlement village, float wageRatio) =>
+            CalculateStandardWageRelief(new[] { QueryFeudalTroops(village,
+                FiefTroopState.All, excludeRecovery: false) }, wageRatio);
+
+        /// <summary>Uses active standard tier wages; service exemptions and wartime pay never enter this calculation.</summary>
+        private double CalculateStandardWageRelief(IEnumerable<FiefTroopSnapshot> snapshots, float wageRatio)
         {
             var wageModel = Campaign.Current?.Models?.PartyWageModel;
             if (wageModel == null || _fiefPartyTemplate == null ||
+                snapshots == null || float.IsNaN(wageRatio) || float.IsInfinity(wageRatio) ||
                 wageRatio <= 0f) return 0f;
 
             long dailyWages = 0;
             checked
             {
-                foreach (VillageFiefData village in OrderedVillages())
-                foreach (var pair in village.QueryFeudalTroops(
-                    _fiefPartyTemplate).Troops)
+                foreach (FiefTroopSnapshot snapshot in snapshots)
                 {
-                    int unitWage = Math.Max(0,
-                        wageModel.GetCharacterWage(pair.Key));
-                    dailyWages += (long)unitWage * pair.Value.Total;
+                    if (snapshot?.Troops == null) continue;
+                    foreach (var pair in snapshot.Troops)
+                    {
+                        if (pair.Key == null || pair.Value.Total <= 0) continue;
+                        int nativeWage = wageModel.GetCharacterWage(pair.Key);
+                        if (nativeWage < 0) continue;
+                        dailyWages += (long)nativeWage * pair.Value.Total;
+                    }
                 }
             }
             double relief = dailyWages * (double)wageRatio;
-            return relief >= float.MaxValue
-                ? float.MaxValue
-                : (float)Math.Max(0d, relief);
+            return Math.Max(0d, relief);
         }
 
 

@@ -6,6 +6,7 @@
       <ProsperityConsumptionDivisor value="34" />
     </Food>
     <Population>
+      <PortCapacityFactor value="1.20" />
       <NaturalGrowth seed="100" lowPopulationMultiplier="2.0" lowPopulationThreshold="0.5" />
       <PopulationRates village="0.004" town="0.002" castle="0.002" />
       <DailyFactors foodPerChange="0.05" foodMin="-2" foodMax="2" prosperityTriggerSpan="500" prosperityMax="0.6" />
@@ -21,6 +22,16 @@
       <WallCapacityFactors level1="0.40" level2="0.70" level3="1.00" initialToCapacity="0.3333333333" />
       <ProsperitySupport townPerHearth="5" castlePerHearth="3" excessDecayDays="84" />
     </Population>
+    <CulturalFiscalEfficiency>
+      <Culture id="Culture.empire">
+        <LandTax settlement="0.05" clan="0.05" kingdom="0.10" />
+        <Tariff settlement="0.05" clan="0.05" kingdom="0.05" />
+      </Culture>
+      <Culture id="Culture.aserai">
+        <LandTax settlement="0" clan="0" kingdom="0" />
+        <Tariff settlement="0.10" clan="0.05" kingdom="0.10" />
+      </Culture>
+    </CulturalFiscalEfficiency>
     <TaxPolicy>
       <Ai safeDays="7" switchThreshold="0.08"
           loyaltySlowRecovery="0.25" loyaltySevereRecovery="0.50"

@@ -1,3 +1,5 @@
+// Fief campaign owner: existing village ledgers and save entry points remain
+// authoritative. Public fiscal queries never create, repair, or reconcile troops.
 using ModifiedArmy.common;
 using ModifiedArmy.Population.Contracts;
 using ModifiedArmy.Tool;
@@ -706,6 +708,7 @@ namespace ModifiedArmy.Models.Fief
                     (int)Math.Floor(village.Hearth)));
         }
 
+        /// <summary>Preserves the legacy aggregate relief query for existing consumers.</summary>
         public float GetFeudalTaxReliefAmount(Settlement fief)
         {
             float wageRatio = MilitaryConfigManager.Instance
@@ -716,6 +719,22 @@ namespace ModifiedArmy.Models.Fief
             FiefPartyData data = GetFiefData(fief);
             return Math.Max(0f,
                 data?.CalculateFeudalTaxReliefAmount(wageRatio) ?? 0f);
+        }
+
+        /// <summary>Returns unrounded relief for a legally bound, same-owner village from its current fief only.</summary>
+        public double GetVillageFeudalTaxReliefAmount(Settlement villageSettlement)
+        {
+            Settlement bound = villageSettlement?.Village?.Bound;
+            if (villageSettlement?.IsVillage != true || bound?.IsFortification != true ||
+                bound.OwnerClan == null || villageSettlement.OwnerClan != bound.OwnerClan)
+                return 0d;
+            float ratio = MilitaryConfigManager.Instance.GetActiveConfig()?
+                .HearthEconomy.FeudalTaxReliefWageRatio ?? 0f;
+            if (float.IsNaN(ratio) || float.IsInfinity(ratio) || ratio <= 0f) return 0d;
+            FiefPartyData data = GetFiefData(bound);
+            if (data == null) return 0d;
+            double relief = data.CalculateVillageFeudalTaxReliefAmount(villageSettlement, ratio);
+            return double.IsNaN(relief) || double.IsInfinity(relief) || relief < 0d ? 0d : relief;
         }
 
         public bool TryConvertFiefTroops(Settlement fief,

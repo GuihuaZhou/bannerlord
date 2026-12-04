@@ -1,3 +1,5 @@
+// Read-only kingdom fief presentation. Active fiscal models own all amounts;
+// zero-net villages remain visible and never introduce a second relief row.
 using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.ViewModels;
 using ModifiedPolitics.KingdomFief.Models;
@@ -102,10 +104,11 @@ namespace ModifiedPolitics.KingdomFief.UI
             foreach (VillageIncomeEntry villageIncome in
                 finance.VillageIncomes)
             {
-                AddIfNonZero(
+                // A fully relieved village still belongs in the breakdown.
+                SettlementFinanceItems.Add(CreateProfitItem(
                     villageIncome.Village.Name.ToString(),
                     villageIncome.Income,
-                    ProfitItemPropertyVM.PropertyType.Village);
+                    ProfitItemPropertyVM.PropertyType.Village));
             }
 
             AddIfNonZero(

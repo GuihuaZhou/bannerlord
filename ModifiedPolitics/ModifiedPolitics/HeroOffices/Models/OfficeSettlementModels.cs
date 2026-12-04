@@ -1,7 +1,8 @@
 // Integrates offices and per-fief tax policy into the already registered tax
 // and loyalty models. No parallel model or manual daily resource write exists.
 using ModifiedPolitics.HeroOffices.Services;
-using ModifiedArmy.Models.Fief;
+using ModifiedPolitics.SettlementEconomy.Models;
+using ModifiedPolitics.SettlementEconomy.Diagnostics;
 using ModifiedPolitics.SettlementEconomy.Behaviors;
 using System;
 using TaleWorlds.CampaignSystem;
@@ -16,27 +17,44 @@ namespace ModifiedPolitics.HeroOffices.Models
     /// </summary>
     public sealed class OfficeSettlementTaxModel : DefaultSettlementTaxModel
     {
+        private readonly FiscalDiagnostics _fiscalDiagnostics = new FiscalDiagnostics();
         private static readonly TextObject TaxOfficeText =
             new TextObject("{=MP_TaxOfficerEffect}Tax officer");
-        private static readonly TextObject FeudalTaxReliefText =
-            new TextObject(
-                "{=MP_FeudalTaxRelief}Feudal troop tax relief");
         private static readonly TextObject TaxPolicyText =
             new TextObject("{=MP_SettlementTaxPolicy}Settlement tax policy");
 
         /// <summary>
-        /// Applies office and tax-policy multipliers to the complete native tax
-        /// result, then subtracts feudal relief as an exact amount so percentage
+        /// Applies additive office/policy factors and independent culture to native tax
+        /// result, then subtracts only village shortfalls as an exact amount so percentage
         /// factors cannot amplify that relief.
         /// </summary>
         public override ExplainedNumber CalculateTownTax(
             Town town,
             bool includeDescriptions = false)
         {
+            Settlement settlement = town?.Settlement;
+            if (town == null || settlement == null || settlement.Town != town || town.Buildings == null)
+            {
+                _fiscalDiagnostics.InvalidInput(settlement?.OwnerClan, settlement,
+                    "InvalidTownTaxContext", "town, settlement or buildings unavailable");
+                return new ExplainedNumber(0f, includeDescriptions);
+            }
             ExplainedNumber result = base.CalculateTownTax(
                 town,
                 includeDescriptions);
+            if (!FiscalExplainedNumber.IsValid(result))
+            {
+                _fiscalDiagnostics.InvalidInput(settlement.OwnerClan, settlement,
+                    "InvalidNativeTownTax", "income=" + result.ResultNumber);
+                return new ExplainedNumber(0f, includeDescriptions);
+            }
             float factor = OfficeEffectService.GetTaxFactor(town);
+            if (!FiscalMath.IsFinite(factor) || factor < 0f)
+            {
+                _fiscalDiagnostics.InvalidInput(settlement.OwnerClan, settlement,
+                    "InvalidTaxOfficeFactor", "factor=" + factor);
+                factor = 0f;
+            }
             if (factor > 0f)
             {
                 result.AddFactor(factor, TaxOfficeText);
@@ -45,30 +63,34 @@ namespace ModifiedPolitics.HeroOffices.Models
             SettlementTaxEffects tax = SettlementTaxPolicyRegistry.Current?
                 .GetEffects(town?.Settlement) ??
                 SettlementTaxPolicyBehavior.Effects(SettlementTaxLevel.Normal);
-            // ExplainedNumber factors are additive. Scale the policy factor by
-            // the existing multiplier so the complete normal tax result is
-            // multiplied by the configured tax rate rather than merely adding
-            // percentage points to native and office factors.
-            float existingMultiplier = 1f + result.SumOfFactors;
-            result.AddFactor((tax.Multiplier - 1f) * existingMultiplier,
-                TaxPolicyText);
-
-            float taxBeforeRelief = Math.Max(0f, result.ResultNumber);
-            float requestedRelief = Campaign.Current?
-                .GetCampaignBehavior<FiefPartyManager>()?
-                .GetFeudalTaxReliefAmount(town?.Settlement) ?? 0f;
-            float actualRelief = Math.Min(taxBeforeRelief,
-                Math.Max(0f, requestedRelief));
-            if (actualRelief > 0f)
+            if (!FiscalMath.IsFinite(tax.Multiplier) || tax.Multiplier < 0f)
             {
-                // ExplainedNumber applies the accumulated factors to values
-                // added later as well. Normalize the line so its final effect
-                // is exactly actualRelief after the office/native factors.
-                float factorMultiplier = 1f + result.SumOfFactors;
-                if (factorMultiplier > 0.0001f)
-                    result.Add(-actualRelief / factorMultiplier,
-                        FeudalTaxReliefText);
+                _fiscalDiagnostics.InvalidInput(settlement.OwnerClan, settlement,
+                    "InvalidTaxPolicyMultiplier", "multiplier=" + tax.Multiplier);
+                return result;
             }
+            // Tax policy joins native and office factors additively; culture
+            // then multiplies that complete general result independently.
+            result.AddFactor(tax.Multiplier - 1f, TaxPolicyText);
+            if (!FiscalExplainedNumber.IsValid(result))
+            {
+                _fiscalDiagnostics.InvalidInput(settlement.OwnerClan, settlement,
+                    "InvalidGeneralTownTax", "income=" + result.ResultNumber);
+                return new ExplainedNumber(0f, includeDescriptions);
+            }
+            FiscalExplainedNumber.ApplyCulture(ref result,
+                CulturalFiscalModel.GetLandTaxBonus(town?.Settlement).Total);
+            var finance = Campaign.Current?.Models?.ClanFinanceModel as SettlementEconomyClanFinanceModel;
+            if (finance != null && Campaign.Current.Models.SettlementTaxModel == this)
+            {
+                long shortfall = FeudalTaxReliefModel.CalculateFortShortfall(town, finance);
+                float gross = result.ResultNumber;
+                FiscalExplainedNumber.DeductRelief(ref result,
+                    shortfall);
+                _fiscalDiagnostics.TaxAssessment(settlement.OwnerClan, settlement, gross, shortfall, result.ResultNumber);
+            }
+            else
+                _fiscalDiagnostics.ModelConflict();
             result.LimitMin(0f);
 
             return result;

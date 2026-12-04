@@ -137,10 +137,12 @@ namespace ModifiedPolitics
                 campaignStarter.AddModel(
                     new SettlementEconomyProsperityModel());
                 campaignStarter.AddModel(new OfficeSettlementTaxModel());
+                campaignStarter.AddModel(new SettlementEconomyClanFinanceModel());
                 campaignStarter.AddModel(new OfficeSettlementLoyaltyModel());
 
                 campaignStarter.AddBehavior(new AIBuildingAutoBoostBehavior());
                 campaignStarter.AddBehavior(new SettlementPopulationBehavior());
+                campaignStarter.AddBehavior(new FiscalModelCompatibilityBehavior());
                 SettlementTaxPolicyRegistry.Clear();
                 campaignStarter.AddBehavior(new SettlementTaxPolicyBehavior());
                 // Fill governor vacancies by kingdom policy and allow cross-clan appointments.

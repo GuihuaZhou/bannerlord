@@ -10,6 +10,16 @@ using TaleWorlds.ObjectSystem;
 
 namespace ModifiedPolitics.SettlementEconomy.Config
 {
+    /// <summary>Immutable XML fiscal weights, independently summed by ownership dimension.</summary>
+    public sealed class CultureFiscalConfig
+    {
+        public float Settlement { get; }
+        public float Clan { get; }
+        public float Kingdom { get; }
+        internal CultureFiscalConfig(float settlement, float clan, float kingdom)
+        { Settlement = settlement; Clan = clan; Kingdom = kingdom; }
+    }
+
     public sealed class CulturePopulationCapacityConfig
     {
         public string CultureId { get; set; }
@@ -22,6 +32,13 @@ namespace ModifiedPolitics.SettlementEconomy.Config
     {
         private static readonly string[] RequiredCultureIds = { "empire", "aserai", "vlandia", "sturgia", "khuzait", "battania", "nord" };
         private readonly Dictionary<string, CulturePopulationCapacityConfig> _cultureCapacities = new Dictionary<string, CulturePopulationCapacityConfig>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, CultureFiscalConfig> _landTax = new Dictionary<string, CultureFiscalConfig>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, CultureFiscalConfig> _tariff = new Dictionary<string, CultureFiscalConfig>(StringComparer.OrdinalIgnoreCase);
+        public float PortCapacityFactor { get; private set; } = 1.20f;
+
+        /// <summary>Returns optional fiscal weights; absent cultures contribute zero.</summary>
+        public CultureFiscalConfig GetFiscal(string cultureId, bool tariff) =>
+            (tariff ? _tariff : _landTax).TryGetValue(NormalizeCultureId(cultureId) ?? "", out var value) ? value : null;
 
         public int ProsperityConsumptionDivisor { get; private set; }
         public float VillageGrowthRate { get; private set; }
@@ -54,9 +71,24 @@ namespace ModifiedPolitics.SettlementEconomy.Config
         public float TaxProsperityStalledGrowth { get; private set; }
         public IReadOnlyDictionary<string, CulturePopulationCapacityConfig> CultureCapacities => _cultureCapacities;
 
+        /// <summary>Validates complete startup configuration before registering it; optional fiscal data defaults to zero.</summary>
         public override void Deserialize(MBObjectManager objectManager, XmlNode node)
         {
             base.Deserialize(objectManager, node);
+            XmlNode port = node.SelectSingleNode("Population/PortCapacityFactor");
+            PortCapacityFactor = port == null ? 1.20f : Number(port, "value");
+            if (PortCapacityFactor < 1f) throw Error(port, "value must be at least 1");
+            _landTax.Clear();
+            _tariff.Clear();
+            var fiscalIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (XmlNode culture in node.SelectNodes("CulturalFiscalEfficiency/Culture"))
+            {
+                string id = NormalizeCultureId(RequiredText(culture, "id"));
+                if (Array.IndexOf(RequiredCultureIds, id.ToLowerInvariant()) < 0) throw Error(culture, "unknown fiscal culture " + id);
+                if (!fiscalIds.Add(id)) throw Error(culture, "duplicate fiscal culture " + id);
+                ReadFiscal(culture, "LandTax", id, _landTax);
+                ReadFiscal(culture, "Tariff", id, _tariff);
+            }
             ProsperityConsumptionDivisor = PositiveInt(Required(node, "Food/ProsperityConsumptionDivisor"), "value");
             XmlNode growth = Required(node, "Population/NaturalGrowth");
             NaturalGrowthSeed = NonNegative(growth, "seed");
@@ -125,13 +157,23 @@ namespace ModifiedPolitics.SettlementEconomy.Config
             SettlementEconomyConfigManager.Instance.Register(this);
         }
 
+        /// <summary>Returns current culture/wall capacity, with the port factor applied once to towns only; never writes population.</summary>
         public float GetCapacity(Settlement settlement)
         {
+            if (settlement == null) return 0f;
             CulturePopulationCapacityConfig culture = GetCulture(settlement);
-            if (settlement?.Village != null) return culture.VillageCapacity;
-            if (settlement?.Town == null) return 0f;
+            if (settlement.Village != null) return culture.VillageCapacity;
+            var town = settlement.Town;
+            if (town == null || town.Buildings == null) return 0f;
             float wall3 = settlement.IsCastle ? culture.CastleCapacity : culture.TownCapacity;
-            return wall3 * GetWallFactor(settlement.Town.GetWallLevel());
+            float portFactor = settlement.IsTown && settlement.HasPort ? PortCapacityFactor : 1f;
+            int wallLevel = town.GetWallLevel();
+            if (wallLevel < 0 || wallLevel > 3)
+                throw new InvalidOperationException("Native wall level must be in [0,3].");
+            float capacity = wall3 * GetWallFactor(wallLevel) * portFactor;
+            if (float.IsNaN(capacity) || float.IsInfinity(capacity) || capacity <= 0f)
+                throw new InvalidOperationException("Settlement capacity must be finite and positive.");
+            return capacity;
         }
 
         public float GetInitialHearth(Settlement settlement) => (float)Math.Round(GetCapacity(settlement) * InitialToCapacity, MidpointRounding.AwayFromZero);
@@ -156,6 +198,15 @@ namespace ModifiedPolitics.SettlementEconomy.Config
             if (string.IsNullOrWhiteSpace(id)) return null;
             const string prefix = "Culture.";
             return id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? id.Substring(prefix.Length) : id;
+        }
+
+        /// <summary>Validates optional dimensions before publishing the complete configuration.</summary>
+        private static void ReadFiscal(XmlNode culture, string kind, string id, Dictionary<string, CultureFiscalConfig> target)
+        {
+            XmlNode value = culture.SelectSingleNode(kind);
+            if (value == null) return;
+            float Read(string attribute) => value.Attributes?[attribute] == null ? 0f : NonNegative(value, attribute);
+            target.Add(id, new CultureFiscalConfig(Read("settlement"), Read("clan"), Read("kingdom")));
         }
 
         private static XmlNode Required(XmlNode node, string path) => node.SelectSingleNode(path) ?? throw Error(node, "missing node " + path);
