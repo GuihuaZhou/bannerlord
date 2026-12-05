@@ -48,7 +48,6 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         {
             __instance.RegisterMapNotificationType(typeof(SettlementClaimMapNotification),
                 typeof(SettlementClaimNotificationItemVM));
-            __instance.RegisterMapNotificationType(typeof(SettlementElectionMapNotification), typeof(SettlementElectionNotificationItemVM));
         }
 
         [HarmonyPatch(typeof(MapNotificationVM), "GetNotificationFromData")]
@@ -79,8 +78,6 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             [HarmonyPrefix]
             private static bool Prefix(MapNotificationItemBaseVM __instance)
             {
-                if (__instance is SettlementElectionNotificationItemVM election)
-                    election.Dismiss();
 
                 return !(__instance is SettlementClaimNotificationItemVM claim) || claim.BeforeRemove();
             }

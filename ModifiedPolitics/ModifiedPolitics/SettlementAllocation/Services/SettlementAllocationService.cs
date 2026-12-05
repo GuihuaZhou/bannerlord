@@ -66,34 +66,18 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                 MBInformationManager.MapNoticeRemoved(found);
         }
 
-        /// <summary>Publishes only one native notice for the prepared decision.</summary>
-        internal bool EnsureElectionNotice(SettlementClaimantDecision decision)
+        /// <summary>Removes obsolete formal vote notices through the native information manager.</summary>
+        internal void PruneElectionNotices()
         {
             var manager = Campaign.Current.CampaignInformationManager;
-            if (manager.InformationDataExists<SettlementElectionMapNotification>(notice => notice.Decision == decision))
-                return false;
-
-            manager.NewMapNoticeAdded(new SettlementElectionMapNotification(decision));
-            return true;
-        }
-
-        /// <summary>Removes expired notices through the live map item or native manager event.</summary>
-        internal void PruneElectionNotices(Action<SettlementElectionMapNotification> end)
-        {
-            var manager = Campaign.Current.CampaignInformationManager;
-            var expired = new System.Collections.Generic.List<SettlementElectionMapNotification>();
+            var obsolete = new System.Collections.Generic.List<SettlementElectionMapNotification>();
             manager.InformationDataExists<SettlementElectionMapNotification>(notice =>
             {
-                if (!notice.IsValid())
-                    expired.Add(notice);
+                obsolete.Add(notice);
                 return false;
             });
-            foreach (var notice in expired)
-            {
-                end(notice);
-                if (manager.InformationDataExists<SettlementElectionMapNotification>(item => ReferenceEquals(item, notice)))
-                    MBInformationManager.MapNoticeRemoved(notice);
-            }
+            foreach (var notice in obsolete)
+                MBInformationManager.MapNoticeRemoved(notice);
         }
 
         /// <summary>Pauses the campaign and presents the explicitly requested player inquiry.</summary>
@@ -110,7 +94,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
         internal void Cancel(SettlementClaimantDecision decision, Action clearClaimState)
         {
             var kingdom = decision.Kingdom;
-            bool playerInvolved = decision.DetermineChooser()?.Leader?.IsHumanPlayerCharacter == true
+            bool playerInvolved = decision.Kingdom.RulingClan?.Leader?.IsHumanPlayerCharacter == true
                 || decision.DetermineSupporters().Any(supporter => supporter.IsPlayer);
             kingdom.RemoveDecision(decision);
             clearClaimState();

@@ -41,7 +41,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var votes = voters.Where(clan => clan != player).Select(clan => claimantSet.Contains(clan)
                 ? MatchTier(decision, clan, clan, CalculateClaimBudget(clan, decision.Settlement))
                 : DetermineSupport(decision, clan, claimants)).ToArray();
-            return new SettlementElectionResult(decision, eligible, voters, claimants, votes, interactive && claimants.Length != 0 && voters.Contains(player));
+            return new SettlementElectionResult(decision, eligible, voters, claimants, votes, interactive && player != decision.Kingdom.RulingClan && claimants.Length != 0 && voters.Contains(player));
         }
 
         /// <summary>Chooses the strongest positive relation with ordinal clan IDs breaking ties.</summary>
@@ -97,9 +97,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Uses the native initial eligibility rules before any shortlist scoring.</summary>
         internal IEnumerable<Clan> GetEligibleClans(SettlementClaimantDecision decision)
         {
-            return decision.DetermineInitialCandidates()
-                .OfType<SettlementClaimantDecision.ClanAsDecisionOutcome>()
-                .Select(outcome => outcome.Clan);
+            return GetEligibleVoters(decision).Where(clan => clan != decision.ClanToExclude);
         }
 
         private const float PlayerClaimTimeoutDays = 3f;

@@ -26,7 +26,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 "NoticeCreated" => "{=MP_ClaimNoticeCreated}[Settlement Allocation] A claim notice was issued for {SETTLEMENT} in {KINGDOM}.",
                 "Claim" => "{=MP_ClaimAccepted}[Settlement Allocation] The player claimed {SETTLEMENT} in {KINGDOM}. Election in {DAYS} days.",
                 "TimedOut" => "{=MP_ClaimTimedOut}[Settlement Allocation] The claim window for {SETTLEMENT} in {KINGDOM} expired. Election in {DAYS} days.",
-                _ => "{=MP_ClaimElectionScheduled}[Settlement Allocation] The election for {SETTLEMENT} in {KINGDOM} is scheduled in {DAYS} days. reason={REASON}"
+                _ => "{=MP_ClaimElectionScheduled}[Settlement Allocation] Voting for {SETTLEMENT} in {KINGDOM} is open and closes in {DAYS} days. reason={REASON}"
             };
             Write(decision, template, reason);
         }
@@ -176,7 +176,6 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
 
             var text = ElectionText(decision, action switch
             {
-                "ElectionNoticeCreated" => "{=MP_ElectionNoticeIssued}[Settlement Allocation] {KINGDOM} issued a council vote notice for {SETTLEMENT}.",
                 "AutomaticDeadline" => "{=MP_ElectionDeadlineStarted}[Settlement Allocation] The council vote deadline arrived for {SETTLEMENT} in {KINGDOM}; resolving without a player vote.",
                 "ForcedEntry" => "{=MP_ElectionForcedStarted}[Settlement Allocation] The ruler opened the required allocation of {SETTLEMENT} in {KINGDOM}.",
                 "Opened" => "{=MP_ElectionUiOpened}[Settlement Allocation] Opened the allocation of {SETTLEMENT} in {KINGDOM}.",

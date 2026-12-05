@@ -19,12 +19,6 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
 {
     internal sealed class SettlementAllocationCoordinator
     {
-        // Controlled development builds only, until formal elections can finish.
-#if SETTLEMENT_ALLOCATION_PHASE_ONE_TEST
-        private static readonly bool EnablePhaseOneTakeover = true;
-#else
-        private static readonly bool EnablePhaseOneTakeover = false;
-#endif
         private readonly HashSet<Settlement> _adding = new HashSet<Settlement>();
         private readonly Dictionary<SettlementClaimantDecision, SettlementElectionResult> _elections = new Dictionary<SettlementClaimantDecision, SettlementElectionResult>();
         private readonly SettlementAllocationBehavior _behavior;
@@ -33,7 +27,6 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         private readonly HashSet<SettlementClaimantDecision> _failedPreparation = new HashSet<SettlementClaimantDecision>();
         private readonly HashSet<SettlementClaimantDecision> _failedAutomaticResolution = new HashSet<SettlementClaimantDecision>();
         private readonly HashSet<SettlementClaimantDecision> _resolutionAttempts = new HashSet<SettlementClaimantDecision>();
-        private readonly HashSet<SettlementClaimantDecision> _dismissedElectionNotices = new HashSet<SettlementClaimantDecision>();
         private readonly HashSet<SettlementClaimantDecision> _resolving = new HashSet<SettlementClaimantDecision>();
         private readonly SettlementResolutionModel _resolutionModel = new SettlementResolutionModel();
         private readonly SettlementResolutionService _resolutionService = new SettlementResolutionService();
@@ -49,9 +42,12 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
 
         internal event Action<SettlementResolutionResult> ElectionResolved;
 
-        internal bool IsEnabled => EnablePhaseOneTakeover && SettlementAllocationPatches.IsReady && SettlementResolutionModel.IsReady && SettlementElectionPrefabExtension.IsReady;
+        internal bool IsEnabled =>
+            SettlementAllocationPatches.IsReady
+            && SettlementResolutionModel.IsReady
+            && SettlementElectionPrefabExtension.IsReady;
 
-        /// <summary>Recognizes the exact native allocation decision in a controlled campaign.</summary>
+        /// <summary>Recognizes the exact native allocation decision when takeover is ready.</summary>
         internal bool Handles(KingdomDecision decision)
         {
             return IsEnabled && decision?.GetType() == typeof(SettlementClaimantDecision);
@@ -148,7 +144,6 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             SettlementAllocationDiagnostics.ClaimStage(decision, reason);
             if (state.HasValue)
                 EndNotice(decision.Settlement);
-            PublishElectionNotice(decision);
         }
 
         /// <summary>Advances native queued decisions. Existing dates survive load unchanged.</summary>
@@ -160,8 +155,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             _behavior.PruneOrphanedClaims();
             _failedAutomaticResolution.RemoveWhere(decision => !decision.Kingdom.UnresolvedDecisions.Contains(decision));
             _failedPreparation.RemoveWhere(decision => !decision.Kingdom.UnresolvedDecisions.Contains(decision));
-            _dismissedElectionNotices.RemoveWhere(decision => !decision.Kingdom.UnresolvedDecisions.Contains(decision));
-            _service.PruneElectionNotices(_behavior.NotifyElectionNoticeEnded);
+            _service.PruneElectionNotices();
             foreach (var decision in _elections.Keys.Where(item => !item.Kingdom.UnresolvedDecisions.Contains(item)).ToArray())
                 ForgetElection(decision);
             foreach (var kingdom in Kingdom.All)
@@ -193,9 +187,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                         continue;
                     }
 
-                    if (decision.TriggerTime.IsFuture)
-                        PublishElectionNotice(decision);
-                    else if (!RequiresRulerDecision(decision) && !_failedAutomaticResolution.Contains(decision))
+                    if (!decision.TriggerTime.IsFuture && !RequiresRulerDecision(decision) && !_failedAutomaticResolution.Contains(decision))
                     {
                         PrepareElection(decision, false);
                         if (!TryGetElection(decision, out var automatic) || !TryResolveElection(automatic))
@@ -218,22 +210,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         /// <summary>Allows the native map screen to require the ruler's decision after the formal deadline.</summary>
         internal bool RequiresRulerDecision(SettlementClaimantDecision decision) =>
             !decision.TriggerTime.IsFuture && Clan.PlayerClan != null &&
-            decision.DetermineChooser() == Clan.PlayerClan && CanOpenElection(decision);
-
-        /// <summary>Checks whether a formal notice is useful without consulting a vote snapshot.</summary>
-        internal bool IsElectionNoticeValid(SettlementClaimantDecision decision) =>
-            Handles(decision) && Clan.PlayerClan != null && decision.Kingdom == Clan.PlayerClan.Kingdom &&
-            decision.Kingdom.UnresolvedDecisions.Contains(decision) && decision.TriggerTime.IsFuture &&
-            !IsClaimPending(decision) && !_resolutionAttempts.Contains(decision) &&
-            GetCancellationReason(decision) == null &&
-            (decision.DetermineChooser() == Clan.PlayerClan || _model.GetEligibleVoters(decision).Contains(Clan.PlayerClan));
-
-        private void PublishElectionNotice(SettlementClaimantDecision decision)
-        {
-            if (decision.TriggerTime.IsFuture && CanOpenElection(decision) &&
-                !_dismissedElectionNotices.Contains(decision) && _service.EnsureElectionNotice(decision))
-                SettlementAllocationDiagnostics.PlayerElectionAction(decision, "ElectionNoticeCreated", null, 0, 0);
-        }
+            decision.Kingdom.RulingClan == Clan.PlayerClan && CanOpenElection(decision);
 
         /// <summary>Captures live votes at actual UI entry or automatic resolution, never for a notice.</summary>
         private void PrepareElection(SettlementClaimantDecision decision, bool interactive)
@@ -286,18 +263,10 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             _resolutionAttempts.Remove(decision);
             if (!decision.Kingdom.UnresolvedDecisions.Contains(decision))
             {
-                _dismissedElectionNotices.Remove(decision);
                 _failedPreparation.Remove(decision);
                 _failedAutomaticResolution.Remove(decision);
-                _service.PruneElectionNotices(_behavior.NotifyElectionNoticeEnded);
+                _service.PruneElectionNotices();
             }
-        }
-
-        /// <summary>Remembers explicit notice dismissal independently of the player's vote.</summary>
-        internal void DismissElectionNotice(SettlementClaimantDecision decision)
-        {
-            if (CanOpenElection(decision))
-                _dismissedElectionNotices.Add(decision);
         }
 
         /// <summary>Checks live ownership, timing, and authorization before displaying interactive options.</summary>
@@ -310,7 +279,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 (_behavior.TryGetClaimState(decision.Settlement, out var state) && state == PlayerClaimState.Pending))
                 return false;
 
-            bool ruler = decision.DetermineChooser() == player;
+            bool ruler = decision.Kingdom.RulingClan == player;
             if (!ruler && !decision.TriggerTime.IsFuture && !_elections.ContainsKey(decision))
                 return false;
 
@@ -357,7 +326,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         /// <summary>Replaces the immutable tally once without changing or rerolling AI votes.</summary>
         internal bool SubmitPlayerVote(SettlementElectionResult election, Clan target, int weight)
         {
-            if (!CanOpenElection(election.Decision) || !TryGetElection(election.Decision, out var cached) ||
+            if (election.Decision.Kingdom.RulingClan == Clan.PlayerClan || !CanOpenElection(election.Decision) || !TryGetElection(election.Decision, out var cached) ||
                 !ReferenceEquals(election, cached) || !CheckSnapshot(election))
                 return false;
 
@@ -368,8 +337,6 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             var complete = election.WithPlayerVote(new ClanVote(Clan.PlayerClan, target, cost, weight));
             _elections[election.Decision] = complete;
             SettlementAllocationDiagnostics.PlayerElectionAction(election.Decision, "PlayerVoteConfirmed", target, cost, weight);
-            if (election.Decision.DetermineChooser() == Clan.PlayerClan)
-                return true;
 
             bool resolved = TryResolveElection(complete);
             if (!resolved && !_resolutionAttempts.Contains(election.Decision))
@@ -381,7 +348,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         internal SettlementResolutionResult PreviewPlayerRuling(SettlementElectionResult election, Clan recipient)
         {
             if (!CanOpenElection(election.Decision) || election.RequiresPlayerVote ||
-                election.Decision.DetermineChooser() != Clan.PlayerClan ||
+                election.Decision.Kingdom.RulingClan != Clan.PlayerClan ||
                 !election.EligibleClans.Contains(recipient) || !_model.GetEligibleClans(election.Decision).Contains(recipient))
                 return null;
 
@@ -414,8 +381,9 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 !ReferenceEquals(election, cached))
                 return false;
 
-            var ruler = decision.DetermineChooser();
-            if ((ruler != null && ruler == Clan.PlayerClan) != (playerRecipient != null))
+            var ruler = decision.Kingdom.RulingClan;
+            bool playerRuling = playerRecipient != null;
+            if ((ruler != null && ruler == Clan.PlayerClan) != playerRuling)
                 return false;
 
             if (_resolutionAttempts.Contains(decision) || !_resolving.Add(decision))
@@ -437,7 +405,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 if (!CheckSnapshot(election))
                     return false;
 
-                if (playerRecipient != null && (!CanOpenElection(decision) || !election.EligibleClans.Contains(playerRecipient)))
+                if (playerRuling && (!CanOpenElection(decision) || !election.EligibleClans.Contains(playerRecipient)))
                     return false;
 
                 var plan = _resolutionModel.Calculate(election, ruler, playerRecipient);
@@ -445,19 +413,19 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                     return RejectResolution(decision, "RulingNotAllowed");
 
                 if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
-                    decision.DetermineChooser() != ruler || GetCancellationReason(decision) != null ||
+                    decision.Kingdom.RulingClan != ruler || GetCancellationReason(decision) != null ||
                     !_model.GetEligibleClans(decision).Contains(plan.Recipient))
                     return RejectResolution(decision, "PreflightChanged");
 
-                if (playerRecipient != null && plan.Costs.TryGetValue(ruler, out int playerCost) && playerCost > 0 && !(ruler.Influence >= playerCost))
+                if (playerRuling && plan.Costs.TryGetValue(ruler, out int playerCost) && playerCost > 0 && !(ruler.Influence >= playerCost))
                     return RejectResolution(decision, "InsufficientInfluence");
 
                 SettlementAllocationDiagnostics.ResolutionPlanned(plan);
-                if (!_resolutionService.Execute(plan, playerRecipient != null || election.Votes.Any(vote => vote.Voter == Clan.PlayerClan),
+                if (!_resolutionService.Execute(plan, playerRuling || election.Votes.Any(vote => vote.Voter == Clan.PlayerClan),
                     () => _resolutionAttempts.Add(decision)))
                     return false;
 
-                _service.PruneElectionNotices(_behavior.NotifyElectionNoticeEnded);
+                _service.PruneElectionNotices();
                 ElectionResolved?.Invoke(plan);
                 SettlementAllocationDiagnostics.ResolutionCompleted(plan);
                 return true;

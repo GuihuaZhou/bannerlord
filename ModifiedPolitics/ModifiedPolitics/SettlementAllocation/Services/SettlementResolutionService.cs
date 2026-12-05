@@ -26,7 +26,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
 
                 beginWrites();
                 stage = "Transfer";
-                decision.ApplyChosenOutcome(plan.Chosen);
+                ChangeOwnerOfSettlementAction.ApplyByKingDecision(plan.Recipient.Leader, decision.Settlement);
                 float support = plan.Election.GetSupportRate(plan.Recipient);
                 decision.SupportStatusOfFinalDecision = plan.Election.TotalVotes == 0
                     ? KingdomDecision.SupportStatus.Equal
@@ -46,9 +46,6 @@ namespace ModifiedPolitics.SettlementAllocation.Services
 
                     ChangeClanInfluenceAction.Apply(cost.Key, -cost.Value);
                 }
-
-                stage = "SecondaryEffects";
-                decision.ApplySecondaryEffects(new MBList<DecisionOutcome>(plan.Outcomes), plan.Chosen);
 
                 stage = "Relations";
                 foreach (var change in plan.Relations)

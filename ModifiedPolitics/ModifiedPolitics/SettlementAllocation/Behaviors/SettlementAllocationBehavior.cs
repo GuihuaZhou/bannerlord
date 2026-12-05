@@ -24,10 +24,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
         internal SettlementAllocationCoordinator Coordinator { get; }
 
         internal event Action<SettlementClaimMapNotification> ClaimNoticeEnded;
-        internal event Action<SettlementElectionMapNotification> ElectionNoticeEnded;
 
-        /// <summary>Removes the live item through the native map notification lifecycle.</summary>
-        internal void NotifyElectionNoticeEnded(SettlementElectionMapNotification notice) => ElectionNoticeEnded?.Invoke(notice);
 
         /// <summary>Notifies live map items before the service clears any remaining native notice.</summary>
         internal void NotifyClaimNoticeEnded(SettlementClaimMapNotification notice) => ClaimNoticeEnded?.Invoke(notice);

@@ -31,7 +31,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public bool CanAbstain => ShowCandidates && _election.RequiresPlayerVote;
         [DataSourceProperty] public bool CanConfirm => ShowCandidates && _hasSelection && CanSelect(_selected, _weight);
         [DataSourceProperty] public string Title => Label(IsResult ? "{=MP_ElectionResult}Fief awarded" :
-            CanAbstain ? "{=MP_ElectionVoting}Council vote" : "{=MP_ElectionRuling}Royal ruling");
+            _election?.RequiresPlayerVote == true ? "{=MP_ElectionVoting}Council vote" : "{=MP_ElectionRuling}Royal ruling");
         [DataSourceProperty] public string SettlementName => _election?.Decision.Settlement.Name.ToString();
         [DataSourceProperty] public string SettlementImageID => _election?.Decision.Settlement.SettlementComponent?.WaitMeshName ?? "";
         [DataSourceProperty] public string Prosperity => Format("{=MP_ElectionProsperity}Prosperity: {VALUE}",
@@ -90,7 +90,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             _coordinator = coordinator;
             _coordinator.ElectionResolved += OnResolved;
             Bind(snapshot);
-            if (!snapshot.RequiresPlayerVote && decision.DetermineChooser() != Clan.PlayerClan &&
+            if (!snapshot.RequiresPlayerVote && decision.Kingdom.RulingClan != Clan.PlayerClan &&
                 !coordinator.TryResolveElection(snapshot))
             {
                 CloseInternal();

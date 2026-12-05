@@ -9,9 +9,7 @@ using TaleWorlds.Library;
 
 namespace ModifiedPolitics.SettlementAllocation.Presentation
 {
-#if SETTLEMENT_ALLOCATION_PHASE_ONE_TEST
     [ViewModelMixin("RefreshValues")]
-#endif
     public sealed class SettlementElectionVMMixin : BaseViewModelMixin<KingdomDecisionsVM>
     {
         private static readonly ConditionalWeakTable<KingdomDecisionsVM, SettlementElectionVMMixin> Instances =
