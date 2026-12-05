@@ -239,4 +239,113 @@
 		<Flags
 			UseTeamColor="true" />
 	</Item>
+	<Item
+		id="AR_aserai_armor_t2"
+		name="{=osa_ar_aserai_armor_t2}Darshi Alternating Lamellar Over Stripped Cloth"
+		mesh="AR_aserai_armor_t2"
+		culture="Culture.aserai"
+		weight="2.1"
+		appearance="1"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="8"
+				arm_armor="8"
+				covers_body="true"
+				has_gender_variations="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="tv_empire_armor_r2"
+		name="{=osa_tv_empire_armor_r2}Darshi Stripped Alternating Lamellar With Gambeson"
+		mesh="tv_empire_armor_r2"
+		culture="Culture.aserai"
+		weight="7"
+		appearance="1"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="8"
+				arm_armor="8"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate"
+				has_gender_variations="true" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="AR_aserai_armor_t"
+		name="{=osa_ar_aserai_armor_t}Darshi Lamellar Over Stripped Cloth"
+		mesh="AR_aserai_armor_t"
+		culture="Culture.aserai"
+		weight="2.1"
+		appearance="1"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="8"
+				arm_armor="8"
+				covers_body="true"
+				has_gender_variations="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="AO_aserai_armor_b"
+		name="{=osa_ao_aserai_armor_b}Iron Scale Armor Over Long Tunic"
+		mesh="AO_aserai_armor_b"
+		culture="Culture.aserai"
+		subtype="body_armor"
+		weight="12.5"
+		difficulty="0"
+		appearance="1"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="12"
+				arm_armor="3"
+				has_gender_variations="true"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="AO_aserai_armor_a"
+		name="{=osa_ao_aserai_armor_a}Brass Scale Armor Over Long Tunic"
+		mesh="AO_aserai_armor_a"
+		culture="Culture.aserai"
+		subtype="body_armor"
+		weight="12.5"
+		difficulty="0"
+		appearance="1"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="12"
+				arm_armor="3"
+				has_gender_variations="true"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
 </Items>

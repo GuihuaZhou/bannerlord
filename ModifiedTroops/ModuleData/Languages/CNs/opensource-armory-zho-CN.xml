@@ -66,5 +66,24 @@
     <string id="osa_tv_khuzait_lord_helmet_k" text="东方镀金贵族札甲盔"/>
     <string id="osa_ar_battania_lord_helmet_p" text="高地镀金贵族重型鳞甲护鼻盔"/>
     <string id="osa_ar_battania_lord_helmet_q" text="高地贵族重型鳞甲护鼻盔"/>
+    <string id="osa_ar_aserai_armor_u2" text="达西双色札甲配简式锁甲"/>
+    <string id="osa_tv_empire_armor_s2" text="达西简式双色复合札甲"/>
+    <string id="osa_tv_empire_armor_s" text="达西简式复合札甲"/>
+    <string id="osa_ar_aserai_armor_u" text="达西札甲配简式锁甲"/>
+    <string id="osa_ar_aserai_lord_helmet_h" text="南方贵族覆面札甲盔"/>
+    <string id="osa_ar_aserai_lord_helmet_i" text="达西冠饰贵族札甲盔"/>
+    <string id="osa_tv_aserai_helmet_l" text="达西翎饰精饰覆面锁甲盔"/>
+    <string id="osa_ar_aserai_helmet_y" text="达西翎饰锁甲札盔"/>
+    <string id="osa_ar_aserai_armor_t2" text="达西双色布衬札甲"/>
+    <string id="osa_tv_empire_armor_r2" text="达西简式双色棉衬札甲"/>
+    <string id="osa_ar_aserai_armor_t" text="达西布衬札甲"/>
+    <string id="osa_ao_aserai_armor_b" text="布衬铁鳞甲"/>
+    <string id="osa_ao_aserai_armor_a" text="布衬黄铜鳞甲"/>
+    <string id="osa_ar_aserai_helmet_zc" text="达西翎饰锁甲拼接盔"/>
+    <string id="osa_ar_aserai_helmet_j" text="达西垂巾高盔"/>
+    <string id="osa_ar_aserai_helmet_i" text="达西露面高盔"/>
+    <string id="osa_ar_aserai_armor_r" text="达西布衬锁甲"/>
+    <string id="osa_ar_aserai_armor_l" text="达西长袍重皮甲"/>
+    <string id="osa_ar_aserai_armor_q" text="达西布衬皮甲"/>
   </strings>
 </base>

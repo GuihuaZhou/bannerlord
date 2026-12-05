@@ -18,4 +18,9 @@
 	<xsl:template match="Item[@id='tv_aserai_lamellar_d2']"/>
 	<xsl:template match="Item[@id='tv_aserai_lamellar_a']"/>
 	<xsl:template match="Item[@id='tv_aserai_lamellar_d']"/>
+	<xsl:template match="Item[@id='AR_aserai_armor_t2']"/>
+	<xsl:template match="Item[@id='tv_empire_armor_r2']"/>
+	<xsl:template match="Item[@id='AR_aserai_armor_t']"/>
+	<xsl:template match="Item[@id='AO_aserai_armor_b']"/>
+	<xsl:template match="Item[@id='AO_aserai_armor_a']"/>
 </xsl:stylesheet>
