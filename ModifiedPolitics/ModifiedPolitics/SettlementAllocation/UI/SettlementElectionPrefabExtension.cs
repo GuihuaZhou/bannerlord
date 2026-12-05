@@ -1,6 +1,9 @@
 // Composes imported decision widgets beneath the native kingdom overlay.
 using System;
 using System.IO;
+using System.Collections.Generic;
+using ModifiedPolitics.SettlementAllocation.Presentation;
+using TaleWorlds.Library;
 using System.Reflection;
 using System.Xml;
 using Bannerlord.UIExtenderEx.Attributes;
@@ -8,12 +11,11 @@ using Bannerlord.UIExtenderEx.Prefabs;
 using HarmonyLib;
 using ModifiedPolitics.Tool;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Decisions;
-using TaleWorlds.Library;
 using TaleWorlds.Localization;
 
 namespace ModifiedPolitics.SettlementAllocation.UI
 {
-    [PrefabExtension("KingdomDecision", "/Prefab/Window/Widget")]
+    [PrefabExtension("KingdomDecision", "/Prefab")]
     public sealed class SettlementElectionPrefabExtension : PrefabExtensionReplacePatch
     {
         private static readonly Lazy<(XmlDocument Document, bool Ready)> Fragment =
@@ -34,23 +36,25 @@ namespace ModifiedPolitics.SettlementAllocation.UI
                 var native = new XmlDocument();
                 native.Load(Path.Combine(BasePath.Name, "Modules", "SandBox", "GUI", "Prefabs",
                     "KingdomManagement", "Decision", "KingdomDecision.xml"));
-                SettlementElectionConstantsPatch.Compose(native);
-                var originalRoot = RequiredElement(native, "/Prefab/Window/Widget");
+                RequiredElement(native, "/Prefab/Window/Widget");
+                RequiredElement(native, "/Prefab/Constants");
                 fallback = new XmlDocument();
-                fallback.AppendChild(fallback.ImportNode(originalRoot, true));
+                fallback.AppendChild(fallback.ImportNode(native.DocumentElement, true));
                 var document = (XmlDocument)fallback.CloneNode(true);
-                var root = document.DocumentElement;
+                var root = RequiredElement(document, "/Prefab/Window/Widget");
                 var children = RequiredElement(root, "./Children");
                 var title = RequiredElement(children, "./Widget[1]");
                 var popup = RequiredElement(children, "./KingdomDecisionPopupWidget");
 
-                var election = ReadWindow("SettlementElection.xml");
-                Inline(election, "SettlementElectionInfoPanel", "SettlementElectionInfoPanel.xml");
-                Inline(election, "SettlementElectionOptionItem", "SettlementElectionOptionItem.xml");
-                RequiredElement(election, ".//ScrollablePanel/Children/*[@Id='ClipRect']");
-                RequiredElement(election, ".//NavigatableListPanel[@Id='ElectionCards']//KingdomDecisionOptionWidget");
-                RequiredElement(election, ".//KingdomDecisionOptionWidget//*[@Id='SealVisualWidget']");
-                RequiredElement(election, ".//KingdomDecisionOptionWidget//*[@Id='StrengthWidget']");
+                var main = ReadResource("SettlementElection.xml");
+                var info = ReadResource("SettlementElectionInfoPanel.xml");
+                var cards = ReadResource("SettlementElectionOptionItem.xml");
+                var election = RequiredElement(main, "/Prefab/Window/*");
+                Inline(election, "SettlementElectionInfoPanel", info);
+                Inline(election, "SettlementElectionOptionItem", cards);
+                ComposeConstants(document, main, info, cards);
+                ValidateBindings(election);
+
                 if (AccessTools.Field(typeof(KingdomDecisionsVM), "_refreshKingdomManagement")?.FieldType != typeof(Action))
                     throw new MissingFieldException("KingdomDecisionsVM", "_refreshKingdomManagement");
 
@@ -82,11 +86,6 @@ namespace ModifiedPolitics.SettlementAllocation.UI
             return element;
         }
 
-        internal static XmlElement ReadWindow(string name)
-        {
-            return RequiredElement(ReadResource(name), "/Prefab/Window/*");
-        }
-
         internal static XmlDocument ReadResource(string name)
         {
             var document = new XmlDocument();
@@ -95,52 +94,90 @@ namespace ModifiedPolitics.SettlementAllocation.UI
             return document;
         }
 
-        private static void Inline(XmlElement election, string placeholder, string file)
+        private static void Inline(XmlElement election, string placeholder, XmlDocument fragment)
         {
             var target = RequiredElement(election, ".//" + placeholder);
-            target.ParentNode.ReplaceChild(election.OwnerDocument.ImportNode(ReadWindow(file), true), target);
-        }
-    }
-
-    /// <summary>Preserves native constants and supplies the namespaced constants used by inline fragments.</summary>
-    [PrefabExtension("KingdomDecision", "/Prefab/Constants")]
-    public sealed class SettlementElectionConstantsPatch : PrefabExtensionReplacePatch
-    {
-        public override string Id => "ModifiedPolitics_SettlementElectionConstants";
-
-        public override XmlDocument GetPrefabExtension()
-        {
-            var native = new XmlDocument();
-            native.Load(Path.Combine(BasePath.Name, "Modules", "SandBox", "GUI", "Prefabs",
-                "KingdomManagement", "Decision", "KingdomDecision.xml"));
-            var resource = new XmlDocument();
-            resource.AppendChild(resource.ImportNode(Compose(native), true));
-            return resource;
+            target.ParentNode.ReplaceChild(election.OwnerDocument.ImportNode(RequiredElement(fragment, "/Prefab/Window/*"), true), target);
         }
 
-        internal static XmlElement Compose(XmlDocument native)
+        /// <summary>Validates the inline fragments before the combined replacement can be published.</summary>
+        private static void ComposeConstants(XmlDocument document, params XmlDocument[] fragments)
         {
-            var constants = (XmlElement)native.SelectSingleNode("/Prefab/Constants");
-            var definitions = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+            var constants = RequiredElement(document, "/Prefab/Constants");
+            var definitions = new Dictionary<string, XmlElement>(StringComparer.Ordinal);
             foreach (XmlElement node in constants.SelectNodes("Constant"))
-                definitions.Add(node.GetAttribute("Name"), node.OuterXml);
+                definitions.Add(node.GetAttribute("Name"), node);
 
-            foreach (var file in new[] { "SettlementElectionInfoPanel.xml", "SettlementElectionOptionItem.xml" })
+            foreach (var fragment in fragments)
             {
-                foreach (XmlElement node in SettlementElectionPrefabExtension.ReadResource(file).SelectNodes("/Prefab/Constants/Constant"))
+                foreach (XmlElement node in fragment.SelectNodes("/Prefab/Constants/Constant"))
                 {
-                    var name = node.GetAttribute("Name");
+                    string name = node.GetAttribute("Name");
+                    if (string.IsNullOrWhiteSpace(name))
+                        throw new InvalidDataException("Election constant has no name.");
                     if (definitions.TryGetValue(name, out var existing))
                     {
-                        if (existing != node.OuterXml)
+                        if (existing.OuterXml != node.OuterXml)
                             throw new InvalidDataException("Conflicting election constant " + name);
                         continue;
                     }
-                    definitions.Add(name, node.OuterXml);
-                    constants.AppendChild(native.ImportNode(node, true));
+                    definitions.Add(name, node);
+                    constants.AppendChild(document.ImportNode(node, true));
                 }
             }
-            return constants;
+
+            foreach (var fragment in fragments)
+            {
+                foreach (XmlAttribute attribute in fragment.SelectNodes("/Prefab/Window//@* | /Prefab/Constants//@*"))
+                {
+                    string value = attribute.Value;
+                    if (value.StartsWith("*", StringComparison.Ordinal) ||
+                        (value.StartsWith("!", StringComparison.Ordinal) && !definitions.ContainsKey(value.Substring(1))))
+                        throw new InvalidDataException("Unresolved election resource reference " + value);
+                }
+            }
+        }
+
+        private static void ValidateBindings(XmlElement election)
+        {
+            var scroll = RequiredElement(election, @".//ScrollablePanel[@InnerPanel='ClipRect\ElectionCards']");
+            RequiredElement(scroll, "./Children/*[@Id='ClipRect']/Children/*[@Id='ElectionCards']");
+            RequiredElement(scroll, "./Children/*[@Id='HorizontalScrollbar']");
+            var option = RequiredElement(scroll, ".//KingdomDecisionOptionWidget");
+            RequiredElement(option, "./Children/*[@Id='VerticalLayoutPanel']/Children/*[@Id='SupportAndSealWidget']/Children/*[@Id='SealVisualWidget']");
+            RequiredElement(option, ".//*[@Id='StrengthWidget']");
+
+            var mixin = typeof(SettlementElectionVMMixin);
+            if (mixin.GetCustomAttribute<ViewModelMixinAttribute>() == null ||
+                mixin.GetConstructor(new[] { typeof(KingdomDecisionsVM) }) == null)
+                throw new InvalidDataException("Missing election VM mixin registration contract.");
+
+            RequireProperties(mixin, "SettlementElection", "IsElectionOverlayVisible", "IsNativeElectionVisible");
+            RequireProperties(typeof(SettlementElectionVM), "IsOpen", "IsResult", "SettlementInfo",
+                "DecisionOptionsList", "DoneInputKey", "EndDecisionHint", "CanEndDecision", "RelationChangeText");
+            RequireProperties(typeof(SettlementElectionOptionVM), "HasSponsor", "SponsorWeightImagePath",
+                "SupportersOfThisOption", "CardBrush", "IsKingsOutcome");
+            RequireCommands(typeof(SettlementElectionVM), "ExecuteFinalSelection", "ExecuteDone");
+            RequireCommands(typeof(SettlementElectionOptionVM), "ExecuteSelection", "ExecuteLight", "ExecuteStrong", "ExecuteFull");
+            RequireCommands(typeof(SettlementElectionSupporterVM), "ExecuteBeginHint", "ExecuteEndHint");
+        }
+
+        private static void RequireProperties(Type type, params string[] names)
+        {
+            foreach (string name in names)
+            {
+                if (type.GetProperty(name)?.GetCustomAttribute<DataSourceProperty>() == null)
+                    throw new MissingMemberException(type.FullName, name);
+            }
+        }
+
+        private static void RequireCommands(Type type, params string[] names)
+        {
+            foreach (string name in names)
+            {
+                if (type.GetMethod(name, Type.EmptyTypes)?.ReturnType != typeof(void))
+                    throw new MissingMethodException(type.FullName, name);
+            }
         }
     }
 }
