@@ -16,6 +16,7 @@ using ModifiedPolitics.SettlementEconomy.Config;
 using ModifiedPolitics.SettlementEconomy.Models;
 using ModifiedPolitics.SettlementEconomy.Behaviors;
 using ModifiedPolitics.Tool;
+using ModifiedPolitics.SettlementAllocation.Behaviors;
 using ModifiedPolitics.WarDisposition.Integration;
 using ModifiedPolitics.WarDisposition.Config;
 using ModifiedArmy.ForceManagement.Services;
@@ -142,6 +143,7 @@ namespace ModifiedPolitics
 
                 campaignStarter.AddBehavior(new AIBuildingAutoBoostBehavior());
                 campaignStarter.AddBehavior(new SettlementPopulationBehavior());
+                campaignStarter.AddBehavior(new SettlementAllocationBehavior());
                 campaignStarter.AddBehavior(new FiscalModelCompatibilityBehavior());
                 SettlementTaxPolicyRegistry.Clear();
                 campaignStarter.AddBehavior(new SettlementTaxPolicyBehavior());

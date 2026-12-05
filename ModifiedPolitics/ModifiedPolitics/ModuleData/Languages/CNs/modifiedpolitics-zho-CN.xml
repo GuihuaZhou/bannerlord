@@ -575,5 +575,7 @@
     <string id="MP_MilitaryRelationInterrupted" text="[氏族关系] {KINGDOM}：{SETTLEMENT}的{EVENT}结算中断；原因码=NATIVE_SETTLEMENT_EXCEPTION；异常类型={ERROR}；部分结果：{CHANGED}对关系发生变化，省略{OMITTED}对。净变化：{DETAILS}" />
     <string id="MP_MilitaryRelationNoClan" text="无氏族" />
     <string id="MP_MilitaryRelationDiagnosticFailed" text="[氏族关系] {KINGDOM}：{SETTLEMENT}的{EVENT}关系诊断失败；原因码=DIAGNOSTIC_EXCEPTION；异常类型={ERROR}。本体执行逻辑未改变。" />
-</strings>
+    <string id="MP_AllocationQueued" text="[封地分配] {KINGDOM}的{SETTLEMENT}已进入接管队列。" />
+    <string id="MP_AllocationCancelled" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配已取消。原因={REASON}" />
+  </strings>
 </base>
