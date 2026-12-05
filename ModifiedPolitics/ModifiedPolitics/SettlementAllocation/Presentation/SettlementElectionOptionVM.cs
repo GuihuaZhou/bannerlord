@@ -22,6 +22,9 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             _owner = owner;
             _election = election;
             Clan = clan;
+            Sponsor = new HeroVM(clan?.Leader, false);
+            if (clan == null)
+                return;
             Portrait = new CharacterImageIdentifierVM(CampaignUIHelper.GetCharacterCode(clan.Leader.CharacterObject, false));
             Banner = new BannerImageIdentifierVM(clan.Banner, true);
             var voters = election.Votes.Where(vote => vote.Target == clan && vote.VoteWeight > 0).ToArray();
@@ -32,7 +35,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         }
 
         internal Clan Clan { get; }
-        [DataSourceProperty] public string Name => Clan.Name.ToString();
+        [DataSourceProperty] public string Name => Clan?.Name.ToString() ?? _owner.AbstainText;
         [DataSourceProperty] public ImageIdentifierVM Portrait { get; }
         [DataSourceProperty] public ImageIdentifierVM Banner { get; }
         [DataSourceProperty] public MBBindingList<DecisionSupporterVM> Supporters { get; } = new MBBindingList<DecisionSupporterVM>();
@@ -55,6 +58,34 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         public void ExecuteFull() => _owner.Select(Clan, 3);
         public void ExecuteAward() => _owner.Select(Clan, 0);
 
-        internal void RefreshTally() => OnPropertyChanged(nameof(Tally));
+        [DataSourceProperty] public HeroVM Sponsor { get; }
+        [DataSourceProperty] public string Description => Status;
+        [DataSourceProperty] public bool IsSelected => _owner.IsSelected(Clan);
+        [DataSourceProperty] public bool CanBeChosen => _owner.ShowCandidates && (IsVoting && Clan != null
+            ? CanLight || CanStrong || CanFull : CanAward);
+        [DataSourceProperty] public bool IsOptionForAbstain => Clan == null;
+        [DataSourceProperty] public bool HasSponsor => Clan != null;
+        [DataSourceProperty] public bool ShowStrength => IsVoting && IsSelected && Clan != null && _owner.ShowCandidates;
+        [DataSourceProperty] public bool IsKingsOutcome => _owner.IsWinner(Clan);
+        [DataSourceProperty] public bool IsSupportOption1Enabled => CanLight;
+        [DataSourceProperty] public bool IsSupportOption2Enabled => CanStrong;
+        [DataSourceProperty] public bool IsSupportOption3Enabled => CanFull;
+        [DataSourceProperty] public string SupportOption1Text => _owner.VoteCost(Clan, 1);
+        [DataSourceProperty] public string SupportOption2Text => _owner.VoteCost(Clan, 2);
+        [DataSourceProperty] public string SupportOption3Text => _owner.VoteCost(Clan, 3);
+        [DataSourceProperty] public MBBindingList<DecisionSupporterVM> SupportersOfThisOption => Supporters;
+        [DataSourceProperty] public float WinPercentage => Clan == null ? 0 : _owner.PreviewRate(Clan);
+        [DataSourceProperty] public float InitialPercentage => Clan == null ? 0 : _election.GetSupportRate(Clan);
+        [DataSourceProperty] public string WinPercentageStr => Clan == null ? "" : Tally;
+
+        public void ExecuteSelection() => _owner.Select(Clan, IsVoting && Clan != null ? 1 : 0);
+
+        internal void RefreshTally()
+        {
+            OnPropertyChanged(nameof(IsSelected));
+            OnPropertyChanged(nameof(ShowStrength));
+            OnPropertyChanged(nameof(WinPercentage));
+            OnPropertyChanged(nameof(WinPercentageStr));
+        }
     }
 }

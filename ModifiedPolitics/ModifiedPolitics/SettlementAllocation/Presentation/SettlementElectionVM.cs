@@ -48,6 +48,27 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public MBBindingList<SettlementElectionOptionVM> Options { get; } =
             new MBBindingList<SettlementElectionOptionVM>();
 
+        [DataSourceProperty] public string TitleText => Title;
+        [DataSourceProperty] public string DoneText => IsResult ? CloseText : ConfirmText;
+        [DataSourceProperty] public bool CanEndDecision => IsResult || CanConfirm;
+        [DataSourceProperty] public string InfluenceCostText => Selection;
+        [DataSourceProperty] public int CurrentStageIndex => _election?.RequiresPlayerVote == true ? 0 : 1;
+        [DataSourceProperty] public MBBindingList<SettlementElectionOptionVM> DecisionOptionsList => Options;
+        [DataSourceProperty] public SettlementElectionInfoVM SettlementInfo { get; private set; }
+
+        internal bool IsSelected(Clan clan) => _hasSelection && clan == _selected;
+        internal int SelectedWeight => _weight;
+        internal bool IsWinner(Clan clan) => clan != null && _result?.Recipient == clan;
+        internal string VoteCost(Clan clan, int weight) => _coordinator.GetPlayerVoteCost(_election, clan, weight).ToString();
+
+        public void ExecuteFinalSelection()
+        {
+            if (IsResult)
+                ExecuteClose();
+            else
+                ExecuteConfirm();
+        }
+
         internal event Action Closed;
         internal bool IsAsking { get; private set; }
         private readonly HashSet<SettlementClaimantDecision> _deferred =
@@ -109,6 +130,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         private void Bind(SettlementElectionResult snapshot)
         {
             _election = snapshot;
+            SettlementInfo = new SettlementElectionInfoVM(snapshot.Decision.Settlement);
             _selected = null;
             _weight = 0;
             _hasSelection = false;
@@ -120,6 +142,8 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                     _rulingPreviews[clan] = _coordinator.PreviewPlayerRuling(snapshot, clan);
                 Options.Add(new SettlementElectionOptionVM(this, snapshot, clan));
             }
+            if (snapshot.RequiresPlayerVote)
+                Options.Add(new SettlementElectionOptionVM(this, snapshot, null));
             RefreshBindings();
         }
 
@@ -182,6 +206,8 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 card.RefreshTally();
             OnPropertyChanged(nameof(Selection));
             OnPropertyChanged(nameof(CanConfirm));
+            OnPropertyChanged(nameof(CanEndDecision));
+            OnPropertyChanged(nameof(InfluenceCostText));
         }
 
         public void ExecuteAbstain() => Select(null, 0);
@@ -216,7 +242,10 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 return;
             _result = result;
             _election = result.Election;
+            _hasSelection = false;
+            _weight = 0;
             Options.Clear();
+            Options.Add(new SettlementElectionOptionVM(this, _election, result.Recipient));
             RefreshBindings();
         }
 
@@ -258,7 +287,8 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         {
             foreach (var property in new[] { nameof(IsOpen), nameof(IsResult), nameof(ShowCandidates), nameof(CanAbstain),
                 nameof(CanConfirm), nameof(Title), nameof(SettlementName), nameof(SettlementImageID), nameof(Prosperity),
-                nameof(Influence), nameof(Selection), nameof(WinnerPortrait), nameof(WinnerBanner) })
+                nameof(Influence), nameof(Selection), nameof(WinnerPortrait), nameof(WinnerBanner), nameof(TitleText), nameof(DoneText),
+                nameof(CanEndDecision), nameof(InfluenceCostText), nameof(CurrentStageIndex), nameof(SettlementInfo) })
                 OnPropertyChanged(property);
         }
 
@@ -277,6 +307,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             _coordinator = null;
             _election = null;
             _result = null;
+            SettlementInfo = null;
             _selected = null;
             _hasSelection = false;
             Options.Clear();

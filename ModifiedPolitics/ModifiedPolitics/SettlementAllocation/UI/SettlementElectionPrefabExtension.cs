@@ -1,85 +1,94 @@
-// Inserts the fief-specific modal alongside the native kingdom decision widget.
+// Composes imported decision widgets beneath the native kingdom overlay.
 using System;
-using System.Collections.Generic;
-using ModifiedPolitics.Tool;
-using TaleWorlds.Localization;
 using System.IO;
-using PatchAttribute = Bannerlord.UIExtenderEx.Prefabs2.PrefabExtensionSetAttributePatch.Attribute;
 using System.Reflection;
 using System.Xml;
-using HarmonyLib;
-using TaleWorlds.Library;
-using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Decisions;
 using Bannerlord.UIExtenderEx.Attributes;
-using Bannerlord.UIExtenderEx.Prefabs2;
+using Bannerlord.UIExtenderEx.Prefabs;
+using HarmonyLib;
+using ModifiedPolitics.Tool;
+using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Decisions;
+using TaleWorlds.Library;
+using TaleWorlds.Localization;
 
 namespace ModifiedPolitics.SettlementAllocation.UI
 {
-    [PrefabExtension("KingdomDecision", "/Prefab/Window/Widget/Children")]
-    public sealed class SettlementElectionPrefabExtension : PrefabExtensionInsertPatch
+    [PrefabExtension("KingdomDecision", "/Prefab/Window/Widget")]
+    public sealed class SettlementElectionPrefabExtension : PrefabExtensionReplacePatch
     {
-        private static readonly Lazy<XmlDocument> Fragment = new Lazy<XmlDocument>(LoadFragment);
-        internal static bool IsReady => Fragment.Value != null;
-        public override InsertType Type => InsertType.Child;
-        public override int Index => 2;
+        private static readonly Lazy<(XmlDocument Document, bool Ready)> Fragment =
+            new Lazy<(XmlDocument, bool)>(LoadFragment);
 
-        [PrefabExtensionXmlNode(false)]
-        public XmlNode Content => Fragment.Value?.DocumentElement?.CloneNode(true);
+        internal static bool IsReady => Fragment.Value.Ready;
+        public override string Id => "ModifiedPolitics_SettlementElection";
 
-        private static XmlDocument LoadFragment()
+        public override XmlDocument GetPrefabExtension() =>
+            (XmlDocument)Fragment.Value.Document?.CloneNode(true);
+
+        /// <summary>Preserves the native root as a fallback if any managed fragment fails preflight.</summary>
+        private static (XmlDocument, bool) LoadFragment()
         {
+            XmlDocument fallback = null;
             try
             {
-                var document = new XmlDocument();
-                document.Load(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),
-                    "SettlementAllocation", "UI", "SettlementElection.xml"));
-                if (document.DocumentElement?.Name != "Widget")
-                    throw new InvalidDataException("Election prefab root must be a Widget.");
-
                 var native = new XmlDocument();
                 native.Load(Path.Combine(BasePath.Name, "Modules", "SandBox", "GUI", "Prefabs",
                     "KingdomManagement", "Decision", "KingdomDecision.xml"));
-                foreach (string xpath in new[] { "/Prefab/Window/Widget", "/Prefab/Window/Widget/Children",
-                    "/Prefab/Window/Widget/Children/Widget[1]",
-                    "/Prefab/Window/Widget/Children/KingdomDecisionPopupWidget" })
-                {
-                    if (native.SelectNodes(xpath).Count != 1)
-                        throw new InvalidDataException("Expected exactly one native widget at " + xpath);
-                }
+                var originalRoot = RequiredElement(native, "/Prefab/Window/Widget");
+                fallback = new XmlDocument();
+                fallback.AppendChild(fallback.ImportNode(originalRoot, true));
+                var document = (XmlDocument)fallback.CloneNode(true);
+                var root = document.DocumentElement;
+                var children = RequiredElement(root, "./Children");
+                var title = RequiredElement(children, "./Widget[1]");
+                var popup = RequiredElement(children, "./KingdomDecisionPopupWidget");
 
+                var election = ReadWindow("SettlementElection.xml");
+                Inline(election, "SettlementElectionInfoPanel", "SettlementElectionInfoPanel.xml");
+                Inline(election, "SettlementElectionOptionItem", "SettlementElectionOptionItem.xml");
                 if (AccessTools.Field(typeof(KingdomDecisionsVM), "_refreshKingdomManagement")?.FieldType != typeof(Action))
                     throw new MissingFieldException("KingdomDecisionsVM", "_refreshKingdomManagement");
 
-                return document;
+                root.SetAttribute("IsVisible", "@IsElectionOverlayVisible");
+                foreach (var branch in new[] { title, popup })
+                {
+                    branch.SetAttribute("IsVisible", "@IsNativeElectionVisible");
+                    branch.SetAttribute("IsEnabled", "@IsNativeElectionVisible");
+                }
+
+                children.AppendChild(document.ImportNode(election, true));
+                return (document, true);
             }
             catch (Exception exception)
             {
                 var text = new TextObject("{=MP_ElectionPrefabError}[Settlement Allocation] Could not load the election prefab. error={ERROR}");
                 text.SetTextVariable("ERROR", exception.Message);
                 ModLogger.FileError(text.ToString());
-                return null;
+                return (fallback, false);
             }
         }
-    }
 
-    [PrefabExtension("KingdomDecision", "/Prefab/Window/Widget")]
-    public sealed class SettlementElectionOverlayVisibilityPatch : PrefabExtensionSetAttributePatch
-    {
-        public override List<PatchAttribute> Attributes =>
-            new List<PatchAttribute> { new PatchAttribute("IsVisible", "@IsElectionOverlayVisible") };
-    }
+        private static XmlElement RequiredElement(XmlNode owner, string xpath)
+        {
+            var nodes = owner.SelectNodes(xpath);
+            if (nodes.Count != 1 || !(nodes[0] is XmlElement element))
+                throw new InvalidDataException("Expected one prefab node at " + xpath);
 
-    [PrefabExtension("KingdomDecision", "/Prefab/Window/Widget/Children/Widget[1]")]
-    public sealed class SettlementElectionNativeTitlePatch : PrefabExtensionSetAttributePatch
-    {
-        public override List<PatchAttribute> Attributes =>
-            new List<PatchAttribute> { new PatchAttribute("IsVisible", "@IsNativeElectionVisible"), new PatchAttribute("IsEnabled", "@IsNativeElectionVisible") };
-    }
+            return element;
+        }
 
-    [PrefabExtension("KingdomDecision", "/Prefab/Window/Widget/Children/KingdomDecisionPopupWidget")]
-    public sealed class SettlementElectionNativePanelPatch : PrefabExtensionSetAttributePatch
-    {
-        public override List<PatchAttribute> Attributes =>
-            new List<PatchAttribute> { new PatchAttribute("IsVisible", "@IsNativeElectionVisible"), new PatchAttribute("IsEnabled", "@IsNativeElectionVisible") };
+        private static XmlElement ReadWindow(string name)
+        {
+            var document = new XmlDocument();
+            document.Load(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),
+                "SettlementAllocation", "UI", name));
+            return RequiredElement(document, "/Prefab/Window/*");
+        }
+
+        private static void Inline(XmlElement election, string placeholder, string file)
+        {
+            var target = RequiredElement(election, ".//" + placeholder);
+            target.ParentNode.ReplaceChild(election.OwnerDocument.ImportNode(ReadWindow(file), true), target);
+        }
     }
 }
