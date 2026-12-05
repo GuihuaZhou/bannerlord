@@ -25,6 +25,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         private Clan _selected;
         private int _weight;
         private bool _hasSelection;
+        private bool _showingResultInquiry;
 
         [DataSourceProperty] public bool IsOpen => _election != null;
         [DataSourceProperty] public bool IsResult => _result != null;
@@ -51,9 +52,9 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
         [DataSourceProperty] public string TitleText => Title;
         [DataSourceProperty] public string DoneText => IsResult ? CloseText : ConfirmText;
-        [DataSourceProperty] public bool CanEndDecision => IsResult || CanConfirm;
+        [DataSourceProperty] public bool CanEndDecision => CanConfirm;
         [DataSourceProperty] public string InfluenceCostText => Selection;
-        [DataSourceProperty] public int CurrentStageIndex => _election?.RequiresPlayerVote == true ? 0 : 1;
+        [DataSourceProperty] public int CurrentStageIndex => !IsResult && _election?.RequiresPlayerVote == true ? 0 : 1;
         [DataSourceProperty] public MBBindingList<SettlementElectionOptionVM> DecisionOptionsList => Options;
         [DataSourceProperty] public SettlementElectionInfoVM SettlementInfo { get; private set; }
 
@@ -83,10 +84,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
         public void ExecuteFinalSelection()
         {
-            if (IsResult)
-                ExecuteClose();
-            else
-                ExecuteConfirm();
+            ExecuteConfirm();
         }
 
         internal event Action Closed;
@@ -275,7 +273,8 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             if (!System.Linq.Enumerable.Any(Options, card => card.Clan == result.Recipient))
                 Options.Add(new SettlementElectionOptionVM(this, _election, result.Recipient));
             foreach (var card in Options)
-                card.RefreshTally();
+                card.UpdateElection(result.Election);
+            SettlementInfo = new SettlementElectionInfoVM(result.Election.Decision.Settlement);
             RefreshBindings();
         }
 
@@ -324,6 +323,17 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 OnPropertyChanged(property);
         }
 
+        /// <summary>Ends result presentation after the popup finishes its UI timer.</summary>
+        public void ExecuteDone()
+        {
+            if (!IsResult || _showingResultInquiry)
+                return;
+
+            _showingResultInquiry = true;
+            InformationManager.ShowInquiry(new InquiryData(Title, GetSelection(), true, false,
+                GameTexts.FindText("str_ok").ToString(), "", CloseInternal, null), false, false);
+        }
+
         public void ExecuteClose()
         {
             if (IsResult)
@@ -339,6 +349,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             _coordinator = null;
             _election = null;
             _result = null;
+            _showingResultInquiry = false;
             SettlementInfo = null;
             _selected = null;
             _hasSelection = false;

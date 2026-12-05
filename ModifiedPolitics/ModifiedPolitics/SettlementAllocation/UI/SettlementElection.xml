@@ -4,7 +4,7 @@
     <Constant Name="Kingdom.Header.Policies.Height" BrushLayer="Default" BrushName="Kingdom.Header.Policies" BrushValueType="Height" />
   </Constants>
   <Window>
-    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsOpen" IsEnabled="@IsOpen" DataSource="{SettlementElection}">
+    <KingdomDecisionPopupWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsOpen" IsEnabled="@IsOpen" DataSource="{SettlementElection}" IsKingsDecisionDone="@IsResult" Command.FinalDone="ExecuteDone">
       <Children>
         <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="436" SuggestedHeight="88" HorizontalAlignment="Center" VerticalAlignment="Center" MarginBottom="975" Sprite="SPKingdom\Decision\namestone">
           <Children>
@@ -118,6 +118,6 @@
           </Children>
         </Widget>
       </Children>
-    </Widget>
+    </KingdomDecisionPopupWidget>
   </Window>
 </Prefab>

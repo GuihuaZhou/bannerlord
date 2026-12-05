@@ -581,8 +581,8 @@
     <string id="MP_ClaimPrompt" text="{KINGDOM}即将分配{SETTLEMENT}。是否向君主请求获封此地？" />
     <string id="MP_ClaimPending" text="[封地分配] {KINGDOM}的{SETTLEMENT}进入申请阶段，响应期限还有{DAYS}天。" />
     <string id="MP_ClaimNoticeCreated" text="[封地分配] 已发出{KINGDOM}的{SETTLEMENT}申请通知。" />
-    <string id="MP_ClaimAccepted" text="[封地分配] 玩家决定申请{KINGDOM}的{SETTLEMENT}，正式选举将在{DAYS}天后发起。" />
-    <string id="MP_ClaimTimedOut" text="[封地分配] {KINGDOM}的{SETTLEMENT}申请已超时，玩家默认不主动申请，正式选举将在{DAYS}天后发起。" />
+    <string id="MP_ClaimAccepted" text="[封地分配] 玩家决定申请{KINGDOM}的{SETTLEMENT}，正式投票已开放，截止期限还剩{DAYS}天。" />
+    <string id="MP_ClaimTimedOut" text="[封地分配] {KINGDOM}的{SETTLEMENT}申请已超时，玩家默认不主动申请，正式投票已开放，截止期限还剩{DAYS}天。" />
     <string id="MP_ClaimElectionReady" text="[封地分配] {KINGDOM}的{SETTLEMENT}已进入正式选举准备阶段。" />
     <string id="MP_ClaimElectionScheduled" text="[封地分配] {KINGDOM}的{SETTLEMENT}正式投票已开放，截止期限还有 {DAYS} 天。原因={REASON}" />
     <string id="MP_ClaimTimeFailed" text="[封地分配] 无法更新{KINGDOM}的{SETTLEMENT}决议时间。错误={REASON}" />

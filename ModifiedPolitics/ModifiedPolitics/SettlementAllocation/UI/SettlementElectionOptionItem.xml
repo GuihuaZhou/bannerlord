@@ -36,11 +36,11 @@
                     <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="128" SuggestedHeight="36" VerticalAlignment="Bottom" PositionXOffset="-10" PositionYOffset="26" Brush="Kingdom.DecisionParagraph.Text" Text="@NameText" />
                   </Children>
                 </Widget>
-                <ListPanel DoNotPassEventsToChildren="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginLeft="5">
+                <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginLeft="5">
                   <Children>
-                    <DecisionSupporterGridWidget DataSource="{SupportersOfThisOption}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinHeight="100" IsEnabled="false" MoreTextWidget="..\MoreTextWidget" DefaultCellWidth="50" DefaultCellHeight="50" ColumnCount="2" VisibleCount="4">
+                    <DecisionSupporterGridWidget DataSource="{SupportersOfThisOption}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MinHeight="100" MoreTextWidget="..\MoreTextWidget" DefaultCellWidth="50" DefaultCellHeight="50" ColumnCount="2" VisibleCount="4">
                       <ItemTemplate>
-                        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="33" VerticalAlignment="Center" HorizontalAlignment="Center" ValueFactor="-20" ClipContents="true">
+                        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="33" VerticalAlignment="Center" HorizontalAlignment="Center" ValueFactor="-20" ClipContents="true" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint">
                           <Children>
                             <ImageIdentifierWidget DataSource="{Visual}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="33" HorizontalAlignment="Center" VerticalAlignment="Center" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsEnabled="false" />
                             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="5" Sprite="@SupportWeightImagePath" ColorFactor="1.8" IsDisabled="true" />

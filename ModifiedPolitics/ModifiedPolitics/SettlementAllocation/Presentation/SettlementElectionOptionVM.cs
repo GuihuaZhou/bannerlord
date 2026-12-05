@@ -15,31 +15,52 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
     public sealed class SettlementElectionOptionVM : ViewModel
     {
         private readonly SettlementElectionVM _owner;
-        private readonly SettlementElectionResult _election;
+        private SettlementElectionResult _election;
 
         internal SettlementElectionOptionVM(SettlementElectionVM owner, SettlementElectionResult election, Clan clan)
         {
             _owner = owner;
-            _election = election;
             Clan = clan;
             Sponsor = new HeroVM(clan?.Leader, false);
             if (clan == null)
+            {
+                UpdateElection(election);
                 return;
+            }
             Portrait = new CharacterImageIdentifierVM(CampaignUIHelper.GetCharacterCode(clan.Leader.CharacterObject, false));
             Banner = new BannerImageIdentifierVM(clan.Banner, true);
-            var voters = election.Votes.Where(vote => vote.Target == clan && vote.VoteWeight > 0).ToArray();
+            UpdateElection(election);
+        }
+
+        /// <summary>Refreshes the existing card from the authoritative vote snapshot.</summary>
+        internal void UpdateElection(SettlementElectionResult election)
+        {
+            _election = election;
+            Supporters.Clear();
+            var voters = election.Votes.Where(vote => Clan != null && vote.Target == Clan && vote.VoteWeight > 0).ToArray();
             foreach (var vote in voters)
-                Supporters.Add(new DecisionSupporterVM(vote.Voter.Leader.Name, "", vote.Voter,
-                    SettlementResolutionModel.Weight(vote.VoteWeight)));
+            {
+                if (vote.Voter == Clan)
+                    continue;
+                Supporters.Add(new SettlementElectionSupporterVM(vote.Voter.Leader, vote.VoteWeight));
+            }
+            SponsorWeightImagePath = SettlementElectionSupporterVM.WeightImage(
+                voters.FirstOrDefault(vote => vote.Voter == Clan)?.VoteWeight ?? 0);
             SupporterNames = string.Join(", ", voters.Select(vote => vote.Voter.Name.ToString()));
+            OnPropertyChanged(nameof(SponsorWeightImagePath));
+            OnPropertyChanged(nameof(SupporterNames));
+            OnPropertyChanged(nameof(Description));
+            OnPropertyChanged(nameof(InitialPercentage));
+            RefreshTally();
         }
 
         internal Clan Clan { get; }
         [DataSourceProperty] public string Name => Clan?.Name.ToString() ?? _owner.AbstainText;
         [DataSourceProperty] public ImageIdentifierVM Portrait { get; }
         [DataSourceProperty] public ImageIdentifierVM Banner { get; }
-        [DataSourceProperty] public MBBindingList<DecisionSupporterVM> Supporters { get; } = new MBBindingList<DecisionSupporterVM>();
-        [DataSourceProperty] public string SupporterNames { get; }
+        [DataSourceProperty] public MBBindingList<SettlementElectionSupporterVM> Supporters { get; } = new MBBindingList<SettlementElectionSupporterVM>();
+        [DataSourceProperty] public string SupporterNames { get; private set; }
+        [DataSourceProperty] public string SponsorWeightImagePath { get; private set; }
         [DataSourceProperty] public string Tally => $"{_owner.PreviewVotes(Clan)} / {_owner.PreviewRate(Clan):0.#}%";
         [DataSourceProperty] public string Status => _owner.CardStatus(_election, Clan);
         [DataSourceProperty] public bool IsVoting => _election.RequiresPlayerVote;
@@ -73,7 +94,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public string SupportOption1Text => _owner.VoteCost(Clan, 1);
         [DataSourceProperty] public string SupportOption2Text => _owner.VoteCost(Clan, 2);
         [DataSourceProperty] public string SupportOption3Text => _owner.VoteCost(Clan, 3);
-        [DataSourceProperty] public MBBindingList<DecisionSupporterVM> SupportersOfThisOption => Supporters;
+        [DataSourceProperty] public MBBindingList<SettlementElectionSupporterVM> SupportersOfThisOption => Supporters;
         [DataSourceProperty] public float WinPercentage => Clan == null ? 0 : _owner.PreviewRate(Clan);
         [DataSourceProperty] public float InitialPercentage => Clan == null ? 0 : _election.GetSupportRate(Clan);
         [DataSourceProperty] public string WinPercentageStr => Clan == null ? "" : Tally;
