@@ -100,11 +100,12 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public string SupportOption2Text => _owner.VoteCost(Clan, 2);
         [DataSourceProperty] public string SupportOption3Text => _owner.VoteCost(Clan, 3);
         [DataSourceProperty] public MBBindingList<SettlementElectionSupporterVM> SupportersOfThisOption => Supporters;
-        [DataSourceProperty] public float WinPercentage => Clan == null ? 0 : _owner.PreviewRate(Clan);
-        [DataSourceProperty] public float InitialPercentage => Clan == null ? 0 : _election.GetSupportRate(Clan);
+        [DataSourceProperty] public int WinPercentage => Clan == null ? 0 : (int)_owner.PreviewRate(Clan);
+        [DataSourceProperty] public int InitialPercentage => Clan == null ? 0 : (int)_election.GetSupportRate(Clan);
         [DataSourceProperty] public string WinPercentageStr => Clan == null ? "" : Tally;
 
         [DataSourceProperty] public string CardBrush => IsOptionForAbstain ? "Kingdom.Voter.Abstain.Tuple" : "Kingdom.Voter.Tuple";
+        [DataSourceProperty] public int CurrentSupportWeightIndex => IsSelected ? _owner.SelectedWeight - 1 : -1;
         [DataSourceProperty] public bool SelectedLight => IsSelected && _owner.SelectedWeight == 1;
         [DataSourceProperty] public bool SelectedStrong => IsSelected && _owner.SelectedWeight == 2;
         [DataSourceProperty] public bool SelectedFull => IsSelected && _owner.SelectedWeight == 3;
@@ -116,6 +117,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             OnPropertyChanged(nameof(IsSelected));
             OnPropertyChanged(nameof(IsKingsOutcome));
             OnPropertyChanged(nameof(CanBeChosen));
+            OnPropertyChanged(nameof(CurrentSupportWeightIndex));
             OnPropertyChanged(nameof(SelectedLight));
             OnPropertyChanged(nameof(SelectedStrong));
             OnPropertyChanged(nameof(SelectedFull));

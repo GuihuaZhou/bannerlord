@@ -68,14 +68,14 @@
                         <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" HorizontalAlignment="Center" SuggestedWidth="240" MarginBottom="0" Brush="Kingdom.Voter.TupleDescription.Text" Text="@Description" />
                         <Widget Id="SupportAndSealWidget" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="150">
                           <Children>
-                            <ListPanel Id="StrengthWidget" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" MarginBottom="90" MarginRight="5" StackLayout.LayoutMethod="HorizontalLeftToRight" IsVisible="@ShowStrength">
+                            <DecisionSupportStrengthListPanel Id="StrengthWidget" CurrentIndex="@CurrentSupportWeightIndex" IsOptionSelected="@IsSelected" IsPlayerSupporter="@IsPlayerSupporter" IsKingsOutcome="@IsKingsOutcome" StrengthButton0="StrengthButton0" StrengthButton1="StrengthButton1" StrengthButton2="StrengthButton2" StrengthButton0Text="StrengthButton0\StrengthButton0Text" StrengthButton1Text="StrengthButton1\StrengthButton1Text" StrengthButton2Text="StrengthButton2\StrengthButton2Text" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" MarginBottom="90" MarginRight="5" StackLayout.LayoutMethod="HorizontalLeftToRight" IsVisible="@ShowStrength">
                               <Children>
                                 <!--Strength 0-->
                                 <ButtonWidget DoNotPassEventsToChildren="true" Id="StrengthButton0" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="68" SuggestedHeight="55" VerticalAlignment="Center" MarginRight="15" Brush="Kingdom.VoteStrength1.Button" Command.Click="ExecuteLight" IsSelected="@SelectedLight" IsEnabled="@IsSupportOption1Enabled" UpdateChildrenStates="true" GamepadNavigationIndex="0">
                                   <Children>
                                     <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" UpdateChildrenStates="true">
                                       <Children>
-                                        <TextWidget DoNotAcceptEvents="true" Id="StrengthButton1Text" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" Brush="Kingdom.Voter.SupportAmount.Text" Text="@SupportOption1Text" />
+                                        <TextWidget DoNotAcceptEvents="true" Id="StrengthButton0Text" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" Brush="Kingdom.Voter.SupportAmount.Text" Text="@SupportOption1Text" />
                                         <BrushWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="10" SuggestedHeight="16" VerticalAlignment="Center" PositionYOffset="-2" Brush="Kingdom.VoteStrengthInfluence.Icon" />
                                       </Children>
                                     </ListPanel>
@@ -97,14 +97,14 @@
                                   <Children>
                                     <ListPanel DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" UpdateChildrenStates="true">
                                       <Children>
-                                        <TextWidget DoNotAcceptEvents="true" Id="StrengthButton1Text" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" Brush="Kingdom.Voter.SupportAmount.Text" Text="@SupportOption3Text" />
+                                        <TextWidget DoNotAcceptEvents="true" Id="StrengthButton2Text" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Center" Brush="Kingdom.Voter.SupportAmount.Text" Text="@SupportOption3Text" />
                                         <BrushWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="10" SuggestedHeight="16" VerticalAlignment="Center" PositionYOffset="-2" Brush="Kingdom.VoteStrengthInfluence.Icon" />
                                       </Children>
                                     </ListPanel>
                                   </Children>
                                 </ButtonWidget>
                               </Children>
-                            </ListPanel>
+                            </DecisionSupportStrengthListPanel>
                             <Widget Id="SealVisualWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="150" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="30" Sprite="SPKingdom\king_seal" IsVisible="false" />
                           </Children>
                         </Widget>
