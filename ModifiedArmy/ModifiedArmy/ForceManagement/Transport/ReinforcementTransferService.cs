@@ -1,3 +1,4 @@
+// Domain diagnostics observe existing state owners; resource mutations and save contracts remain unchanged.
 using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Models.Fief;
@@ -102,9 +103,13 @@ namespace ModifiedArmy.ForceManagement.Transport
         private static void LogCreation(ReinforcementDispatchPlan plan,
             MobileParty party, string attemptId, string status, string reason)
         {
-            if (!RecruitmentLogFilter.ShouldLog(plan?.Clan)) return;
+            bool failed = status == "RolledBack";
+            if (!failed && !RecruitmentLogFilter.ShouldLog(plan?.Clan)) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_transport_creation");
+            message.SetTextVariable("PARTY_NAME", party != null ? PartyLogFormatter.GetDisplayName(party) : plan?.Clan?.Name ?? TextObject.GetEmpty());
+            message.SetTextVariable("SOURCE_NAME", plan?.Source?.Name ?? TextObject.GetEmpty());
+            message.SetTextVariable("DESTINATION_NAME", plan?.Destination?.Name ?? TextObject.GetEmpty());
             message.SetTextVariable("ATTEMPT_ID", attemptId);
             message.SetTextVariable("PARTY_TYPE", "ReinforcementParty");
             message.SetTextVariable("PARTY_ID", party?.StringId ?? "none");

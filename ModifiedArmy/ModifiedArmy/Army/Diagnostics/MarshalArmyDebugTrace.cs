@@ -1,3 +1,5 @@
+// Army diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,9 +19,6 @@ namespace ModifiedArmy.Army.Diagnostics
         [ThreadStatic]
         private static TargetScoreContext _targetContext;
 
-        private static readonly Dictionary<string, int> LastDetailedDay = new Dictionary<string, int>();
-        private static readonly Dictionary<string, DecisionSample> CurrentSamples = new Dictionary<string, DecisionSample>();
-        private static readonly Dictionary<string, string> LastDecisionStates = new Dictionary<string, string>();
         private static int _sequence;
 
         internal static bool IsRelevant(MobileParty party)
@@ -35,18 +34,8 @@ namespace ModifiedArmy.Army.Diagnostics
 
         internal static string BeginDecision(MobileParty party, out bool detailed)
         {
-            int day = (int)CampaignTime.Now.ToDays;
-            string heroId = party?.LeaderHero?.StringId ?? "none";
-            string key = (party?.MapFaction?.StringId ?? "none") + ":" + heroId;
-            detailed = !LastDetailedDay.TryGetValue(key, out int previousDay) || previousDay != day;
-            if (detailed)
-                LastDetailedDay[key] = day;
-            int sequence = System.Threading.Interlocked.Increment(ref _sequence);
-            string traceId = key + ":day" + day.ToString(CultureInfo.InvariantCulture)
-                   + ":hour" + ((int)CampaignTime.Now.ToHours).ToString(CultureInfo.InvariantCulture)
-                   + ":tick" + sequence.ToString(CultureInfo.InvariantCulture);
-            CurrentSamples[key] = new DecisionSample(traceId, (int)CampaignTime.Now.ToHours, detailed);
-            return traceId;
+            detailed = false;
+            return System.Threading.Interlocked.Increment(ref _sequence).ToString(CultureInfo.InvariantCulture);
         }
 
         internal static IDisposable PushTargetContext(
@@ -62,10 +51,6 @@ namespace ModifiedArmy.Army.Diagnostics
 
         internal static bool ShouldTraceState(MobileParty party, string reason)
         {
-            string key = (party?.MapFaction?.StringId ?? "none") + ":" + (party?.LeaderHero?.StringId ?? "none");
-            if (LastDecisionStates.TryGetValue(key, out string previous) && previous == reason)
-                return false;
-            LastDecisionStates[key] = reason;
             return true;
         }
 
@@ -93,7 +78,7 @@ namespace ModifiedArmy.Army.Diagnostics
             else
                 context.ZeroLogged++;
 
-            Write("phase=TARGET_NATIVE traceId=" + context.TraceId
+            /* Logging optimization: Write("phase=TARGET_NATIVE traceId=" + context.TraceId
                   + " armyType=" + armyType
                   + " party=" + DescribeParty(party)
                   + " target=" + DescribeSettlement(target)
@@ -103,7 +88,7 @@ namespace ModifiedArmy.Army.Diagnostics
                   + " ourStrength=" + F(ourStrength)
                   + " nativeTargetScore=" + F(score)
                   + " reason=" + (score == 0f ? "NATIVE_TARGET_ZERO_REASON_UNKNOWN" : "NATIVE_TARGET_SCORE_OBSERVED")
-                  + " scoreModel=" + (Campaign.Current?.Models?.TargetScoreCalculatingModel?.GetType().FullName ?? "none"));
+                  + " scoreModel=" + (Campaign.Current?.Models?.TargetScoreCalculatingModel?.GetType().FullName ?? "none")); */;
         }
 
         internal static int CurrentOmitted => _targetContext?.Omitted ?? 0;
@@ -137,9 +122,9 @@ namespace ModifiedArmy.Army.Diagnostics
             context.ReasonCounts[reason] = context.ReasonCounts.TryGetValue(
                 reason, out int oldCount) ? oldCount + 1 : 1;
 
-            Write("phase=TARGET_RESULT traceId=" + traceId +
+            /* Logging optimization: Write("phase=TARGET_RESULT traceId=" + traceId +
                 " party=" + DescribeParty(party) +
-                " target=" + DescribeSettlement(target) + " " + fields);
+                " target=" + DescribeSettlement(target) + " " + fields); */;
         }
 
         internal static int CurrentScoredTargets =>
@@ -153,33 +138,7 @@ namespace ModifiedArmy.Army.Diagnostics
 
         internal static void TraceFinalPool(MobileParty party, PartyThinkParams parameters)
         {
-            if (!IsRelevant(party) || parameters?.AIBehaviorScores == null)
-                return;
-
-            string key = (party.MapFaction?.StringId ?? "none") + ":" + (party.LeaderHero?.StringId ?? "none");
-            if (!CurrentSamples.TryGetValue(key, out DecisionSample sample)
-                || !sample.Detailed
-                || sample.PoolWritten
-                || sample.Hour != (int)CampaignTime.Now.ToHours)
-                return;
-            sample.PoolWritten = true;
-
-            var scores = parameters.AIBehaviorScores.ToList();
-            float maxArmy = scores.Where(item => item.Item1.WillGatherArmy).Select(item => item.Item2).DefaultIfEmpty(0f).Max();
-            float maxOther = scores.Where(item => !item.Item1.WillGatherArmy).Select(item => item.Item2).DefaultIfEmpty(0f).Max();
-            string top = string.Join("|", scores.OrderByDescending(item => item.Item2).Take(5).Select(item =>
-                item.Item1.AiBehavior + ":" + DescribeMapPoint(item.Item1.Party) + ":army="
-                + item.Item1.WillGatherArmy + ":score=" + F(item.Item2)));
-            Write("phase=FINAL_POOL_AFTER_EVENT traceId=" + sample.TraceId
-                  + " party=" + DescribeParty(party)
-                  + " poolCount=" + scores.Count
-                  + " maxArmyScore=" + F(maxArmy)
-                  + " maxNonArmyScore=" + F(maxOther)
-                  + " armyTopIsHighest=" + (maxArmy >= maxOther && maxArmy > 0f)
-                  + " doNotChangeBehavior=" + parameters.DoNotChangeBehavior
-                  + " currentObjective=" + F(parameters.CurrentObjectiveValue)
-                  + " defaultBehavior=" + party.DefaultBehavior
-                  + " top5=[" + top + "]");
+            /* Routine final-pool diagnostics intentionally disabled. */
         }
 
         internal static void Write(string fields)
@@ -188,7 +147,7 @@ namespace ModifiedArmy.Army.Diagnostics
             {
                 string prefix = new TextObject(
                     "{=MP_MarshalArmyDebugPrefix}[ModifiedArmy][Army debug]").ToString();
-                ModLogger.FileDebug(prefix + " " + LocalizeFieldNames(fields));
+                /* ModLogger.FileDebug(prefix + " " + LocalizeFieldNames(fields)); */
             }
             catch
             {

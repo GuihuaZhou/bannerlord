@@ -298,6 +298,7 @@ namespace ModifiedArmy.common
                 "str_modifiedarmy_config_loaded");
             message.SetTextVariable("CONFIG_ID", ConfigId);
             message.SetTextVariable("DOCTRINE_COUNT", _doctrines.Count);
+            message.SetTextVariable("WAR_WAGE", WarWageMultiplier.ToString("0.##", CultureInfo.InvariantCulture));
             ModLogger.Info(message.ToString());
             ForceManagementConfig force = AiRecruitment.ForceManagement;
             TextObject forceMessage = GameTexts.FindText(

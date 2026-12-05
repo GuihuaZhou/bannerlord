@@ -10,7 +10,7 @@
         text="{=ModifiedArmy_Init}[ModifiedArmy] 初始化完成" />
 
     <string id="str_modifiedarmy_config_loaded"
-        text="{=ModConfig_Loaded}[配置] 已加载“{CONFIG_ID}”军事配置，其中包含{DOCTRINE_COUNT}套文化军事规则。" />
+        text="{=ModConfig_Loaded}[Military config] Loaded {DOCTRINE_COUNT} culture rules from {CONFIG_ID}; wartime wage multiplier={WAR_WAGE}." />
 
     <!-- AiRecruitFiefTroopsBehavior: 行为加载 -->
     <string id="str_modifiedarmy_ai_recruit_behavior_loaded"
@@ -107,10 +107,10 @@
 
     <!-- Army finance: mobile-party wage limit diagnostics. -->
     <string id="str_modifiedarmy_party_wage_limit_evaluated"
-        text="{=ModifiedArmy_PartyWageLimitEvaluated}[部队财政] {PARTY_NAME}每日工资为{CURRENT_WAGE}第纳尔, 工资上限为{WAGE_LIMIT}第纳尔. 家族领袖拥有{LEADER_GOLD}第纳尔, 当前处于{WAR_STATE}状态." />
+        text="{=ModifiedArmy_PartyWageLimitEvaluated}[Party finance] {PARTY_NAME}: daily wage={CURRENT_WAGE}, limit={WAGE_LIMIT}; wages are within budget again." />
 
     <string id="str_modifiedarmy_party_wage_limit_exceeded"
-        text="{=ModifiedArmy_PartyWageLimitExceeded}[部队财政] {PARTY_NAME}每日工资为{CURRENT_WAGE}第纳尔, 已超过{WAGE_LIMIT}第纳尔的上限. 若工资没有降低, 部队将解散士兵." />
+        text="{=ModifiedArmy_PartyWageLimitExceeded}[Party finance] {PARTY_NAME}: daily wage={CURRENT_WAGE} exceeds limit={WAGE_LIMIT}." />
 
     <string id="str_modifiedarmy_party_wage_state_war"
         text="{=ModifiedArmy_PartyWageStateWar}战争" />
@@ -416,7 +416,7 @@
     <string id="str_modifiedarmy_force_daily_plan_failed"
         text="{=ModifiedArmy_ForceDailyPlanFailed}[统一调兵] 部队{PARTY_ID}执行每日兵力规划时发生异常，该部队的当前任务已取消。异常：{EXCEPTION}" />
     <string id="str_modifiedarmy_force_diag_daily"
-        text="{=ModifiedArmy_ForceDiagDaily}[兵力诊断] {PARTY_NAME}（{PARTY_ID}）在第{DAY}日拥有{CURRENT}名士兵，目标兵力为{TARGET}人，缺额{GAP}人（{GAP_RATIO}%）。补员需求评分为{SCORE}，最低门槛为{THRESHOLD}，随机门槛{GATE}。规划结果：{REASON}；任务状态：{TASK_STATUS}；目标定居点：{SETTLEMENT_NAME}；兵源：{SOURCE}。任务追踪标识：{TRACE_ID}。" />
+        text="{=ModifiedArmy_ForceDiagDaily}[Force planning] {PARTY_NAME}: current={CURRENT}, target={TARGET}, gap={GAP}, need score={SCORE}, source={SOURCE}, reason={REASON}. TraceId={TRACE_ID}." />
     <string id="str_modifiedarmy_force_diag_target_changed"
         text="{=ModifiedArmy_ForceDiagTargetChanged}[兵力任务诊断] {PARTY_NAME}（{PARTY_ID}）的补员任务目标为{PLANNED_TARGET}，每日规划在第{TASK_AGE}个任务日发现当前移动目标已变为{CURRENT_TARGET}。最近路线变化事件：{EVENT_ID}，发生于游戏小时{CHANGE_TIME}，触发方法为{CHANGE_METHOD}。当前驻留地点：{CURRENT_SETTLEMENT}；目标部队：{TARGET_PARTY}；短期目标部队：{SHORT_TARGET_PARTY}；默认行为：{DEFAULT_BEHAVIOR}；短期行为：{SHORT_BEHAVIOR}；警戒状态：{ALERTED}；在军团中：{IN_ARMY}；处于战斗中：{IN_BATTLE}。系统按现行规则取消原任务；本记录不推定命令变化的发起者。任务追踪标识：{TRACE_ID}。" />
     <string id="str_modifiedarmy_force_diag_task_continued"
@@ -485,11 +485,11 @@
     <string id="str_modifiedarmy_party_binding_reservation"
         text="{=ModifiedArmy_PartyBindingReservation}[Party binding] Action={ACTION}; planned lord party led by {PARTY_NAME}; leader={HERO_NAME} ({HERO_ID}); clan={CLAN_NAME} ({CLAN_ID}); settlement={SETTLEMENT_NAME} ({SETTLEMENT_ID}); token={TOKEN_ID}; reason={REASON}. No MobileParty ID exists until creation succeeds." />
     <string id="str_modifiedarmy_party_binding_committed"
-        text="{=ModifiedArmy_PartyBindingCommitted}[Party binding] {PARTY_NAME}, identified as {PARTY_ID}, was bound to settlement {SETTLEMENT_ID}. The binding version is {VERSION}." />
+        text="{=ModifiedArmy_PartyBindingCommitted}[Party binding] {PARTY_NAME} is now bound to {SETTLEMENT_NAME} (SettlementId={SETTLEMENT_ID}, PartyId={PARTY_ID}, Version={VERSION})." />
     <string id="str_modifiedarmy_party_binding_released"
         text="{=ModifiedArmy_PartyBindingReleased}[Party binding] The binding for {PARTY_NAME}, identified as {PARTY_ID}, was released. The recorded reason was {REASON}." />
     <string id="str_modifiedarmy_party_binding_rejected"
-        text="{=ModifiedArmy_PartyBindingRejected}[Party binding] Operation {OPERATION} was rejected for {PARTY_NAME}, identified as {PARTY_ID}, at settlement {SETTLEMENT_ID}. The recorded reason was {REASON}." />
+        text="{=ModifiedArmy_PartyBindingRejected}[Party binding] {PARTY_NAME}: binding rejected at {SETTLEMENT_NAME}. Operation={OPERATION}, reason={REASON}, PartyId={PARTY_ID}, SettlementId={SETTLEMENT_ID}." />
     <string id="str_modifiedarmy_party_binding_recovery"
         text="{=ModifiedArmy_PartyBindingRecovery}[Settlement binding] Recovery examined {RECORDS} records. It restored {BOUND} settlement bindings and found {UNBOUND} parties without a settlement binding. It detected {CONFLICTS} conflicts." />
     <string id="str_modifiedarmy_party_creation_probe"
@@ -517,10 +517,10 @@
     <string id="str_modifiedarmy_professional_preference_reconciled" text="{=ModifiedArmy_ProfessionalPreferenceReconciled}[Professional preference] Settlement {SETTLEMENT_ID} reconciled preferences for reason {REASON}. Entries changed from {BEFORE} to {AFTER}; added {ADDED}, removed {REMOVED}." />
     <string id="str_modifiedarmy_professional_preference_rejected" text="{=ModifiedArmy_ProfessionalPreferenceRejected}[Professional preference] Settlement {SETTLEMENT_ID} rejected a preference write. Reason: {REASON}." />
     <string id="str_modifiedarmy_party_creation_transaction" text="{=ModifiedArmy_PartyCreationTransaction}[Party creation] Attempt={ATTEMPT_ID}; task={TASK_ID}; operation={OPERATION_ID}; type={PARTY_TYPE}; clan={CLAN_NAME} ({CLAN_ID}); leader={LEADER_NAME} ({LEADER_ID}); planned/actual party={PARTY_NAME} ({PARTY_ID}); settlement={SETTLEMENT_NAME} ({SETTLEMENT_ID}); phase={PHASE}; reason={REASON}. Estimated garrison={GARRISON}, fief={FIEF}, approved/estimated new troops={TOTAL}, required new troops={REQUIRED_NEW_TROOPS}, minimum party members={MINIMUM_PARTY_MEMBERS}, initial members={INITIAL_MEMBER_COUNT}, projected total members={PROJECTED_TOTAL_MEMBERS}, minimum base supply={MINIMUM}, minimum fief batch={MINIMUM_FIEF_BATCH}, binding eligible={BINDING_ELIGIBLE}, initial source={SOURCE}; actually recruited={ACTUAL_RECRUITED}, from fief={ACTUAL_FIEF}, from professional garrison={ACTUAL_PROFESSIONAL}, final regulars={FINAL_REGULARS}, final total members={FINAL_TOTAL_MEMBERS}, final state={FINAL_STATE}. A party ID of none means the candidate was evaluated before the MobileParty was created." />
-    <string id="str_modifiedarmy_force_initial_task" text="{=ModifiedArmy_ForceInitialTask}[Force task] Party {PARTY_NAME} ({PARTY_ID}), settlement {SETTLEMENT_ID}, source {SOURCE}, status {STATUS}, reason {REASON}, created day {CREATED_DAY}, version {VERSION}." />
+    <string id="str_modifiedarmy_force_initial_task" text="{=ModifiedArmy_ForceInitialTask}[Force task] {PARTY_NAME}: target={SETTLEMENT_NAME}, source={SOURCE}, status={STATUS}, reason={REASON}. PartyId={PARTY_ID}, SettlementId={SETTLEMENT_ID}, created day={CREATED_DAY}, version={VERSION}." />
     <string id="str_modifiedarmy_supply_friendly_provision" text="{=ModifiedArmy_SupplyFriendlyProvision}[Supply provision] {PARTY_NAME} provisioned at {SETTLEMENT_NAME} from {SOURCE}: acquired {ACQUIRED} food for {GOLD} gold, food {FOOD_BEFORE} to {FOOD_AFTER}." />
     <string id="str_modifiedarmy_supply_emergency_recovery" text="{=ModifiedArmy_SupplyEmergencyRecovery}[Supply recovery] {PARTY_NAME}, home {HOME_NAME}, recovery settlement {SETTLEMENT_NAME}, action {ACTION}, healthy {HEALTHY}, wounded {WOUNDED}, total {TOTAL}." />
-    <string id="str_modifiedarmy_transport_creation" text="{=ModifiedArmy_TransportCreation}[Party creation] Attempt {ATTEMPT_ID}, type {PARTY_TYPE}, party {PARTY_ID}, clan {CLAN_ID}, source {SOURCE_ID}, destination {DESTINATION_ID}, status {STATUS}, reason {REASON}." />
+    <string id="str_modifiedarmy_transport_creation" text="{=ModifiedArmy_TransportCreation}[Garrison reinforcement] {PARTY_NAME}: {SOURCE_NAME} to {DESTINATION_NAME}, status={STATUS}, reason={REASON}, AttemptId={ATTEMPT_ID}, PartyId={PARTY_ID}." />
     <string id="str_modifiedarmy_force_stay_candidate" text="{=ModifiedArmy_ForceStayCandidate}[Force planning] party={PARTY_NAME} ({PARTY_ID}); settlement={SETTLEMENT_NAME} ({SETTLEMENT_ID}); regulars={REGULARS}; nativeStayScore={SCORE}." />
     <string id="str_modifiedarmy_capture_garrison_contribution" text="{=ModifiedArmy_CaptureGarrisonContribution}[Capture garrison] {PARTY_NAME} of {CLAN_NAME} established the garrison at {SETTLEMENT_NAME}: left {TROOPS} soldiers and {FOOD} food; the garrison now has {GARRISON} soldiers and {GRANARY} food." />
     <string id="str_modifiedarmy_capture_garrison_diagnostic" text="{=ModifiedArmy_CaptureGarrisonDiagnostic}[Capture garrison diagnostic] Settlement {SETTLEMENT_NAME}; capturing army leader {PARTY_NAME} of {CLAN_NAME}; phase={PHASE}; result={REASON}; garrison={GARRISON}; army parties={ARMY_PARTIES}; parties inside={INSIDE}; eligible contributors={CONTRIBUTORS}; available soldiers={AVAILABLE}; garrison capacity={CAPACITY}; transferred soldiers={TROOPS}; transferred food={FOOD}." />
@@ -567,4 +567,6 @@
     <string id="str_modifiedarmy_fief_weight_preview" text="{=ModifiedArmy_FiefWeightPreview}[Fief weights] Preview for {SETTLEMENT_NAME} (id={SETTLEMENT_ID}), template={TEMPLATE_ID}, mode={MODE}: {BEFORE} -> {AFTER}. No changes applied." />
     <string id="str_modifiedarmy_fief_weight_applied" text="{=ModifiedArmy_FiefWeightApplied}[Fief weights] Applied for {SETTLEMENT_NAME} (id={SETTLEMENT_ID}), template={TEMPLATE_ID}, mode={MODE}: {BEFORE} -> {AFTER}." />
     <string id="str_modifiedarmy_fief_weight_rejected" text="{=ModifiedArmy_FiefWeightRejected}[Fief weights] Rejected for {SETTLEMENT_NAME} (id={SETTLEMENT_ID}), template={TEMPLATE_ID}, mode={MODE}, reasonCode={REASON}." />
+    <string id="str_modifiedarmy_food_shortage_started" text="{=MA_LogFoodShortageStarted}[Garrison logistics] {SETTLEMENT_NAME} has started running short of food." />
+    <string id="str_modifiedarmy_food_shortage_ended" text="{=MA_LogFoodShortageEnded}[Garrison logistics] {SETTLEMENT_NAME} is no longer short of food." />
 </strings>

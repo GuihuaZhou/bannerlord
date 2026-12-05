@@ -1,3 +1,4 @@
+// Binding diagnostics observe the binding behavior; recovery conflicts remain globally visible.
 using ModifiedArmy.Recruitment.Diagnostics;
 using ModifiedArmy.Tool;
 using System;
@@ -20,6 +21,9 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
             string reason,
             bool rejected = false)
         {
+            // A refused creation reservation is routine and remains silent even in detailed mode.
+            if (rejected) return;
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (!RecruitmentLogFilter.ShouldLog(leader?.Clan)) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_party_binding_reservation");
@@ -39,8 +43,8 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
                 "SETTLEMENT_ID", primary?.StringId ?? "none");
             message.SetTextVariable("TOKEN_ID", tokenId ?? "none");
             message.SetTextVariable("REASON", reason ?? "None");
-            if (rejected) ModLogger.Warn(message.ToString());
-            else ModLogger.Debug(message.ToString());
+            // if (rejected) ModLogger.Debug(message.ToString()); // Disabled by user request.
+            ModLogger.Debug(message.ToString());
         }
 
         internal static void LogBindingRejected(
@@ -49,7 +53,6 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
             string operation,
             string reason)
         {
-            if (!RecruitmentLogFilter.ShouldLog(party)) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_party_binding_rejected");
             message.SetTextVariable(
@@ -58,9 +61,13 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
                 "PARTY_ID", party?.StringId ?? "unknown");
             message.SetTextVariable(
                 "SETTLEMENT_ID", settlement?.StringId ?? "none");
+            message.SetTextVariable("SETTLEMENT_NAME", settlement?.Name ?? TextObject.GetEmpty());
             message.SetTextVariable("OPERATION", operation ?? "Unknown");
             message.SetTextVariable("REASON", reason ?? "Unspecified");
-            ModLogger.Warn(message.ToString());
+            bool conflict = reason == "SourceBoundToOtherParty" || reason == "SourceHasConflictingServingParties" ||
+                reason == "InvalidTokenPartyOrClan" || operation == "LegacySecondaryQuarantine";
+            if (conflict) ModLogger.Warn(message.ToString());
+            else if (RecruitmentLogFilter.ShouldLog(party)) ModLogger.Debug(message.ToString());
         }
 
         internal static void LogCommitted(
@@ -76,6 +83,7 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
             message.SetTextVariable("PARTY_ID", party.StringId ?? "unknown");
             message.SetTextVariable(
                 "SETTLEMENT_ID", primary?.StringId ?? "none");
+            message.SetTextVariable("SETTLEMENT_NAME", primary?.Name ?? TextObject.GetEmpty());
             message.SetTextVariable("VERSION", version);
             ModLogger.Info(message.ToString());
         }
@@ -115,6 +123,7 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
             Settlement spawnSettlement,
             bool? isNewGame)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             Clan clan = party?.ActualClan ?? hero?.Clan;
             if (!RecruitmentLogFilter.ShouldLog(clan)) return;
             // A null Postfix result adds no information beyond the creation

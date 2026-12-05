@@ -1,3 +1,4 @@
+// Domain diagnostics observe existing state owners; resource mutations and save contracts remain unchanged.
 using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.Garrison.Models;
@@ -111,7 +112,7 @@ namespace ModifiedArmy.ForceManagement.Models
             }
             if (allowed <= 0)
             {
-                if (RecruitmentLogFilter.ShouldLog(field))
+                if (ModLogger.DetailedDiagnosticsEnabled && ModLogger.IsEnabled(LogLevel.Debug) && RecruitmentLogFilter.ShouldLog(field))
                 {
                     string diagnosticId = fieldToGarrison
                         ? safeFieldSurplus <= 0
@@ -190,6 +191,7 @@ namespace ModifiedArmy.ForceManagement.Models
             MobileParty garrison,
             bool kindsMatch)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (!RecruitmentLogFilter.ShouldLog(field))
                 return;
             Settlement settlement = context.TargetSettlement;
@@ -599,6 +601,7 @@ namespace ModifiedArmy.ForceManagement.Models
             string sourceFingerprint,
             FiefRecruitmentCandidateDiagnostics candidateDiagnostics)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             MobileParty party = context?.Destination?.Party;
             if (string.IsNullOrEmpty(context?.AttemptId) &&
                 !RecruitmentLogFilter.ShouldLog(party)) return;

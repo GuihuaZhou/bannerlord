@@ -71,10 +71,12 @@ namespace ModifiedArmy.Recruitment.Patches
                 if (!result.IsCommitted) return false;
                 if (town.GarrisonParty == null)
                     town.Owner.Settlement.AddGarrisonParty();
+
                 town.GarrisonParty.MemberRoster.AddToCounts(troop,
                     approved, false, 0, 0, true, -1);
-                if (RecruitmentLogFilter.ShouldLog(settlement.OwnerClan))
-                    ModLogger.FileInfo(string.Format(
+
+                if (ModLogger.DetailedDiagnosticsEnabled && RecruitmentLogFilter.ShouldLog(settlement.OwnerClan))
+                    ModLogger.FileDebug(string.Format(
                         "Native garrison growth committed: settlement={0}, " +
                         "settlementId={1}, troop={2}, tier={3}, " +
                         "requested={4}, approved={5}, hearthCostPerTroop={6:F2}, " +

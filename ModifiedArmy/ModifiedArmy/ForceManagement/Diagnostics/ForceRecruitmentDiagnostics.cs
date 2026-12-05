@@ -1,3 +1,4 @@
+// Force diagnostics observe plans and tasks; no scheduling, movement, resource or save ownership.
 using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.ForceManagement.Transport;
 using ModifiedArmy.Garrison.Models;
@@ -53,6 +54,7 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
         internal static void LogStayCandidate(MobileParty party,
             Settlement settlement, int regulars, float score)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (!RecruitmentLogFilter.ShouldLog(party)) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_force_stay_candidate");
@@ -73,6 +75,12 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             PartyForcePlanningContext context,
             PartyForcePlan plan)
         {
+            if (!ModLogger.IsEnabled(LogLevel.Debug) || context == null ||
+                (context.ForceTarget?.GapCount ?? 0) <= 0) return;
+            string reason = plan?.ReasonCode ?? "Unspecified";
+            if (reason == "NoActiveTask" || reason == "TargetReached" || reason == "PeaceNoRecruitment" || reason == "ForceTargetSatisfied" || reason == "RecruitmentRandomGateClosed" || reason == "ContinueExistingTask") return;
+            if (!DiagnosticState.Changed("plan:" + party?.StringId,
+                reason + ":" + plan?.Task?.TargetSettlement?.StringId)) return;
             if (!RecruitmentLogFilter.ShouldLog(party) || context == null)
                 return;
             PartyForceTargetResult target = context.ForceTarget;
@@ -113,6 +121,7 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             MobileParty party,
             PartyForceTask task)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (!RecruitmentLogFilter.ShouldLog(party) || task == null) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_force_diag_target_changed");
@@ -166,6 +175,7 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             string beforeTargetParty,
             string afterTargetParty)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (!RecruitmentLogFilter.ShouldLog(party) || task == null) return;
             try
             {
@@ -267,6 +277,9 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             MobileParty party,
             PartyForceTask task)
         {
+            if (!ModLogger.IsEnabled(LogLevel.Debug) || task == null ||
+                !DiagnosticState.Changed("task:" + party?.StringId,
+                    task.Status + ":" + task.TargetSettlement?.StringId + ":" + task.OwnsMovementOrder)) return;
             if (!RecruitmentLogFilter.ShouldLog(party) || task == null) return;
             bool targetMatches = party?.TargetSettlement == task.TargetSettlement;
             string template = task.Status == PartyForceTaskStatus.Planned &&
@@ -314,13 +327,14 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             SetParty(message, party);
             message.SetTextVariable("SETTLEMENT_ID",
                 settlement?.StringId ?? "none");
+            message.SetTextVariable("SETTLEMENT_NAME", settlement?.Name ?? None());
             message.SetTextVariable("SOURCE", source.ToString());
             message.SetTextVariable("STATUS", status ?? "Unknown");
             message.SetTextVariable("REASON", reason ?? "Unknown");
             message.SetTextVariable("CREATED_DAY", task?.CreatedDay ?? -1);
             message.SetTextVariable("VERSION", task?.Version ?? 0);
             if (status == "Rejected" || status == "Suspended")
-                ModLogger.Warn(message.ToString());
+                ModLogger.Debug(message.ToString());
             else
                 ModLogger.Info(message.ToString());
         }
@@ -331,6 +345,7 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             bool commandIssued,
             string blocker)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (!RecruitmentLogFilter.ShouldLog(party) || task == null) return;
             TextObject message = GameTexts.FindText(commandIssued
                 ? "str_modifiedarmy_force_diag_route_issued"
@@ -357,6 +372,7 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             int lastDay,
             PartyForceTask task)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (!RecruitmentLogFilter.ShouldLog(party)) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_force_diag_visit");
@@ -384,6 +400,7 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             Settlement settlement,
             PartyForceTask task)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (!RecruitmentLogFilter.ShouldLog(party)) return;
             string id = task == null
                 ? "str_modifiedarmy_force_diag_visit_no_task"
@@ -408,6 +425,8 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             int before,
             int after)
         {
+            // The exchange service owns the final transaction record.
+            if (!ModLogger.DetailedDiagnosticsEnabled) return;
             if (!RecruitmentLogFilter.ShouldLog(party)) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_force_diag_execution");
@@ -434,6 +453,7 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             PartyExchangePlan plan,
             PartyExchangeExecutionResult result)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             MobileParty party = context?.Initiator;
             if (!RecruitmentLogFilter.ShouldLog(party)) return;
             TextObject message = GameTexts.FindText(
@@ -478,6 +498,7 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             int approved,
             int gap)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (!RecruitmentLogFilter.ShouldLog(party)) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_force_diag_garrison_candidate");

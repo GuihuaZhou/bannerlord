@@ -159,7 +159,7 @@ namespace ModifiedArmy.Models.Fief
                 .ToList();
             CulturalMilitaryDoctrine doctrine = MilitaryConfigManager.Instance
                 .RequireActiveConfig().GetDoctrine(_settlement);
-            bool shouldLog = RecruitmentLogFilter.ShouldLog(
+            bool shouldLog = ModLogger.DetailedDiagnosticsEnabled && ModLogger.IsEnabled(LogLevel.Debug) && RecruitmentLogFilter.ShouldLog(
                 _settlement?.OwnerClan);
             Dictionary<VillageFiefData, int> occupiedBefore = null;
             if (shouldLog)
@@ -343,14 +343,7 @@ namespace ModifiedArmy.Models.Fief
                     })));
 
 
-            if (_settlement.OwnerClan == Clan.PlayerClan)
-            {
-                ModLogger.Info(msg.ToString());
-            }
-            else
-            {
-                ModLogger.Debug(msg.ToString());
-            }
+            ModLogger.Debug(msg.ToString());
             }
             catch (Exception exception)
             {
@@ -561,8 +554,8 @@ namespace ModifiedArmy.Models.Fief
                         catch (Exception exception)
                         {
                             RecordSkip("SupplyCheckException");
-                            if (RecruitmentLogFilter.ShouldLog(
-                                    _settlement?.OwnerClan))
+                            // Upgrade exceptions are not routine kingdom-scoped probes.
+                            // Global exception diagnostic.
                             {
                                 TextObject error = GameTexts.FindText(
                                     "str_modifiedarmy_fief_upgrade_error");
@@ -842,7 +835,7 @@ namespace ModifiedArmy.Models.Fief
                         catch { /* Preserve the recorded last known occupancy. */ }
                     }
                     totalRemoved += readyWounded + readyHealthy + cooling;
-                    if (shouldLog)
+                    if (shouldLog || (result != "Normalized" && result != "RemainingOverQuota" && result != "NoEligibleTroops"))
                     {
                         string key = result == "Normalized"
                             ? "str_modifiedarmy_weekly_surplus_normalized"
@@ -866,8 +859,8 @@ namespace ModifiedArmy.Models.Fief
                         message.SetTextVariable("REMOVED_TOTAL", readyWounded + readyHealthy + cooling);
                         message.SetTextVariable("RESULT", result);
                         string summary = message.ToString();
-                        if (result == "Normalized") ModLogger.FileInfo(summary);
-                        else ModLogger.FileWarn(summary);
+                        if (result == "Normalized" || result == "RemainingOverQuota" || result == "NoEligibleTroops") ModLogger.FileInfo(summary);
+                        else ModLogger.FileError(summary);
                     }
                 }
             }

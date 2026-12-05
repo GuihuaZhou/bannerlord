@@ -1,3 +1,4 @@
+// Domain diagnostics observe existing state owners; resource mutations and save contracts remain unchanged.
 using Helpers;
 using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.ForceManagement.Diagnostics;
@@ -283,7 +284,7 @@ namespace ModifiedArmy.ForceManagement.Behaviors
                         task.OwnsMovementOrder = false;
                         task.ReasonCode = "SavedTaskRevalidationException";
                     }
-                    if (RecruitmentLogFilter.ShouldLog(task?.Party))
+                    // Global exception diagnostic. // Recovery exceptions are global diagnostics.
                     {
                         TextObject message = GameTexts.FindText(
                             "str_modifiedarmy_force_saved_task_failed");
@@ -471,7 +472,6 @@ namespace ModifiedArmy.ForceManagement.Behaviors
                                 if (party?.Ai != null)
                                     party.Ai.RethinkAtNextHourlyTick = true;
                             }
-                            if (RecruitmentLogFilter.ShouldLog(party))
                             {
                                 TextObject message = GameTexts.FindText(
                                     "str_modifiedarmy_force_daily_plan_failed");
@@ -568,6 +568,11 @@ namespace ModifiedArmy.ForceManagement.Behaviors
         {
             ForceRecruitmentDiagnostics.LogDailyPlan(party, context, plan);
             if (!RecruitmentLogFilter.ShouldLog(party)) return;
+            string reason = plan?.ReasonCode;
+            bool lifecycle = reason == "RecruitmentTaskPlanned" || reason == "WarRestTaskPlanned" ||
+                reason == "PeaceDemobilizationTaskPlanned" || reason == "WarRestCancelledByPeace" ||
+                reason == "PeaceDemobilizationCancelledByWar";
+            if (!lifecycle) return;
             PartyForceTask task = plan?.Task;
             PartyForceIntent? intent = task?.Intent;
             bool suspended = plan == null || task == null ||
@@ -611,7 +616,7 @@ namespace ModifiedArmy.ForceManagement.Behaviors
                 message.SetTextVariable(
                     "CANDIDATE_COUNT", plan?.RankedCandidates?.Count ?? 0);
             }
-            ModLogger.Debug(message.ToString());
+            ModLogger.Info(message.ToString());
         }
 
         /// <summary>

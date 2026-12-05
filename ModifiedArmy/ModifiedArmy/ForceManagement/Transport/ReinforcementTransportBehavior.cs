@@ -1,3 +1,4 @@
+// Domain diagnostics observe existing state owners; resource mutations and save contracts remain unchanged.
 using Helpers;
 using ModifiedArmy.common;
 using ModifiedArmy.ForceManagement.Contracts;
@@ -88,7 +89,8 @@ namespace ModifiedArmy.ForceManagement.Transport
                 PartyLogFormatter.GetClanDisplayName(clan));
             message.SetTextVariable("MILITARY", dispatchedTroops);
             message.SetTextVariable("AID", dispatchedAid);
-            ModLogger.Info(message.ToString());
+            if ((dispatchedTroops > 0 || dispatchedAid > 0) && RecruitmentLogFilter.ShouldLog(clan))
+                ModLogger.Debug(message.ToString());
         }
 
         public MobileParty TryDispatchControlled(

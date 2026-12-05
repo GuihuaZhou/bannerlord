@@ -327,6 +327,7 @@ namespace ModifiedArmy.Models.Fief
             CulturalMilitaryDoctrine doctrine, int budget,
             IReadOnlyDictionary<TroopProductionEntry, int> quotas)
         {
+            if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (!RecruitmentLogFilter.ShouldLog(
                     VillageSettlement?.OwnerClan)) return;
             string separator = GameTexts.FindText(

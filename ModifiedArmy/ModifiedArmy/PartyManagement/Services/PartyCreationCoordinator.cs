@@ -31,6 +31,7 @@ namespace ModifiedArmy.PartyManagement.Services
             PartySettlementBindingBehavior bindings = Campaign.Current?.GetCampaignBehavior<PartySettlementBindingBehavior>();
             AiForcePlanningBehavior planning = Campaign.Current?.GetCampaignBehavior<AiForcePlanningBehavior>();
             var evaluations = new List<PartyCreationSiteResult>();
+            var rejectionCounts = new Dictionary<string, int>();
             int requiredNewTroops = Math.Max(0, MinimumPartyMembers -
                 PlannedLordPartySubjectFactory.InitialMemberCount);
             _sites.FindEligibleBase(
@@ -39,8 +40,8 @@ namespace ModifiedArmy.PartyManagement.Services
                 .OrderByDescending(item => item.BindingEligible)
                 .ThenByDescending(item => item.EstimatedCombinedRegulars)
                 .ThenBy(item => item.Distance).FirstOrDefault();
-            if (representative != null)
-                LogSite(leader, representative, attemptId, "Evaluated", representative.RejectionReason);
+            // Candidate detail output is intentionally disabled.
+                /* Logging optimization: LogSite(leader, representative, attemptId, "Evaluated", representative.RejectionReason); */;
             if (bindings == null || planning == null)
             {
                 LogNoCandidate(leader, representative, evaluations, attemptId, "CreationServicesUnavailable");
@@ -58,11 +59,15 @@ namespace ModifiedArmy.PartyManagement.Services
             {
                 if (!bindings.TryReserveForCreation(leader, leader.Clan,
                         candidate.Settlement, out PendingPartyCreation token))
+                {
+                    CountRejection(rejectionCounts, "ReservationRejected");
                     continue;
+                }
                 InitialMobilizationPreview preview = RunSingleDryRun(
                     leader, candidate.Settlement, token, attemptId);
                 if (preview?.Approved != true)
                 {
+                    CountRejection(rejectionCounts, preview?.RejectReason ?? "PreviewFailed");
                     bindings.CancelCreationReservation(token);
                     continue;
                 }
@@ -78,10 +83,12 @@ namespace ModifiedArmy.PartyManagement.Services
             }
             if (selectedPreview == null)
             {
-                LogNoCandidate(leader, representative, evaluations, attemptId, "NoApprovedCreationBase");
+                LogNoCandidate(leader, representative, evaluations, attemptId, "NoApprovedCreationBase", rejectionCounts);
                 return null;
             }
 
+            PartyCreationDiagnostics.Prepared(leader, selectedSite.Settlement,
+                attemptId, selectedPreview.ApprovedFiefCount, selectedPreview.ApprovedGarrisonCount);
             MobileParty party = null;
             bool bindingCommitted = false;
             bool liveRecruitmentStarted = false;
@@ -264,10 +271,16 @@ namespace ModifiedArmy.PartyManagement.Services
                 minimumFiefBatch: site.MinimumFiefBatch,
                 bindingEligible: site.BindingEligible);
 
+        /// <summary>Accumulates observed candidate outcomes within this attempt only.</summary>
+        private static void CountRejection(Dictionary<string, int> counts, string reason) =>
+            counts[reason] = counts.TryGetValue(reason, out int old) ? old + 1 : 1;
+
         private static void LogNoCandidate(Hero leader,
             PartyCreationSiteResult representative,
             IReadOnlyCollection<PartyCreationSiteResult> evaluations,
-            string attemptId, string reason) =>
+            string attemptId, string reason, Dictionary<string, int> rejectionCounts = null)
+        {
+            if (!ModifiedArmy.Tool.ModLogger.IsEnabled(ModifiedArmy.Tool.LogLevel.Debug)) return;
             PartyCreationDiagnostics.Log(leader, null, null, "Rejected", reason,
                 representative?.EstimatedGarrisonRegulars ?? 0,
                 representative?.EstimatedFiefRegulars ?? 0,
@@ -283,6 +296,8 @@ namespace ModifiedArmy.PartyManagement.Services
                     "evaluatedSiteCount={0} rejectionReasonCounts=\"{1}\"",
                     evaluations.Count, string.Join(",", evaluations
                         .GroupBy(item => item.RejectionReason ?? "Unknown")
-                        .Select(group => group.Key + ":" + group.Count()))));
+                        .Select(group => group.Key + ":" + group.Count())) +
+                    " previewOrReservation=" + string.Join(",", (rejectionCounts ?? new Dictionary<string, int>()).Select(pair => pair.Key + ":" + pair.Value))));
+        }
     }
 }

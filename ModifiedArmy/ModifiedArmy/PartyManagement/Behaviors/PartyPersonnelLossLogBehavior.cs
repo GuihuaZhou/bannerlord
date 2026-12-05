@@ -1,4 +1,7 @@
+// Personnel diagnostics accumulate observed native losses; native rosters remain authoritative.
 using ModifiedArmy.Tool;
+using System.Collections.Generic;
+using System.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
@@ -14,8 +17,18 @@ namespace ModifiedArmy.PartyManagement.Behaviors
     /// </summary>
     public sealed class PartyPersonnelLossLogBehavior : CampaignBehaviorBase
     {
+        private sealed class DailyLoss
+        {
+            internal MobileParty Party;
+            internal int Day;
+            internal Dictionary<string, int> Reasons = new Dictionary<string, int>();
+        }
+        private readonly Dictionary<string, DailyLoss> _losses = new Dictionary<string, DailyLoss>();
+
         public override void RegisterEvents()
         {
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, FlushLosses);
+            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, starter => _losses.Clear());
             CampaignEvents.OnTroopsDesertedEvent
                 .AddNonSerializedListener(this, OnTroopsDeserted);
             CampaignEvents.OnPartyDisbandStartedEvent
@@ -27,11 +40,11 @@ namespace ModifiedArmy.PartyManagement.Behaviors
         }
 
         /// <summary>
-        /// Emits one compact Notice after native desertion has removed troops.
+        /// Accumulates actual native desertion after troops have been removed.
         /// The pre-desertion headcount is reconstructed from the event roster
         /// so over-capacity can still be identified accurately.
         /// </summary>
-        private static void OnTroopsDeserted(
+        private void OnTroopsDeserted(
             MobileParty party,
             TroopRoster desertedTroops)
         {
@@ -42,21 +55,30 @@ namespace ModifiedArmy.PartyManagement.Behaviors
                 return;
             }
 
-            TextObject message = GameTexts.FindText(
-                "str_modifiedarmy_party_troops_deserted");
-            message.SetTextVariable(
-                "PARTY_NAME",
-                PartyLogFormatter.GetDisplayName(party));
-            message.SetTextVariable(
-                "REASON",
-                GetDesertionReason(party, desertedTroops.TotalManCount));
-            message.SetTextVariable(
-                "DESERTED",
-                desertedTroops.TotalManCount);
-            message.SetTextVariable(
-                "REMAINING",
-                party.MemberRoster.TotalManCount);
-            ModLogger.Notice(message.ToString());
+            string key = party.StringId;
+            if (_losses.TryGetValue(key, out DailyLoss previous) && previous.Day < (int)CampaignTime.Now.ToDays) FlushLosses();
+            if (!_losses.TryGetValue(key, out DailyLoss loss))
+                _losses[key] = loss = new DailyLoss { Party = party, Day = (int)CampaignTime.Now.ToDays };
+            string reason = GetDesertionReason(party, desertedTroops.TotalManCount).ToString();
+            loss.Reasons[reason] = loss.Reasons.TryGetValue(reason, out int old) ? old + desertedTroops.TotalManCount : desertedTroops.TotalManCount;
+        }
+
+        /// <summary>Flushes observed losses once per day; a loaded session has no earlier history.</summary>
+        private void FlushLosses()
+        {
+            int today = (int)CampaignTime.Now.ToDays;
+            foreach (DailyLoss loss in _losses.Values.Where(item => item.Day < today).ToList())
+            {
+                _losses.Remove(loss.Party.StringId);
+                if (!ShouldNotify(loss.Party)) continue;
+                var message = new TextObject("{=MA_LogLossDaily}[Party losses] {PARTY}: recorded day={DAY}, losses by reason={DETAILS}, current strength={CURRENT}. Only observed events are included.");
+                message.SetTextVariable("PARTY", PartyLogFormatter.GetDisplayName(loss.Party));
+                message.SetTextVariable("DAY", loss.Day);
+                message.SetTextVariable("DETAILS", string.Join(", ", loss.Reasons.Select(pair => pair.Key + "=" + pair.Value)));
+                message.SetTextVariable("CURRENT", loss.Party.MemberRoster.TotalManCount);
+                ModLogger.Info(message.ToString());
+            }
+            // The current day remains pending until its next daily boundary.
         }
 
         /// <summary>

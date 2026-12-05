@@ -1,3 +1,4 @@
+// Domain diagnostics observe existing state owners; resource mutations and save contracts remain unchanged.
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.Models.Fief;
@@ -252,7 +253,8 @@ namespace ModifiedArmy.ForceManagement.Services
                 "PROTECTED",
                 Math.Max(0, protectedFiefCount));
             message.SetTextVariable("RESULT", GetTransferResultText(reason));
-            ModLogger.Info(message.ToString());
+            if (actual > 0) ModLogger.Info(message.ToString());
+            else ModLogger.Debug(message.ToString());
         }
 
         /// <summary>

@@ -1,3 +1,5 @@
+// Garrison diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Tool;
 using TaleWorlds.CampaignSystem;
@@ -44,6 +46,7 @@ namespace ModifiedArmy.Garrison.Behaviors
                 return;
             }
 
+            int foodBefore = town.GarrisonParty.ItemRoster.TotalFood;
             town.GarrisonParty.ItemRoster.AddToCounts(
                 DefaultItems.Grain,
                 allocation);
@@ -55,6 +58,8 @@ namespace ModifiedArmy.Garrison.Behaviors
                 town,
                 allocation);
 
+            ModifiedArmy.Recruitment.Diagnostics.SettlementCycleDiagnostics.Food(
+                settlement, foodBefore, town.GarrisonParty.ItemRoster.TotalFood, true);
             if (settlement.OwnerClan == Clan.PlayerClan)
             {
                 TextObject message = GameTexts.FindText(
@@ -64,7 +69,7 @@ namespace ModifiedArmy.Garrison.Behaviors
                 message.SetTextVariable(
                     "CURRENT_FOOD",
                     town.GarrisonParty.ItemRoster.TotalFood);
-                ModLogger.Info(message.ToString());
+                ModLogger.Debug(message.ToString());
             }
         }
     }

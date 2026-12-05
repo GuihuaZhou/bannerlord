@@ -117,6 +117,8 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
             ResourceSnapshot after,
             string failure = null)
         {
+            /* Routine dry-run diagnostic output intentionally commented:
+
             string text = string.Format(
                 "[PartyCreationDryRun] Leader={0} LeaderId={1} Clan={2} " +
                 "ClanId={3} Site={4} SiteId={5} AttemptId={6} " +
@@ -161,6 +163,18 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
                 ModLogger.Error(text);
             else
                 ModLogger.Info(text);
+
+            */
+            // Keep resource snapshots and the live DryRun invocation unchanged.
+            /* Routine PartyCreationDryRun output intentionally disabled, including plan fingerprints. */
+            if (noMutation && string.IsNullOrEmpty(failure)) return;
+            var text = new TaleWorlds.Localization.TextObject("{=MA_LogDryRunFailure}[Party creation] {LEADER} at {SITE}: preview consistency check failed. AttemptId={ATTEMPT_ID}, NoMutation={NO_MUTATION}, Failure={FAILURE}.");
+            text.SetTextVariable("LEADER", leader?.Name ?? TaleWorlds.Localization.TextObject.GetEmpty());
+            text.SetTextVariable("SITE", settlement?.Name ?? TaleWorlds.Localization.TextObject.GetEmpty());
+            text.SetTextVariable("ATTEMPT_ID", attemptId);
+            text.SetTextVariable("NO_MUTATION", noMutation.ToString());
+            text.SetTextVariable("FAILURE", failure ?? "ResourceSnapshotMismatch");
+            ModLogger.Error(text.ToString());
         }
 
         private static void AppendRoster(

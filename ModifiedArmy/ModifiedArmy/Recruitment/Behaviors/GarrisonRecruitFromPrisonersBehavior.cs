@@ -1,3 +1,5 @@
+// Recruitment diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using ModifiedArmy.Recruitment;
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Recruitment.Diagnostics;
@@ -124,7 +126,7 @@ namespace ModifiedArmy.Models
                 settlement.Party.MapEvent != null ||
                 settlement.Party.SiegeEvent != null)
             {
-                if (availableProfessionalOffers > 0 &&
+                if (ModLogger.DetailedDiagnosticsEnabled && ModLogger.IsEnabled(LogLevel.Debug) && availableProfessionalOffers > 0 &&
                     RecruitmentLogFilter.ShouldLog(settlement.OwnerClan))
                 {
                     TextObject blockedMessage = GameTexts.FindText(
@@ -156,6 +158,7 @@ namespace ModifiedArmy.Models
                             settlement.Party.SiegeEvent != null));
                     ModLogger.Debug(blockedMessage.ToString());
                 }
+                SettlementCycleDiagnostics.Recruitment(settlement, 0, 0);
                 return;
             }
 
@@ -223,7 +226,7 @@ namespace ModifiedArmy.Models
                 .Where(evaluation => evaluation.Source ==
                     RecruitmentSource.ProfessionalProduction)
                 .Sum(evaluation => evaluation.RecruitableCount) ?? 0;
-            if (professionalOffered > 0 &&
+            if (ModLogger.DetailedDiagnosticsEnabled && ModLogger.IsEnabled(LogLevel.Debug) && professionalOffered > 0 &&
                 RecruitmentLogFilter.ShouldLog(settlement.OwnerClan))
             {
                 // Read capacity from the live roster after execution, but reuse the
@@ -279,7 +282,8 @@ namespace ModifiedArmy.Models
                         executionResult));
                 ModLogger.Debug(recruitmentMessage.ToString());
             }
-            if (plan != null && professionalOffered > 0)
+            SettlementCycleDiagnostics.Recruitment(settlement, professionalRecruited, prisonerRecruited);
+            if (ModLogger.DetailedDiagnosticsEnabled && plan != null && professionalOffered > 0)
             {
                 LogProfessionalRecruitment(
                     town,
@@ -386,20 +390,27 @@ namespace ModifiedArmy.Models
                     pools, null);
             professionalRecruited = executionResult.ProfessionalRecruited;
             prisonerRecruited = executionResult.PrisonerRecruited;
-            if (professionalRecruited == 0 && executionResult.ModelApproved > 0 &&
-                RecruitmentLogFilter.ShouldLog(settlement?.OwnerClan))
-                ModLogger.FileWarn(string.Format(
-                    "[MA.Diag][GarrisonDailyFinal] path=ProfessionalOffer " +
-                    "dayIndex={0} settlement={1} settlementId={2} " +
-                    "modelApproved={3} committed={4} firstFailedStage={5} " +
-                    "reasonCode={6} failureReasonCounts=\"{7}\".",
-                    (int)CampaignTime.Now.ToDays, settlement?.Name,
-                    settlement?.StringId, executionResult.ModelApproved,
-                    executionResult.ProfessionalRecruited,
-                    executionResult.FirstFailedStage ?? "Unavailable",
-                    executionResult.FailureReason ?? "Unavailable",
-                    string.Join(",", executionResult.FailureReasonCounts
-                        .Select(pair => pair.Key + ":" + pair.Value))));
+            int approvedProfessionals = plan?.Evaluations?.Where(item => item.Source == RecruitmentSource.ProfessionalProduction).Sum(item => System.Math.Max(0, item.RecruitableCount)) ?? 0;
+            if (professionalRecruited == 0 && approvedProfessionals > 0)
+            {
+                string reason = executionResult.FailureReason ?? "ApprovedWithoutCommitOrRejection";
+                bool expected = reason == "ModelApprovedZero" || reason == "SoftCapacityInsufficient" ||
+                    reason == "HardCapacityInsufficient" || reason == "DailyQuotaExhausted" ||
+                    reason == "InsufficientHearth" || reason == "InsufficientRecruitmentCapacity" ||
+                    reason == "OfferExpired" || reason == "OfferMissing" || reason == "OfferChanged" ||
+                    reason == "ProfessionalHearthInsufficient" || reason == "NoApprovedTroops";
+                if (!expected || RecruitmentLogFilter.ShouldLog(settlement?.OwnerClan))
+                {
+                    var message = new TextObject("{=MA_LogRecruitmentZero}[Recruitment] {SITE}: approved={APPROVED}, committed=0; stage={STAGE}, reason={REASON}, details={DETAILS}.");
+                    message.SetTextVariable("SITE", settlement?.Name ?? TextObject.GetEmpty());
+                    message.SetTextVariable("APPROVED", approvedProfessionals);
+                    message.SetTextVariable("STAGE", executionResult.FirstFailedStage ?? "NoRecordedRejection");
+                    message.SetTextVariable("REASON", reason);
+                    message.SetTextVariable("DETAILS", string.Join(",", executionResult.FailureReasonCounts.Select(pair => pair.Key + ":" + pair.Value)));
+                    if (expected) ModLogger.Debug(message.ToString());
+                    else ModLogger.Warn(message.ToString());
+                }
+            }
             return executionResult.TotalCommitted;
         }
 

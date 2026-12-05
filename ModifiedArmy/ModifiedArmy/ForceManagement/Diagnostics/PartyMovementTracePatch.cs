@@ -1,3 +1,5 @@
+// ForceManagement diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using HarmonyLib;
 using ModifiedArmy.ForceManagement.Behaviors;
 using ModifiedArmy.ForceManagement.Contracts;
@@ -78,10 +80,7 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
                                 parameter.ParameterType.Name)));
                 message.SetTextVariable(
                     "STATUS", installed ? "已安装" : "未安装");
-                if (installed)
-                    ModLogger.Debug(message.ToString());
-                else
-                    ModLogger.Warn(message.ToString());
+                if (!installed) ModLogger.Warn(message.ToString());
             }
         }
 
@@ -92,6 +91,7 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
         {
             __state = null;
             int depth = _movementCallDepth++;
+            if (!ModLogger.DetailedDiagnosticsEnabled) return;
             if (depth != 0) return;
             try
             {

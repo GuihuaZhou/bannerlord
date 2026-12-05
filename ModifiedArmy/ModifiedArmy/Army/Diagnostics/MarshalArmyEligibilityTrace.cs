@@ -1,3 +1,4 @@
+// Eligibility diagnostics own no campaign state; routine rejection output is disabled by user request.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -15,15 +16,11 @@ namespace ModifiedArmy.Army.Diagnostics
 {
     internal sealed class MarshalArmyEligibilityTrace
     {
-        private static readonly Dictionary<string, int> LastDetailDay = new Dictionary<string, int>();
-        private static readonly Dictionary<string, HashSet<string>> SeenCandidateReasons =
-            new Dictionary<string, HashSet<string>>();
         private static int _callIndex;
         private static int _modelActiveLogged;
         [ThreadStatic]
         private static EligibilityResult _completedResult;
-        private int _candidateLines;
-        private int _candidateObservations;
+
 
         private MarshalArmyEligibilityTrace(MobileParty party, bool enabled, bool detailed, string traceId, string sampleKey)
         {
@@ -42,53 +39,29 @@ namespace ModifiedArmy.Army.Diagnostics
 
         internal static MarshalArmyEligibilityTrace Begin(MobileParty party)
         {
-            Kingdom kingdom = party?.MapFaction as Kingdom;
-            Hero hero = party?.LeaderHero;
-            bool relevant = kingdom != null && Clan.PlayerClan?.Kingdom == kingdom && hero != null &&
-                (hero == kingdom.Leader ||
-                    ArmyAuthorityProviderRegistry.IsEligibleMarshal(
-                        hero, kingdom));
-            int day = (int)CampaignTime.Now.ToDays;
-            string key = (kingdom?.StringId ?? "none") + ":" + (hero?.StringId ?? "none");
-            bool detailed = relevant && (!LastDetailDay.TryGetValue(key, out int oldDay) || oldDay != day);
-            if (detailed) LastDetailDay[key] = day;
-            string traceId = key + ":" + day + ":" +
-                System.Threading.Interlocked.Increment(ref _callIndex);
             _completedResult = null;
-            return new MarshalArmyEligibilityTrace(party, relevant, detailed, traceId, key);
+            return new MarshalArmyEligibilityTrace(party, true, false,
+                System.Threading.Interlocked.Increment(ref _callIndex).ToString(), null);
         }
 
         internal void Entry(string modelName)
         {
             if (!Enabled) return;
-            Write("phase=ENTRY traceId=" + TraceId + " model=" + modelName +
+            /* Logging optimization: Write("phase=ENTRY traceId=" + TraceId + " model=" + modelName +
                   " kingdom=" + DescribeKingdom(Party?.MapFaction as Kingdom) +
-                  " hero=" + DescribeHero(Party?.LeaderHero) + " party=" + DescribeParty(Party));
+                  " hero=" + DescribeHero(Party?.LeaderHero) + " party=" + DescribeParty(Party)); */;
         }
 
         internal void Gate(string stage, string reason, string values)
         {
             if (!Enabled) return;
-            Write("phase=" + stage + " traceId=" + TraceId + " reasonCode=" + reason + " " + values);
+            /* Logging optimization: Write("phase=" + stage + " traceId=" + TraceId + " reasonCode=" + reason + " " + values); */;
         }
 
         internal void Candidate(MobileParty candidate, bool accepted, string reason, string values)
         {
-            if (!Enabled) return;
-            _candidateObservations++;
-            if (!SeenCandidateReasons.TryGetValue(SampleKey, out HashSet<string> reasons))
-            {
-                reasons = new HashSet<string>(StringComparer.Ordinal);
-                SeenCandidateReasons[SampleKey] = reasons;
-            }
-            bool newReason = reasons.Add(reason ?? "Unknown");
-            if ((!Detailed && !newReason) || _candidateLines >= 25) return;
-            _candidateLines++;
-            Write("phase=" + (accepted ? "CANDIDATE_ACCEPTED" : "CANDIDATE_REJECTED") +
-                  " traceId=" + TraceId + " candidate=" + DescribeParty(candidate) +
-                  " leader=" + DescribeHero(candidate?.LeaderHero) +
-                  " clan=" + (candidate?.ActualClan?.StringId ?? "none") +
-                  " reasonCode=" + reason + " " + values);
+            // Routine candidate diagnostics intentionally disabled; no cross-call cache.
+            /* Logging optimization: Write("phase=CANDIDATE reasonCode=" + reason + " " + values); */;
         }
 
         internal void Result(bool result, string reason, int beforeClear, int returned)
@@ -104,10 +77,26 @@ namespace ModifiedArmy.Army.Diagnostics
                 CandidatesReturned = returned
             };
             if (!Enabled && result) return;
-            Write("phase=RESULT path=ArmyEligibility traceId=" + TraceId + " result=" + result +
+            /* Logging optimization: Write("phase=RESULT path=ArmyEligibility traceId=" + TraceId + " result=" + result +
                   " reasonCode=" + reason + " candidatesBeforeClear=" + beforeClear +
                   " candidatesReturned=" + returned + " omittedCandidateDetails=" +
-                  Math.Max(0, _candidateObservations - _candidateLines));
+                  Math.Max(0, _candidateObservations - _candidateLines)); */;
+        }
+
+        /// <summary>Retains the diagnostic hook; routine strength rejection output is disabled by request.</summary>
+        internal void SiegeStrengthRejected(int candidates, float strength, float threshold)
+        {
+            /* Routine strength rejection diagnostics disabled by user request to prevent log flooding.
+            if (!ModLogger.IsEnabled(LogLevel.Debug)) return;
+            var text = new TextObject("{=MA_LogSiegeRejected}[Army eligibility] {KINGDOM}: {LEADER} cannot create an army; candidates={CANDIDATES}, siege strength={STRENGTH}, required={THRESHOLD}. TraceId={TRACE_ID}.");
+            text.SetTextVariable("KINGDOM", (Party?.MapFaction as Kingdom)?.Name ?? TextObject.GetEmpty());
+            text.SetTextVariable("LEADER", Party?.LeaderHero?.Name ?? Party?.Name ?? TextObject.GetEmpty());
+            text.SetTextVariable("CANDIDATES", candidates);
+            text.SetTextVariable("STRENGTH", strength.ToString("0.##"));
+            text.SetTextVariable("THRESHOLD", threshold.ToString("0.##"));
+            text.SetTextVariable("TRACE_ID", TraceId);
+            ModLogger.Debug(text.ToString());
+            */
         }
 
         internal static bool TryConsumeResult(
@@ -138,14 +127,14 @@ namespace ModifiedArmy.Army.Diagnostics
             public int CandidatesReturned { get; set; }
         }
 
-        internal static void Audit(string values) => Write(values);
+        internal static void Audit(string values) { /* Routine audit output disabled. */ }
 
         internal static void ModelActive(MobileParty party)
         {
             if (System.Threading.Interlocked.Exchange(ref _modelActiveLogged, 1) != 0) return;
-            Write("phase=MODEL_ACTIVE model=" +
+            /* Logging optimization: Write("phase=MODEL_ACTIVE model=" +
                   typeof(ModifiedArmy.Army.Models.DiagnosticArmyManagementCalculationModel).FullName +
-                  " party=" + DescribeParty(party));
+                  " party=" + DescribeParty(party)); */;
         }
 
         internal static void AuditRuntimeModelChain()
@@ -173,8 +162,7 @@ namespace ModifiedArmy.Army.Diagnostics
             }
             catch (Exception exception)
             {
-                Audit("phase=MODEL_CHAIN_AUDIT_FAILED exception=" +
-                    exception.GetType().Name);
+                ModLogger.FileError("Army model audit failed: " + exception);
             }
         }
 

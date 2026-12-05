@@ -1,3 +1,5 @@
+// Recruitment diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using ModifiedArmy.Recruitment.Pools.Models;
 using ModifiedArmy.Recruitment.Diagnostics;
 // Professional and feudal daily production coordinator. It owns generated
@@ -372,11 +374,19 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
             Settlement settlement,
             CharacterObject troop,
             int count,
-            out ProfessionalOfferConsumption consumption)
+            out ProfessionalOfferConsumption consumption) =>
+            TryConsumeProfessionalOffer(settlement, troop, count, out consumption, out _);
+
+        /// <summary>Preserves the source commit order and exposes the already observed rejection for diagnostics.</summary>
+        internal bool TryConsumeProfessionalOffer(Settlement settlement,
+            CharacterObject troop, int count, out ProfessionalOfferConsumption consumption,
+            out string reasonCode)
         {
+            reasonCode = "InvalidRequest";
             consumption = null;
             if (troop == null || count <= 0)
             {
+                reasonCode = "InvalidTroop";
                 LogOfferConsumption(
                     settlement,
                     troop,
@@ -393,6 +403,7 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
                     out int offerDay) ||
                 offerDay != day)
             {
+                reasonCode = "OfferExpired";
                 LogOfferConsumption(
                     settlement,
                     troop,
@@ -407,6 +418,7 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
                     settlement,
                     out var troops))
             {
+                reasonCode = "OfferMissing";
                 LogOfferConsumption(
                     settlement,
                     troop,
@@ -422,6 +434,7 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
                     .TryGetValue(troop.StringId, out int effectiveWeight) ||
                 effectiveWeight <= 0)
             {
+                reasonCode = "OfferChanged";
                 LogOfferConsumption(
                     settlement,
                     troop,
@@ -435,6 +448,7 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
                 .GetCampaignBehavior<FiefPartyManager>();
             if (manager == null)
             {
+                reasonCode = "FiefManagerUnavailable";
                 LogOfferConsumption(
                     settlement,
                     troop,
@@ -450,6 +464,7 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
                     count,
                     out string populationOperationId))
             {
+                reasonCode = "PopulationCommitRejected";
                 LogOfferConsumption(
                     settlement,
                     troop,
@@ -460,6 +475,7 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
                 return false;
             }
 
+            reasonCode = "Committed";
             int remaining = available - count;
             if (remaining > 0)
             {
@@ -640,9 +656,12 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
                 }
             }
 
+            SettlementCycleDiagnostics.Production(settlement,
+                forecast.ProfessionalTrainingCapacity, professionalCount, fiefCount, fiefProduced);
             // Zero-output days are routine for fractional production. Logging
             // only completed batches keeps player-kingdom diagnostics useful.
-            if ((offeredCount > 0 || fiefProduced > 0) &&
+            if (ModLogger.DetailedDiagnosticsEnabled && ModLogger.IsEnabled(LogLevel.Debug) &&
+                (offeredCount > 0 || fiefProduced > 0) &&
                 RecruitmentLogFilter.ShouldLog(settlement.OwnerClan))
             {
                 TextObject productionMessage = GameTexts.FindText(

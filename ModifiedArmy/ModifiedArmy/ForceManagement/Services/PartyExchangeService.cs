@@ -506,86 +506,34 @@ namespace ModifiedArmy.ForceManagement.Services
         {
             MobileParty party = plan?.Initiator ??
                 plan?.Destination?.Party ?? plan?.Source?.Party;
-            if (string.IsNullOrEmpty(plan?.AttemptId) &&
+            bool unexpectedPartial = result?.Status == TransferCommitStatus.PartiallyCommitted &&
+                (result.ReasonCode?.Contains("Exception") == true || result.ReasonCode?.Contains("Failed") == true || result.ReasonCode?.Contains("Mismatch") == true);
+            bool failed = result?.Status == TransferCommitStatus.RecoveryRequired ||
+                result?.ReasonCode?.Contains("Conservation") == true;
+            bool exceptional = failed || result?.Status == TransferCommitStatus.RecoveryRequired ||
+                unexpectedPartial ||
+                result?.Status == TransferCommitStatus.RolledBack;
+            if (!exceptional && string.IsNullOrEmpty(plan?.AttemptId) &&
                 !RecruitmentLogFilter.ShouldLog(party)) return;
-            TextObject partyName = PartyLogFormatter.GetDisplayName(party);
-            TextObject settlementName = plan?.TargetSettlement?.Name ??
-                plan?.Source?.Settlement?.Name ??
-                plan?.Destination?.Settlement?.Name ??
-                new TextObject("Unknown settlement");
-            if (plan?.Operation == PartyExchangeOperation.FiefMobilization &&
-                result?.HasCommittedChanges != true)
-                ModLogger.FileWarn(string.Format(
-                    "[MA.Diag][FiefExecutionFinal] path=InitialFief " +
-                    "attemptId={0} taskId={1} operationId={2} party={3} " +
-                    "settlement={4} requested={5} planManifestCount={6} " +
-                    "committedCount={7} firstFailedPredicate={8} " +
-                    "executorReason={9} status={10} recoveryRequired={11}.",
-                    plan.AttemptId ?? "none", plan.TaskId ?? "none",
-                    plan.OperationId ?? "none",
-                    party?.StringId ?? "none",
-                    plan.TargetSettlement?.StringId ?? "none",
-                    plan.RequestedCount,
-                    plan.SourceToDestination?.TotalCount ?? 0,
-                    result?.TransferredCount ?? 0,
-                    result?.ReasonCode ?? "Unavailable",
-                    result?.ReasonCode ?? "Unavailable",
-                    result?.Status.ToString() ?? "Unavailable",
-                    result?.Status == TransferCommitStatus.RecoveryRequired));
-            if (result?.HasCommittedChanges == true)
-            {
-                string templateId = plan?.Operation switch
-                {
-                    PartyExchangeOperation.GarrisonToField =>
-                        "str_modifiedarmy_exchange_withdraw_executed",
-                    PartyExchangeOperation.FieldToGarrison =>
-                        "str_modifiedarmy_exchange_donate_executed",
-                    _ => "str_modifiedarmy_exchange_executed"
-                };
-                TextObject message = GameTexts.FindText(
-                    templateId);
-                message.SetTextVariable("PARTY_NAME", partyName);
-                message.SetTextVariable("SETTLEMENT_NAME", settlementName);
-                message.SetTextVariable(
-                    "MANIFEST", FormatManifest(plan.SourceToDestination));
-                message.SetTextVariable("REQUESTED", plan.RequestedCount);
-                message.SetTextVariable(
-                    "APPROVED",
-                    plan.SourceToDestination.TotalCount);
-                message.SetTextVariable("ACTUAL", result.TransferredCount);
-                message.SetTextVariable(
-                    "SOURCE_BEFORE",
-                    plan.ExpectedSource?.RegularCount ?? 0);
-                message.SetTextVariable(
-                    "SOURCE_AFTER",
-                    plan.ExpectedSourceFinalCount);
-                message.SetTextVariable(
-                    "DESTINATION_BEFORE",
-                    plan.ExpectedDestination?.RegularCount ?? 0);
-                message.SetTextVariable(
-                    "DESTINATION_AFTER",
-                    plan.ExpectedDestinationFinalCount);
-                ModLogger.Info(message.ToString());
-                return;
-            }
-            TextObject rejected = GameTexts.FindText(
-                "str_modifiedarmy_exchange_rejected");
-            rejected.SetTextVariable("PARTY_NAME", partyName);
-            rejected.SetTextVariable("SETTLEMENT_NAME", settlementName);
-            rejected.SetTextVariable("REQUESTED", plan?.RequestedCount ?? 0);
-            rejected.SetTextVariable(
-                "APPROVED",
-                plan?.SourceToDestination?.TotalCount ?? 0);
-            rejected.SetTextVariable(
-                "REASON", GetReasonText(result?.ReasonCode));
-            // Expected denials such as a full roster or a changed plan belong in
-            // Debug. Transaction failures are exceptional because execution either
-            // detected a conservation problem or had to roll back mutations.
-            if (result?.ReasonCode?.Contains("RolledBack") == true ||
-                result?.ReasonCode == "RosterConservationCheckFailed")
-                ModLogger.Error(rejected.ToString());
-            else
-                ModLogger.Debug(rejected.ToString());
+            bool actualChange = result?.HasCommittedChanges == true && result.TransferredCount > 0;
+            LogLevel level = failed ? LogLevel.Error : exceptional ? LogLevel.Warn : actualChange ? LogLevel.Info : LogLevel.Debug;
+            if (!ModLogger.IsEnabled(level)) return;
+            var message = new TextObject(actualChange
+                ? "{=MA_LogExchangeDone}[Unified transfer] {PARTY} at {SITE}: operation={OPERATION}, requested={REQUESTED}, approved={APPROVED}, actually transferred={ACTUAL}. Status={STATUS}, reason={REASON}, OperationId={OPERATION_ID}."
+                : "{=MA_LogExchangeRejected}[Unified transfer] {PARTY} at {SITE}: no transfer completed; operation={OPERATION}, requested={REQUESTED}, approved={APPROVED}, status={STATUS}, reason={REASON}. OperationId={OPERATION_ID}.");
+            message.SetTextVariable("PARTY", PartyLogFormatter.GetDisplayName(party));
+            message.SetTextVariable("SITE", plan?.TargetSettlement?.Name ?? plan?.Source?.Settlement?.Name ?? plan?.Destination?.Settlement?.Name ?? TextObject.GetEmpty());
+            message.SetTextVariable("OPERATION", plan?.Operation.ToString() ?? "Unspecified");
+            message.SetTextVariable("REQUESTED", result?.RequestedCount ?? 0);
+            message.SetTextVariable("APPROVED", result?.ApprovedCount ?? 0);
+            message.SetTextVariable("ACTUAL", result?.TransferredCount ?? 0);
+            message.SetTextVariable("STATUS", result?.Status.ToString() ?? "MissingResult");
+            message.SetTextVariable("REASON", GetReasonText(result?.ReasonCode));
+            message.SetTextVariable("OPERATION_ID", result?.OperationId ?? plan?.OperationId ?? "Unspecified");
+            if (level == LogLevel.Error) ModLogger.Error(message.ToString());
+            else if (level == LogLevel.Warn) ModLogger.Warn(message.ToString());
+            else if (level == LogLevel.Info) ModLogger.Info(message.ToString());
+            else ModLogger.Debug(message.ToString());
         }
 
         /// <summary>Converts common refusal codes into readable Chinese.</summary>

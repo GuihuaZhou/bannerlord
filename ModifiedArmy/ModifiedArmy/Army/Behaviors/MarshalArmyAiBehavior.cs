@@ -1,3 +1,5 @@
+// Army diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -129,7 +131,7 @@ namespace ModifiedArmy.Army.Behaviors
             bool instrumented = MarshalArmyEligibilityTrace.TryConsumeResult(
                 party, out string eligibilityReason, out string modelTraceId,
                 out int candidatesBeforeClear, out int candidatesReturned);
-            MarshalArmyDebugTrace.Write(
+            /* Logging optimization: MarshalArmyDebugTrace.Write(
                 "phase=ELIGIBILITY path=ArmyEligibility traceId=" + traceId
                 + " modelTraceId=" + modelTraceId
                 + " party=" + MarshalArmyDebugTrace.DescribeParty(party)
@@ -143,7 +145,7 @@ namespace ModifiedArmy.Army.Behaviors
                 + " foodDays=" + party.GetNumDaysForFoodToLast()
                 + " sizeRatio=" + MarshalArmyDebugTrace.F(party.PartySizeRatio)
                 + " nativeModel=" + Campaign.Current.Models.ArmyManagementCalculationModel.GetType().FullName
-                + " identityAdaptation=MODEL_DIRECT");
+                + " identityAdaptation=MODEL_DIRECT"); */;
             if (!canCreateArmy)
             {
                 SetDiagnosticState(
@@ -176,7 +178,7 @@ namespace ModifiedArmy.Army.Behaviors
                 gatheringStrength += candidateStrength;
                 if (detailedTrace)
                 {
-                    MarshalArmyDebugTrace.Write(
+                    /* Logging optimization: MarshalArmyDebugTrace.Write(
                         "phase=ARMY_CANDIDATE traceId=" + traceId
                         + " party=" + MarshalArmyDebugTrace.DescribeParty(candidate)
                         + " leader=" + MarshalArmyDebugTrace.DescribeHero(candidate.LeaderHero)
@@ -187,7 +189,7 @@ namespace ModifiedArmy.Army.Behaviors
                         + " inArmy=" + (candidate.Army != null)
                         + " attachedTo=" + MarshalArmyDebugTrace.DescribeParty(candidate.Army?.LeaderParty)
                         + " atSea=" + candidate.IsCurrentlyAtSea
-                        + " siegeStrength=" + MarshalArmyDebugTrace.F(candidateStrength));
+                        + " siegeStrength=" + MarshalArmyDebugTrace.F(candidateStrength)); */;
                 }
             }
 
@@ -203,14 +205,14 @@ namespace ModifiedArmy.Army.Behaviors
             float siegeFoodThreshold = Campaign.Current.Models.MobilePartyAIModel.NeededFoodsInDaysThresholdForSiege;
             if (detailedTrace)
             {
-                MarshalArmyDebugTrace.Write(
+                /* Logging optimization: MarshalArmyDebugTrace.Write(
                     "phase=ARMY_CANDIDATE_SUMMARY traceId=" + traceId
                     + " leader=" + MarshalArmyDebugTrace.DescribeParty(party)
                     + " candidateCount=" + candidates.Count
                     + " gatheringStrength=" + MarshalArmyDebugTrace.F(gatheringStrength)
                     + " averageFoodDays=" + averageFoodDays
                     + " minimumFoodDays=" + minimumFoodDays
-                    + " siegeFoodThreshold=" + MarshalArmyDebugTrace.F(siegeFoodThreshold));
+                    + " siegeFoodThreshold=" + MarshalArmyDebugTrace.F(siegeFoodThreshold)); */;
             }
 
             bool previousWillGatherArmy = thinkParams.WillGatherAnArmy;
@@ -233,12 +235,12 @@ namespace ModifiedArmy.Army.Behaviors
                     if (armyType != CampaignArmy.ArmyTypes.Raider)
                     {
                         int typeStart = thinkParams.AIBehaviorScores?.Count ?? 0;
-                        MarshalArmyDebugTrace.Write(
+                        /* Logging optimization: MarshalArmyDebugTrace.Write(
                             "phase=TYPE_START traceId=" + traceId + " armyType=" + armyType
                             + " preCount=" + typeStart
                             + " gatheringStrength=" + MarshalArmyDebugTrace.F(gatheringStrength)
                             + " averageFoodDays=" + averageFoodDays
-                            + " siegeFoodThreshold=" + MarshalArmyDebugTrace.F(siegeFoodThreshold));
+                            + " siegeFoodThreshold=" + MarshalArmyDebugTrace.F(siegeFoodThreshold)); */;
                         using (MarshalArmyDebugTrace.PushTargetContext(party, armyType, traceId, detailedTrace))
                         {
                             int modelCallsBefore =
@@ -254,7 +256,7 @@ namespace ModifiedArmy.Army.Behaviors
                             int invalid = added.Count(item => float.IsNaN(item.Item2) || float.IsInfinity(item.Item2));
                             int modelCalls = MarshalArmyDebugTrace
                                 .CurrentScoredTargets - modelCallsBefore;
-                            MarshalArmyDebugTrace.Write(
+                            /* Logging optimization: MarshalArmyDebugTrace.Write(
                                 "phase=TYPE_SUMMARY traceId=" + traceId + " armyType=" + armyType
                                 + " postCount=" + typeEnd + " added=" + added.Count
                                 + " positive=" + positive + " zero=" + zero + " nonFinite=" + invalid
@@ -267,7 +269,7 @@ namespace ModifiedArmy.Army.Behaviors
                                         modelCalls == 0
                                             ? "TARGET_NOT_SCORED" : "false")
                                 + " omittedTargets=" + MarshalArmyDebugTrace.CurrentOmitted
-                                + " result=" + (added.Count > 0 && positive == 0 ? "ALL_NEW_SCORES_ZERO" : "TYPE_SCORES_OBSERVED"));
+                                + " result=" + (added.Count > 0 && positive == 0 ? "ALL_NEW_SCORES_ZERO" : "TYPE_SCORES_OBSERVED")); */;
                         }
                     }
                 }
@@ -286,8 +288,7 @@ namespace ModifiedArmy.Army.Behaviors
                 var score = thinkParams.AIBehaviorScores[i];
                 float finalScore = score.Item2 * armyCreationMultiplier;
                 thinkParams.SetBehaviorScore(score.Item1, finalScore);
-                if (detailedTrace)
-                    MarshalArmyDebugTrace.Write(
+                /* Logging optimization: MarshalArmyDebugTrace.Write(
                         "phase=SCORE_MULTIPLIER traceId=" + traceId
                         + " behavior=" + score.Item1.AiBehavior
                         + " target=" + (score.Item1.Party?.ToString() ?? "none")
@@ -296,7 +297,7 @@ namespace ModifiedArmy.Army.Behaviors
                         + " armyCountFactor=" + MarshalArmyDebugTrace.F(armyCountFactor)
                         + " influenceFactor=" + MarshalArmyDebugTrace.F(influenceFactor)
                         + " partySizeFactor=" + MarshalArmyDebugTrace.F(partySizeFactor)
-                        + " finalScore=" + MarshalArmyDebugTrace.F(finalScore));
+                        + " finalScore=" + MarshalArmyDebugTrace.F(finalScore)); */;
             }
             int positiveAddedScores = addedScores == 0
                 ? 0
@@ -330,18 +331,11 @@ namespace ModifiedArmy.Army.Behaviors
         private void OnArmyCreated(CampaignArmy army)
         {
             MobileParty leaderParty = army?.LeaderParty;
-            if (!MarshalArmyDebugTrace.IsRelevant(leaderParty))
-                return;
-
-            MarshalArmyDebugTrace.Write(
-                "phase=CREATE_ARMY_SUCCESS_EVENT kingdom="
-                + MarshalArmyDebugTrace.DescribeKingdom(leaderParty.MapFaction as Kingdom)
-                + " leader=" + MarshalArmyDebugTrace.DescribeHero(leaderParty.LeaderHero)
-                + " party=" + MarshalArmyDebugTrace.DescribeParty(leaderParty)
-                + " armyType=" + army.ArmyType
-                + " target=" + (army.AiBehaviorObject?.ToString() ?? "none")
-                + " initialMembers=" + (army.Parties?.Count ?? 0)
-                + " campaignHour=" + (int)CampaignTime.Now.ToHours);
+            if (!MarshalArmyDebugTrace.IsRelevant(leaderParty)) return;
+            var message = new TextObject("{=MA_LogArmyCreated}[Army creation] {LEADER} created an army with {PARTIES} current parties.");
+            message.SetTextVariable("LEADER", leaderParty.LeaderHero.Name);
+            message.SetTextVariable("PARTIES", army.Parties?.Count ?? 0);
+            ModLogger.Info(message.ToString());
         }
 
         private static void TraceDecision(
@@ -366,7 +360,7 @@ namespace ModifiedArmy.Army.Behaviors
         {
             if (!force && !MarshalArmyDebugTrace.ShouldTraceState(party, reason))
                 return;
-            MarshalArmyDebugTrace.Write(
+            /* Logging optimization: MarshalArmyDebugTrace.Write(
                 "phase=" + phase + " traceId=" + traceId
                 + " kingdom=" + MarshalArmyDebugTrace.DescribeKingdom(kingdom)
                 + " hero=" + MarshalArmyDebugTrace.DescribeHero(party?.LeaderHero)
@@ -380,7 +374,7 @@ namespace ModifiedArmy.Army.Behaviors
                 + " atSea=" + (party?.IsCurrentlyAtSea ?? false)
                 + " mapEvent=" + (party?.MapEvent != null)
                 + " settlementSiege=" + (party?.CurrentSettlement?.SiegeEvent != null)
-                + " reasonCode=" + reason);
+                + " reasonCode=" + reason); */;
         }
 
         private static float CalculateArmyCreationMultiplier(
@@ -425,7 +419,7 @@ namespace ModifiedArmy.Army.Behaviors
                 $"{{={textId}}}[Hero Offices] Marshal army AI in {{KINGDOM}} for {{MARSHAL}}: {fallbackReason}.");
             message.SetTextVariable("KINGDOM", kingdom.Name);
             message.SetTextVariable("MARSHAL", party.LeaderHero?.Name ?? TextObject.GetEmpty());
-            ModLogger.Info(message.ToString());
+            /* ModLogger.Info(message.ToString()); */
         }
 
         private void SetDiagnosticState(

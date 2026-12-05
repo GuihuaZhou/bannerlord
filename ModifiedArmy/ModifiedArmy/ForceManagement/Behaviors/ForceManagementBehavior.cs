@@ -1,3 +1,5 @@
+// ForceManagement diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.Garrison.Models;
@@ -87,7 +89,7 @@ namespace ModifiedArmy.ForceManagement.Behaviors
                 // Routine force targets are diagnostic state, even when the state
                 // changed since the previous observation. Keeping them at Debug
                 // prevents normal daily planning from dominating the event log.
-                ModLogger.Debug(message.ToString());
+                /* Target-only diagnostics are combined with the daily plan. */
             }
 
             LogChangedGarrisonStates(playerKingdom);
@@ -113,17 +115,7 @@ namespace ModifiedArmy.ForceManagement.Behaviors
                 bool automaticDispatch = MilitaryConfigManager.Instance
                     .RequireActiveConfig().AiRecruitment.ForceManagement
                     .EnableAutomaticReinforcement;
-                string state = string.Join(
-                    "|",
-                    need.IsRequested,
-                    need.ReasonCode,
-                    snapshot.EffectiveGarrisonCount,
-                    snapshot.MinimumCount,
-                    snapshot.PredictedSevenDayRecruitment,
-                    need.RequestedTroops,
-                    snapshot.IsEnemyBorder,
-                    upperTarget,
-                    automaticDispatch);
+                string state = need.IsRequested + "|" + need.ReasonCode + "|" + automaticDispatch;
                 string id = settlement.StringId ?? settlement.Name.ToString();
                 if (_garrisonStates.TryGetValue(id, out string previous) &&
                     previous == state)
@@ -131,7 +123,9 @@ namespace ModifiedArmy.ForceManagement.Behaviors
                     continue;
                 }
 
+                bool previouslyNeeded = previous?.StartsWith("True|") == true;
                 _garrisonStates[id] = state;
+                if (!automaticDispatch || (!need.IsRequested && !previouslyNeeded)) continue;
                 // This is a read-only external reinforcement assessment. It
                 // must not imply that a transport was dispatched.
                 TextObject message = GameTexts.FindText(

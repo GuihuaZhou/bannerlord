@@ -1,3 +1,5 @@
+// Garrison diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using HarmonyLib;
 using ModifiedArmy.Tool;
 using TaleWorlds.CampaignSystem;
@@ -33,7 +35,7 @@ namespace ModifiedArmy.Garrison.Patches
             __state = null;
 
             if (party?.IsGarrison != true
-                || party.CurrentSettlement?.OwnerClan != Clan.PlayerClan)
+                || !ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter.ShouldLog(party.CurrentSettlement?.OwnerClan))
             {
                 return;
             }
@@ -44,7 +46,7 @@ namespace ModifiedArmy.Garrison.Patches
                 RemainingPercentageBefore =
                     party.Party.RemainingFoodPercentage,
                 WasStarving = party.Party.IsStarving,
-                DailyConsumption = -party.FoodChange
+                DailyConsumption = 0f
             };
         }
 
@@ -67,6 +69,8 @@ namespace ModifiedArmy.Garrison.Patches
             }
 
             int foodAfter = party.ItemRoster.TotalFood;
+            ModifiedArmy.Recruitment.Diagnostics.SettlementCycleDiagnostics.Food(
+                party.CurrentSettlement, __state.FoodBefore, foodAfter, false);
             bool isStarving = party.Party.IsStarving;
 
             if (__state.FoodBefore == foodAfter
@@ -77,8 +81,9 @@ namespace ModifiedArmy.Garrison.Patches
                 return;
             }
 
+            if (__state.WasStarving == isStarving) return;
             TextObject message = GameTexts.FindText(
-                "str_modifiedarmy_garrison_food_consumption");
+                isStarving ? "str_modifiedarmy_food_shortage_started" : "str_modifiedarmy_food_shortage_ended");
             message.SetTextVariable(
                 "SETTLEMENT_NAME",
                 party.CurrentSettlement.Name);
@@ -91,7 +96,8 @@ namespace ModifiedArmy.Garrison.Patches
                 "REMAINDER",
                 party.Party.RemainingFoodPercentage);
             message.SetTextVariable("STARVING", isStarving.ToString());
-            ModLogger.Info(message.ToString());
+            if (isStarving) ModLogger.Notice(message.ToString());
+            else ModLogger.Info(message.ToString());
         }
     }
 }

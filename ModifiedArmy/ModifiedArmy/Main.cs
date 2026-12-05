@@ -1,3 +1,5 @@
+// Main.cs diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using Bannerlord.UIExtenderEx;
 using HarmonyLib;
 using ModifiedArmy.Army.Behaviors;
@@ -244,17 +246,11 @@ namespace ModifiedArmy
 
         private void OnAfterSessionLaunched(CampaignGameStarter starter)
         {
-            ModLogger.FileInfo(string.Format(
-                "[AI Food Supply] phase=MODEL_ACTIVE " +
-                "foodResupplyTriggerDays={0:0} townTargetDays={1:0} " +
-                "villageTargetDays={2:0} foodBuyingModel={3} " +
-                "patchReplacementCount={4}.",
-                AiFoodResupplyThresholdPatch.FoodResupplyTriggerDays,
-                NewPartyFoodBuyingModel.TargetFoodDays,
-                NewPartyFoodBuyingModel.TargetFoodDays,
-                Campaign.Current?.Models?.PartyFoodBuyingModel?
-                    .GetType().FullName ?? "none",
-                AiFoodResupplyThresholdPatch.ReplacementCount));
+            var supply = new TaleWorlds.Localization.TextObject("{=MA_LogFoodModel}[Party supply] AI food supply enabled: trigger={TRIGGER} days, target={TARGET} days, patch replacements={REPLACEMENTS}.");
+            supply.SetTextVariable("TRIGGER", AiFoodResupplyThresholdPatch.FoodResupplyTriggerDays.ToString("0"));
+            supply.SetTextVariable("TARGET", NewPartyFoodBuyingModel.TargetFoodDays.ToString("0"));
+            supply.SetTextVariable("REPLACEMENTS", AiFoodResupplyThresholdPatch.ReplacementCount);
+            ModLogger.Info(supply.ToString());
 
             if (CampaignState.IsNewGame)
             {

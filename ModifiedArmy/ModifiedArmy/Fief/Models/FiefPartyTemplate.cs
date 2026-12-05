@@ -270,6 +270,9 @@ namespace ModifiedArmy.Models.Fief
         /// </summary>
         public static readonly FiefPartyTemplateManager Instance = new();
 
+        /// <summary>Actual registered template count for startup diagnostics.</summary>
+        internal int RegisteredTemplateCount => _templates.Count;
+
         /// <summary>
         /// 模板字典，键为模板 ID
         /// </summary>
@@ -292,7 +295,7 @@ namespace ModifiedArmy.Models.Fief
             msg.SetTextVariable("TEMPLATE_ID", template.TemplateId);
             // Template registration is startup diagnostics rather than a player
             // event. Keep the localized details available only at Debug level.
-            ModLogger.Debug(msg.ToString());
+            /* Routine per-template registration output intentionally disabled. */
         }
 
         /// <summary>

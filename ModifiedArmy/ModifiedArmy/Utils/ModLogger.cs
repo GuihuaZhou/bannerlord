@@ -1,3 +1,5 @@
+// Module diagnostics routing. Destination thresholds remain independent; this
+// utility owns no campaign resources and never changes persistence or gameplay.
 using System;
 using System.IO;
 using System.Text;
@@ -26,6 +28,13 @@ namespace ModifiedArmy.Tool
     /// </summary>
     public static class ModLogger
     {
+        /// <summary>Checks both destinations before expensive message construction.</summary>
+        public static bool IsEnabled(LogLevel level) =>
+            (CurrentScreenMinLogLevel != LogLevel.Disabled && level >= CurrentScreenMinLogLevel) ||
+            (CurrentFileMinLogLevel != LogLevel.Disabled && level >= CurrentFileMinLogLevel);
+
+        /// <summary>Optional verbose probes; ordinary decisions and failures bypass this switch.</summary>
+        internal static bool DetailedDiagnosticsEnabled { get; set; } = false;
         private static readonly object FileLock = new object();
         private static StreamWriter _fileWriter;
         private static bool _fileLoggerUnavailable;

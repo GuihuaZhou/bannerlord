@@ -51,9 +51,9 @@ namespace ModifiedArmy.Recruitment.Services
             int rosterBefore = garrison.MemberRoster.GetElementNumber(troop);
             if (!pools.TryConsumeProfessionalOffer(
                     settlement, troop, count,
-                    out ProfessionalOfferConsumption consumption))
+                    out ProfessionalOfferConsumption consumption, out string sourceReason))
             {
-                reasonCode = "OfferConsumptionRejected";
+                reasonCode = sourceReason;
                 return false;
             }
             try

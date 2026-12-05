@@ -135,6 +135,8 @@ namespace ModifiedArmy.Models.Fief
 
         private void OnSessionLaunched(CampaignGameStarter starter)
         {
+            DiagnosticState.Reset();
+            SettlementCycleDiagnostics.Reset();
             IsSessionReady = false;
             _runtimeReadinessFailuresLogged.Clear();
             FiefPartyTemplateManager.Instance.InitAllEnableTroops();
@@ -169,10 +171,7 @@ namespace ModifiedArmy.Models.Fief
                         "SessionLaunch");
                 data.ShowReadyNotification(readyTroops);
             }
-            ModLogger.Info(string.Format(
-                "Fief runtime session ready: fiefs={0}.",
-                _fiefDataMap.Values.Count(data =>
-                    data?.IsRuntimeReady == true)));
+            /* Readiness is represented by the initialization summary, not a duplicate count. */
         }
 
         private void ClearRetiredPlacementRecoveryFlags()
@@ -268,7 +267,7 @@ namespace ModifiedArmy.Models.Fief
                                 pair => pair.Value);
                         foreach (var item in group)
                         {
-                            ModLogger.Warn(string.Format(
+                            if (ModLogger.DetailedDiagnosticsEnabled) ModLogger.FileDebug(string.Format(
                                 "Invalid feudal troop removed: source=Serving villageId={0} troopId={1} tier={2} count={3} batchId={4} servingPartyId={5} reasonCode=InvalidFeudalTroop.",
                                 village.VillageSettlement?.StringId ??
                                 "unknown", item.Troop.StringId,
@@ -405,29 +404,35 @@ namespace ModifiedArmy.Models.Fief
             }
             TextObject msgComplete = GameTexts.FindText("str_modifiedarmy_fief_init_complete");
             msgComplete.SetTextVariable("COUNT", initialized);
-            ModLogger.Info(msgComplete.ToString());
-            ModLogger.Info(string.Format(
-                "Fief runtime initialization summary: expected={0}, initialized={1}, failed={2}.",
-                expected, initialized, failed));
+            /* Initialization count is combined with the success/failure summary below. */
+            var summary = new TextObject("{=MA_LogFiefInitialized}[Fief initialization] Registered templates={TEMPLATES}, expected={EXPECTED}, initialized={INITIALIZED}, failed={FAILED}.");
+            summary.SetTextVariable("TEMPLATES", FiefPartyTemplateManager.Instance.RegisteredTemplateCount);
+            summary.SetTextVariable("EXPECTED", expected);
+            summary.SetTextVariable("INITIALIZED", initialized);
+            summary.SetTextVariable("FAILED", failed);
+            ModLogger.Info(summary.ToString());
         }
 
         private void OnWeeklyTick()
         {
             int updatedCount = 0;
-            foreach (var data in _fiefDataMap.Values)
+            foreach (var pair in _fiefDataMap)
             {
+                var data = pair.Value;
                 if (data == null)
                 {
                     continue;
                 }
 
                 data.WeeklyUpdate();
+                try { SettlementCycleDiagnostics.Weekly(pair.Key, data); }
+                catch (Exception exception) { ModLogger.FileError("Settlement weekly diagnostics failed: " + pair.Key.Name + " " + exception); }
                 updatedCount++;
             }
             TextObject weekly = GameTexts.FindText(
                 "str_modifiedarmy_fief_weekly_update");
             weekly.SetTextVariable("COUNT", updatedCount);
-            ModLogger.Debug(weekly.ToString());
+            /* Routine global weekly count duplicates per-fief summaries. */
         }
 
         private void OnDailyTick()

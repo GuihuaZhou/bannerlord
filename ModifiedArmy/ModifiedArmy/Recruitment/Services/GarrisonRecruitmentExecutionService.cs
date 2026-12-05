@@ -105,9 +105,8 @@ namespace ModifiedArmy.Recruitment.Services
                             affordability.ReasonCode);
                         if (ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter
                             .ShouldLog(settlement?.OwnerClan))
-                            ModLogger.FileWarn(string.Format(
+                            ModLogger.FileDebug(string.Format(
                                 "Professional recruitment capacity rejected: " +
-                                "settlement={0}, id={1}, troop={2}, tier={3}, " +
                                 "path=ProfessionalOffer, dayIndex={0}, " +
                                 "settlement={1}, id={2}, troop={3}, tier={4}, " +
                                 "sourceOfferCount={5}, modelApproved={6}, " +

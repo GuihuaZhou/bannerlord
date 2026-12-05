@@ -1,3 +1,4 @@
+// Army eligibility decisions remain owned by this model; diagnostics observe existing values only.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -75,10 +76,10 @@ namespace ModifiedArmy.Army.Models
         public override bool CanLordCreateArmy(MobileParty mobileParty, out MBList<MobileParty> possibleArmyMembers)
         {
             possibleArmyMembers = new MBList<MobileParty>();
-            MarshalArmyEligibilityTrace.ModelActive(mobileParty);
+            /* Logging optimization: MarshalArmyEligibilityTrace.ModelActive(mobileParty); */;
             Kingdom kingdom = mobileParty.MapFaction as Kingdom;
             MarshalArmyEligibilityTrace trace = MarshalArmyEligibilityTrace.Begin(mobileParty);
-            trace.Entry(GetType().FullName);
+            /* Logging optimization: trace.Entry(GetType().FullName); */;
 
             if (mobileParty.IsCurrentlyAtSea)
             {
@@ -88,7 +89,7 @@ namespace ModifiedArmy.Army.Models
             float influence = mobileParty.LeaderHero.Clan.Influence;
             if (!(influence > 100f))
             {
-                trace.Gate("LEADER", "INFLUENCE_LE_100", "influence=" + MarshalArmyEligibilityTrace.F(influence));
+                /* Logging optimization: trace.Gate("LEADER", "INFLUENCE_LE_100", "influence=" + MarshalArmyEligibilityTrace.F(influence)); */;
                 trace.Result(false, "INFLUENCE_LE_100", 0, 0);
                 return false;
             }
@@ -101,8 +102,8 @@ namespace ModifiedArmy.Army.Models
             float siegeFoodThreshold = Campaign.Current.Models.MobilePartyAIModel.NeededFoodsInDaysThresholdForSiege;
             if (!((float)leaderFoodDays > siegeFoodThreshold))
             {
-                trace.Gate("LEADER", "FOOD_LE_SIEGE_THRESHOLD", "foodDays=" + leaderFoodDays +
-                    " threshold=" + MarshalArmyEligibilityTrace.F(siegeFoodThreshold));
+                /* Logging optimization: trace.Gate("LEADER", "FOOD_LE_SIEGE_THRESHOLD", "foodDays=" + leaderFoodDays +
+                    " threshold=" + MarshalArmyEligibilityTrace.F(siegeFoodThreshold)); */;
                 trace.Result(false, "FOOD_LE_SIEGE_THRESHOLD", 0, 0);
                 return false;
             }
@@ -114,9 +115,9 @@ namespace ModifiedArmy.Army.Models
             float leaderRatioThreshold = Campaign.Current.Models.ArmyManagementCalculationModel.AIMobilePartySizeRatioToCallToArmy;
             if (!(mobileParty.PartySizeRatio > leaderRatioThreshold))
             {
-                trace.Gate("LEADER", "LEADER_RATIO_LE_AI_THRESHOLD", "partyRatio=" +
+                /* Logging optimization: trace.Gate("LEADER", "LEADER_RATIO_LE_AI_THRESHOLD", "partyRatio=" +
                     MarshalArmyEligibilityTrace.F(mobileParty.PartySizeRatio) + " threshold=" +
-                    MarshalArmyEligibilityTrace.F(leaderRatioThreshold));
+                    MarshalArmyEligibilityTrace.F(leaderRatioThreshold)); */;
                 trace.Result(false, "LEADER_RATIO_LE_AI_THRESHOLD", 0, 0);
                 return false;
             }
@@ -132,72 +133,72 @@ namespace ModifiedArmy.Army.Models
             }
 
             float unusedInfluenceBudget = mobileParty.LeaderHero.Clan.Influence * 0.7f;
-            trace.Gate("LEADER_GATE", "PASS", "unusedInfluenceBudget=" +
+            /* Logging optimization: trace.Gate("LEADER_GATE", "PASS", "unusedInfluenceBudget=" +
                 MarshalArmyEligibilityTrace.F(unusedInfluenceBudget) +
-                " appointedMarshal=" + appointedMarshal + " identityAdaptation=MODEL_DIRECT");
+                " appointedMarshal=" + appointedMarshal + " identityAdaptation=MODEL_DIRECT"); */;
             List<ValueTuple<MobileParty, float, int>> list = new List<ValueTuple<MobileParty, float, int>>();
             foreach (WarPartyComponent component in mobileParty.MapFaction.WarPartyComponents)
             {
                 MobileParty candidate = component.MobileParty;
                 Hero leader = candidate.LeaderHero;
-                if (!candidate.IsLordParty) { trace.Candidate(candidate, false, "NOT_LORD_PARTY", ""); continue; }
-                if (candidate.Army != null) { trace.Candidate(candidate, false, "ALREADY_IN_ARMY", ""); continue; }
-                if (candidate == mobileParty) { trace.Candidate(candidate, false, "SELF_PARTY", ""); continue; }
-                if (leader == null) { trace.Candidate(candidate, false, "NO_LEADER", ""); continue; }
-                if (candidate.IsMainParty) { trace.Candidate(candidate, false, "PLAYER_MAIN_PARTY", ""); continue; }
-                if (leader == leader.MapFaction.Leader) { trace.Candidate(candidate, false, "RULER_PARTY", ""); continue; }
-                if (candidate.Ai.DoNotMakeNewDecisions) { trace.Candidate(candidate, false, "DO_NOT_DECIDE", ""); continue; }
+                if (!candidate.IsLordParty) { /* Logging optimization: trace.Candidate(candidate, false, "NOT_LORD_PARTY", ""); */; continue; }
+                if (candidate.Army != null) { /* Logging optimization: trace.Candidate(candidate, false, "ALREADY_IN_ARMY", ""); */; continue; }
+                if (candidate == mobileParty) { /* Logging optimization: trace.Candidate(candidate, false, "SELF_PARTY", ""); */; continue; }
+                if (leader == null) { /* Logging optimization: trace.Candidate(candidate, false, "NO_LEADER", ""); */; continue; }
+                if (candidate.IsMainParty) { /* Logging optimization: trace.Candidate(candidate, false, "PLAYER_MAIN_PARTY", ""); */; continue; }
+                if (leader == leader.MapFaction.Leader) { /* Logging optimization: trace.Candidate(candidate, false, "RULER_PARTY", ""); */; continue; }
+                if (candidate.Ai.DoNotMakeNewDecisions) { /* Logging optimization: trace.Candidate(candidate, false, "DO_NOT_DECIDE", ""); */; continue; }
                 Settlement current = candidate.CurrentSettlement;
-                if (current?.SiegeEvent != null) { trace.Candidate(candidate, false, "SETTLEMENT_UNDER_SIEGE", ""); continue; }
-                if (candidate.IsDisbanding) { trace.Candidate(candidate, false, "IS_DISBANDING", ""); continue; }
+                if (current?.SiegeEvent != null) { /* Logging optimization: trace.Candidate(candidate, false, "SETTLEMENT_UNDER_SIEGE", ""); */; continue; }
+                if (candidate.IsDisbanding) { /* Logging optimization: trace.Candidate(candidate, false, "IS_DISBANDING", ""); */; continue; }
                 int foodDays = candidate.GetNumDaysForFoodToLast();
                 float foodThreshold = Campaign.Current.Models.ArmyManagementCalculationModel.MinimumNeededFoodInDaysToCallToArmy;
-                if (!((float)foodDays > foodThreshold)) { trace.Candidate(candidate, false, "FOOD_LE_THRESHOLD", "foodDays=" + foodDays + " threshold=" + MarshalArmyEligibilityTrace.F(foodThreshold)); continue; }
+                if (!((float)foodDays > foodThreshold)) { /* Logging optimization: trace.Candidate(candidate, false, "FOOD_LE_THRESHOLD", "foodDays=" + foodDays + " threshold=" + MarshalArmyEligibilityTrace.F(foodThreshold)); */; continue; }
                 float ratioThreshold = Campaign.Current.Models.ArmyManagementCalculationModel.AIMobilePartySizeRatioToCallToArmy;
-                if (!(candidate.PartySizeRatio > ratioThreshold)) { trace.Candidate(candidate, false, "PARTY_RATIO_LE_THRESHOLD", "partyRatio=" + MarshalArmyEligibilityTrace.F(candidate.PartySizeRatio) + " threshold=" + MarshalArmyEligibilityTrace.F(ratioThreshold)); continue; }
-                if (!leader.CanLeadParty()) { trace.Candidate(candidate, false, "HERO_CANNOT_LEAD", ""); continue; }
-                if (candidate.IsInRaftState) { trace.Candidate(candidate, false, "RAFT_STATE", ""); continue; }
-                if (candidate.MapEvent != null) { trace.Candidate(candidate, false, "MAP_EVENT_ACTIVE", ""); continue; }
-                if (candidate.BesiegedSettlement != null) { trace.Candidate(candidate, false, "BESIEGED_SETTLEMENT", ""); continue; }
+                if (!(candidate.PartySizeRatio > ratioThreshold)) { /* Logging optimization: trace.Candidate(candidate, false, "PARTY_RATIO_LE_THRESHOLD", "partyRatio=" + MarshalArmyEligibilityTrace.F(candidate.PartySizeRatio) + " threshold=" + MarshalArmyEligibilityTrace.F(ratioThreshold)); */; continue; }
+                if (!leader.CanLeadParty()) { /* Logging optimization: trace.Candidate(candidate, false, "HERO_CANNOT_LEAD", ""); */; continue; }
+                if (candidate.IsInRaftState) { /* Logging optimization: trace.Candidate(candidate, false, "RAFT_STATE", ""); */; continue; }
+                if (candidate.MapEvent != null) { /* Logging optimization: trace.Candidate(candidate, false, "MAP_EVENT_ACTIVE", ""); */; continue; }
+                if (candidate.BesiegedSettlement != null) { /* Logging optimization: trace.Candidate(candidate, false, "BESIEGED_SETTLEMENT", ""); */; continue; }
                 IDisbandPartyCampaignBehavior disband = Campaign.Current.GetCampaignBehavior<IDisbandPartyCampaignBehavior>();
-                if (disband != null && disband.IsPartyWaitingForDisband(candidate)) { trace.Candidate(candidate, false, "WAITING_FOR_DISBAND", ""); continue; }
+                if (disband != null && disband.IsPartyWaitingForDisband(candidate)) { /* Logging optimization: trace.Candidate(candidate, false, "WAITING_FOR_DISBAND", ""); */; continue; }
                 float maximumDistance = Campaign.Current.Models.ArmyManagementCalculationModel.MaximumDistanceToCallToArmy;
                 float distance;
                 if (!(DistanceHelper.GetDistanceBetweenMobilePartyToMobileParty(candidate, mobileParty, candidate.NavigationCapability, out distance) < maximumDistance))
-                { trace.Candidate(candidate, false, "DISTANCE_TOO_FAR", "distance=" + MarshalArmyEligibilityTrace.F(distance) + " maximum=" + MarshalArmyEligibilityTrace.F(maximumDistance)); continue; }
+                { /* Logging optimization: trace.Candidate(candidate, false, "DISTANCE_TOO_FAR", "distance=" + MarshalArmyEligibilityTrace.F(distance) + " maximum=" + MarshalArmyEligibilityTrace.F(maximumDistance)); */; continue; }
                 bool duplicate = false;
                 using (List<ValueTuple<MobileParty, float, int>>.Enumerator enumerator = list.GetEnumerator())
                 {
                     while (enumerator.MoveNext()) if (enumerator.Current.Item1 == candidate) { duplicate = true; break; }
                 }
-                if (duplicate) { trace.Candidate(candidate, false, "DUPLICATE_PARTY", ""); continue; }
+                if (duplicate) { /* Logging optimization: trace.Candidate(candidate, false, "DUPLICATE_PARTY", ""); */; continue; }
                 int cost = Campaign.Current.Models.ArmyManagementCalculationModel.CalculatePartyInfluenceCost(mobileParty, candidate);
                 float strength = candidate.Party.EstimatedStrength;
                 float healthyRatio = 1f - (float)candidate.Party.MemberRoster.TotalWounded /
                     (float)candidate.Party.MemberRoster.TotalManCount;
                 float score = strength / ((float)cost + 0.1f) * healthyRatio;
                 list.Add(new ValueTuple<MobileParty, float, int>(candidate, score, cost));
-                trace.Candidate(candidate, true, "ACCEPTED", "foodDays=" + foodDays +
+                /* Logging optimization: trace.Candidate(candidate, true, "ACCEPTED", "foodDays=" + foodDays +
                     " distance=" + MarshalArmyEligibilityTrace.F(distance) + " influenceCost=" + cost +
                     " estimatedStrength=" + MarshalArmyEligibilityTrace.F(strength) +
-                    " score=" + MarshalArmyEligibilityTrace.F(score));
+                    " score=" + MarshalArmyEligibilityTrace.F(score)); */;
             }
 
             list = list.OrderByQ((ValueTuple<MobileParty, float, int> x) => x.Item2)
                 .ToListQ<ValueTuple<MobileParty, float, int>>();
             int eligibleBeforeSort = list.Count;
-            trace.Gate("CANDIDATES_SORTED", "SORTED_ASCENDING",
+            /* Logging optimization: trace.Gate("CANDIDATES_SORTED", "SORTED_ASCENDING",
                 "eligibleBeforeSort=" + eligibleBeforeSort + " sortedCandidates=\"" +
                 string.Join("|", list.Take(25).Select(item =>
                     (item.Item1?.StringId ?? "none") + ":" +
                     MarshalArmyEligibilityTrace.F(item.Item2))) + "\" omitted=" +
-                Math.Max(0, list.Count - 25));
+                Math.Max(0, list.Count - 25)); */;
             int partyCount = kingdom.WarPartyComponents.Count;
             int armiesPartyCount = kingdom.Armies.SumQ((CampaignArmy x) => x.Parties.Count);
             int maxNewMembers = MathF.Ceiling((float)partyCount * 0.7f - (float)armiesPartyCount);
-            trace.Gate("CAPACITY_CHECK", maxNewMembers > 0 ? "CAPACITY_AVAILABLE" : "KINGDOM_ARMY_CAPACITY_EXHAUSTED",
+            /* Logging optimization: trace.Gate("CAPACITY_CHECK", maxNewMembers > 0 ? "CAPACITY_AVAILABLE" : "KINGDOM_ARMY_CAPACITY_EXHAUSTED",
                 "eligibleBeforeSort=" + eligibleBeforeSort + " kingdomWarPartyCount=" + partyCount +
-                " existingArmyPartyCount=" + armiesPartyCount + " maxNewMembers=" + maxNewMembers);
+                " existingArmyPartyCount=" + armiesPartyCount + " maxNewMembers=" + maxNewMembers); */;
             if (maxNewMembers > 0)
             {
                 string removedCandidates = "";
@@ -207,9 +208,9 @@ namespace ModifiedArmy.Army.Models
                         .Select(item => item.Item1?.StringId ?? "none"));
                     list.RemoveRange(maxNewMembers, list.Count - maxNewMembers);
                 }
-                trace.Gate("CAPACITY_RESULT", "TRUNCATION_COMPLETE",
+                /* Logging optimization: trace.Gate("CAPACITY_RESULT", "TRUNCATION_COMPLETE",
                     "afterTruncationCount=" + list.Count + " removedCandidateIds=\"" +
-                    removedCandidates + "\"");
+                    removedCandidates + "\""); */;
                 possibleArmyMembers = list.SelectQ((ValueTuple<MobileParty, float, int> x) => x.Item1).ToMBList<MobileParty>();
                 int beforeStrength = possibleArmyMembers.Count;
                 if (possibleArmyMembers.AnyQ<MobileParty>())
@@ -224,13 +225,14 @@ namespace ModifiedArmy.Army.Models
                     foreach (MobileParty candidate in possibleArmyMembers)
                         candidateStrength += candidate.Party.GetCustomStrength(BattleSideEnum.Attacker, MapEvent.PowerCalculationContext.Siege);
                     float totalStrength = leaderStrength + candidateStrength;
-                    trace.Gate("STRENGTH_CHECK", totalStrength < 1000f ? "TOTAL_SIEGE_STRENGTH_LT_1000" : "PASS",
+                    /* Logging optimization: trace.Gate("STRENGTH_CHECK", totalStrength < 1000f ? "TOTAL_SIEGE_STRENGTH_LT_1000" : "PASS",
                         "candidateCountBeforeStrengthCheck=" + beforeStrength + " leaderSiegeStrength=" +
                         MarshalArmyEligibilityTrace.F(leaderStrength) + " candidatesSiegeStrength=" +
                         MarshalArmyEligibilityTrace.F(candidateStrength) + " totalSiegeStrength=" +
-                        MarshalArmyEligibilityTrace.F(totalStrength) + " strengthThreshold=1000");
+                        MarshalArmyEligibilityTrace.F(totalStrength) + " strengthThreshold=1000"); */;
                     if (totalStrength < 1000f)
                     {
+                        trace.SiegeStrengthRejected(beforeStrength, totalStrength, 1000f);
                         possibleArmyMembers.Clear();
                         trace.Result(false, "TOTAL_SIEGE_STRENGTH_LT_1000", beforeStrength, 0);
                         return false;

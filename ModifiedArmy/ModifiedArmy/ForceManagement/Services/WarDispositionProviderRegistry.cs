@@ -1,3 +1,5 @@
+// ForceManagement diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.Tool;
 using System;
@@ -26,9 +28,9 @@ namespace ModifiedArmy.ForceManagement.Services
                 _failureReported = false;
             }
 
-            ModLogger.Info(
-                "[Force Management] War-disposition provider registered. " +
-                $"Provider={provider.GetType().FullName}");
+            var message = new TaleWorlds.Localization.TextObject("{=MA_LogWarProvider}[Force planning] War-disposition provider registered: {PROVIDER}.");
+            message.SetTextVariable("PROVIDER", provider.GetType().FullName);
+            ModLogger.Info(message.ToString());
         }
 
         public static void Clear()

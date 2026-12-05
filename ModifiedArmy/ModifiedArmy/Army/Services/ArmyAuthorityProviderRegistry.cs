@@ -1,3 +1,5 @@
+// Army diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using System;
 using ModifiedArmy.Army.Contracts;
 using ModifiedArmy.Tool;
@@ -19,8 +21,7 @@ namespace ModifiedArmy.Army.Services
                 _provider = provider;
                 _failureReported = false;
             }
-            ModLogger.FileInfo("[ModifiedArmy][Army] phase=AUTHORITY_PROVIDER_REGISTERED provider=" +
-                provider.GetType().FullName + ".");
+            /* Routine authority-provider trace intentionally disabled. */
         }
 
         public static void Clear()

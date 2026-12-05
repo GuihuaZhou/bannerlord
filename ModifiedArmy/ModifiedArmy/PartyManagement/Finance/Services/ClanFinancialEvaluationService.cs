@@ -1,3 +1,4 @@
+// Party wage diagnostics observe the existing payment limit; state is ephemeral and campaign-scoped.
 using ModifiedArmy.Models;
 using ModifiedArmy.PartyManagement.Finance.Models;
 using ModifiedArmy.Tool;
@@ -32,6 +33,8 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
 
             int currentWage = party.TotalWage;
             bool exceeded = currentWage > wageLimit;
+            if (!DiagnosticState.Changed("wage:" + party.StringId,
+                exceeded ? "Exceeded" : "WithinBudget", exceeded)) return;
             TextObject message = GameTexts.FindText(exceeded
                 ? "str_modifiedarmy_party_wage_limit_exceeded"
                 : "str_modifiedarmy_party_wage_limit_evaluated");

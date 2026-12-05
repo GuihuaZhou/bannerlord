@@ -1,3 +1,5 @@
+// Army creation adapter preserves native Prefix semantics; diagnostics only observe allowed attempts.
+using ModifiedArmy.Tool;
 using System.Linq;
 using HarmonyLib;
 using ModifiedArmy.Army.Diagnostics;
@@ -99,20 +101,12 @@ namespace ModifiedArmy.Army.Patches
             CampaignArmy.ArmyTypes selectedArmyType,
             bool allowed)
         {
-            bool hasMarshal = HasAnyMarshal(kingdom);
-            MarshalArmyDebugTrace.Write(
-                "phase=CREATE_ARMY_ATTEMPT kingdom=" + MarshalArmyDebugTrace.DescribeKingdom(kingdom)
-                + " leader=" + MarshalArmyDebugTrace.DescribeHero(armyLeader)
-                + " party=" + MarshalArmyDebugTrace.DescribeParty(armyLeader?.PartyBelongedTo)
-                + " armyType=" + selectedArmyType
-                + " target=" + MarshalArmyDebugTrace.DescribeSettlement(targetSettlement)
-                + " hasMarshal=" + hasMarshal
-                + " isRuler=" + (armyLeader == kingdom?.Leader)
-                + " isAppointedMarshal=" + IsAppointedMarshal(armyLeader, kingdom)
-                + " allowedByMarshalPatch=" + allowed
-                + " result=" + (allowed
-                    ? "CREATE_ARMY_ALLOWED_BY_OFFICE_PATCH"
-                    : "CREATE_ARMY_REJECTED_BY_OFFICE_PATCH"));
+            if (!allowed || !ModLogger.IsEnabled(LogLevel.Debug)) return;
+            var message = new TextObject("{=MA_LogArmyAttempt}[Army decision] {LEADER} is attempting to create an army at {SITE}; type={TYPE}.");
+            message.SetTextVariable("LEADER", armyLeader?.Name ?? TextObject.GetEmpty());
+            message.SetTextVariable("SITE", targetSettlement?.Name ?? TextObject.GetEmpty());
+            message.SetTextVariable("TYPE", selectedArmyType.ToString());
+            ModLogger.Debug(message.ToString());
         }
     }
 }

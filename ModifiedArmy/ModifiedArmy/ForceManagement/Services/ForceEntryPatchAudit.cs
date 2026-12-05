@@ -1,3 +1,5 @@
+// ForceManagement diagnostics observe the domain's existing state owners. Logging changes
+// preserve native decisions, resource mutation order, and serialized contracts.
 using HarmonyLib;
 using ModifiedArmy.Tool;
 using System.Linq;
@@ -60,7 +62,7 @@ namespace ModifiedArmy.ForceManagement.Services
             // Patch owner and method names are technical evidence. Keep them at
             // Debug so the normal file log contains only the single startup mode
             // summary unless a user explicitly enables detailed diagnostics.
-            ModLogger.Debug(message.ToString());
+            /* Routine Harmony ownership details intentionally disabled. */
         }
 
         /// <summary>Formats one patch owner and priority through localization.</summary>
