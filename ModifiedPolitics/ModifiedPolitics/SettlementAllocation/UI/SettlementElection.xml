@@ -98,6 +98,7 @@
                           <Children>
                             <!--Influence Cost-->
                             <RichTextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Brush="Kingdom.DecisionParagraph.Text" Text="@InfluenceCostText" />
+                            <RichTextWidget PositionYOffset="30" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Brush="Kingdom.DecisionParagraph.Text" Text="@RelationChangeText" />
                             <!--Relation Change Text-->
                           </Children>
                         </ListPanel>

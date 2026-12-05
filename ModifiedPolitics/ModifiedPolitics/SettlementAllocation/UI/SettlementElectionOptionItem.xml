@@ -30,6 +30,7 @@
                         <!--Sponsor Clan Banner-->
                         <MaskedTextureWidget DataSource="{ClanBanner_9}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="55" SuggestedHeight="72" HorizontalAlignment="Right" MarginRight="10" MarginTop="0" Brush="Flat.Tuple.Banner.Small.Hero" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsDisabled="true" />
                         <ImageIdentifierWidget DataSource="{ImageIdentifier}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="95" SuggestedHeight="70" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" />
+                        <Widget DataSource="{..}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="5" Sprite="@SponsorWeightImagePath" ColorFactor="1.8" IsDisabled="true" />
                       </Children>
                     </ButtonWidget>
                     <!--Sponsor Name-->
@@ -59,7 +60,7 @@
           <Children>
             <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="310" SuggestedHeight="360" Brush="@CardBrush" Command.Click="ExecuteSelection" IsEnabled="@CanBeChosen" IsSelected="@IsSelected" UpdateChildrenStates="true">
               <Children>
-                <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" MarginLeft="2" MarginRight="5" UpdateChildrenStates="true" GamepadNavigationIndex="0">
+                <KingdomDecisionOptionWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" MarginLeft="2" MarginRight="5" IsOptionSelected="@IsSelected" IsPlayerSupporter="@IsPlayerSupporter" SealVisualWidget="VerticalLayoutPanel\SupportAndSealWidget\SealVisualWidget" StrengthWidget="VerticalLayoutPanel\SupportAndSealWidget\StrengthWidget" IsKingsOption="@IsKingsOutcome" IsAbstain="@IsOptionForAbstain" UpdateChildrenStates="true" GamepadNavigationIndex="0">
                   <Children>
                     <ListPanel Id="VerticalLayoutPanel" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" StackLayout.LayoutMethod="VerticalTopToBottom" UpdateChildrenStates="true">
                       <Children>
@@ -104,13 +105,13 @@
                                 </ButtonWidget>
                               </Children>
                             </ListPanel>
-                            <Widget Id="SealVisualWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="150" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="30" Sprite="SPKingdom\king_seal" IsVisible="@IsKingsOutcome" />
+                            <Widget Id="SealVisualWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="150" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="30" Sprite="SPKingdom\king_seal" IsVisible="false" />
                           </Children>
                         </Widget>
                       </Children>
                     </ListPanel>
                   </Children>
-                </Widget>
+                </KingdomDecisionOptionWidget>
               </Children>
             </ButtonWidget>
           </Children>

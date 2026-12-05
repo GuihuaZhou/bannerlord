@@ -14,6 +14,7 @@ using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Decisions;
 using TaleWorlds.Library;
 using SandBox.GauntletUI;
+using TaleWorlds.Engine.GauntletUI;
 
 namespace ModifiedPolitics.SettlementAllocation.Patches
 {
@@ -176,6 +177,21 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             private static bool Prefix(GauntletKingdomScreen __instance) =>
                 __instance.DataSource?.Decision == null ||
                 SettlementElectionVMMixin.Find(__instance.DataSource.Decision)?.IsOpen != true;
+        }
+
+        [HarmonyPatch(typeof(GauntletKingdomScreen), "OnFrameTick")]
+        private static class KingdomConfirmPatch
+        {
+            [HarmonyPostfix]
+            private static void Postfix(GauntletKingdomScreen __instance, GauntletLayer ____gauntletLayer)
+            {
+                var decisions = __instance.DataSource?.Decision;
+                if (decisions == null || decisions.CurrentDecision != null)
+                    return;
+                var election = SettlementElectionVMMixin.Find(decisions);
+                if (election?.CanEndDecision == true && ____gauntletLayer.Input.IsHotKeyReleased("Confirm"))
+                    election.ExecuteFinalSelection();
+            }
         }
 
         private static bool CanPrompt(KingdomDecision decision, KingdomDecisionsVM vm)

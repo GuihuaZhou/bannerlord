@@ -86,6 +86,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             ? CanLight || CanStrong || CanFull : CanAward);
         [DataSourceProperty] public bool IsOptionForAbstain => Clan == null;
         [DataSourceProperty] public bool HasSponsor => Clan != null;
+        [DataSourceProperty] public bool IsPlayerSupporter => IsVoting && _owner.ShowCandidates && Clan != null;
         [DataSourceProperty] public bool ShowStrength => IsVoting && IsSelected && Clan != null && _owner.ShowCandidates;
         [DataSourceProperty] public bool IsKingsOutcome => _owner.IsWinner(Clan);
         [DataSourceProperty] public bool IsSupportOption1Enabled => CanLight;
@@ -115,6 +116,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             OnPropertyChanged(nameof(SelectedStrong));
             OnPropertyChanged(nameof(SelectedFull));
             OnPropertyChanged(nameof(ShowStrength));
+            OnPropertyChanged(nameof(IsPlayerSupporter));
             OnPropertyChanged(nameof(WinPercentage));
             OnPropertyChanged(nameof(WinPercentageStr));
         }

@@ -46,6 +46,10 @@ namespace ModifiedPolitics.SettlementAllocation.UI
                 var election = ReadWindow("SettlementElection.xml");
                 Inline(election, "SettlementElectionInfoPanel", "SettlementElectionInfoPanel.xml");
                 Inline(election, "SettlementElectionOptionItem", "SettlementElectionOptionItem.xml");
+                RequiredElement(election, ".//ScrollablePanel/Children/*[@Id='ClipRect']");
+                RequiredElement(election, ".//NavigatableListPanel[@Id='ElectionCards']//KingdomDecisionOptionWidget");
+                RequiredElement(election, ".//KingdomDecisionOptionWidget//*[@Id='SealVisualWidget']");
+                RequiredElement(election, ".//KingdomDecisionOptionWidget//*[@Id='StrengthWidget']");
                 if (AccessTools.Field(typeof(KingdomDecisionsVM), "_refreshKingdomManagement")?.FieldType != typeof(Action))
                     throw new MissingFieldException("KingdomDecisionsVM", "_refreshKingdomManagement");
 

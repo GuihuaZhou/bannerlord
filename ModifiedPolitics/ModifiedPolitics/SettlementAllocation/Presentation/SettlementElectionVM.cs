@@ -1,6 +1,8 @@
 // Independent fief election presentation. Campaign mutations go through the coordinator.
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using ModifiedPolitics.SettlementAllocation.Models;
 using ModifiedPolitics.SettlementAllocation.Diagnostics;
 using ModifiedPolitics.SettlementAllocation.Coordinators;
 using ModifiedPolitics.SettlementAllocation.Domain;
@@ -42,6 +44,21 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public string CloseText => Label("{=MP_ElectionClose}Close");
         [DataSourceProperty] public string ConfirmText => Label("{=MP_ElectionConfirm}Confirm");
         [DataSourceProperty] public string AbstainText => Label("{=MP_ElectionAbstain}Abstention");
+        [DataSourceProperty]
+        public string RelationChangeText
+        {
+            get
+            {
+                if (!CanConfirm || !_election.RequiresPlayerVote || _selected == null)
+                    return "";
+
+                var vote = new ClanVote(Clan.PlayerClan, _selected,
+                    _coordinator.GetPlayerVoteCost(_election, _selected, _weight), _weight);
+                return string.Join(", ", SettlementResolutionModel.CalculateRelations(_election, new[] { vote })
+                    .Select(change => $"{change.Candidate.Name} {change.Delta:+0;-0}"));
+            }
+        }
+
         [DataSourceProperty] public string Selection => GetSelection();
         [DataSourceProperty] public ImageIdentifierVM WinnerPortrait => _result == null ? null :
             new CharacterImageIdentifierVM(CampaignUIHelper.GetCharacterCode(_result.Recipient.Leader.CharacterObject, false));
@@ -168,7 +185,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
         internal bool CanSelect(Clan clan, int weight)
         {
-            if (_election == null)
+            if (!ShowCandidates)
                 return false;
 
             if (_election.RequiresPlayerVote)
@@ -196,13 +213,16 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
         internal string CardStatus(SettlementElectionResult election, Clan clan)
         {
-            if (election.RequiresPlayerVote)
+            if (clan == null || election.RequiresPlayerVote)
                 return "";
 
             var status = Label(System.Linq.Enumerable.Contains(election.ClaimantClans, clan)
                 ? "{=MP_ElectionClaimant}Claimant" : "{=MP_ElectionNonClaimant}Did not claim");
             if (System.Linq.Enumerable.Contains(election.HighestVoteClans, clan))
                 status += " · " + Label("{=MP_ElectionCouncilChoice}Council choice");
+
+            if (IsResult)
+                return status;
 
             return _rulingPreviews.TryGetValue(clan, out var plan) && plan != null
                 ? status + "\n" + FormatCost(plan)
@@ -234,6 +254,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             OnPropertyChanged(nameof(CanConfirm));
             OnPropertyChanged(nameof(CanEndDecision));
             OnPropertyChanged(nameof(InfluenceCostText));
+            OnPropertyChanged(nameof(RelationChangeText));
         }
 
         public void ExecuteAbstain() => Select(null, 0);
@@ -319,7 +340,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             foreach (var property in new[] { nameof(IsOpen), nameof(IsResult), nameof(ShowCandidates), nameof(CanAbstain),
                 nameof(CanConfirm), nameof(Title), nameof(SettlementName), nameof(SettlementImageID), nameof(Prosperity),
                 nameof(Influence), nameof(Selection), nameof(WinnerPortrait), nameof(WinnerBanner), nameof(TitleText), nameof(DoneText),
-                nameof(CanEndDecision), nameof(InfluenceCostText), nameof(CurrentStageIndex), nameof(SettlementInfo) })
+                nameof(CanEndDecision), nameof(InfluenceCostText), nameof(RelationChangeText), nameof(CurrentStageIndex), nameof(SettlementInfo) })
                 OnPropertyChanged(property);
         }
 

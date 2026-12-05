@@ -194,7 +194,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         }
 
         /// <summary>Preserves each independent vote's relations in candidate order, including opposition to every other claimant.</summary>
-        private static IReadOnlyList<(Hero Voter, Hero Candidate, int Delta)> CalculateRelations(
+        internal static IReadOnlyList<(Hero Voter, Hero Candidate, int Delta)> CalculateRelations(
             SettlementElectionResult election, IReadOnlyList<ClanVote> votes)
         {
             var changes = new List<(Hero, Hero, int)>();
