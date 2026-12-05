@@ -73,13 +73,21 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
         private void OnDecisionCancelled(KingdomDecision decision, bool isPlayerInvolved)
         {
             if (Coordinator.Handles(decision))
-                ClearClaimStateIfNoDecision((SettlementClaimantDecision)decision);
+            {
+                var allocation = (SettlementClaimantDecision)decision;
+                Coordinator.ForgetElection(allocation);
+                ClearClaimStateIfNoDecision(allocation);
+            }
         }
 
         private void OnDecisionConcluded(KingdomDecision decision, DecisionOutcome outcome, bool isPlayerInvolved)
         {
             if (Coordinator.Handles(decision))
-                ClearClaimStateIfNoDecision((SettlementClaimantDecision)decision);
+            {
+                var allocation = (SettlementClaimantDecision)decision;
+                Coordinator.ForgetElection(allocation);
+                ClearClaimStateIfNoDecision(allocation);
+            }
         }
 
         /// <summary>Clears saved claims that no longer belong to the player kingdom queue.</summary>

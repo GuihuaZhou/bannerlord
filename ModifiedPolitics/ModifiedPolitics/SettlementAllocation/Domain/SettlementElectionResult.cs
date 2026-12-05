@@ -1,0 +1,44 @@
+// A campaign-local read-only snapshot derived from the native decision and calculated votes.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Election;
+
+namespace ModifiedPolitics.SettlementAllocation.Domain
+{
+    internal sealed class SettlementElectionResult
+    {
+        internal SettlementElectionResult(SettlementClaimantDecision decision, Clan[] eligibleClans,
+            Clan[] eligibleVoters, Clan[] claimants, ClanVote[] votes, bool requiresPlayerVote)
+        {
+            Decision = decision;
+            EligibleClans = Array.AsReadOnly(eligibleClans);
+            EligibleVoters = Array.AsReadOnly(eligibleVoters);
+            ClaimantClans = Array.AsReadOnly(claimants);
+            NonClaimantClans = Array.AsReadOnly(eligibleClans.Except(claimants).ToArray());
+            Votes = Array.AsReadOnly(votes);
+            RequiresPlayerVote = requiresPlayerVote;
+            TotalVotes = votes.Sum(vote => vote.VoteWeight);
+            int highest = claimants.Select(GetVoteCount).DefaultIfEmpty().Max();
+            HighestVoteClans = Array.AsReadOnly(claimants.Where(clan => highest > 0 && GetVoteCount(clan) == highest).ToArray());
+        }
+
+        internal SettlementClaimantDecision Decision { get; }
+        internal IReadOnlyList<Clan> EligibleClans { get; }
+        internal IReadOnlyList<Clan> EligibleVoters { get; }
+        internal IReadOnlyList<Clan> ClaimantClans { get; }
+        internal IReadOnlyList<Clan> NonClaimantClans { get; }
+        internal IReadOnlyList<ClanVote> Votes { get; }
+        internal bool RequiresPlayerVote { get; }
+        internal int TotalVotes { get; }
+        internal IReadOnlyList<Clan> HighestVoteClans { get; }
+        internal Clan RecommendedClan => !RequiresPlayerVote && HighestVoteClans.Count == 1 ? HighestVoteClans[0] : null;
+
+        /// <summary>Derives the tally directly from the immutable vote records.</summary>
+        internal int GetVoteCount(Clan clan) => Votes.Where(vote => vote.Target == clan).Sum(vote => vote.VoteWeight);
+
+        /// <summary>Returns the share as a percentage, including zero when nobody cast a weighted vote.</summary>
+        internal float GetSupportRate(Clan clan) => TotalVotes == 0 ? 0f : 100f * GetVoteCount(clan) / TotalVotes;
+    }
+}

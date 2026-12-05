@@ -587,5 +587,15 @@
     <string id="MP_ClaimElectionScheduled" text="[封地分配] {KINGDOM}的{SETTLEMENT}将在{DAYS}天后发起正式选举。原因={REASON}" />
     <string id="MP_ClaimTimeFailed" text="[封地分配] 无法更新{KINGDOM}的{SETTLEMENT}决议时间。错误={REASON}" />
     <string id="MP_ClaimHooksFailed" text="[封地分配] 申请通知补丁或原生决议时间写入接口不可用。" />
+    <string id="MP_ElectionPrepared" text="[封地分配] {KINGDOM}的{SETTLEMENT}选举准备完成。可获封={ELIGIBLE}，申请={CLAIMANTS}，可投票={VOTERS}，状态={STATUS}" />
+    <string id="MP_ElectionVote" text="[封地分配] {KINGDOM}的{SETTLEMENT}选举中，{VOTER}支持对象为{TARGET}。依据={BASIS}，承诺影响力={INFLUENCE}，票数={VOTES}" />
+    <string id="MP_ElectionTally" text="[封地分配] {KINGDOM}的{SETTLEMENT}选举，{STATUS}，总票数={VOTES}，计票={TALLY}，领先氏族={LEADERS}" />
+    <string id="MP_ElectionFailed" text="[封地分配] {KINGDOM}的{SETTLEMENT}选举计算失败。错误={REASON}" />
+    <string id="MP_ElectionPending" text="暂定（等待玩家投票）" />
+    <string id="MP_ElectionComplete" text="普通投票完整" />
+    <string id="MP_ElectionNone" text="无" />
+    <string id="MP_ElectionAbstain" text="弃权" />
+    <string id="MP_ElectionBudget" text="申请预算 {VALUE}" />
+    <string id="MP_ElectionCooperation" text="合作分 {VALUE}" />
   </strings>
 </base>

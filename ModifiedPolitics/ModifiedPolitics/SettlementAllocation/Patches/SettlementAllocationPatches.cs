@@ -42,7 +42,7 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         {
             [HarmonyPrefix]
             private static bool Prefix(Kingdom __instance, KingdomDecision kingdomDecision,
-                out SettlementAllocationCoordinator __state, Exception __exception) =>
+                out SettlementAllocationCoordinator __state) =>
                 BeforeAdd(__instance, kingdomDecision, out __state);
 
             [HarmonyFinalizer]

@@ -1,4 +1,5 @@
 // Settlement allocation workflow. The kingdom owns pending decisions and the behavior owns claims.
+using System;
 using System.Linq;
 using TaleWorlds.Library;
 using ModifiedPolitics.SettlementAllocation.Domain;
@@ -24,7 +25,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         private static readonly bool EnablePhaseOneTakeover = false;
 #endif
         private readonly HashSet<Settlement> _adding = new HashSet<Settlement>();
-        private readonly HashSet<SettlementClaimantDecision> _prepared = new HashSet<SettlementClaimantDecision>();
+        private readonly Dictionary<SettlementClaimantDecision, SettlementElectionResult> _elections = new Dictionary<SettlementClaimantDecision, SettlementElectionResult>();
         private readonly SettlementAllocationBehavior _behavior;
         private readonly SettlementAllocationModel _model = new SettlementAllocationModel();
         private readonly SettlementAllocationService _service = new SettlementAllocationService();
@@ -145,7 +146,8 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 return;
 
             _behavior.PruneOrphanedClaims();
-            _prepared.RemoveWhere(decision => !decision.Kingdom.UnresolvedDecisions.Contains(decision));
+            foreach (var decision in _elections.Keys.Where(item => !item.Kingdom.UnresolvedDecisions.Contains(item)).ToArray())
+                ForgetElection(decision);
             foreach (var kingdom in Kingdom.All)
             {
                 CancelInvalidDecisions(kingdom);
@@ -174,12 +176,51 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             }
         }
 
-        /// <summary>Marks the preparation boundary once per live decision in this campaign session.</summary>
+        /// <summary>Calculates one complete snapshot for a due, valid native decision.</summary>
         private void PrepareElection(SettlementClaimantDecision decision)
         {
-            if (_prepared.Add(decision))
-                SettlementAllocationDiagnostics.ClaimStage(decision, "ElectionReady");
+            if (!Handles(decision) || decision.TriggerTime.IsFuture ||
+                !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
+                GetCancellationReason(decision) != null || _elections.ContainsKey(decision))
+                return;
+
+            PlayerClaimState? choice = null;
+            if (decision.Kingdom == Clan.PlayerClan?.Kingdom &&
+                _behavior.TryGetClaimState(decision.Settlement, out var state))
+            {
+                if (state == PlayerClaimState.Pending)
+                    return;
+                choice = state;
+            }
+
+            SettlementElectionResult result;
+            try
+            {
+                result = _model.CalculateElection(decision, choice);
+            }
+            catch (Exception exception)
+            {
+                // Suppress repeated random draws after an exceptional attempt in this campaign session.
+                _elections.Add(decision, null);
+                SettlementAllocationDiagnostics.ElectionFailed(decision, exception);
+                return;
+            }
+
+            _elections.Add(decision, result);
+            SettlementAllocationDiagnostics.ElectionPrepared(result);
         }
+
+        /// <summary>Returns the cached snapshot without re-running randomized preparation.</summary>
+        internal bool TryGetElection(SettlementClaimantDecision decision, out SettlementElectionResult result)
+        {
+            result = null;
+            return Handles(decision) && decision.Kingdom.UnresolvedDecisions.Contains(decision) &&
+                _elections.TryGetValue(decision, out result) && result != null;
+        }
+
+        /// <summary>Drops runtime data when the native decision ends.</summary>
+        internal void ForgetElection(SettlementClaimantDecision decision) => _elections.Remove(decision);
+
 
         /// <summary>Retires the notice for a settlement whose player claim has ended.</summary>
         internal void EndNotice(Settlement settlement) =>
