@@ -85,5 +85,25 @@
     <string id="osa_ar_aserai_armor_r" text="达西布衬锁甲"/>
     <string id="osa_ar_aserai_armor_l" text="达西长袍重皮甲"/>
     <string id="osa_ar_aserai_armor_q" text="达西布衬皮甲"/>
+    <string id="osa_tv_khuzait_armor_j" text="东方双色复合札甲"/>
+    <string id="osa_tv_khuzait_armor_o" text="东方缝合式复合札甲"/>
+    <string id="osa_ao_imperial_brass_scale_armor" text="黄铜复合鳞甲"/>
+    <string id="osa_ao_imperial_brass_scale_armor_b" text="铁制复合鳞甲"/>
+    <string id="osa_tv_khuzait_armor_l" text="东方双色札甲"/>
+    <string id="osa_tv_khuzait_armor_e" text="东方缝合式复合皮甲"/>
+    <string id="osa_tv_khuzait_armor_m" text="东方缝合式札甲"/>
+    <string id="osa_ar_khuzait_helmet_g" text="东方皮护颈尖顶盔"/>
+    <string id="osa_ao_durkhan_heavy_lamellar_helmet" text="东方重型札甲盔"/>
+    <string id="osa_ar_khuzait_lord_helmet_e" text="东方重型翎饰贵族盔"/>
+    <string id="osa_tv_khuzait_lord_helmet_b" text="东方毛皮翎饰贵族盔"/>
+    <string id="osa_ar_khuzait_lord_helmet_g" text="东方重型皮护颈尖顶盔"/>
+    <string id="osa_ar_goth_helmet_f" text="东方翎饰锁甲札盔"/>
+    <string id="osa_ar_goth_helmet_k" text="草原翎饰锁甲帽盔"/>
+    <string id="osa_tv_khuzait_lord_helmet_h2" text="东方镀金皮札战冠"/>
+    <string id="osa_tv_khuzait_helmet_y4" text="东方领主精饰翎盔"/>
+    <string id="osa_ar_khuzait_helmet_m" text="东方毛皮翎饰拼接札盔"/>
+    <string id="osa_tv_khuzait_helmet_x" text="东方翎饰锁甲札盔"/>
+    <string id="osa_ar_khuzait_armor_a" text="东方片甲"/>
+    <string id="osa_tv_khuzait_armor_k" text="东方缝合式长身复合札甲"/>
   </strings>
 </base>

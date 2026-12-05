@@ -348,4 +348,67 @@
 		<Flags
 			UseTeamColor="true" />
 	</Item>
+	<Item
+		id="AR_khuzait_armor_a"
+		name="{=osa_ar_khuzait_armor_a}Eastern Plated Armor"
+		mesh="AR_khuzait_armor_a"
+		culture="Culture.khuzait"
+		weight="18.6"
+		appearance="1"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="38"
+				leg_armor="14"
+				arm_armor="14"
+				covers_body="true"
+				has_gender_variations="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="TV_khuzait_armor_j"
+		name="{=osa_tv_khuzait_armor_j}Eastern Alternating Lamellar Coat Over Mail"
+		lod_atlas_index="3"
+		mesh="TV_khuzait_armor_j"
+		culture="Culture.khuzait"
+		weight="20.0"
+		appearance="1"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="52"
+				leg_armor="20"
+				arm_armor="10"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
+	<Item
+		id="TV_khuzait_armor_o"
+		name="{=osa_tv_khuzait_armor_o}Eastern Stitched Lamellar Vest Over Mail"
+		lod_atlas_index="3"
+		mesh="TV_khuzait_armor_o"
+		culture="Culture.khuzait"
+		weight="20.0"
+		appearance="1"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="46"
+				leg_armor="10"
+				arm_armor="10"
+				covers_body="true"
+				modifier_group="plate"
+				material_type="Plate" />
+		</ItemComponent>
+		<Flags
+			UseTeamColor="true" />
+	</Item>
 </Items>

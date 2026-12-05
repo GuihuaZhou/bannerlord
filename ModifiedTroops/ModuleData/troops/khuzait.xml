@@ -447,7 +447,7 @@
 					id="Item.steppe_leather_vambraces" />
 				<equipment
 					slot="Cape"
-					id="Item.lamellar_shoulders" />
+					id="Item.AR_vlandia_shoulders_d" />
 			</EquipmentRoster>
 			<EquipmentRoster>
 				<equipment
@@ -490,7 +490,61 @@
 					id="Item.khuzait_sword_3_t3" />
 				<equipment
 					slot="Body"
-					id="Item.eastern_lamellar_armor" />
+					id="Item.TV_khuzait_armor_l" />
+				<equipment
+					slot="Head"
+					id="Item.AR_khuzait_helmet_g" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.steppe_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.AR_vlandia_shoulders_d" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_lancer roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.khuzait_lance_1_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_guardian_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_sword_3_t3" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_e" />
+				<equipment
+					slot="Head"
+					id="Item.ao_durkhan_heavy_lamellar_helmet" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.steppe_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.AR_vlandia_shoulders_d" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_lancer roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.khuzait_lance_1_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_guardian_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_sword_3_t3" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_m" />
 				<equipment
 					slot="Head"
 					id="Item.spiked_helmet" />
@@ -502,7 +556,7 @@
 					id="Item.steppe_leather_vambraces" />
 				<equipment
 					slot="Cape"
-					id="Item.lamellar_shoulders" />
+					id="Item.AR_vlandia_shoulders_d" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="khuzait_troop_civilian_template_t2"
@@ -608,6 +662,62 @@
 					slot="Cape"
 					id="Item.AR_vlandia_shoulders_d" />
 			</EquipmentRoster>
+
+			<!-- Additional equipment roster randomly copied from khuzait_heavy_lancer roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.khuzait_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_guardian_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_sword_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.ao_imperial_brass_scale_armor" />
+				<equipment
+					slot="Head"
+					id="Item.AR_khuzait_lord_helmet_e" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.TV_khuzait_shoulder_f" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_heavy_lancer roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.khuzait_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_guardian_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_sword_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_k" />
+				<equipment
+					slot="Head"
+					id="Item.TV_khuzait_lord_helmet_b" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.TV_sturgia_shoulders_d" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_heavy_lancer roster 4. -->
 			<EquipmentRoster>
 				<equipment
 					slot="Item0"
@@ -623,7 +733,34 @@
 					id="Item.northern_brass_lamellar_over_mail" />
 				<equipment
 					slot="Head"
-					id="Item.eastern_vendel_helmet" />
+					id="Item.AR_khuzait_lord_helmet_g" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.AR_vlandia_shoulders_d" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_heavy_lancer roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.khuzait_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_guardian_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_sword_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.ao_imperial_brass_scale_armor_b" />
+				<equipment
+					slot="Head"
+					id="Item.TV_khuzait_lord_helmet_h2" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -633,6 +770,33 @@
 				<equipment
 					slot="Cape"
 					id="Item.TV_khuzait_shoulder_f" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_heavy_lancer roster 4. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.khuzait_lance_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_guardian_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_sword_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_j" />
+				<equipment
+					slot="Head"
+					id="Item.TV_khuzait_helmet_y4" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.TV_sturgia_shoulders_d" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="khuzait_troop_civilian_template_t3"
@@ -1046,7 +1210,67 @@
 					id="Item.steppe_arrows" />
 				<equipment
 					slot="Body"
-					id="Item.sturgian_lamellar_gambeson_heavy" />
+					id="Item.TV_khuzait_armor_l" />
+				<equipment
+					slot="Head"
+					id="Item.spiked_helmet" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.eastern_plated_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.eastern_studded_shoulders" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_torguud roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.steppe_heavy_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_polearm_1_t4" />
+				<equipment
+					slot="Item3"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_e" />
+				<equipment
+					slot="Head"
+					id="Item.spiked_helmet" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.eastern_plated_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.eastern_studded_shoulders" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_torguud roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.steppe_heavy_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_polearm_1_t4" />
+				<equipment
+					slot="Item3"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_m" />
 				<equipment
 					slot="Head"
 					id="Item.spiked_helmet" />
@@ -1159,7 +1383,7 @@
 					id="Item.bodkin_arrows_b" />
 				<equipment
 					slot="Body"
-					id="Item.brass_lamellar_over_mail" />
+					id="Item.TV_khuzait_armor_j" />
 				<equipment
 					slot="Head"
 					id="Item.TV_khuzait_lord_helmet_k" />
@@ -1173,6 +1397,8 @@
 					slot="Cape"
 					id="Item.AR_vlandia_shoulders_d" />
 			</EquipmentRoster>
+
+			<!-- Additional equipment roster randomly copied from khuzait_kheshig roster 2. -->
 			<EquipmentRoster>
 				<equipment
 					slot="Item0"
@@ -1188,10 +1414,100 @@
 					id="Item.bodkin_arrows_b" />
 				<equipment
 					slot="Body"
-					id="Item.brass_lamellar_over_mail" />
+					id="Item.ao_imperial_brass_scale_armor" />
 				<equipment
 					slot="Head"
-					id="Item.spiked_helmet" />
+					id="Item.AR_goth_helmet_f" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.eastern_plated_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.TV_khuzait_shoulder_f" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_kheshig roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.noble_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.bodkin_arrows_b" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_polearm_1_t4" />
+				<equipment
+					slot="Item3"
+					id="Item.bodkin_arrows_b" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_k" />
+				<equipment
+					slot="Head"
+					id="Item.AR_goth_helmet_k" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.eastern_plated_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.TV_sturgia_shoulders_d" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_kheshig roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.steppe_war_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.bodkin_arrows_b" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_polearm_1_t4" />
+				<equipment
+					slot="Item3"
+					id="Item.bodkin_arrows_b" />
+				<equipment
+					slot="Body"
+					id="Item.ao_imperial_brass_scale_armor_b" />
+				<equipment
+					slot="Head"
+					id="Item.TV_khuzait_lord_helmet_h2" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.eastern_plated_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.AR_vlandia_shoulders_d" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_kheshig roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.steppe_war_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.bodkin_arrows_b" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_polearm_1_t4" />
+				<equipment
+					slot="Item3"
+					id="Item.bodkin_arrows_b" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_j" />
+				<equipment
+					slot="Head"
+					id="Item.TV_khuzait_helmet_x" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -1296,7 +1612,7 @@
 					id="Item.khuzait_polearm_1_t4" />
 				<equipment
 					slot="Body"
-					id="Item.northern_brass_lamellar_over_mail" />
+					id="Item.TV_khuzait_armor_j" />
 				<!-- Original helmet retained for rollback:
 				<equipment
 					slot="Head"
@@ -1331,7 +1647,7 @@
 					id="Item.khuzait_polearm_1_t4" />
 				<equipment
 					slot="Body"
-					id="Item.northern_brass_lamellar_over_mail" />
+					id="Item.ao_imperial_brass_scale_armor" />
 				<!-- Original helmet retained for rollback:
 				<equipment
 					slot="Head"
@@ -1350,6 +1666,156 @@
 				<equipment
 					slot="Cape"
 					id="Item.TV_khuzait_shoulder_f" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_khans_guard roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.noble_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.bodkin_arrows_a" />
+				<equipment
+					slot="Item2"
+					id="Item.bodkin_arrows_a" />
+				<equipment
+					slot="Item3"
+					id="Item.khuzait_polearm_1_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_k" />
+				<equipment
+					slot="Head"
+					id="Item.AR_khuzait_lord_helmet_e" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.TV_sturgia_shoulders_d" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_khans_guard roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.noble_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.bodkin_arrows_a" />
+				<equipment
+					slot="Item2"
+					id="Item.bodkin_arrows_a" />
+				<equipment
+					slot="Item3"
+					id="Item.khuzait_polearm_1_t4" />
+				<equipment
+					slot="Body"
+					id="Item.ao_imperial_brass_scale_armor" />
+				<equipment
+					slot="Head"
+					id="Item.AR_goth_helmet_f" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.AR_vlandia_shoulders_d" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_khans_guard roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.noble_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.bodkin_arrows_a" />
+				<equipment
+					slot="Item2"
+					id="Item.bodkin_arrows_a" />
+				<equipment
+					slot="Item3"
+					id="Item.khuzait_polearm_1_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_j" />
+				<equipment
+					slot="Head"
+					id="Item.AR_goth_helmet_k" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.TV_khuzait_shoulder_f" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_khans_guard roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.steppe_war_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.bodkin_arrows_a" />
+				<equipment
+					slot="Item2"
+					id="Item.bodkin_arrows_a" />
+				<equipment
+					slot="Item3"
+					id="Item.khuzait_polearm_1_t4" />
+				<equipment
+					slot="Body"
+					id="Item.ao_imperial_brass_scale_armor_b" />
+				<equipment
+					slot="Head"
+					id="Item.TV_khuzait_lord_helmet_h2" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.TV_sturgia_shoulders_d" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_khans_guard roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.steppe_war_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.bodkin_arrows_a" />
+				<equipment
+					slot="Item2"
+					id="Item.bodkin_arrows_a" />
+				<equipment
+					slot="Item3"
+					id="Item.khuzait_polearm_1_t4" />
+				<equipment
+					slot="Body"
+					id="Item.ao_imperial_brass_scale_armor_b" />
+				<equipment
+					slot="Head"
+					id="Item.TV_khuzait_helmet_x" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.AR_vlandia_shoulders_d" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="khuzait_troop_civilian_template_t3"
@@ -1586,7 +2052,7 @@
 					id="Item.eastern_lamellar_armor" />
 				<equipment
 					slot="Head"
-					id="Item.plumed_lamellar_helmet" />
+					id="Item.AR_khuzait_helmet_g" />
 				<equipment
 					slot="Leg"
 					id="Item.reinforced_suede_boots" />
@@ -1612,7 +2078,97 @@
 					id="Item.khuzait_sword_3_t3" />
 				<equipment
 					slot="Body"
-					id="Item.eastern_lamellar_armor" />
+					id="Item.TV_khuzait_armor_l" />
+				<equipment
+					slot="Head"
+					id="Item.ao_durkhan_heavy_lamellar_helmet" />
+				<equipment
+					slot="Leg"
+					id="Item.reinforced_suede_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.studded_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.eastern_studded_shoulders" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_marksman roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.composite_steppe_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Item2"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Item3"
+					id="Item.khuzait_sword_3_t3" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_e" />
+				<equipment
+					slot="Head"
+					id="Item.plumed_lamellar_helmet" />
+				<equipment
+					slot="Leg"
+					id="Item.reinforced_suede_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.studded_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.eastern_studded_shoulders" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_marksman roster 2. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.composite_steppe_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Item2"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Item3"
+					id="Item.khuzait_sword_3_t3" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_m" />
+				<equipment
+					slot="Head"
+					id="Item.plumed_lamellar_helmet" />
+				<equipment
+					slot="Leg"
+					id="Item.reinforced_suede_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.studded_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.eastern_studded_shoulders" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_marksman roster 5. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.composite_steppe_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Item2"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Item3"
+					id="Item.khuzait_sword_3_t3" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_o" />
 				<equipment
 					slot="Head"
 					id="Item.plumed_lamellar_helmet" />
@@ -1865,10 +2421,91 @@
 					id="Item.khuzait_sword_5_t4" />
 				<equipment
 					slot="Body"
-					id="Item.eastern_lamellar_armor" />
+					id="Item.TV_khuzait_armor_l" />
+				<equipment
+					slot="Head"
+					id="Item.AR_khuzait_helmet_g" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_shoulder_white" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_darkhan roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.eastern_throwing_spear_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.stronger_footmans_wicker_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_sword_5_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_e" />
+				<equipment
+					slot="Head"
+					id="Item.ao_durkhan_heavy_lamellar_helmet" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_shoulder_white" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_darkhan roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.eastern_throwing_spear_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.stronger_eastern_wicker_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_sword_5_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_m" />
 				<equipment
 					slot="Head"
 					id="Item.plumed_lamellar_helmet" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_shoulder_white" />
+			</EquipmentRoster>
+			<!-- Additional equipment roster randomly copied from khuzait_darkhan roster 3. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.eastern_throwing_spear_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.stronger_eastern_wicker_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_sword_5_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_o" />
+				<equipment
+					slot="Head"
+					id="Item.AR_khuzait_helmet_g" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
