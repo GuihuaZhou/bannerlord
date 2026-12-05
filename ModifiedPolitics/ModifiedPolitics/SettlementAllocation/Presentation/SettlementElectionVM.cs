@@ -29,15 +29,16 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         private Clan _selected;
         private int _weight;
         private bool _hasSelection;
-        private bool _showingResultInquiry;
 
         public SettlementElectionVM()
         {
             EndDecisionHint = new BasicTooltipViewModel(GetConfirmHint);
+            RelationChangeHint = new BasicTooltipViewModel(() => RelationChangeText);
         }
 
         [DataSourceProperty] public InputKeyItemVM DoneInputKey { get; private set; }
         [DataSourceProperty] public BasicTooltipViewModel EndDecisionHint { get; }
+        [DataSourceProperty] public BasicTooltipViewModel RelationChangeHint { get; }
 
         internal void BindDoneInputKey(InputKeyItemVM key)
         {
@@ -88,8 +89,22 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
                 var vote = new ClanVote(Clan.PlayerClan, _selected,
                     _coordinator.GetPlayerVoteCost(_election, _selected, _weight), _weight);
-                return string.Join(", ", SettlementResolutionModel.CalculateRelations(_election, new[] { vote })
-                    .Select(change => $"{change.Candidate.Name} {change.Delta:+0;-0}"));
+                var groups = SettlementResolutionModel.CalculateRelations(_election, new[] { vote })
+                    .Where(change => change.Delta != 0)
+                    .GroupBy(change => change.Delta)
+                    .OrderByDescending(group => group.Key);
+                var separator = Label("{=MP_ElectionRelationSeparator}, ");
+                return string.Join("\n\n", groups.Select(group =>
+                {
+                    var heading = group.Key > 0
+                        ? "{=MP_ElectionRelationIncrease}Relation improves ({DELTA}):"
+                        : "{=MP_ElectionRelationDecrease}Relation drops ({DELTA}):";
+                    var text = new TextObject(heading);
+                    text.SetTextVariable("DELTA", group.Key.ToString("+0;-0"));
+                    var style = group.Key > 0 ? "IncreaseStyle" : "DecreaseStyle";
+                    return $"<a style=\"{style}\"><b>{text}</b></a>\n" +
+                        string.Join(separator, group.Select(change => change.Candidate.Name.ToString()));
+                }));
             }
         }
 
@@ -395,15 +410,11 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 OnPropertyChanged(property);
         }
 
-        /// <summary>Ends result presentation after the popup finishes its UI timer.</summary>
+        /// <summary>Closes the election after the native result presentation finishes.</summary>
         public void ExecuteDone()
         {
-            if (!IsResult || _showingResultInquiry)
-                return;
-
-            _showingResultInquiry = true;
-            InformationManager.ShowInquiry(new InquiryData(Title, GetSelection(), true, false,
-                GameTexts.FindText("str_ok").ToString(), "", CloseInternal, null), false, false);
+            if (IsResult)
+                CloseInternal();
         }
 
         public void ExecuteClose()
@@ -421,7 +432,6 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             _coordinator = null;
             _election = null;
             _result = null;
-            _showingResultInquiry = false;
             SettlementInfo = null;
             _selected = null;
             _hasSelection = false;

@@ -102,7 +102,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public MBBindingList<SettlementElectionSupporterVM> SupportersOfThisOption => Supporters;
         [DataSourceProperty] public int WinPercentage => Clan == null ? 0 : (int)_owner.PreviewRate(Clan);
         [DataSourceProperty] public int InitialPercentage => Clan == null ? 0 : (int)_election.GetSupportRate(Clan);
-        [DataSourceProperty] public string WinPercentageStr => Clan == null ? "" : Tally;
+        [DataSourceProperty] public string WinPercentageStr => Clan == null ? "" : $"{_owner.PreviewRate(Clan):0.#}%";
 
         [DataSourceProperty] public string CardBrush => IsOptionForAbstain ? "Kingdom.Voter.Abstain.Tuple" : "Kingdom.Voter.Tuple";
         [DataSourceProperty] public int CurrentSupportWeightIndex => IsSelected ? _owner.SelectedWeight - 1 : -1;

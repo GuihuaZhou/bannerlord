@@ -637,8 +637,10 @@
     <string id="MP_ElectionChooseCandidate" text="请选择候选氏族。" />
     <string id="MP_ElectionChooseStrength" text="请选择支持力度。" />
     <string id="MP_ElectionInsufficientInfluence" text="影响力不足。" />
-    <string id="MP_ElectionSupporterHint" text="{HERO}：{VOTES}票，{COST}影响力" />
     <string id="MP_ElectionFinalCost" text="实际扣除影响力：{VALUE}" />
     <string id="MP_ElectionExpectedCost" text="预计消耗影响力：{VALUE}" />
+    <string id="MP_ElectionRelationIncrease" text="关系提升（{DELTA}）：" />
+    <string id="MP_ElectionRelationDecrease" text="关系降低（{DELTA}）：" />
+    <string id="MP_ElectionRelationSeparator" text="、" />
   </strings>
 </base>

@@ -32,10 +32,10 @@
                         <!--Options-->
                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginTop="55" DoNotAcceptEvents="true">
                           <Children>
-                            <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="640" MarginLeft="40" MarginRight="40" ClipRect="ClipRect" InnerPanel="ClipRect\ElectionCards" HorizontalScrollbar="HorizontalScrollbar" AutoHideScrollBars="true">
+                            <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="675" MarginLeft="40" MarginRight="40" ClipRect="ClipRect" InnerPanel="ClipRect\ElectionCards" HorizontalScrollbar="HorizontalScrollbar" AutoHideScrollBars="true">
                               <Children>
                                 <NavigationScopeTargeter ScopeID="SettlementElectionCards" ScopeParent="..\ClipRect" ScopeMovements="Horizontal" />
-                                <Widget Id="ClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginBottom="20" ClipContents="true">
+                                <Widget Id="ClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginBottom="30" ClipContents="true">
                                   <Children>
                                     <NavigatableListPanel DataSource="{DecisionOptionsList}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" Id="ElectionCards" StackLayout.LayoutMethod="HorizontalLeftToRight">
                                       <ItemTemplate>
@@ -96,11 +96,16 @@
                             </Widget>
                           </Children>
                         </ListPanel>
-                        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Bottom" MarginBottom="15" HorizontalAlignment="Left" MarginLeft="25" StackLayout.LayoutMethod="VerticalTopToBottom" IsEnabled="false">
+                        <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" VerticalAlignment="Bottom" MarginBottom="15" HorizontalAlignment="Left" MarginLeft="25" StackLayout.LayoutMethod="VerticalTopToBottom">
                           <Children>
                             <!--Influence Cost-->
                             <RichTextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Brush="Kingdom.DecisionParagraph.Text" Text="@InfluenceCostText" />
-                            <RichTextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" Brush="Kingdom.DecisionParagraph.Text" Text="@RelationChangeText" SuggestedWidth="410" SuggestedHeight="45" />
+                            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="480" SuggestedHeight="115" ClipContents="true">
+                              <Children>
+                                <RichTextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Brush="Kingdom.Decision.RelationChange.Text" Brush.TextHorizontalAlignment="Left" Text="@RelationChangeText" />
+                                <HintWidget DataSource="{RelationChangeHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
+                              </Children>
+                            </Widget>
                             <!--Relation Change Text-->
                           </Children>
                         </ListPanel>

@@ -135,7 +135,7 @@
                 </FillBarWidget>
               </Children>
             </Widget>
-            <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Bottom" PositionYOffset="10" Brush="Kingdom.Voter.Totals.Text" Text="@WinPercentageStr" />
+            <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Bottom" PositionYOffset="0" Brush="Kingdom.Voter.Totals.Text" Text="@WinPercentageStr" />
           </Children>
         </Widget>
       </Children>

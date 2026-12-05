@@ -4,25 +4,20 @@ using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using TaleWorlds.Localization;
+using System.Collections.Generic;
 using TaleWorlds.Core.ViewModelCollection.Information;
 
 namespace ModifiedPolitics.SettlementAllocation.Presentation
 {
     public sealed class SettlementElectionSupporterVM : ViewModel
     {
-        private readonly BasicTooltipViewModel _hint;
+        private readonly Hero _hero;
+        private readonly int _influence;
 
         internal SettlementElectionSupporterVM(Hero hero, int weight, int influence)
         {
-            _hint = new BasicTooltipViewModel(() =>
-            {
-                var text = new TextObject("{=MP_ElectionSupporterHint}{HERO}: {VOTES} votes, {COST} influence");
-                text.SetTextVariable("HERO", hero?.Name.ToString() ?? "");
-                text.SetTextVariable("VOTES", weight);
-                text.SetTextVariable("COST", influence);
-                return text.ToString();
-            });
+            _hero = hero;
+            _influence = influence;
             Visual = new CharacterImageIdentifierVM(hero == null ? null : CampaignUIHelper.GetCharacterCode(hero.CharacterObject, false));
             SupportWeightImagePath = WeightImage(weight);
         }
@@ -33,7 +28,21 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         internal static string WeightImage(int weight) =>
             weight >= 1 && weight <= 3 ? @"SPKingdom\voter_strength" + weight : "";
 
-        public void ExecuteBeginHint() => _hint.ExecuteBeginHint();
-        public void ExecuteEndHint() => _hint.ExecuteEndHint();
+        public void ExecuteBeginHint()
+        {
+            if (_hero == null)
+                return;
+
+            GameTexts.SetVariable("AMOUNT", _influence);
+            GameTexts.SetVariable("INFLUENCE_ICON", "{=!}<img src=\"General\\Icons\\Influence@2x\" extend=\"5\">");
+            var rows = new List<TooltipProperty>
+            {
+                new TooltipProperty(_hero.Name.ToString(), GameTexts.FindText("str_amount_with_influence_icon").ToString(),
+                    0, false, TooltipProperty.TooltipPropertyFlags.None, null)
+            };
+            InformationManager.ShowTooltip(typeof(List<TooltipProperty>), new object[] { rows });
+        }
+
+        public void ExecuteEndHint() => MBInformationManager.HideInformations();
     }
 }
