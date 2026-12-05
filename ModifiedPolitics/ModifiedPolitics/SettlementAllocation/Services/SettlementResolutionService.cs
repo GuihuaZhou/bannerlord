@@ -2,7 +2,7 @@
 using System;
 using ModifiedPolitics.SettlementAllocation.Diagnostics;
 using ModifiedPolitics.SettlementAllocation.Domain;
-using TaleWorlds.CampaignSystem;
+using ModifiedPolitics.SettlementAllocation.Patches;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.Library;
@@ -56,7 +56,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                 stage = "KingdomConclusion";
                 decision.Kingdom.OnKingdomDecisionConcluded();
                 stage = "CampaignConclusion";
-                CampaignEventDispatcher.Instance.OnKingdomDecisionConcluded(decision, plan.Chosen, isPlayerInvolved);
+                SettlementAllocationPatches.DispatchConclusion(decision, plan.Chosen, isPlayerInvolved);
                 return true;
             }
             catch (Exception exception)

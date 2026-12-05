@@ -6,6 +6,7 @@ using ModifiedPolitics.Tool;
 using TaleWorlds.Localization;
 using TaleWorlds.Core;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.MapNotificationTypes;
 using ModifiedPolitics.SettlementAllocation.Coordinators;
 using ModifiedPolitics.SettlementAllocation.Services;
@@ -36,7 +37,11 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             var publish = AccessTools.Method(typeof(CampaignInformationManager), nameof(CampaignInformationManager.NewMapNoticeAdded));
             var filtersNativeNotices = publish != null && Harmony.GetPatchInfo(publish)?.Prefixes.Any(
                 patch => patch.PatchMethod.DeclaringType == typeof(NativeNoticePatch)) == true;
-            if (registered && intercepted && filtersStaleNotices && filtersNativeNotices && SettlementAllocationService.CanSetTriggerTime)
+            var conclusion = AccessTools.Method(typeof(KingdomVoteNotificationItemVM), "OnDecisionConcluded");
+            var preservesResult = conclusion != null && Harmony.GetPatchInfo(conclusion)?.Prefixes.Any(
+                patch => patch.PatchMethod.DeclaringType == typeof(ResultNoticeLifetimePatch)) == true;
+            if (registered && intercepted && filtersStaleNotices && filtersNativeNotices && preservesResult &&
+                SettlementAllocationService.CanSetTriggerTime)
                 return true;
 
             ModLogger.FileError(new TextObject("{=MP_ClaimHooksFailed}[Settlement Allocation] Required claim notice hooks or the native trigger setter are unavailable.").ToString());
@@ -58,18 +63,34 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             private static bool Prefix(InformationData data) =>
                 data is SettlementClaimMapNotification || data is SettlementElectionMapNotification
                     ? data.IsValid()
-                    : AllowNativeNotice(data);
+                    : !IsManagedVoteNotice(data) || IsOffQueue((KingdomDecisionMapNotification)data);
         }
 
-        private static bool AllowNativeNotice(InformationData data) =>
-            !(data is KingdomDecisionMapNotification vote) ||
-            SettlementAllocationCoordinator.Current?.Handles(vote.Decision) != true;
+        private static bool IsManagedVoteNotice(InformationData data) =>
+            data is KingdomDecisionMapNotification vote &&
+            SettlementAllocationCoordinator.Current?.Handles(vote.Decision) == true;
+
+        // The publication hook rejects start notices before they can enter the saved list.
+        // At VM creation, a queued decision still represents a stale start notice.
+        private static bool IsOffQueue(KingdomDecisionMapNotification notice) =>
+            notice.Decision?.Kingdom is Kingdom kingdom && !kingdom.UnresolvedDecisions.Contains(notice.Decision);
+
+        [HarmonyPatch(typeof(KingdomVoteNotificationItemVM), "OnDecisionConcluded")]
+        private static class ResultNoticeLifetimePatch
+        {
+            [HarmonyPrefix]
+            private static bool Prefix(KingdomVoteNotificationItemVM __instance, KingdomDecision decision) =>
+                !SettlementAllocationPatches.IsDispatchingConclusion(decision) ||
+                !(__instance.Data is KingdomDecisionMapNotification notice) ||
+                !ReferenceEquals(notice.Decision, decision) || !IsOffQueue(notice);
+        }
 
         [HarmonyPatch(typeof(CampaignInformationManager), nameof(CampaignInformationManager.NewMapNoticeAdded))]
         private static class NativeNoticePatch
         {
             [HarmonyPrefix]
-            private static bool Prefix(InformationData informationData) => AllowNativeNotice(informationData);
+            private static bool Prefix(InformationData informationData) => !IsManagedVoteNotice(informationData) ||
+                SettlementAllocationPatches.IsDispatchingConclusion(((KingdomDecisionMapNotification)informationData).Decision);
         }
 
         [HarmonyPatch(typeof(MapNotificationItemBaseVM), nameof(MapNotificationItemBaseVM.ExecuteRemove))]

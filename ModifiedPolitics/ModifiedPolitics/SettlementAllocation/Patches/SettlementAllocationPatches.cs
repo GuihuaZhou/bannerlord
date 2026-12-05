@@ -159,13 +159,34 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             }
         }
 
+        [ThreadStatic]
+        private static SettlementClaimantDecision _concludingDecision;
+
+        /// <summary>Allows native result notifications only while dispatching this decision's conclusion.</summary>
+        internal static void DispatchConclusion(SettlementClaimantDecision decision, DecisionOutcome outcome, bool isPlayerInvolved)
+        {
+            var previous = _concludingDecision;
+            _concludingDecision = decision;
+            try
+            {
+                CampaignEventDispatcher.Instance.OnKingdomDecisionConcluded(decision, outcome, isPlayerInvolved);
+            }
+            finally
+            {
+                _concludingDecision = previous;
+            }
+        }
+
+        internal static bool IsDispatchingConclusion(KingdomDecision decision) =>
+            decision != null && ReferenceEquals(_concludingDecision, decision);
+
         [HarmonyPatch(typeof(KingdomDecision), "get_NotifyPlayer")]
         private static class NativeNotificationPatch
         {
             [HarmonyPostfix]
             private static void Postfix(KingdomDecision __instance, ref bool __result)
             {
-                if (Handles(__instance))
+                if (Handles(__instance) && !IsDispatchingConclusion(__instance))
                     __result = false;
             }
         }
