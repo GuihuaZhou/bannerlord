@@ -798,7 +798,7 @@
 					id="Item.steppe_guardian_shield" />
 				<equipment
 					slot="Head"
-					id="Item.AR_aserai_helmet_zc" />
+					id="Item.AR_aserai_helmet_j" />
 				<equipment
 					slot="Body"
 					id="Item.AR_aserai_armor_r" />
@@ -934,7 +934,7 @@
 					id="Item.noyans_shield" />
 				<equipment
 					slot="Head"
-					id="Item.AR_aserai_helmet_zc" />
+					id="Item.TV_aserai_helmet_x" />
 				<equipment
 					slot="Body"
 					id="Item.AR_aserai_armor_t2" />
@@ -1023,7 +1023,7 @@
 					id="Item.noyans_shield" />
 				<equipment
 					slot="Head"
-					id="Item.AR_aserai_helmet_zc" />
+					id="Item.AR_aserai_helmet_j" />
 				<equipment
 					slot="Body"
 					id="Item.AO_aserai_armor_b" />
@@ -1127,37 +1127,6 @@
 					id="Item.steel_round_shield" />
 				<equipment
 					slot="Head"
-					id="Item.AR_aserai_lord_helmet_h" />
-				<equipment
-					slot="Body"
-					id="Item.AR_aserai_armor_u2" />
-				<equipment
-					slot="Leg"
-					id="Item.northern_plated_boots" />
-				<equipment
-					slot="Gloves"
-					id="Item.reinforced_leather_vambraces" />
-				<equipment
-					slot="Horse"
-					id="Item.aserai_horse" />
-				<equipment
-					slot="HorseHarness"
-					id="Item.half_mail_and_plate_barding" />
-			</EquipmentRoster>
-
-			<!-- Additional equipment roster based on ghilman_tier_3 roster 1. -->
-			<EquipmentRoster>
-				<equipment
-					slot="Item0"
-					id="Item.khuzait_lance_3_t5" />
-				<equipment
-					slot="Item1"
-					id="Item.aserai_sword_4_t4" />
-				<equipment
-					slot="Item2"
-					id="Item.steel_round_shield" />
-				<equipment
-					slot="Head"
 					id="Item.AR_aserai_lord_helmet_i" />
 				<equipment
 					slot="Body"
@@ -1177,6 +1146,37 @@
 				<equipment
 					slot="Cape"
 					id="Item.TV_khuzait_shoulder_f" />
+			</EquipmentRoster>
+
+			<!-- Additional equipment roster based on ghilman_tier_3 roster 1. -->
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.khuzait_lance_3_t5" />
+				<equipment
+					slot="Item1"
+					id="Item.aserai_sword_4_t4" />
+				<equipment
+					slot="Item2"
+					id="Item.steel_round_shield" />
+				<equipment
+					slot="Head"
+					id="Item.AR_aserai_lord_helmet_h" />
+				<equipment
+					slot="Body"
+					id="Item.AR_aserai_armor_u2" />
+				<equipment
+					slot="Leg"
+					id="Item.northern_plated_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Horse"
+					id="Item.aserai_horse" />
+				<equipment
+					slot="HorseHarness"
+					id="Item.half_mail_and_plate_barding" />
 			</EquipmentRoster>
 			<!-- Additional equipment roster based on ghilman_tier_3 roster 2. -->
 			<EquipmentRoster>
@@ -1243,6 +1243,38 @@
 				<equipment
 					slot="Cape"
 					id="Item.AR_vlandia_shoulders_d" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.khuzait_lance_3_t5" />
+				<equipment
+					slot="Item1"
+					id="Item.aserai_sword_4_t4" />
+				<equipment
+					slot="Item2"
+					id="Item.steel_round_shield" />
+				<equipment
+					slot="Head"
+					id="Item.AR_aserai_helmet_zc" />
+				<equipment
+					slot="Body"
+					id="Item.tv_empire_armor_s2" />
+				<equipment
+					slot="Leg"
+					id="Item.northern_plated_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Horse"
+					id="Item.aserai_horse" />
+				<equipment
+					slot="HorseHarness"
+					id="Item.half_mail_and_plate_barding" />
+				<equipment
+					slot="Cape"
+					id="Item.TV_khuzait_shoulder_f" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="aserai_troop_civilian_template_t3"

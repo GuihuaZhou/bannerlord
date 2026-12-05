@@ -131,7 +131,7 @@
 					id="Item.triangluar_spear_t3" />
 				<equipment
 					slot="Head"
-					id="Item.TV_nord_helmet_t4" />
+					id="Item.leatherlame_roundkettle_over_imperial_leather" />
 				<!-- Original body armor retained for rollback:
 				<equipment
 					slot="Body"
@@ -169,7 +169,7 @@
 					id="Item.triangluar_spear_t3" />
 				<equipment
 					slot="Head"
-					id="Item.ao_imperial_nasal_spangenhelmet_with_mail" />
+					id="Item.leatherlame_roundkettle_over_imperial_leather" />
 				<equipment
 					slot="Body"
 					id="Item.tv_empire_armor_q" />
@@ -266,7 +266,7 @@
 					id="Item.leather_cavalier_boots" />
 				<equipment
 					slot="Head"
-					id="Item.TV_nord_helmet_t4" />
+					id="Item.roundkettle_over_imperial_mail" />
 			</EquipmentRoster>
 			<EquipmentRoster>
 				<equipment
@@ -306,7 +306,7 @@
 					id="Item.leather_cavalier_boots" />
 				<equipment
 					slot="Head"
-					id="Item.TV_nord_helmet_t4" />
+					id="Item.ironlame_roundkettle_over_imperial_mail" />
 			</EquipmentRoster>
 			<EquipmentRoster>
 				<equipment
@@ -346,7 +346,7 @@
 					id="Item.leather_cavalier_boots" />
 				<equipment
 					slot="Head"
-					id="Item.TV_nord_helmet_t4" />
+					id="Item.leatherlame_roundkettle_over_imperial_mail" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="empire_troop_civilian_template_t2"
@@ -443,7 +443,7 @@
 					id="Item.empire_mace_1_t2" />
 				<equipment
 					slot="Head"
-					id="Item.TV_nord_helmet_t4" />
+					id="Item.roundkettle_over_imperial_leather" />
 				<!-- Original body armor retained for rollback:
 				<equipment
 					slot="Body"
@@ -478,7 +478,7 @@
 					id="Item.empire_mace_1_t2" />
 				<equipment
 					slot="Head"
-					id="Item.ao_imperial_nasal_spangenhelmet_with_mail" />
+					id="Item.roundkettle_over_imperial_leather" />
 				<equipment
 					slot="Body"
 					id="Item.tv_empire_armor_q" />
@@ -565,7 +565,7 @@
 					id="Item.leather_shoes" />
 				<equipment
 					slot="Head"
-					id="Item.ao_imperial_nasal_spangenhelmet_with_mail" />
+					id="Item.ironlame_roundkettle_over_imperial_mail" />
 				<!-- Original cape retained for rollback:
 				<equipment
 					slot="Cape"
@@ -602,7 +602,7 @@
 					id="Item.wrapped_shoes" />
 				<equipment
 					slot="Head"
-					id="Item.ao_imperial_nasal_spangenhelmet_with_mail" />
+					id="Item.leatherlame_roundkettle_over_imperial_leather" />
 				<!-- Original cape retained for rollback:
 				<equipment
 					slot="Cape"
@@ -686,7 +686,7 @@
 					id="Item.leather_cavalier_boots" />
 				<equipment
 					slot="Head"
-					id="Item.roman_helmet_z" />
+					id="Item.roundkettle_over_imperial_mail" />
 				<equipment
 					slot="Cape"
 					id="Item.imperial_studded_strip_shoulders" />
@@ -718,7 +718,7 @@
 					id="Item.leather_cavalier_boots" />
 				<equipment
 					slot="Head"
-					id="Item.AR_roman_helmet_d_strips_mail" />
+					id="Item.ironlame_roundkettle_over_imperial_mail" />
 				<equipment
 					slot="Cape"
 					id="Item.empire_warrior_padded_armor_shoulder" />
@@ -756,7 +756,7 @@
 					id="Item.leather_cavalier_boots" />
 				<equipment
 					slot="Head"
-					id="Item.AR_roman_helmet_e_strips_mail" />
+					id="Item.leatherlame_roundkettle_over_imperial_mail" />
 				<equipment
 					slot="Cape"
 					id="Item.imperial_studded_strip_shoulders" />
@@ -783,7 +783,7 @@
 					id="Item.leather_cavalier_boots" />
 				<equipment
 					slot="Head"
-					id="Item.roman_helmet_z" />
+					id="Item.roundkettle_over_imperial_mail" />
 				<equipment
 					slot="Cape"
 					id="Item.imperial_studded_strip_shoulders" />
@@ -807,7 +807,7 @@
 					id="Item.leather_cavalier_boots" />
 				<equipment
 					slot="Head"
-					id="Item.AR_roman_helmet_d_strips_mail" />
+					id="Item.ironlame_roundkettle_over_imperial_mail" />
 				<equipment
 					slot="Cape"
 					id="Item.empire_warrior_padded_armor_shoulder" />

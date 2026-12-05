@@ -113,5 +113,7 @@
     <string id="osa_roman_helmet_z" text="布护颈高盔"/>
     <string id="osa_ar_roman_helmet_d_strips_mail" text="翎饰锁甲高盔"/>
     <string id="osa_ar_roman_helmet_e_strips_mail" text="锁甲高盔"/>
+    <string id="osa_tv_aserai_helmet_x" text="达西精饰锁甲拼接盔"/>
+    <string id="osa_tv_khuzait_lord_helmet_j" text="东方镀金贵族皮札盔"/>
   </strings>
 </base>
