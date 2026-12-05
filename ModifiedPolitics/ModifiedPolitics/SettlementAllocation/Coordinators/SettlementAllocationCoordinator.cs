@@ -28,6 +28,10 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         private readonly Dictionary<SettlementClaimantDecision, SettlementElectionResult> _elections = new Dictionary<SettlementClaimantDecision, SettlementElectionResult>();
         private readonly SettlementAllocationBehavior _behavior;
         private readonly SettlementAllocationModel _model = new SettlementAllocationModel();
+        private readonly HashSet<SettlementClaimantDecision> _resolutionAttempts = new HashSet<SettlementClaimantDecision>();
+        private readonly HashSet<SettlementClaimantDecision> _resolving = new HashSet<SettlementClaimantDecision>();
+        private readonly SettlementResolutionModel _resolutionModel = new SettlementResolutionModel();
+        private readonly SettlementResolutionService _resolutionService = new SettlementResolutionService();
         private readonly SettlementAllocationService _service = new SettlementAllocationService();
 
         internal SettlementAllocationCoordinator(SettlementAllocationBehavior behavior)
@@ -38,7 +42,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         internal static SettlementAllocationCoordinator Current =>
             Campaign.Current?.GetCampaignBehavior<SettlementAllocationBehavior>()?.Coordinator;
 
-        internal bool IsEnabled => EnablePhaseOneTakeover && SettlementAllocationPatches.IsReady;
+        internal bool IsEnabled => EnablePhaseOneTakeover && SettlementAllocationPatches.IsReady && SettlementResolutionModel.IsReady;
 
         /// <summary>Recognizes the exact native allocation decision in a controlled campaign.</summary>
         internal bool Handles(KingdomDecision decision)
@@ -208,6 +212,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
 
             _elections.Add(decision, result);
             SettlementAllocationDiagnostics.ElectionPrepared(result);
+            TryResolveElection(result);
         }
 
         /// <summary>Returns the cached snapshot without re-running randomized preparation.</summary>
@@ -219,7 +224,81 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         }
 
         /// <summary>Drops runtime data when the native decision ends.</summary>
-        internal void ForgetElection(SettlementClaimantDecision decision) => _elections.Remove(decision);
+        internal void ForgetElection(SettlementClaimantDecision decision)
+        {
+            if (_resolving.Contains(decision))
+                return;
+
+            _elections.Remove(decision);
+            _resolutionAttempts.Remove(decision);
+        }
+
+        /// <summary>Resolves complete ordinary voting once. Interactive choices remain pending until supplied explicitly.</summary>
+        internal bool TryResolveElection(SettlementElectionResult election)
+        {
+            var decision = election.Decision;
+            if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
+                election.RequiresPlayerVote || !_elections.TryGetValue(decision, out var cached) ||
+                !ReferenceEquals(election, cached))
+                return false;
+
+            var ruler = decision.DetermineChooser();
+            if (ruler != null && ruler == Clan.PlayerClan)
+                return false;
+
+            if (!_resolutionAttempts.Add(decision))
+                return false;
+
+            _resolving.Add(decision);
+            try
+            {
+                if (GetCancellationReason(decision) != null || ruler == null ||
+                    !_model.GetEligibleVoters(decision).Contains(ruler))
+                    return RejectResolution(decision, "InvalidDecisionOrRuler");
+
+                if (election.EligibleClans.Count == 0)
+                    return RejectResolution(decision, "NoEligibleRecipients");
+
+                if (!new HashSet<Clan>(_model.GetEligibleClans(decision)).SetEquals(election.EligibleClans) ||
+                    !new HashSet<Clan>(_model.GetEligibleVoters(decision)).SetEquals(election.EligibleVoters))
+                    return RejectResolution(decision, "EligibilityChanged");
+
+                var plan = _resolutionModel.Calculate(election, ruler);
+                if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
+                    decision.DetermineChooser() != ruler || GetCancellationReason(decision) != null ||
+                    !_model.GetEligibleClans(decision).Contains(plan.Recipient))
+                    return RejectResolution(decision, "PreflightChanged");
+
+                if (plan.Costs.Any(cost => cost.Value > 0 && !(cost.Key.Influence >= cost.Value)))
+                    return RejectResolution(decision, "InsufficientInfluence");
+
+                SettlementAllocationDiagnostics.ResolutionPlanned(plan);
+                if (!_resolutionService.Execute(plan, election.Votes.Any(vote => vote.Voter == Clan.PlayerClan)))
+                    return false;
+
+                SettlementAllocationDiagnostics.ResolutionCompleted(plan);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                SettlementAllocationDiagnostics.ResolutionFailed(decision, "Preparation", exception);
+                return false;
+            }
+            finally
+            {
+                _resolving.Remove(decision);
+                if (!decision.Kingdom.UnresolvedDecisions.Contains(decision))
+                    ForgetElection(decision);
+            }
+        }
+
+        private static bool RejectResolution(SettlementClaimantDecision decision, string reason)
+        {
+            SettlementAllocationDiagnostics.ResolutionRejected(decision, reason);
+            return false;
+        }
+
+
 
 
         /// <summary>Retires the notice for a settlement whose player claim has ended.</summary>
@@ -241,7 +320,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
 
             foreach (var decision in kingdom.UnresolvedDecisions.OfType<SettlementClaimantDecision>().ToArray())
             {
-                if (!Handles(decision) || !kingdom.UnresolvedDecisions.Contains(decision))
+                if (!Handles(decision) || _resolving.Contains(decision) || !kingdom.UnresolvedDecisions.Contains(decision))
                     continue;
 
                 var reason = GetCancellationReason(decision);

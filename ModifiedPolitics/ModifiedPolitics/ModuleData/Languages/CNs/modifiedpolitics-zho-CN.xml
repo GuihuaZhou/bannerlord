@@ -597,5 +597,13 @@
     <string id="MP_ElectionAbstain" text="弃权" />
     <string id="MP_ElectionBudget" text="申请预算 {VALUE}" />
     <string id="MP_ElectionCooperation" text="合作分 {VALUE}" />
+    <string id="MP_ResolutionPlanned" text="[封地分配] {KINGDOM}的{SETTLEMENT}由{RULER}裁决授予{RECIPIENT}。议会推荐={COUNCIL}，推荐支持率={RATE}%，推翻费用={COST}" />
+    <string id="MP_ResolutionCompleted" text="[封地分配] {KINGDOM}已将{SETTLEMENT}授予{RECIPIENT}。" />
+    <string id="MP_ResolutionRejected" text="[封地分配] {KINGDOM}未能完成{SETTLEMENT}分配。原因={REASON}" />
+    <string id="MP_ResolutionFailed" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配执行失败。阶段={STAGE}，错误={ERROR}" />
+    <string id="MP_ResolutionCost" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{CLAN}支付{COST}影响力。" />
+    <string id="MP_ResolutionRelation" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{VOTER}与{CANDIDATE}的预定关系变化为{DELTA}。" />
+    <string id="MP_ResolutionScore" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{RULER}对{CLAN}的支持评分为{SCORE}。" />
+    <string id="MP_ResolutionOverride" text="[封地分配] {KINGDOM}推翻议会推荐的{COUNCIL}，将{SETTLEMENT}授予{RECIPIENT}。推翻费用={COST}" />
   </strings>
 </base>

@@ -83,6 +83,91 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         internal static void ElectionFailed(SettlementClaimantDecision decision, Exception exception) =>
             Write(decision, "{=MP_ElectionFailed}[Settlement Allocation] {KINGDOM} could not prepare the election for {SETTLEMENT}. error={REASON}", exception.ToString(), true);
 
+        /// <summary>Logs the ruling and its precomputed effects for the player's kingdom.</summary>
+        internal static void ResolutionPlanned(SettlementResolutionResult plan)
+        {
+            var decision = plan.Election.Decision;
+            if (!IsPlayerKingdom(decision))
+                return;
+
+            var text = ElectionText(decision, "{=MP_ResolutionPlanned}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {RULER} selected {RECIPIENT}. council={COUNCIL} support={RATE}% override cost={COST}");
+            text.SetTextVariable("RULER", plan.Ruler.Name);
+            text.SetTextVariable("RECIPIENT", plan.Recipient.Name);
+            text.SetTextVariable("COUNCIL", plan.Recommended?.Name ?? new TextObject("{=MP_ElectionNone}None"));
+            text.SetTextVariable("RATE", plan.Recommended == null ? "0" : plan.Election.GetSupportRate(plan.Recommended).ToString("0.##"));
+            text.SetTextVariable("COST", plan.OverrideCost);
+            ModLogger.FileInfo(text.ToString());
+
+            foreach (var score in plan.Scores)
+            {
+                var detail = ElectionText(decision, "{=MP_ResolutionScore}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {RULER} scored {CLAN} at {SCORE}.");
+                detail.SetTextVariable("RULER", plan.Ruler.Name);
+                detail.SetTextVariable("CLAN", score.Key.Name);
+                detail.SetTextVariable("SCORE", score.Value.ToString("0.##"));
+                ModLogger.FileDebug(detail.ToString());
+            }
+
+            foreach (var cost in plan.Costs)
+            {
+                var detail = ElectionText(decision, "{=MP_ResolutionCost}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN} pays {COST} influence.");
+                detail.SetTextVariable("CLAN", cost.Key.Name);
+                detail.SetTextVariable("COST", cost.Value);
+                ModLogger.FileDebug(detail.ToString());
+            }
+
+            foreach (var change in plan.Relations)
+            {
+                var detail = ElectionText(decision, "{=MP_ResolutionRelation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {VOTER} and {CANDIDATE}, relation delta={DELTA}.");
+                detail.SetTextVariable("VOTER", change.Voter.Name);
+                detail.SetTextVariable("CANDIDATE", change.Candidate.Name);
+                detail.SetTextVariable("DELTA", change.Delta);
+                ModLogger.FileDebug(detail.ToString());
+            }
+        }
+
+        /// <summary>Reports successful native completion after its callback returns.</summary>
+        internal static void ResolutionCompleted(SettlementResolutionResult plan)
+        {
+            if (!IsPlayerKingdom(plan.Election.Decision))
+                return;
+
+            var text = ElectionText(plan.Election.Decision, "{=MP_ResolutionCompleted}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT}.");
+            text.SetTextVariable("RECIPIENT", plan.Recipient.Name);
+            if (plan.Recommended != null && plan.Recipient != plan.Recommended)
+            {
+                text = ElectionText(plan.Election.Decision, "{=MP_ResolutionOverride}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT} over council choice {COUNCIL}. override cost={COST}");
+                text.SetTextVariable("RECIPIENT", plan.Recipient.Name);
+                text.SetTextVariable("COUNCIL", plan.Recommended.Name);
+                text.SetTextVariable("COST", plan.OverrideCost);
+            }
+
+            ModLogger.Notice(text.ToString());
+        }
+
+        /// <summary>Reports a failed validation without repeating the attempt.</summary>
+        internal static void ResolutionRejected(SettlementClaimantDecision decision, string reason)
+        {
+            if (!IsPlayerKingdom(decision))
+                return;
+
+            var text = ElectionText(decision, "{=MP_ResolutionRejected}[Settlement Allocation] {KINGDOM} could not resolve {SETTLEMENT}. reason={REASON}");
+            text.SetTextVariable("REASON", reason);
+            ModLogger.FileWarn(text.ToString());
+        }
+
+        /// <summary>Reports the last attempted native stage, which may have notified listeners before throwing.</summary>
+        internal static void ResolutionFailed(SettlementClaimantDecision decision, string stage, Exception exception)
+        {
+            if (!IsPlayerKingdom(decision))
+                return;
+
+            var text = ElectionText(decision, "{=MP_ResolutionFailed}[Settlement Allocation] {KINGDOM} failed to resolve {SETTLEMENT}. stage={STAGE} error={ERROR}");
+            text.SetTextVariable("STAGE", stage);
+            text.SetTextVariable("ERROR", exception.ToString());
+            ModLogger.FileError(text.ToString());
+        }
+
+
         private static bool IsPlayerKingdom(SettlementClaimantDecision decision) =>
             Clan.PlayerClan?.Kingdom != null && decision.Kingdom == Clan.PlayerClan.Kingdom;
 
