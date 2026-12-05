@@ -14,6 +14,7 @@ namespace ModifiedPolitics.SettlementAllocation.Persistence
         protected override void DefineClassTypes()
         {
             AddClassDefinition(typeof(SettlementClaimMapNotification), 2);
+            AddClassDefinition(typeof(SettlementElectionMapNotification), 3);
         }
 
         protected override void DefineEnumTypes()

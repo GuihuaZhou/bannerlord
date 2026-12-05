@@ -1,0 +1,81 @@
+<Widget DataSource="{SettlementElection}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsOpen">
+  <Children>
+    <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1450" SuggestedHeight="700" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Frame1Canvas">
+      <Children>
+        <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="35" MarginRight="35" MarginTop="28" StackLayout.LayoutMethod="VerticalTopToBottom">
+          <Children>
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="64" Brush="Kingdom.DecisionTitleBig.Text" Text="@Title" />
+            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="485" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <Children>
+                <ListPanel WidthSizePolicy="Fixed" SuggestedWidth="300" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="VerticalTopToBottom">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="54" Brush="Kingdom.DecisionTitleBig.Text" Text="@SettlementName" />
+                    <BrushWidget Brush="Encyclopedia.SubPage.Settlement.Image" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="270" SuggestedHeight="145" Sprite="@SettlementImageID" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" Brush="Kingdom.DecisionTitleBig.Text" Text="@Prosperity" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" Brush="Kingdom.DecisionTitleBig.Text" Text="@Influence" />
+                  </Children>
+                </ListPanel>
+                <ScrollablePanel WidthSizePolicy="Fixed" SuggestedWidth="1060" HeightSizePolicy="StretchToParent" IsVisible="@ShowCandidates" ClipRect="Clip" InnerPanel="Clip\Cards" HorizontalScrollbar="Bar" AutoHideScrollBars="true">
+                  <Children>
+                    <NavigationScopeTargeter ScopeID="ModifiedPoliticsFiefElectionCards" ScopeParent="..\Clip" ScopeMovements="Horizontal" />
+                    <Widget Id="Clip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginBottom="18" ClipContents="true">
+                      <Children>
+                        <NavigatableListPanel Id="Cards" DataSource="{Options}" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                          <ItemTemplate>
+                            <BrushWidget WidthSizePolicy="Fixed" SuggestedWidth="255" HeightSizePolicy="StretchToParent" MarginRight="10" Brush="Frame1Canvas">
+                              <Children>
+                                <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="12" MarginRight="12" MarginTop="12" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <Children>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="55" Brush="Kingdom.DecisionTitleBig.Text" Text="@Name" />
+                                    <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="76" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                                      <Children><ImageIdentifierWidget DataSource="{Portrait}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="95" SuggestedHeight="70" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" /><ImageIdentifierWidget DataSource="{Banner}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="65" SuggestedHeight="65" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" /></Children>
+                                    </ListPanel>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" Brush="Kingdom.DecisionTitleBig.Text" Text="@Tally" />
+                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="62">
+                                      <Children>
+                                        <DecisionSupporterGridWidget DataSource="{Supporters}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" MoreTextWidget="..\More" DefaultCellWidth="43" DefaultCellHeight="34" ColumnCount="4" VisibleCount="4">
+                                          <ItemTemplate>
+                                            <Widget WidthSizePolicy="Fixed" SuggestedWidth="43" HeightSizePolicy="Fixed" SuggestedHeight="34" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint">
+                                              <Children><ImageIdentifierWidget DataSource="{Visual}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="43" SuggestedHeight="34" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" /></Children>
+                                            </Widget>
+                                          </ItemTemplate>
+                                        </DecisionSupporterGridWidget>
+                                        <TextWidget Id="More" HorizontalAlignment="Right" VerticalAlignment="Bottom" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Brush="Kingdom.DecisionTitleBig.Text" />
+                                      </Children>
+                                    </Widget>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30" Brush="Kingdom.DecisionTitleBig.Text" Text="@SupporterNames" />
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="56" Brush="Kingdom.DecisionTitleBig.Text" Text="@Status" />
+                                    <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="228" SuggestedHeight="45" Brush="ButtonBrush1" Command.Click="ExecuteLight" IsEnabled="@CanLight" IsVisible="@IsVoting"><Children><TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ButtonBrush1.Text" Text="@Light" /></Children></ButtonWidget>
+                                    <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="228" SuggestedHeight="45" Brush="ButtonBrush1" Command.Click="ExecuteStrong" IsEnabled="@CanStrong" IsVisible="@IsVoting"><Children><TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ButtonBrush1.Text" Text="@Strong" /></Children></ButtonWidget>
+                                    <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="228" SuggestedHeight="45" Brush="ButtonBrush1" Command.Click="ExecuteFull" IsEnabled="@CanFull" IsVisible="@IsVoting"><Children><TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ButtonBrush1.Text" Text="@Full" /></Children></ButtonWidget>
+                                    <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="228" SuggestedHeight="45" Brush="ButtonBrush1" Command.Click="ExecuteAward" IsEnabled="@CanAward" IsVisible="@IsRuling"><Children><TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ButtonBrush1.Text" Text="@Award" /></Children></ButtonWidget>
+                                  </Children>
+                                </ListPanel>
+                              </Children>
+                            </BrushWidget>
+                          </ItemTemplate>
+                        </NavigatableListPanel>
+                      </Children>
+                    </Widget>
+                    <ScrollbarWidget Id="Bar" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="12" VerticalAlignment="Bottom" AlignmentAxis="Horizontal" Handle="Thumb" MaxValue="100" MinValue="0">
+                      <Children>
+                        <ImageWidget Id="Thumb" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="28" Brush="FaceGen.Scrollbar.Handle" />
+                      </Children>
+                    </ScrollbarWidget>
+                  </Children>
+                </ScrollablePanel>
+                <ListPanel WidthSizePolicy="Fixed" SuggestedWidth="530" HeightSizePolicy="StretchToParent" IsVisible="@IsResult" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                  <Children><ImageIdentifierWidget DataSource="{WinnerPortrait}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="200" SuggestedHeight="160" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" /><ImageIdentifierWidget DataSource="{WinnerBanner}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="120" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" /></Children>
+                </ListPanel>
+              </Children>
+            </ListPanel>
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="64" Brush="Kingdom.DecisionTitleBig.Text" Text="@Selection" />
+            <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="55" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <Children><ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="195" SuggestedHeight="45" Brush="ButtonBrush1" Command.Click="ExecuteClose"><Children><TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ButtonBrush1.Text" Text="@CloseText" /></Children></ButtonWidget><ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="195" SuggestedHeight="45" Brush="ButtonBrush1" Command.Click="ExecuteAbstain" IsVisible="@CanAbstain"><Children><TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ButtonBrush1.Text" Text="@AbstainText" /></Children></ButtonWidget><ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="195" SuggestedHeight="45" Brush="ButtonBrush1" Command.Click="ExecuteConfirm" IsEnabled="@CanConfirm" IsVisible="@ShowCandidates"><Children><TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ButtonBrush1.Text" Text="@ConfirmText" /></Children></ButtonWidget></Children>
+            </ListPanel>
+          </Children>
+        </ListPanel>
+      </Children>
+    </BrushWidget>
+  </Children>
+</Widget>

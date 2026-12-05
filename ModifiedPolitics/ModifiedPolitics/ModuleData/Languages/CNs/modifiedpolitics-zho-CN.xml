@@ -605,5 +605,30 @@
     <string id="MP_ResolutionRelation" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{VOTER}与{CANDIDATE}的预定关系变化为{DELTA}。" />
     <string id="MP_ResolutionScore" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{RULER}对{CLAN}的支持评分为{SCORE}。" />
     <string id="MP_ResolutionOverride" text="[封地分配] {KINGDOM}推翻议会推荐的{COUNCIL}，将{SETTLEMENT}授予{RECIPIENT}。推翻费用={COST}" />
+    <string id="MP_ElectionTitle" text="封地分配" />
+    <string id="MP_ElectionNotice" text="{KINGDOM}正在分配{SETTLEMENT}，请前往王国界面参与。" />
+    <string id="MP_ElectionSelectRecipient" text="选择获封氏族" />
+    <string id="MP_ElectionResult" text="封地授予结果" />
+    <string id="MP_ElectionVoting" text="议会投票" />
+    <string id="MP_ElectionRuling" text="君主裁决" />
+    <string id="MP_ElectionProsperity" text="繁荣度：{VALUE}" />
+    <string id="MP_ElectionInfluence" text="可用影响力：{VALUE}" />
+    <string id="MP_ElectionClose" text="关闭" />
+    <string id="MP_ElectionConfirm" text="确认" />
+    <string id="MP_ElectionUnavailable" text="尚未到投票时间，或此封地决议已失效。" />
+    <string id="MP_ElectionIneligible" text="不可选" />
+    <string id="MP_ElectionTier" text="{COST} 影响力 · {VOTES} 票" />
+    <string id="MP_ElectionTierFunds" text="{COST} 影响力 · {VOTES} 票（余额不足）" />
+    <string id="MP_ElectionClaimant" text="已申请" />
+    <string id="MP_ElectionNonClaimant" text="未申请" />
+    <string id="MP_ElectionCouncilChoice" text="议会推荐" />
+    <string id="MP_ElectionActionFailed" text="无法完成此选择，请检查资格和可用影响力。" />
+    <string id="MP_ElectionOverridden" text="君主推翻了议会推荐，将封地授予{CLAN}（支持率 {RATE}%）。你支付了 {COST} 影响力。" />
+    <string id="MP_ElectionAwarded" text="{CLAN}获得封地（支持率 {RATE}%）。你支付了 {COST} 影响力。" />
+    <string id="MP_ElectionRulingCost" text="投票 {VOTE} · 推翻 {OVERRIDE} · 总计 {TOTAL}" />
+    <string id="MP_ElectionNoticeIssued" text="[封地分配] {KINGDOM}的{SETTLEMENT}已发出正式投票通知。" />
+    <string id="MP_ElectionVoteConfirmed" text="[封地分配] 玩家在{KINGDOM}的{SETTLEMENT}分配中选择{TARGET}，承诺 {COST} 影响力，贡献 {VOTES} 票。" />
+    <string id="MP_ElectionUiOpened" text="[封地分配] 已打开{KINGDOM}的{SETTLEMENT}分配界面。" />
+    <string id="MP_ElectionPrefabError" text="[封地分配] 无法加载选举界面。错误={ERROR}" />
   </strings>
 </base>

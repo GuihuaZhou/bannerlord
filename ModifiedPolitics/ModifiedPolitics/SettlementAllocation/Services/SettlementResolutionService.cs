@@ -12,7 +12,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
     internal sealed class SettlementResolutionService
     {
         /// <summary>Executes in native order. A failed stage is logged and must never replay prior writes.</summary>
-        internal bool Execute(SettlementResolutionResult plan, bool isPlayerInvolved)
+        internal bool Execute(SettlementResolutionResult plan, bool isPlayerInvolved, Action beginWrites)
         {
             var decision = plan.Election.Decision;
             string stage = "OnShowDecision";
@@ -24,6 +24,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                     return false;
                 }
 
+                beginWrites();
                 stage = "Transfer";
                 decision.ApplyChosenOutcome(plan.Chosen);
                 float support = plan.Election.GetSupportRate(plan.Recipient);

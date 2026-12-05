@@ -5,6 +5,9 @@ using HarmonyLib;
 using ModifiedPolitics.Tool;
 using TaleWorlds.Localization;
 using TaleWorlds.Core;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.MapNotificationTypes;
+using ModifiedPolitics.SettlementAllocation.Coordinators;
 using ModifiedPolitics.SettlementAllocation.Services;
 using ModifiedPolitics.SettlementAllocation.Notifications;
 using ModifiedPolitics.SettlementAllocation.Presentation;
@@ -30,7 +33,10 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             var factory = AccessTools.Method(typeof(MapNotificationVM), "GetNotificationFromData");
             var filtersStaleNotices = factory != null && Harmony.GetPatchInfo(factory)?.Prefixes.Any(
                 patch => patch.PatchMethod.DeclaringType == typeof(NoticeFactoryPatch)) == true;
-            if (registered && intercepted && filtersStaleNotices && SettlementAllocationService.CanSetTriggerTime)
+            var publish = AccessTools.Method(typeof(CampaignInformationManager), nameof(CampaignInformationManager.NewMapNoticeAdded));
+            var filtersNativeNotices = publish != null && Harmony.GetPatchInfo(publish)?.Prefixes.Any(
+                patch => patch.PatchMethod.DeclaringType == typeof(NativeNoticePatch)) == true;
+            if (registered && intercepted && filtersStaleNotices && filtersNativeNotices && SettlementAllocationService.CanSetTriggerTime)
                 return true;
 
             ModLogger.FileError(new TextObject("{=MP_ClaimHooksFailed}[Settlement Allocation] Required claim notice hooks or the native trigger setter are unavailable.").ToString());
@@ -42,6 +48,7 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         {
             __instance.RegisterMapNotificationType(typeof(SettlementClaimMapNotification),
                 typeof(SettlementClaimNotificationItemVM));
+            __instance.RegisterMapNotificationType(typeof(SettlementElectionMapNotification), typeof(SettlementElectionNotificationItemVM));
         }
 
         [HarmonyPatch(typeof(MapNotificationVM), "GetNotificationFromData")]
@@ -50,15 +57,33 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             /// <summary>Skips stale claim notices delivered after the saved notice has ended.</summary>
             [HarmonyPrefix]
             private static bool Prefix(InformationData data) =>
-                !(data is SettlementClaimMapNotification claim) || claim.IsValid();
+                data is SettlementClaimMapNotification || data is SettlementElectionMapNotification
+                    ? data.IsValid()
+                    : AllowNativeNotice(data);
+        }
+
+        private static bool AllowNativeNotice(InformationData data) =>
+            !(data is KingdomDecisionMapNotification vote) ||
+            SettlementAllocationCoordinator.Current?.Handles(vote.Decision) != true;
+
+        [HarmonyPatch(typeof(CampaignInformationManager), nameof(CampaignInformationManager.NewMapNoticeAdded))]
+        private static class NativeNoticePatch
+        {
+            [HarmonyPrefix]
+            private static bool Prefix(InformationData informationData) => AllowNativeNotice(informationData);
         }
 
         [HarmonyPatch(typeof(MapNotificationItemBaseVM), nameof(MapNotificationItemBaseVM.ExecuteRemove))]
         private static class ManualRemovalPatch
         {
             [HarmonyPrefix]
-            private static bool Prefix(MapNotificationItemBaseVM __instance) =>
-                !(__instance is SettlementClaimNotificationItemVM claim) || claim.BeforeRemove();
+            private static bool Prefix(MapNotificationItemBaseVM __instance)
+            {
+                if (__instance is SettlementElectionNotificationItemVM election)
+                    election.Dismiss();
+
+                return !(__instance is SettlementClaimNotificationItemVM claim) || claim.BeforeRemove();
+            }
         }
     }
 }

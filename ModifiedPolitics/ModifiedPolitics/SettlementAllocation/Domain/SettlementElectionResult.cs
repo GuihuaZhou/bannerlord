@@ -35,6 +35,11 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal IReadOnlyList<Clan> HighestVoteClans { get; }
         internal Clan RecommendedClan => !RequiresPlayerVote && HighestVoteClans.Count == 1 ? HighestVoteClans[0] : null;
 
+        /// <summary>Adds the confirmed player vote to the existing immutable AI tally.</summary>
+        internal SettlementElectionResult WithPlayerVote(ClanVote vote) =>
+            new SettlementElectionResult(Decision, EligibleClans.ToArray(), EligibleVoters.ToArray(),
+                ClaimantClans.ToArray(), Votes.Concat(new[] { vote }).ToArray(), false);
+
         /// <summary>Derives the tally directly from the immutable vote records.</summary>
         internal int GetVoteCount(Clan clan) => Votes.Where(vote => vote.Target == clan).Sum(vote => vote.VoteWeight);
 

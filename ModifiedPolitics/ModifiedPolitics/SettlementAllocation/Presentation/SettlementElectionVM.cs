@@ -1,0 +1,264 @@
+// Independent fief election presentation. Campaign mutations go through the coordinator.
+using System;
+using System.Collections.Generic;
+using ModifiedPolitics.SettlementAllocation.Diagnostics;
+using ModifiedPolitics.SettlementAllocation.Coordinators;
+using ModifiedPolitics.SettlementAllocation.Domain;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Election;
+using TaleWorlds.Core;
+using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
+using TaleWorlds.CampaignSystem.ViewModelCollection;
+using TaleWorlds.Library;
+using TaleWorlds.Localization;
+
+namespace ModifiedPolitics.SettlementAllocation.Presentation
+{
+    public sealed class SettlementElectionVM : ViewModel
+    {
+        private readonly Dictionary<Clan, SettlementResolutionResult> _rulingPreviews =
+            new Dictionary<Clan, SettlementResolutionResult>();
+        private SettlementAllocationCoordinator _coordinator;
+        private SettlementElectionResult _election;
+        private SettlementResolutionResult _result;
+        private Clan _selected;
+        private int _weight;
+        private bool _hasSelection;
+
+        [DataSourceProperty] public bool IsOpen => _election != null;
+        [DataSourceProperty] public bool IsResult => _result != null;
+        [DataSourceProperty] public bool ShowCandidates => IsOpen && !IsResult;
+        [DataSourceProperty] public bool CanAbstain => ShowCandidates && _election.RequiresPlayerVote;
+        [DataSourceProperty] public bool CanConfirm => ShowCandidates && _hasSelection && CanSelect(_selected, _weight);
+        [DataSourceProperty] public string Title => Label(IsResult ? "{=MP_ElectionResult}Fief awarded" :
+            CanAbstain ? "{=MP_ElectionVoting}Council vote" : "{=MP_ElectionRuling}Royal ruling");
+        [DataSourceProperty] public string SettlementName => _election?.Decision.Settlement.Name.ToString();
+        [DataSourceProperty] public string SettlementImageID => _election?.Decision.Settlement.SettlementComponent?.WaitMeshName ?? "";
+        [DataSourceProperty] public string Prosperity => Format("{=MP_ElectionProsperity}Prosperity: {VALUE}",
+            _election?.Decision.Settlement.Town?.Prosperity.ToString("0") ?? "");
+        [DataSourceProperty] public string Influence => Format("{=MP_ElectionInfluence}Available influence: {VALUE}", Clan.PlayerClan?.Influence.ToString("0") ?? "0");
+        [DataSourceProperty] public string CloseText => Label("{=MP_ElectionClose}Close");
+        [DataSourceProperty] public string ConfirmText => Label("{=MP_ElectionConfirm}Confirm");
+        [DataSourceProperty] public string AbstainText => Label("{=MP_ElectionAbstain}Abstention");
+        [DataSourceProperty] public string Selection => GetSelection();
+        [DataSourceProperty] public ImageIdentifierVM WinnerPortrait => _result == null ? null :
+            new CharacterImageIdentifierVM(CampaignUIHelper.GetCharacterCode(_result.Recipient.Leader.CharacterObject, false));
+        [DataSourceProperty] public ImageIdentifierVM WinnerBanner => _result == null ? null :
+            new BannerImageIdentifierVM(_result.Recipient.Banner, true);
+        [DataSourceProperty] public MBBindingList<SettlementElectionOptionVM> Options { get; } =
+            new MBBindingList<SettlementElectionOptionVM>();
+
+        internal event Action Closed;
+
+        /// <summary>Opens a live decision and subscribes to the final result before any player action.</summary>
+        internal bool Open(SettlementClaimantDecision decision)
+        {
+            if (IsOpen)
+                return _election.Decision == decision;
+
+            var coordinator = SettlementAllocationCoordinator.Current;
+            var snapshot = coordinator?.OpenElection(decision);
+            if (snapshot == null)
+            {
+                ShowMessage(new TextObject("{=MP_ElectionUnavailable}This fief vote is not available yet or is no longer valid."));
+                return false;
+            }
+
+            _coordinator = coordinator;
+            _coordinator.ElectionResolved += OnResolved;
+            Bind(snapshot);
+            return true;
+        }
+
+        internal void CheckLive()
+        {
+            if (ShowCandidates && !_coordinator.CanOpenElection(_election.Decision))
+                ExecuteClose();
+        }
+
+        private void Bind(SettlementElectionResult snapshot)
+        {
+            _election = snapshot;
+            _selected = null;
+            _weight = 0;
+            _hasSelection = false;
+            Options.Clear();
+            _rulingPreviews.Clear();
+            foreach (var clan in snapshot.RequiresPlayerVote ? snapshot.ClaimantClans : snapshot.EligibleClans)
+            {
+                if (!snapshot.RequiresPlayerVote)
+                    _rulingPreviews[clan] = _coordinator.PreviewPlayerRuling(snapshot, clan);
+                Options.Add(new SettlementElectionOptionVM(this, snapshot, clan));
+            }
+            RefreshBindings();
+        }
+
+        internal bool CanSelect(Clan clan, int weight)
+        {
+            if (_election == null)
+                return false;
+
+            if (_election.RequiresPlayerVote)
+            {
+                int cost = _coordinator.GetPlayerVoteCost(_election, clan, weight);
+                return cost >= 0 && Clan.PlayerClan?.Influence >= cost;
+            }
+
+            return clan != null && _rulingPreviews.TryGetValue(clan, out var plan) && plan != null &&
+                Clan.PlayerClan?.Influence >= PlayerCost(plan);
+        }
+
+        internal string TierLabel(Clan clan, int weight)
+        {
+            int cost = _election == null ? -1 : _coordinator.GetPlayerVoteCost(_election, clan, weight);
+            if (cost < 0)
+                return Label("{=MP_ElectionIneligible}Unavailable");
+            var text = new TextObject(CanSelect(clan, weight)
+                ? "{=MP_ElectionTier}{COST} influence · {VOTES} votes"
+                : "{=MP_ElectionTierFunds}{COST} influence · {VOTES} votes (insufficient)");
+            text.SetTextVariable("COST", cost);
+            text.SetTextVariable("VOTES", weight);
+            return text.ToString();
+        }
+
+        internal string CardStatus(SettlementElectionResult election, Clan clan)
+        {
+            if (election.RequiresPlayerVote)
+                return "";
+
+            var status = Label(System.Linq.Enumerable.Contains(election.ClaimantClans, clan)
+                ? "{=MP_ElectionClaimant}Claimant" : "{=MP_ElectionNonClaimant}Did not claim");
+            if (System.Linq.Enumerable.Contains(election.HighestVoteClans, clan))
+                status += " · " + Label("{=MP_ElectionCouncilChoice}Council choice");
+
+            return _rulingPreviews.TryGetValue(clan, out var plan) && plan != null
+                ? status + "\n" + FormatCost(plan)
+                : status + "\n" + Label("{=MP_ElectionIneligible}Unavailable");
+        }
+
+        internal int PreviewVotes(Clan clan) => (_election?.GetVoteCount(clan) ?? 0) + (clan == _selected ? _weight : 0);
+        internal float PreviewRate(Clan clan) => _election == null || _election.TotalVotes + _weight == 0
+            ? 0 : 100f * PreviewVotes(clan) / (_election.TotalVotes + _weight);
+
+        internal void Select(Clan clan, int weight)
+        {
+            if (!ShowCandidates || !CanSelect(clan, weight))
+                return;
+
+            _selected = clan;
+            _weight = weight;
+            _hasSelection = true;
+            foreach (var card in Options)
+                card.RefreshTally();
+            OnPropertyChanged(nameof(Selection));
+            OnPropertyChanged(nameof(CanConfirm));
+        }
+
+        public void ExecuteAbstain() => Select(null, 0);
+
+        /// <summary>Commits the selected action once, then changes stage using the coordinator's live snapshot.</summary>
+        public void ExecuteConfirm()
+        {
+            if (!CanConfirm)
+                return;
+
+            var decision = _election.Decision;
+            bool accepted = _election.RequiresPlayerVote
+                ? _coordinator.SubmitPlayerVote(_election, _selected, _weight)
+                : _coordinator.SubmitPlayerRuling(_election, _selected);
+            if (IsResult)
+                return;
+
+            var snapshot = _coordinator.OpenElection(decision);
+            if (!accepted || snapshot == null)
+                ShowMessage(new TextObject("{=MP_ElectionActionFailed}The choice could not be settled. Check eligibility and available influence."));
+            if (snapshot != null)
+                Bind(snapshot);
+            else if (!_coordinator.CanOpenElection(decision))
+                ExecuteClose();
+        }
+
+        private void OnResolved(SettlementResolutionResult result)
+        {
+            if (result.Election.Decision != _election?.Decision)
+                return;
+            _result = result;
+            _election = result.Election;
+            Options.Clear();
+            RefreshBindings();
+        }
+
+        private string GetSelection()
+        {
+            if (_result != null)
+            {
+                var text = new TextObject(_result.Recommended != null &&
+                    !System.Linq.Enumerable.Contains(_result.Election.HighestVoteClans, _result.Recipient)
+                    ? "{=MP_ElectionOverridden}{CLAN} received the fief over the council choice ({RATE}%). You paid {COST} influence."
+                    : "{=MP_ElectionAwarded}{CLAN} received the fief ({RATE}% support). You paid {COST} influence.");
+                text.SetTextVariable("CLAN", _result.Recipient.Name);
+                text.SetTextVariable("RATE", _result.Election.GetSupportRate(_result.Recipient).ToString("0.#"));
+                text.SetTextVariable("COST", PlayerCost(_result));
+                return text.ToString();
+            }
+            if (!_hasSelection)
+                return "";
+            if (_selected == null)
+                return AbstainText;
+            return _selected.Name + " · " + (_election.RequiresPlayerVote
+                ? TierLabel(_selected, _weight) : FormatCost(_rulingPreviews[_selected]));
+        }
+
+        private static int PlayerCost(SettlementResolutionResult plan) =>
+            Clan.PlayerClan != null && plan.Costs.TryGetValue(Clan.PlayerClan, out var cost) ? cost : 0;
+
+        private static string FormatCost(SettlementResolutionResult plan)
+        {
+            var text = new TextObject("{=MP_ElectionRulingCost}Vote {VOTE} · Override {OVERRIDE} · Total {TOTAL}");
+            int cost = PlayerCost(plan);
+            text.SetTextVariable("VOTE", cost - plan.OverrideCost);
+            text.SetTextVariable("OVERRIDE", plan.OverrideCost);
+            text.SetTextVariable("TOTAL", cost);
+            return text.ToString();
+        }
+
+        private void RefreshBindings()
+        {
+            foreach (var property in new[] { nameof(IsOpen), nameof(IsResult), nameof(ShowCandidates), nameof(CanAbstain),
+                nameof(CanConfirm), nameof(Title), nameof(SettlementName), nameof(SettlementImageID), nameof(Prosperity),
+                nameof(Influence), nameof(Selection), nameof(WinnerPortrait), nameof(WinnerBanner) })
+                OnPropertyChanged(property);
+        }
+
+        public void ExecuteClose()
+        {
+            if (!IsOpen)
+                return;
+            _coordinator.ElectionResolved -= OnResolved;
+            _coordinator = null;
+            _election = null;
+            _result = null;
+            _selected = null;
+            _hasSelection = false;
+            Options.Clear();
+            _rulingPreviews.Clear();
+            RefreshBindings();
+            Closed?.Invoke();
+        }
+
+        internal static string Label(string template) => new TextObject(template).ToString();
+
+        private static string Format(string template, string value)
+        {
+            var text = new TextObject(template);
+            text.SetTextVariable("VALUE", value);
+            return text.ToString();
+        }
+
+        internal static void ShowMessage(TextObject text)
+        {
+            if (text != null)
+                InformationManager.DisplayMessage(new InformationMessage(text.ToString()));
+        }
+    }
+}

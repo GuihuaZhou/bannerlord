@@ -41,7 +41,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var votes = voters.Where(clan => clan != player).Select(clan => claimantSet.Contains(clan)
                 ? MatchTier(clan, clan, CalculateClaimBudget(clan, decision.Settlement))
                 : DetermineSupport(clan, claimants)).ToArray();
-            return new SettlementElectionResult(decision, eligible, voters, claimants, votes, voters.Contains(player));
+            return new SettlementElectionResult(decision, eligible, voters, claimants, votes, claimants.Length != 0 && voters.Contains(player));
         }
 
         /// <summary>Chooses the strongest positive relation with ordinal clan IDs breaking ties.</summary>

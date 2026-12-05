@@ -66,6 +66,36 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                 MBInformationManager.MapNoticeRemoved(found);
         }
 
+        /// <summary>Publishes only one native notice for the prepared decision.</summary>
+        internal bool EnsureElectionNotice(SettlementClaimantDecision decision)
+        {
+            var manager = Campaign.Current.CampaignInformationManager;
+            if (manager.InformationDataExists<SettlementElectionMapNotification>(notice => notice.Decision == decision))
+                return false;
+
+            manager.NewMapNoticeAdded(new SettlementElectionMapNotification(decision));
+            return true;
+        }
+
+        /// <summary>Removes expired notices through the live map item or native manager event.</summary>
+        internal void PruneElectionNotices(Action<SettlementElectionMapNotification> end)
+        {
+            var manager = Campaign.Current.CampaignInformationManager;
+            var expired = new System.Collections.Generic.List<SettlementElectionMapNotification>();
+            manager.InformationDataExists<SettlementElectionMapNotification>(notice =>
+            {
+                if (!notice.IsValid())
+                    expired.Add(notice);
+                return false;
+            });
+            foreach (var notice in expired)
+            {
+                end(notice);
+                if (manager.InformationDataExists<SettlementElectionMapNotification>(item => ReferenceEquals(item, notice)))
+                    MBInformationManager.MapNoticeRemoved(notice);
+            }
+        }
+
         /// <summary>Pauses the campaign and presents the explicitly requested player inquiry.</summary>
         internal void ShowClaimInquiry(SettlementClaimMapNotification notice, Action accept, Action decline)
         {

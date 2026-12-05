@@ -5,9 +5,9 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using ModifiedPolitics.SettlementAllocation.Presentation;
 using ModifiedPolitics.SettlementAllocation.Coordinators;
 using ModifiedPolitics.Tool;
-using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Settlements;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Election;
@@ -18,7 +18,7 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
 {
     internal static class SettlementAllocationPatches
     {
-        private const int RequiredTranspilerCount = 5;
+        private const int RequiredTranspilerCount = 4;
         private static readonly HashSet<MethodBase> MatchedTargets = new HashSet<MethodBase>();
 
         internal static bool IsReady => MatchedTargets.Count == RequiredTranspilerCount && SettlementClaimNotificationRegistrationPatch.IsInstalled;
@@ -78,8 +78,26 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         private static class FrameTickPatch
         {
             [HarmonyTranspiler]
-            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions,
-                MethodBase original) => ReplaceQueueGetter(instructions, original, 1);
+            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, MethodBase original)
+            {
+                var code = instructions.ToList();
+                var getter = AccessTools.Method(typeof(KingdomDecision), nameof(KingdomDecision.GetFollowUpDecision));
+                var calls = code.Where(instruction => instruction.Calls(getter)).ToArray();
+                if (calls.Length != 1)
+                {
+                    RecordMatch(original, false);
+                    return code;
+                }
+
+                var filtered = ReplaceQueueGetter(code, original, 1).ToList();
+                if (MatchedTargets.Contains(original))
+                {
+                    calls[0].opcode = OpCodes.Call;
+                    calls[0].operand = AccessTools.Method(typeof(SettlementAllocationPatches), nameof(GetNativeFollowUp));
+                }
+
+                return filtered;
+            }
         }
 
         [HarmonyPatch(typeof(KingdomDecisionsVM), nameof(KingdomDecisionsVM.HandleNextDecision))]
@@ -102,15 +120,29 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         private static class RefreshDecisionPatch
         {
             [HarmonyPrefix]
-            private static bool Prefix(KingdomDecision decision) => !Handles(decision);
+            private static bool Prefix(KingdomDecisionsVM __instance, KingdomDecision decision) => BeforeHandle(__instance, decision);
         }
 
-        [HarmonyPatch(typeof(KingdomSettlementVM), "GetSettlementsAnyWaitingDecision")]
-        private static class SettlementLookupPatch
+        [HarmonyPatch(typeof(KingdomDecisionsVM), nameof(KingdomDecisionsVM.OnFrameTick))]
+        private static class ElectionModalTickPatch
         {
-            [HarmonyTranspiler]
-            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions,
-                MethodBase original) => ReplaceQueueGetter(instructions, original, 2);
+            [HarmonyPrefix]
+            private static bool Prefix(KingdomDecisionsVM __instance)
+            {
+                var view = SettlementElectionVMMixin.Find(__instance);
+                view?.CheckLive();
+                return view?.IsOpen != true;
+            }
+
+            [HarmonyPostfix]
+            private static void Postfix(KingdomDecisionsVM __instance) =>
+                SettlementElectionVMMixin.RefreshVisibility(__instance);
+        }
+
+        private static KingdomDecision GetNativeFollowUp(KingdomDecision previous)
+        {
+            var followUp = previous.GetFollowUpDecision();
+            return Handles(followUp) ? null : followUp;
         }
 
         private static bool Handles(KingdomDecision decision) =>
@@ -212,10 +244,17 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
 
         private static bool BeforeHandle(KingdomDecisionsVM __instance, KingdomDecision curDecision)
         {
+            if (SettlementElectionVMMixin.Find(__instance)?.IsOpen == true)
+                return false;
+
             if (!Handles(curDecision))
                 return true;
 
-            __instance.HandleNextDecision();
+            if (!__instance.IsCurrentDecisionActive)
+            {
+                SettlementElectionVMMixin.Find(__instance)?.Open((SettlementClaimantDecision)curDecision);
+                SettlementElectionVMMixin.RefreshVisibility(__instance);
+            }
             return false;
         }
 

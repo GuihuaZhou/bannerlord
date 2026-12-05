@@ -133,7 +133,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
 
             var text = ElectionText(plan.Election.Decision, "{=MP_ResolutionCompleted}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT}.");
             text.SetTextVariable("RECIPIENT", plan.Recipient.Name);
-            if (plan.Recommended != null && plan.Recipient != plan.Recommended)
+            if (plan.Recommended != null && !plan.Election.HighestVoteClans.Contains(plan.Recipient))
             {
                 text = ElectionText(plan.Election.Decision, "{=MP_ResolutionOverride}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT} over council choice {COUNCIL}. override cost={COST}");
                 text.SetTextVariable("RECIPIENT", plan.Recipient.Name);
@@ -167,6 +167,27 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             ModLogger.FileError(text.ToString());
         }
 
+
+        /// <summary>Logs explicit player interactions and notification issuance once at their call sites.</summary>
+        internal static void PlayerElectionAction(SettlementClaimantDecision decision, string action, Clan target, int cost, int weight)
+        {
+            if (!IsPlayerKingdom(decision))
+                return;
+
+            var text = ElectionText(decision, action switch
+            {
+                "ElectionNoticeCreated" => "{=MP_ElectionNoticeIssued}[Settlement Allocation] {KINGDOM} issued a council vote notice for {SETTLEMENT}.",
+                "Opened" => "{=MP_ElectionUiOpened}[Settlement Allocation] Opened the allocation of {SETTLEMENT} in {KINGDOM}.",
+                _ => "{=MP_ElectionVoteConfirmed}[Settlement Allocation] The player chose {TARGET} for {SETTLEMENT} in {KINGDOM}, committing {COST} influence for {VOTES} votes."
+            });
+            text.SetTextVariable("TARGET", target?.Name ?? new TextObject("{=MP_ElectionAbstain}Abstention"));
+            text.SetTextVariable("COST", cost);
+            text.SetTextVariable("VOTES", weight);
+            if (action == "Opened")
+                ModLogger.FileDebug(text.ToString());
+            else
+                ModLogger.FileInfo(text.ToString());
+        }
 
         private static bool IsPlayerKingdom(SettlementClaimantDecision decision) =>
             Clan.PlayerClan?.Kingdom != null && decision.Kingdom == Clan.PlayerClan.Kingdom;
