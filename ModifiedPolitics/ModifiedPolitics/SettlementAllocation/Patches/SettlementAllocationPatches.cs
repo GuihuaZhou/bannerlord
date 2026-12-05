@@ -21,7 +21,7 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         private const int RequiredTranspilerCount = 5;
         private static readonly HashSet<MethodBase> MatchedTargets = new HashSet<MethodBase>();
 
-        internal static bool IsReady => MatchedTargets.Count == RequiredTranspilerCount;
+        internal static bool IsReady => MatchedTargets.Count == RequiredTranspilerCount && SettlementClaimNotificationRegistrationPatch.IsInstalled;
 
         /// <summary>Tracks each native target independently, including when Harmony rebuilds a patch.</summary>
         private static bool RecordMatch(MethodBase target, bool matched)
@@ -42,13 +42,13 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         {
             [HarmonyPrefix]
             private static bool Prefix(Kingdom __instance, KingdomDecision kingdomDecision,
-                out SettlementAllocationCoordinator __state) =>
+                out SettlementAllocationCoordinator __state, Exception __exception) =>
                 BeforeAdd(__instance, kingdomDecision, out __state);
 
             [HarmonyFinalizer]
             private static void Finalizer(Kingdom __instance, KingdomDecision kingdomDecision,
-                SettlementAllocationCoordinator __state) =>
-                AfterAdd(__instance, kingdomDecision, __state);
+                SettlementAllocationCoordinator __state, Exception __exception) =>
+                AfterAdd(__instance, kingdomDecision, __state, __exception);
 
             [HarmonyTranspiler]
             private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions,
@@ -134,9 +134,9 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
 
         /// <summary>Releases the admission guard even if a native proposal subscriber throws.</summary>
         private static void AfterAdd(Kingdom __instance, KingdomDecision kingdomDecision,
-            SettlementAllocationCoordinator __state)
+            SettlementAllocationCoordinator __state, Exception exception)
         {
-            __state?.EndAddition(__instance, (SettlementClaimantDecision)kingdomDecision);
+            __state?.EndAddition(__instance, (SettlementClaimantDecision)kingdomDecision, exception == null);
         }
 
         /// <summary>Routes managed decisions to the native queue after native fees and publication.</summary>

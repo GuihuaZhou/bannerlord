@@ -30,6 +30,23 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 .Select(outcome => outcome.Clan);
         }
 
+        private const float PlayerClaimTimeoutDays = 3f;
+        private const float ElectionMaxDelayDays = 3f;
+
+        /// <summary>Applies the native candidate rules equally to the ruling clan and other player clans.</summary>
+        internal bool RequiresPlayerClaimInquiry(SettlementClaimantDecision decision)
+        {
+            var player = Clan.PlayerClan;
+            return player != null && player.Kingdom == decision.Kingdom && GetEligibleClans(decision).Contains(player);
+        }
+
+        /// <summary>Calculates the native trigger date for a newly opened claim window.</summary>
+        internal CampaignTime GetClaimDeadline() => CampaignTime.DaysFromNow(PlayerClaimTimeoutDays);
+
+        /// <summary>Draws the formal election date when the claim stage ends or is skipped.</summary>
+        internal CampaignTime GetElectionTime() =>
+            CampaignTime.DaysFromNow(MBRandom.RandomFloatRanged(1f, ElectionMaxDelayDays));
+
         /// <summary>Draw once per eligible AI clan when preparing a formal election.</summary>
         internal bool WantsSettlement(Clan clan, Settlement settlement)
         {

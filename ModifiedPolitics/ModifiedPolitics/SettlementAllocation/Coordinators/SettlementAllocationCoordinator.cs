@@ -1,5 +1,8 @@
 // Settlement allocation workflow. The kingdom owns pending decisions and the behavior owns claims.
 using System.Linq;
+using TaleWorlds.Library;
+using ModifiedPolitics.SettlementAllocation.Domain;
+using ModifiedPolitics.SettlementAllocation.Notifications;
 using System.Collections.Generic;
 using ModifiedPolitics.SettlementAllocation.Diagnostics;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -21,6 +24,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         private static readonly bool EnablePhaseOneTakeover = false;
 #endif
         private readonly HashSet<Settlement> _adding = new HashSet<Settlement>();
+        private readonly HashSet<SettlementClaimantDecision> _prepared = new HashSet<SettlementClaimantDecision>();
         private readonly SettlementAllocationBehavior _behavior;
         private readonly SettlementAllocationModel _model = new SettlementAllocationModel();
         private readonly SettlementAllocationService _service = new SettlementAllocationService();
@@ -51,13 +55,136 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             return _adding.Add(decision.Settlement);
         }
 
-        /// <summary>Releases admission after native publication and queue insertion have returned.</summary>
-        internal void EndAddition(Kingdom kingdom, SettlementClaimantDecision decision)
+        /// <summary>Releases admission, initializing only a successful new native queue insertion.</summary>
+        internal void EndAddition(Kingdom kingdom, SettlementClaimantDecision decision, bool completed)
         {
             _adding.Remove(decision.Settlement);
-            if (kingdom.UnresolvedDecisions.Contains(decision))
-                SettlementAllocationDiagnostics.Queued(decision);
+            if (!completed || !kingdom.UnresolvedDecisions.Contains(decision))
+                return;
+
+            SettlementAllocationDiagnostics.Queued(decision);
+            if (GetCancellationReason(decision) != null)
+                return;
+
+            if (_model.RequiresPlayerClaimInquiry(decision))
+            {
+                if (!_service.TrySetTriggerTime(decision, _model.GetClaimDeadline()))
+                    return;
+
+                _behavior.SetClaimState(decision.Settlement, PlayerClaimState.Pending);
+                SettlementAllocationDiagnostics.ClaimStage(decision, "Pending");
+                _service.EnsureNotice(decision);
+            }
+            else
+                ScheduleElection(decision, null, "NoPlayerInquiry");
         }
+
+        /// <summary>Checks whether the saved notice still represents a current, eligible claim window.</summary>
+        internal bool IsClaimNoticeValid(Settlement settlement)
+        {
+            var decision = FindPendingClaim(settlement);
+            return decision != null && decision.TriggerTime.IsFuture;
+        }
+
+        /// <summary>Opens a claim inquiry on explicit inspection and revalidates its callback.</summary>
+        internal void OpenClaimInquiry(SettlementClaimMapNotification notice)
+        {
+            if (!IsClaimNoticeValid(notice.Settlement) || InformationManager.IsAnyInquiryActive())
+                return;
+
+            var expected = FindPendingClaim(notice.Settlement);
+            _service.ShowClaimInquiry(notice,
+                () => Respond(expected, PlayerClaimState.Claim, "Claim"),
+                () => Respond(expected, PlayerClaimState.NotClaim, "Declined"));
+        }
+
+        /// <summary>Uses the same response path for a manual map notice dismissal.</summary>
+        internal void DeclineClaim(SettlementClaimMapNotification notice) =>
+            Respond(FindPendingClaim(notice.Settlement), PlayerClaimState.NotClaim, "Dismissed");
+
+        private SettlementClaimantDecision FindPendingClaim(Settlement settlement)
+        {
+            if (!IsEnabled || settlement == null ||
+                !_behavior.TryGetClaimState(settlement, out var state) || state != PlayerClaimState.Pending)
+                return null;
+
+            var decision = Clan.PlayerClan?.Kingdom?.UnresolvedDecisions
+                .OfType<SettlementClaimantDecision>()
+                .FirstOrDefault(candidate => candidate.Settlement == settlement && Handles(candidate));
+            return decision != null && GetCancellationReason(decision) == null &&
+                _model.RequiresPlayerClaimInquiry(decision) ? decision : null;
+        }
+
+        private void Respond(SettlementClaimantDecision expected, PlayerClaimState state, string reason)
+        {
+            if (expected == null || !ReferenceEquals(expected, FindPendingClaim(expected.Settlement)) ||
+                !expected.TriggerTime.IsFuture)
+                return;
+
+            ScheduleElection(expected, state, reason);
+        }
+
+        /// <summary>Commits the native date before the choice, then retires the saved notice.</summary>
+        private void ScheduleElection(SettlementClaimantDecision decision, PlayerClaimState? state, string reason)
+        {
+            if (!_service.TrySetTriggerTime(decision, _model.GetElectionTime()))
+                return;
+
+            if (state.HasValue)
+                _behavior.SetClaimState(decision.Settlement, state.Value);
+
+            SettlementAllocationDiagnostics.ClaimStage(decision, reason);
+            if (state.HasValue)
+                EndNotice(decision.Settlement);
+        }
+
+        /// <summary>Advances native queued decisions. Existing dates survive load unchanged.</summary>
+        internal void Tick()
+        {
+            if (!IsEnabled)
+                return;
+
+            _behavior.PruneOrphanedClaims();
+            _prepared.RemoveWhere(decision => !decision.Kingdom.UnresolvedDecisions.Contains(decision));
+            foreach (var kingdom in Kingdom.All)
+            {
+                CancelInvalidDecisions(kingdom);
+                foreach (var decision in kingdom.UnresolvedDecisions.OfType<SettlementClaimantDecision>().ToArray())
+                {
+                    if (!Handles(decision) || !kingdom.UnresolvedDecisions.Contains(decision))
+                        continue;
+
+                    if (kingdom == Clan.PlayerClan?.Kingdom &&
+                        _behavior.TryGetClaimState(decision.Settlement, out var state) &&
+                        state == PlayerClaimState.Pending)
+                    {
+                        if (!decision.TriggerTime.IsFuture)
+                            ScheduleElection(decision, PlayerClaimState.NotClaim, "TimedOut");
+                        else if (!_model.RequiresPlayerClaimInquiry(decision))
+                            ScheduleElection(decision, PlayerClaimState.NotClaim, "EligibilityLost");
+                        else
+                            _service.EnsureNotice(decision);
+
+                        continue;
+                    }
+
+                    if (!decision.TriggerTime.IsFuture)
+                        PrepareElection(decision);
+                }
+            }
+        }
+
+        /// <summary>Marks the preparation boundary once per live decision in this campaign session.</summary>
+        private void PrepareElection(SettlementClaimantDecision decision)
+        {
+            if (_prepared.Add(decision))
+                SettlementAllocationDiagnostics.ClaimStage(decision, "ElectionReady");
+        }
+
+        /// <summary>Retires the notice for a settlement whose player claim has ended.</summary>
+        internal void EndNotice(Settlement settlement) =>
+            _service.RemoveNotice(settlement, _behavior.NotifyClaimNoticeEnded);
+
 
         /// <summary>Returns a stable objective reason without invoking native election scoring.</summary>
         internal string GetCancellationReason(SettlementClaimantDecision decision)

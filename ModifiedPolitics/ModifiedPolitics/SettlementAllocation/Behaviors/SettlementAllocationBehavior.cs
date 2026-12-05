@@ -1,5 +1,7 @@
 // Settlement allocation campaign lifecycle and authoritative player claim save state.
+using System;
 using System.Collections.Generic;
+using ModifiedPolitics.SettlementAllocation.Notifications;
 using System.Linq;
 using ModifiedPolitics.SettlementAllocation.Coordinators;
 using ModifiedPolitics.SettlementAllocation.Domain;
@@ -21,9 +23,15 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
 
         internal SettlementAllocationCoordinator Coordinator { get; }
 
+        internal event Action<SettlementClaimMapNotification> ClaimNoticeEnded;
+
+        /// <summary>Notifies live map items before the service clears any remaining native notice.</summary>
+        internal void NotifyClaimNoticeEnded(SettlementClaimMapNotification notice) => ClaimNoticeEnded?.Invoke(notice);
+
         public override void RegisterEvents()
         {
-            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnDailyTick);
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, Coordinator.Tick);
+            CampaignEvents.OnGameLoadFinishedEvent.AddNonSerializedListener(this, Coordinator.Tick);
             CampaignEvents.KingdomDecisionCancelled.AddNonSerializedListener(this, OnDecisionCancelled);
             CampaignEvents.KingdomDecisionConcluded.AddNonSerializedListener(this, OnDecisionConcluded);
         }
@@ -51,6 +59,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
         internal void ClearClaimState(Settlement settlement)
         {
             _playerClaimStates.Remove(settlement);
+            Coordinator.EndNotice(settlement);
         }
 
         /// <summary>Retains the shared settlement key while a matching native decision still exists.</summary>
@@ -73,14 +82,9 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
                 ClearClaimStateIfNoDecision((SettlementClaimantDecision)decision);
         }
 
-        private void OnDailyTick()
+        /// <summary>Clears saved claims that no longer belong to the player kingdom queue.</summary>
+        internal void PruneOrphanedClaims()
         {
-            if (!Coordinator.IsEnabled)
-                return;
-
-            foreach (var kingdom in Kingdom.All)
-                Coordinator.CancelInvalidDecisions(kingdom);
-
             var playerKingdom = Clan.PlayerClan?.Kingdom;
             foreach (var settlement in _playerClaimStates.Keys.ToArray())
             {
