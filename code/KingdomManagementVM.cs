@@ -22,15 +22,15 @@ using TaleWorlds.Localization;
 
 namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 {
-	// Token: 0x02000065 RID: 101
+	// Token: 0x0200006A RID: 106
 	public class KingdomManagementVM : ViewModel
 	{
-		// Token: 0x17000218 RID: 536
-		// (get) Token: 0x0600077A RID: 1914 RVA: 0x00023287 File Offset: 0x00021487
-		// (set) Token: 0x0600077B RID: 1915 RVA: 0x0002328F File Offset: 0x0002148F
+		// Token: 0x1700021E RID: 542
+		// (get) Token: 0x060007AD RID: 1965 RVA: 0x0002410F File Offset: 0x0002230F
+		// (set) Token: 0x060007AE RID: 1966 RVA: 0x00024117 File Offset: 0x00022317
 		public Kingdom Kingdom { get; private set; }
 
-		// Token: 0x0600077C RID: 1916 RVA: 0x00023298 File Offset: 0x00021498
+		// Token: 0x060007AF RID: 1967 RVA: 0x00024120 File Offset: 0x00022320
 		public KingdomManagementVM(Action onClose, Action onManageArmy, Action<Army> onShowArmyOnMap)
 		{
 			this._onClose = onClose;
@@ -44,18 +44,25 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			this.Decision = new KingdomDecisionsVM(new Action(this.OnRefresh));
 			this._categoryCount = 5;
 			this._leaveKingdomPermissionEvent = new LeaveKingdomPermissionEvent(new Action<bool, TextObject>(this.OnLeaveKingdomRequest));
-			this.SetSelectedCategory(1);
+			this._viewDataTracker = Campaign.Current.GetCampaignBehavior<IViewDataTracker>();
+			int num = this._viewDataTracker.GetLastOpenedKingdomTabIndex();
+			if (this._categoryCount <= num)
+			{
+				Debug.FailedAssert("Tab index is out of bounds", "C:\\BuildAgent\\work\\mb3\\Source\\Bannerlord\\TaleWorlds.CampaignSystem.ViewModelCollection\\KingdomManagement\\KingdomManagementVM.cs", ".ctor", 58);
+				num = 0;
+			}
+			this.SetSelectedCategory(num);
 			this.ChangeKingdomNameHint = new HintViewModel();
 			this.RefreshValues();
 		}
 
-		// Token: 0x0600077D RID: 1917 RVA: 0x000233A4 File Offset: 0x000215A4
+		// Token: 0x060007B0 RID: 1968 RVA: 0x00024269 File Offset: 0x00022469
 		protected virtual KingdomSettlementVM CreateSettlementVM(Action<KingdomDecision> forceDecision, Action<Settlement> onGrantFief)
 		{
 			return new KingdomSettlementVM(forceDecision, onGrantFief);
 		}
 
-		// Token: 0x0600077E RID: 1918 RVA: 0x000233B0 File Offset: 0x000215B0
+		// Token: 0x060007B1 RID: 1969 RVA: 0x00024274 File Offset: 0x00022474
 		public override void RefreshValues()
 		{
 			base.RefreshValues();
@@ -74,7 +81,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			this.Diplomacy.RefreshValues();
 		}
 
-		// Token: 0x0600077F RID: 1919 RVA: 0x0002349C File Offset: 0x0002169C
+		// Token: 0x060007B2 RID: 1970 RVA: 0x00024360 File Offset: 0x00022560
 		private void RefreshDynamicKingdomProperties()
 		{
 			this.Name = ((Hero.MainHero.MapFaction == null) ? new TextObject("{=kQsXUvgO}You are not under a kingdom.", null).ToString() : Hero.MainHero.MapFaction.Name.ToString());
@@ -103,7 +110,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			this.KingdomActionHint = new BasicTooltipViewModel(() => CampaignUIHelper.MergeTextObjectsWithNewline(kingdomActionDisabledReasons));
 		}
 
-		// Token: 0x06000780 RID: 1920 RVA: 0x00023608 File Offset: 0x00021808
+		// Token: 0x060007B3 RID: 1971 RVA: 0x000244CC File Offset: 0x000226CC
 		private bool GetCanChangeKingdomNameWithReason(out TextObject disabledReason)
 		{
 			if (!this.PlayerHasKingdom)
@@ -126,7 +133,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			return true;
 		}
 
-		// Token: 0x06000781 RID: 1921 RVA: 0x0002365C File Offset: 0x0002185C
+		// Token: 0x060007B4 RID: 1972 RVA: 0x00024520 File Offset: 0x00022720
 		private bool GetIsKingdomActionEnabledWithReason(bool isPlayerTheRuler, out List<TextObject> disabledReasons)
 		{
 			disabledReasons = new List<TextObject>();
@@ -161,7 +168,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			return true;
 		}
 
-		// Token: 0x06000782 RID: 1922 RVA: 0x00023743 File Offset: 0x00021943
+		// Token: 0x060007B5 RID: 1973 RVA: 0x00024607 File Offset: 0x00022807
 		public void OnRefresh()
 		{
 			this.RefreshDynamicKingdomProperties();
@@ -172,7 +179,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			this.Diplomacy.RefreshDiplomacyList();
 		}
 
-		// Token: 0x06000783 RID: 1923 RVA: 0x00023782 File Offset: 0x00021982
+		// Token: 0x060007B6 RID: 1974 RVA: 0x00024646 File Offset: 0x00022846
 		public void OnFrameTick()
 		{
 			KingdomDecisionsVM decision = this.Decision;
@@ -183,19 +190,19 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			decision.OnFrameTick();
 		}
 
-		// Token: 0x06000784 RID: 1924 RVA: 0x00023794 File Offset: 0x00021994
+		// Token: 0x060007B7 RID: 1975 RVA: 0x00024658 File Offset: 0x00022858
 		private void OnRefreshDecision()
 		{
 			this.Decision.HandleNextDecision();
 		}
 
-		// Token: 0x06000785 RID: 1925 RVA: 0x000237A1 File Offset: 0x000219A1
+		// Token: 0x060007B8 RID: 1976 RVA: 0x00024665 File Offset: 0x00022865
 		private void ForceDecideDecision(KingdomDecision decision)
 		{
 			this.Decision.RefreshWith(decision);
 		}
 
-		// Token: 0x06000786 RID: 1926 RVA: 0x000237B0 File Offset: 0x000219B0
+		// Token: 0x060007B9 RID: 1977 RVA: 0x00024674 File Offset: 0x00022874
 		private void OnGrantFief(Settlement settlement)
 		{
 			if (this.Kingdom.Leader == Hero.MainHero)
@@ -212,31 +219,31 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}, null, "", 0f, null, null, null), false, false);
 		}
 
-		// Token: 0x06000787 RID: 1927 RVA: 0x0002385F File Offset: 0x00021A5F
+		// Token: 0x060007BA RID: 1978 RVA: 0x00024723 File Offset: 0x00022923
 		private void OnSettlementGranted()
 		{
 			this.Settlement.RefreshSettlementList();
 		}
 
-		// Token: 0x06000788 RID: 1928 RVA: 0x0002386C File Offset: 0x00021A6C
+		// Token: 0x060007BB RID: 1979 RVA: 0x00024730 File Offset: 0x00022930
 		public void ExecuteClose()
 		{
 			this._onClose();
 		}
 
-		// Token: 0x06000789 RID: 1929 RVA: 0x00023879 File Offset: 0x00021A79
+		// Token: 0x060007BC RID: 1980 RVA: 0x0002473D File Offset: 0x0002293D
 		private void ExecuteShowClan()
 		{
 			this.SetSelectedCategory(0);
 		}
 
-		// Token: 0x0600078A RID: 1930 RVA: 0x00023882 File Offset: 0x00021A82
+		// Token: 0x060007BD RID: 1981 RVA: 0x00024746 File Offset: 0x00022946
 		private void ExecuteShowFiefs()
 		{
 			this.SetSelectedCategory(1);
 		}
 
-		// Token: 0x0600078B RID: 1931 RVA: 0x0002388B File Offset: 0x00021A8B
+		// Token: 0x060007BE RID: 1982 RVA: 0x0002474F File Offset: 0x0002294F
 		private void ExecuteShowPolicies()
 		{
 			if (this.PlayerHasKingdom)
@@ -245,7 +252,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x0600078C RID: 1932 RVA: 0x0002389C File Offset: 0x00021A9C
+		// Token: 0x060007BF RID: 1983 RVA: 0x00024760 File Offset: 0x00022960
 		private void ExecuteShowDiplomacy()
 		{
 			if (this.PlayerHasKingdom)
@@ -254,26 +261,26 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x0600078D RID: 1933 RVA: 0x000238AD File Offset: 0x00021AAD
+		// Token: 0x060007C0 RID: 1984 RVA: 0x00024771 File Offset: 0x00022971
 		private void ExecuteShowArmy()
 		{
 			this.SetSelectedCategory(3);
 		}
 
-		// Token: 0x0600078E RID: 1934 RVA: 0x000238B8 File Offset: 0x00021AB8
+		// Token: 0x060007C1 RID: 1985 RVA: 0x0002477C File Offset: 0x0002297C
 		private void ExecuteKingdomAction()
 		{
 			if (this.IsKingdomActionEnabled)
 			{
-				if (this._mostRecentLeaveKingdomPermission != null && this._mostRecentLeaveKingdomPermission.GetValueOrDefault().Item1 && ((this._mostRecentLeaveKingdomPermission != null) ? this._mostRecentLeaveKingdomPermission.GetValueOrDefault().Item2 : null) != null)
-				{
-					InformationManager.ShowInquiry(new InquiryData(new TextObject("{=3sxtCWPe}Leaving Kingdom", null).ToString(), (this._mostRecentLeaveKingdomPermission != null) ? this._mostRecentLeaveKingdomPermission.GetValueOrDefault().Item2.ToString() : null, true, true, GameTexts.FindText("str_yes", null).ToString(), GameTexts.FindText("str_no", null).ToString(), new Action(this.OnConfirmLeaveKingdom), null, "", 0f, null, null, null), false, false);
-					return;
-				}
 				if (this._isPlayerTheRuler)
 				{
 					GameTexts.SetVariable("WILL_DESTROY", (this.Kingdom.Clans.Count == 1) ? 1 : 0);
 					InformationManager.ShowInquiry(new InquiryData(GameTexts.FindText("str_abdicate_leadership", null).ToString(), GameTexts.FindText("str_abdicate_leadership_question", null).ToString(), true, true, GameTexts.FindText("str_yes", null).ToString(), GameTexts.FindText("str_no", null).ToString(), new Action(this.OnConfirmAbdicateLeadership), null, "", 0f, null, null, null), false, false);
+					return;
+				}
+				if (this._mostRecentLeaveKingdomPermission != null && this._mostRecentLeaveKingdomPermission.GetValueOrDefault().Item1 && ((this._mostRecentLeaveKingdomPermission != null) ? this._mostRecentLeaveKingdomPermission.GetValueOrDefault().Item2 : null) != null)
+				{
+					InformationManager.ShowInquiry(new InquiryData(new TextObject("{=3sxtCWPe}Leaving Kingdom", null).ToString(), (this._mostRecentLeaveKingdomPermission != null) ? this._mostRecentLeaveKingdomPermission.GetValueOrDefault().Item2.ToString() : null, true, true, GameTexts.FindText("str_yes", null).ToString(), GameTexts.FindText("str_no", null).ToString(), new Action(this.OnConfirmLeaveKingdom), null, "", 0f, null, null, null), false, false);
 					return;
 				}
 				if (TaleWorlds.CampaignSystem.Clan.PlayerClan.Settlements.Count == 0)
@@ -282,10 +289,10 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 					{
 						TextObject textObject = new TextObject("{=b7muQ9mt}Are you sure you want to end your mercenary contract with the {KINGDOM_INFORMALNAME}?", null);
 						textObject.SetTextVariable("KINGDOM_INFORMALNAME", this.Kingdom.InformalName);
-						InformationManager.ShowInquiry(new InquiryData(new TextObject("{=3sxtCWPe}Leaving Kingdom", null).ToString(), textObject.ToString(), true, true, new TextObject("{=5Unqsx3N}Confirm", null).ToString(), GameTexts.FindText("str_cancel", null).ToString(), new Action(this.OnConfirmLeaveKingdom), null, "", 0f, null, null, null), false, false);
+						InformationManager.ShowInquiry(new InquiryData(new TextObject("{=3sxtCWPe}Leaving Kingdom", null).ToString(), textObject.ToString(), true, true, GameTexts.FindText("str_confirm", null).ToString(), GameTexts.FindText("str_cancel", null).ToString(), new Action(this.OnConfirmLeaveKingdom), null, "", 0f, null, null, null), false, false);
 						return;
 					}
-					InformationManager.ShowInquiry(new InquiryData(new TextObject("{=3sxtCWPe}Leaving Kingdom", null).ToString(), new TextObject("{=BgqZWbga}The nobles of the realm will dislike you for abandoning your fealty. Are you sure you want to leave the Kingdom?", null).ToString(), true, true, new TextObject("{=5Unqsx3N}Confirm", null).ToString(), GameTexts.FindText("str_cancel", null).ToString(), new Action(this.OnConfirmLeaveKingdom), null, "", 0f, null, null, null), false, false);
+					InformationManager.ShowInquiry(new InquiryData(new TextObject("{=3sxtCWPe}Leaving Kingdom", null).ToString(), new TextObject("{=BgqZWbga}The nobles of the realm will dislike you for abandoning your fealty. Are you sure you want to leave the Kingdom?", null).ToString(), true, true, GameTexts.FindText("str_confirm", null).ToString(), GameTexts.FindText("str_cancel", null).ToString(), new Action(this.OnConfirmLeaveKingdom), null, "", 0f, null, null, null), false, false);
 					return;
 				}
 				else
@@ -295,18 +302,18 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 						new InquiryElement("keep", new TextObject("{=z8h0BRAb}Keep all holdings", null).ToString(), null, true, new TextObject("{=lkJfq1ap}Owned settlements remain under your control but nobles will dislike this dishonorable act and the kingdom will declare war on you.", null).ToString()),
 						new InquiryElement("dontkeep", new TextObject("{=JIr3Jc7b}Relinquish all holdings", null).ToString(), null, true, new TextObject("{=ZjaSde0X}Owned settlements are returned to the kingdom. This will avert a war and nobles will dislike you less for abandoning your fealty.", null).ToString())
 					};
-					MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(new TextObject("{=3sxtCWPe}Leaving Kingdom", null).ToString(), new TextObject("{=xtlIFKaa}Are you sure you want to leave the Kingdom?{newline}If so, choose how you want to leave the kingdom.", null).ToString(), inquiryElements, true, 1, 1, new TextObject("{=5Unqsx3N}Confirm", null).ToString(), string.Empty, new Action<List<InquiryElement>>(this.OnConfirmLeaveKingdomWithOption), null, "", false), false, false);
+					MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(new TextObject("{=3sxtCWPe}Leaving Kingdom", null).ToString(), new TextObject("{=xtlIFKaa}Are you sure you want to leave the Kingdom?{newline}If so, choose how you want to leave the kingdom.", null).ToString(), inquiryElements, true, 1, 1, GameTexts.FindText("str_confirm", null).ToString(), string.Empty, new Action<List<InquiryElement>>(this.OnConfirmLeaveKingdomWithOption), null, "", false), false, false);
 				}
 			}
 		}
 
-		// Token: 0x0600078F RID: 1935 RVA: 0x00023BF4 File Offset: 0x00021DF4
+		// Token: 0x060007C2 RID: 1986 RVA: 0x00024AB8 File Offset: 0x00022CB8
 		private void OnLeaveKingdomRequest(bool isPossible, TextObject disabledReasonOrWarning)
 		{
 			this._mostRecentLeaveKingdomPermission = new ValueTuple<bool, TextObject>?(new ValueTuple<bool, TextObject>(isPossible, disabledReasonOrWarning));
 		}
 
-		// Token: 0x06000790 RID: 1936 RVA: 0x00023C08 File Offset: 0x00021E08
+		// Token: 0x060007C3 RID: 1987 RVA: 0x00024ACC File Offset: 0x00022CCC
 		private void OnConfirmAbdicateLeadership()
 		{
 			Campaign.Current.KingdomManager.AbdicateTheThrone(this.Kingdom);
@@ -319,7 +326,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			this.ExecuteClose();
 		}
 
-		// Token: 0x06000791 RID: 1937 RVA: 0x00023C4C File Offset: 0x00021E4C
+		// Token: 0x060007C4 RID: 1988 RVA: 0x00024B10 File Offset: 0x00022D10
 		private void OnConfirmLeaveKingdomWithOption(List<InquiryElement> obj)
 		{
 			InquiryElement inquiryElement = obj.FirstOrDefault<InquiryElement>();
@@ -338,7 +345,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x06000792 RID: 1938 RVA: 0x00023CA7 File Offset: 0x00021EA7
+		// Token: 0x060007C5 RID: 1989 RVA: 0x00024B6B File Offset: 0x00022D6B
 		private void OnConfirmLeaveKingdom()
 		{
 			if (TaleWorlds.CampaignSystem.Clan.PlayerClan.IsUnderMercenaryService)
@@ -352,75 +359,77 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			this.ExecuteClose();
 		}
 
-		// Token: 0x06000793 RID: 1939 RVA: 0x00023CD4 File Offset: 0x00021ED4
+		// Token: 0x060007C6 RID: 1990 RVA: 0x00024B98 File Offset: 0x00022D98
 		private void ExecuteChangeKingdomName()
 		{
 			InformationManager.ShowTextInquiry(new TextInquiryData(GameTexts.FindText("str_change_kingdom_name", null).ToString(), string.Empty, true, true, GameTexts.FindText("str_done", null).ToString(), GameTexts.FindText("str_cancel", null).ToString(), new Action<string>(this.OnChangeKingdomNameDone), null, false, new Func<string, Tuple<bool, string>>(FactionHelper.IsKingdomNameApplicable), "", ""), false, false);
 		}
 
-		// Token: 0x06000794 RID: 1940 RVA: 0x00023D48 File Offset: 0x00021F48
+		// Token: 0x060007C7 RID: 1991 RVA: 0x00024C0C File Offset: 0x00022E0C
 		private void OnChangeKingdomNameDone(string newKingdomName)
 		{
 			TextObject variable = new TextObject(newKingdomName, null);
 			TextObject textObject = GameTexts.FindText("str_generic_kingdom_name", null);
 			TextObject textObject2 = GameTexts.FindText("str_generic_kingdom_short_name", null);
+			TextObject textObject3 = GameTexts.FindText("str_generic_kingdom_formal_name", null);
 			textObject.SetTextVariable("KINGDOM_NAME", variable);
 			textObject2.SetTextVariable("KINGDOM_SHORT_NAME", variable);
-			this.Kingdom.ChangeKingdomName(textObject, textObject2);
+			textObject3.SetTextVariable("KINGDOM_FORMAL_NAME", variable);
+			this.Kingdom.ChangeKingdomName(textObject, textObject2, textObject3);
 			this.OnRefresh();
 			this.RefreshValues();
 		}
 
-		// Token: 0x06000795 RID: 1941 RVA: 0x00023DA8 File Offset: 0x00021FA8
+		// Token: 0x060007C8 RID: 1992 RVA: 0x00024C86 File Offset: 0x00022E86
 		public void SelectArmy(Army army)
 		{
 			this.SetSelectedCategory(3);
 			this.Army.SelectArmy(army);
 		}
 
-		// Token: 0x06000796 RID: 1942 RVA: 0x00023DBD File Offset: 0x00021FBD
+		// Token: 0x060007C9 RID: 1993 RVA: 0x00024C9B File Offset: 0x00022E9B
 		public void SelectSettlement(Settlement settlement)
 		{
 			this.SetSelectedCategory(1);
 			this.Settlement.SelectSettlement(settlement);
 		}
 
-		// Token: 0x06000797 RID: 1943 RVA: 0x00023DD2 File Offset: 0x00021FD2
+		// Token: 0x060007CA RID: 1994 RVA: 0x00024CB0 File Offset: 0x00022EB0
 		public void SelectClan(Clan clan)
 		{
 			this.SetSelectedCategory(0);
 			this.Clan.SelectClan(clan);
 		}
 
-		// Token: 0x06000798 RID: 1944 RVA: 0x00023DE7 File Offset: 0x00021FE7
+		// Token: 0x060007CB RID: 1995 RVA: 0x00024CC5 File Offset: 0x00022EC5
 		public void SelectPolicy(PolicyObject policy)
 		{
 			this.SetSelectedCategory(2);
 			this.Policy.SelectPolicy(policy);
 		}
 
-		// Token: 0x06000799 RID: 1945 RVA: 0x00023DFC File Offset: 0x00021FFC
+		// Token: 0x060007CC RID: 1996 RVA: 0x00024CDA File Offset: 0x00022EDA
 		public void SelectKingdom(Kingdom kingdom)
 		{
 			this.SetSelectedCategory(4);
 			this.Diplomacy.SelectKingdom(kingdom);
 		}
 
-		// Token: 0x0600079A RID: 1946 RVA: 0x00023E14 File Offset: 0x00022014
+		// Token: 0x060007CD RID: 1997 RVA: 0x00024CF0 File Offset: 0x00022EF0
 		public void SelectPreviousCategory()
 		{
 			int selectedCategory = (this._currentCategory == 0) ? (this._categoryCount - 1) : (this._currentCategory - 1);
 			this.SetSelectedCategory(selectedCategory);
 		}
 
-		// Token: 0x0600079B RID: 1947 RVA: 0x00023E44 File Offset: 0x00022044
+		// Token: 0x060007CE RID: 1998 RVA: 0x00024D20 File Offset: 0x00022F20
 		public void SelectNextCategory()
 		{
 			int selectedCategory = (this._currentCategory + 1) % this._categoryCount;
 			this.SetSelectedCategory(selectedCategory);
 		}
 
-		// Token: 0x0600079C RID: 1948 RVA: 0x00023E68 File Offset: 0x00022068
+		// Token: 0x060007CF RID: 1999 RVA: 0x00024D44 File Offset: 0x00022F44
 		private void SetSelectedCategory(int index)
 		{
 			this.Clan.Show = false;
@@ -453,10 +462,11 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			this.Diplomacy.Show = true;
 		}
 
-		// Token: 0x0600079D RID: 1949 RVA: 0x00023F0E File Offset: 0x0002210E
+		// Token: 0x060007D0 RID: 2000 RVA: 0x00024DEC File Offset: 0x00022FEC
 		public override void OnFinalize()
 		{
 			base.OnFinalize();
+			this._viewDataTracker.SetLastOpenedKingdomTabIndex(this._currentCategory);
 			this.DoneInputKey.OnFinalize();
 			this.PreviousTabInputKey.OnFinalize();
 			this.NextTabInputKey.OnFinalize();
@@ -464,9 +474,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			this.Clan.OnFinalize();
 		}
 
-		// Token: 0x17000219 RID: 537
-		// (get) Token: 0x0600079E RID: 1950 RVA: 0x00023F4D File Offset: 0x0002214D
-		// (set) Token: 0x0600079F RID: 1951 RVA: 0x00023F55 File Offset: 0x00022155
+		// Token: 0x1700021F RID: 543
+		// (get) Token: 0x060007D1 RID: 2001 RVA: 0x00024E47 File Offset: 0x00023047
+		// (set) Token: 0x060007D2 RID: 2002 RVA: 0x00024E4F File Offset: 0x0002304F
 		[DataSourceProperty]
 		public BasicTooltipViewModel KingdomActionHint
 		{
@@ -484,9 +494,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700021A RID: 538
-		// (get) Token: 0x060007A0 RID: 1952 RVA: 0x00023F73 File Offset: 0x00022173
-		// (set) Token: 0x060007A1 RID: 1953 RVA: 0x00023F7B File Offset: 0x0002217B
+		// Token: 0x17000220 RID: 544
+		// (get) Token: 0x060007D3 RID: 2003 RVA: 0x00024E6D File Offset: 0x0002306D
+		// (set) Token: 0x060007D4 RID: 2004 RVA: 0x00024E75 File Offset: 0x00023075
 		[DataSourceProperty]
 		public BannerImageIdentifierVM KingdomBanner
 		{
@@ -504,9 +514,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700021B RID: 539
-		// (get) Token: 0x060007A2 RID: 1954 RVA: 0x00023F99 File Offset: 0x00022199
-		// (set) Token: 0x060007A3 RID: 1955 RVA: 0x00023FA1 File Offset: 0x000221A1
+		// Token: 0x17000221 RID: 545
+		// (get) Token: 0x060007D5 RID: 2005 RVA: 0x00024E93 File Offset: 0x00023093
+		// (set) Token: 0x060007D6 RID: 2006 RVA: 0x00024E9B File Offset: 0x0002309B
 		[DataSourceProperty]
 		public HeroVM Leader
 		{
@@ -524,9 +534,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700021C RID: 540
-		// (get) Token: 0x060007A4 RID: 1956 RVA: 0x00023FBF File Offset: 0x000221BF
-		// (set) Token: 0x060007A5 RID: 1957 RVA: 0x00023FC7 File Offset: 0x000221C7
+		// Token: 0x17000222 RID: 546
+		// (get) Token: 0x060007D7 RID: 2007 RVA: 0x00024EB9 File Offset: 0x000230B9
+		// (set) Token: 0x060007D8 RID: 2008 RVA: 0x00024EC1 File Offset: 0x000230C1
 		[DataSourceProperty]
 		public KingdomArmyVM Army
 		{
@@ -544,9 +554,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700021D RID: 541
-		// (get) Token: 0x060007A6 RID: 1958 RVA: 0x00023FE5 File Offset: 0x000221E5
-		// (set) Token: 0x060007A7 RID: 1959 RVA: 0x00023FED File Offset: 0x000221ED
+		// Token: 0x17000223 RID: 547
+		// (get) Token: 0x060007D9 RID: 2009 RVA: 0x00024EDF File Offset: 0x000230DF
+		// (set) Token: 0x060007DA RID: 2010 RVA: 0x00024EE7 File Offset: 0x000230E7
 		[DataSourceProperty]
 		public KingdomSettlementVM Settlement
 		{
@@ -564,9 +574,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700021E RID: 542
-		// (get) Token: 0x060007A8 RID: 1960 RVA: 0x0002400B File Offset: 0x0002220B
-		// (set) Token: 0x060007A9 RID: 1961 RVA: 0x00024013 File Offset: 0x00022213
+		// Token: 0x17000224 RID: 548
+		// (get) Token: 0x060007DB RID: 2011 RVA: 0x00024F05 File Offset: 0x00023105
+		// (set) Token: 0x060007DC RID: 2012 RVA: 0x00024F0D File Offset: 0x0002310D
 		[DataSourceProperty]
 		public KingdomClanVM Clan
 		{
@@ -584,9 +594,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700021F RID: 543
-		// (get) Token: 0x060007AA RID: 1962 RVA: 0x00024031 File Offset: 0x00022231
-		// (set) Token: 0x060007AB RID: 1963 RVA: 0x00024039 File Offset: 0x00022239
+		// Token: 0x17000225 RID: 549
+		// (get) Token: 0x060007DD RID: 2013 RVA: 0x00024F2B File Offset: 0x0002312B
+		// (set) Token: 0x060007DE RID: 2014 RVA: 0x00024F33 File Offset: 0x00023133
 		[DataSourceProperty]
 		public KingdomPoliciesVM Policy
 		{
@@ -604,9 +614,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000220 RID: 544
-		// (get) Token: 0x060007AC RID: 1964 RVA: 0x00024057 File Offset: 0x00022257
-		// (set) Token: 0x060007AD RID: 1965 RVA: 0x0002405F File Offset: 0x0002225F
+		// Token: 0x17000226 RID: 550
+		// (get) Token: 0x060007DF RID: 2015 RVA: 0x00024F51 File Offset: 0x00023151
+		// (set) Token: 0x060007E0 RID: 2016 RVA: 0x00024F59 File Offset: 0x00023159
 		[DataSourceProperty]
 		public KingdomDiplomacyVM Diplomacy
 		{
@@ -624,9 +634,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000221 RID: 545
-		// (get) Token: 0x060007AE RID: 1966 RVA: 0x0002407D File Offset: 0x0002227D
-		// (set) Token: 0x060007AF RID: 1967 RVA: 0x00024085 File Offset: 0x00022285
+		// Token: 0x17000227 RID: 551
+		// (get) Token: 0x060007E1 RID: 2017 RVA: 0x00024F77 File Offset: 0x00023177
+		// (set) Token: 0x060007E2 RID: 2018 RVA: 0x00024F7F File Offset: 0x0002317F
 		[DataSourceProperty]
 		public KingdomGiftFiefPopupVM GiftFief
 		{
@@ -644,9 +654,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000222 RID: 546
-		// (get) Token: 0x060007B0 RID: 1968 RVA: 0x000240A3 File Offset: 0x000222A3
-		// (set) Token: 0x060007B1 RID: 1969 RVA: 0x000240AB File Offset: 0x000222AB
+		// Token: 0x17000228 RID: 552
+		// (get) Token: 0x060007E3 RID: 2019 RVA: 0x00024F9D File Offset: 0x0002319D
+		// (set) Token: 0x060007E4 RID: 2020 RVA: 0x00024FA5 File Offset: 0x000231A5
 		[DataSourceProperty]
 		public KingdomDecisionsVM Decision
 		{
@@ -664,9 +674,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000223 RID: 547
-		// (get) Token: 0x060007B2 RID: 1970 RVA: 0x000240C9 File Offset: 0x000222C9
-		// (set) Token: 0x060007B3 RID: 1971 RVA: 0x000240D1 File Offset: 0x000222D1
+		// Token: 0x17000229 RID: 553
+		// (get) Token: 0x060007E5 RID: 2021 RVA: 0x00024FC3 File Offset: 0x000231C3
+		// (set) Token: 0x060007E6 RID: 2022 RVA: 0x00024FCB File Offset: 0x000231CB
 		[DataSourceProperty]
 		public HintViewModel ChangeKingdomNameHint
 		{
@@ -684,9 +694,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000224 RID: 548
-		// (get) Token: 0x060007B4 RID: 1972 RVA: 0x000240EF File Offset: 0x000222EF
-		// (set) Token: 0x060007B5 RID: 1973 RVA: 0x000240F7 File Offset: 0x000222F7
+		// Token: 0x1700022A RID: 554
+		// (get) Token: 0x060007E7 RID: 2023 RVA: 0x00024FE9 File Offset: 0x000231E9
+		// (set) Token: 0x060007E8 RID: 2024 RVA: 0x00024FF1 File Offset: 0x000231F1
 		[DataSourceProperty]
 		public string Name
 		{
@@ -704,9 +714,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000225 RID: 549
-		// (get) Token: 0x060007B6 RID: 1974 RVA: 0x0002411A File Offset: 0x0002231A
-		// (set) Token: 0x060007B7 RID: 1975 RVA: 0x00024122 File Offset: 0x00022322
+		// Token: 0x1700022B RID: 555
+		// (get) Token: 0x060007E9 RID: 2025 RVA: 0x00025014 File Offset: 0x00023214
+		// (set) Token: 0x060007EA RID: 2026 RVA: 0x0002501C File Offset: 0x0002321C
 		[DataSourceProperty]
 		public bool CanSwitchTabs
 		{
@@ -724,9 +734,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000226 RID: 550
-		// (get) Token: 0x060007B8 RID: 1976 RVA: 0x00024140 File Offset: 0x00022340
-		// (set) Token: 0x060007B9 RID: 1977 RVA: 0x00024148 File Offset: 0x00022348
+		// Token: 0x1700022C RID: 556
+		// (get) Token: 0x060007EB RID: 2027 RVA: 0x0002503A File Offset: 0x0002323A
+		// (set) Token: 0x060007EC RID: 2028 RVA: 0x00025042 File Offset: 0x00023242
 		[DataSourceProperty]
 		public bool PlayerHasKingdom
 		{
@@ -744,9 +754,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000227 RID: 551
-		// (get) Token: 0x060007BA RID: 1978 RVA: 0x00024166 File Offset: 0x00022366
-		// (set) Token: 0x060007BB RID: 1979 RVA: 0x0002416E File Offset: 0x0002236E
+		// Token: 0x1700022D RID: 557
+		// (get) Token: 0x060007ED RID: 2029 RVA: 0x00025060 File Offset: 0x00023260
+		// (set) Token: 0x060007EE RID: 2030 RVA: 0x00025068 File Offset: 0x00023268
 		[DataSourceProperty]
 		public bool IsKingdomActionEnabled
 		{
@@ -764,9 +774,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000228 RID: 552
-		// (get) Token: 0x060007BC RID: 1980 RVA: 0x0002418C File Offset: 0x0002238C
-		// (set) Token: 0x060007BD RID: 1981 RVA: 0x00024194 File Offset: 0x00022394
+		// Token: 0x1700022E RID: 558
+		// (get) Token: 0x060007EF RID: 2031 RVA: 0x00025086 File Offset: 0x00023286
+		// (set) Token: 0x060007F0 RID: 2032 RVA: 0x0002508E File Offset: 0x0002328E
 		[DataSourceProperty]
 		public bool PlayerCanChangeKingdomName
 		{
@@ -784,9 +794,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000229 RID: 553
-		// (get) Token: 0x060007BE RID: 1982 RVA: 0x000241B2 File Offset: 0x000223B2
-		// (set) Token: 0x060007BF RID: 1983 RVA: 0x000241BA File Offset: 0x000223BA
+		// Token: 0x1700022F RID: 559
+		// (get) Token: 0x060007F1 RID: 2033 RVA: 0x000250AC File Offset: 0x000232AC
+		// (set) Token: 0x060007F2 RID: 2034 RVA: 0x000250B4 File Offset: 0x000232B4
 		[DataSourceProperty]
 		public string LeaderText
 		{
@@ -804,9 +814,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700022A RID: 554
-		// (get) Token: 0x060007C0 RID: 1984 RVA: 0x000241DD File Offset: 0x000223DD
-		// (set) Token: 0x060007C1 RID: 1985 RVA: 0x000241E5 File Offset: 0x000223E5
+		// Token: 0x17000230 RID: 560
+		// (get) Token: 0x060007F3 RID: 2035 RVA: 0x000250D7 File Offset: 0x000232D7
+		// (set) Token: 0x060007F4 RID: 2036 RVA: 0x000250DF File Offset: 0x000232DF
 		[DataSourceProperty]
 		public string KingdomActionText
 		{
@@ -824,9 +834,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700022B RID: 555
-		// (get) Token: 0x060007C2 RID: 1986 RVA: 0x00024208 File Offset: 0x00022408
-		// (set) Token: 0x060007C3 RID: 1987 RVA: 0x00024210 File Offset: 0x00022410
+		// Token: 0x17000231 RID: 561
+		// (get) Token: 0x060007F5 RID: 2037 RVA: 0x00025102 File Offset: 0x00023302
+		// (set) Token: 0x060007F6 RID: 2038 RVA: 0x0002510A File Offset: 0x0002330A
 		[DataSourceProperty]
 		public string ClansText
 		{
@@ -844,9 +854,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700022C RID: 556
-		// (get) Token: 0x060007C4 RID: 1988 RVA: 0x00024233 File Offset: 0x00022433
-		// (set) Token: 0x060007C5 RID: 1989 RVA: 0x0002423B File Offset: 0x0002243B
+		// Token: 0x17000232 RID: 562
+		// (get) Token: 0x060007F7 RID: 2039 RVA: 0x0002512D File Offset: 0x0002332D
+		// (set) Token: 0x060007F8 RID: 2040 RVA: 0x00025135 File Offset: 0x00023335
 		[DataSourceProperty]
 		public string DiplomacyText
 		{
@@ -864,9 +874,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700022D RID: 557
-		// (get) Token: 0x060007C6 RID: 1990 RVA: 0x0002425E File Offset: 0x0002245E
-		// (set) Token: 0x060007C7 RID: 1991 RVA: 0x00024266 File Offset: 0x00022466
+		// Token: 0x17000233 RID: 563
+		// (get) Token: 0x060007F9 RID: 2041 RVA: 0x00025158 File Offset: 0x00023358
+		// (set) Token: 0x060007FA RID: 2042 RVA: 0x00025160 File Offset: 0x00023360
 		[DataSourceProperty]
 		public string DoneText
 		{
@@ -884,9 +894,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700022E RID: 558
-		// (get) Token: 0x060007C8 RID: 1992 RVA: 0x00024289 File Offset: 0x00022489
-		// (set) Token: 0x060007C9 RID: 1993 RVA: 0x00024291 File Offset: 0x00022491
+		// Token: 0x17000234 RID: 564
+		// (get) Token: 0x060007FB RID: 2043 RVA: 0x00025183 File Offset: 0x00023383
+		// (set) Token: 0x060007FC RID: 2044 RVA: 0x0002518B File Offset: 0x0002338B
 		[DataSourceProperty]
 		public string FiefsText
 		{
@@ -904,9 +914,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x1700022F RID: 559
-		// (get) Token: 0x060007CA RID: 1994 RVA: 0x000242B4 File Offset: 0x000224B4
-		// (set) Token: 0x060007CB RID: 1995 RVA: 0x000242BC File Offset: 0x000224BC
+		// Token: 0x17000235 RID: 565
+		// (get) Token: 0x060007FD RID: 2045 RVA: 0x000251AE File Offset: 0x000233AE
+		// (set) Token: 0x060007FE RID: 2046 RVA: 0x000251B6 File Offset: 0x000233B6
 		[DataSourceProperty]
 		public string PoliciesText
 		{
@@ -924,9 +934,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000230 RID: 560
-		// (get) Token: 0x060007CC RID: 1996 RVA: 0x000242DF File Offset: 0x000224DF
-		// (set) Token: 0x060007CD RID: 1997 RVA: 0x000242E7 File Offset: 0x000224E7
+		// Token: 0x17000236 RID: 566
+		// (get) Token: 0x060007FF RID: 2047 RVA: 0x000251D9 File Offset: 0x000233D9
+		// (set) Token: 0x06000800 RID: 2048 RVA: 0x000251E1 File Offset: 0x000233E1
 		[DataSourceProperty]
 		public string ArmiesText
 		{
@@ -944,7 +954,7 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x060007CE RID: 1998 RVA: 0x0002430A File Offset: 0x0002250A
+		// Token: 0x06000801 RID: 2049 RVA: 0x00025204 File Offset: 0x00023404
 		public void SetDoneInputKey(HotKey hotkey)
 		{
 			this.DoneInputKey = InputKeyItemVM.CreateFromHotKey(hotkey, true);
@@ -952,27 +962,27 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			this.GiftFief.SetDoneInputKey(hotkey);
 		}
 
-		// Token: 0x060007CF RID: 1999 RVA: 0x00024331 File Offset: 0x00022531
+		// Token: 0x06000802 RID: 2050 RVA: 0x0002522B File Offset: 0x0002342B
 		public void SetCancelInputKey(HotKey hotkey)
 		{
 			this.GiftFief.SetCancelInputKey(hotkey);
 		}
 
-		// Token: 0x060007D0 RID: 2000 RVA: 0x0002433F File Offset: 0x0002253F
+		// Token: 0x06000803 RID: 2051 RVA: 0x00025239 File Offset: 0x00023439
 		public void SetPreviousTabInputKey(HotKey hotkey)
 		{
 			this.PreviousTabInputKey = InputKeyItemVM.CreateFromHotKey(hotkey, true);
 		}
 
-		// Token: 0x060007D1 RID: 2001 RVA: 0x0002434E File Offset: 0x0002254E
+		// Token: 0x06000804 RID: 2052 RVA: 0x00025248 File Offset: 0x00023448
 		public void SetNextTabInputKey(HotKey hotkey)
 		{
 			this.NextTabInputKey = InputKeyItemVM.CreateFromHotKey(hotkey, true);
 		}
 
-		// Token: 0x17000231 RID: 561
-		// (get) Token: 0x060007D2 RID: 2002 RVA: 0x0002435D File Offset: 0x0002255D
-		// (set) Token: 0x060007D3 RID: 2003 RVA: 0x00024365 File Offset: 0x00022565
+		// Token: 0x17000237 RID: 567
+		// (get) Token: 0x06000805 RID: 2053 RVA: 0x00025257 File Offset: 0x00023457
+		// (set) Token: 0x06000806 RID: 2054 RVA: 0x0002525F File Offset: 0x0002345F
 		public InputKeyItemVM DoneInputKey
 		{
 			get
@@ -989,9 +999,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000232 RID: 562
-		// (get) Token: 0x060007D4 RID: 2004 RVA: 0x00024383 File Offset: 0x00022583
-		// (set) Token: 0x060007D5 RID: 2005 RVA: 0x0002438B File Offset: 0x0002258B
+		// Token: 0x17000238 RID: 568
+		// (get) Token: 0x06000807 RID: 2055 RVA: 0x0002527D File Offset: 0x0002347D
+		// (set) Token: 0x06000808 RID: 2056 RVA: 0x00025285 File Offset: 0x00023485
 		public InputKeyItemVM PreviousTabInputKey
 		{
 			get
@@ -1008,9 +1018,9 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x17000233 RID: 563
-		// (get) Token: 0x060007D6 RID: 2006 RVA: 0x000243A9 File Offset: 0x000225A9
-		// (set) Token: 0x060007D7 RID: 2007 RVA: 0x000243B1 File Offset: 0x000225B1
+		// Token: 0x17000239 RID: 569
+		// (get) Token: 0x06000809 RID: 2057 RVA: 0x000252A3 File Offset: 0x000234A3
+		// (set) Token: 0x0600080A RID: 2058 RVA: 0x000252AB File Offset: 0x000234AB
 		public InputKeyItemVM NextTabInputKey
 		{
 			get
@@ -1027,106 +1037,109 @@ namespace TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement
 			}
 		}
 
-		// Token: 0x0400033E RID: 830
+		// Token: 0x0400034A RID: 842
 		private readonly Action _onClose;
 
-		// Token: 0x0400033F RID: 831
+		// Token: 0x0400034B RID: 843
 		private readonly Action<Army> _onShowArmyOnMap;
 
-		// Token: 0x04000340 RID: 832
+		// Token: 0x0400034C RID: 844
 		private readonly int _categoryCount;
 
-		// Token: 0x04000341 RID: 833
+		// Token: 0x0400034D RID: 845
 		private readonly LeaveKingdomPermissionEvent _leaveKingdomPermissionEvent;
 
-		// Token: 0x04000342 RID: 834
+		// Token: 0x0400034E RID: 846
 		private ValueTuple<bool, TextObject>? _mostRecentLeaveKingdomPermission;
 
-		// Token: 0x04000343 RID: 835
-		private int _currentCategory;
-
-		// Token: 0x04000344 RID: 836
-		private bool _isPlayerTheRuler;
-
-		// Token: 0x04000346 RID: 838
-		private KingdomArmyVM _army;
-
-		// Token: 0x04000347 RID: 839
-		private KingdomSettlementVM _settlement;
-
-		// Token: 0x04000348 RID: 840
-		private KingdomClanVM _clan;
-
-		// Token: 0x04000349 RID: 841
-		private KingdomPoliciesVM _policy;
-
-		// Token: 0x0400034A RID: 842
-		private KingdomDiplomacyVM _diplomacy;
-
-		// Token: 0x0400034B RID: 843
-		private KingdomGiftFiefPopupVM _giftFief;
-
-		// Token: 0x0400034C RID: 844
-		private BannerImageIdentifierVM _kingdomBanner;
-
-		// Token: 0x0400034D RID: 845
-		private HeroVM _leader;
-
-		// Token: 0x0400034E RID: 846
-		private KingdomDecisionsVM _decision;
-
 		// Token: 0x0400034F RID: 847
-		private HintViewModel _changeKingdomNameHint;
+		private readonly IViewDataTracker _viewDataTracker;
 
 		// Token: 0x04000350 RID: 848
-		private string _name;
+		private bool _isPlayerTheRuler;
 
 		// Token: 0x04000351 RID: 849
-		private bool _canSwitchTabs;
-
-		// Token: 0x04000352 RID: 850
-		private bool _playerHasKingdom;
+		private int _currentCategory;
 
 		// Token: 0x04000353 RID: 851
-		private bool _isKingdomActionEnabled;
+		private KingdomArmyVM _army;
 
 		// Token: 0x04000354 RID: 852
-		private bool _playerCanChangeKingdomName;
+		private KingdomSettlementVM _settlement;
 
 		// Token: 0x04000355 RID: 853
-		private string _kingdomActionText;
+		private KingdomClanVM _clan;
 
 		// Token: 0x04000356 RID: 854
-		private string _leaderText;
+		private KingdomPoliciesVM _policy;
 
 		// Token: 0x04000357 RID: 855
-		private string _clansText;
+		private KingdomDiplomacyVM _diplomacy;
 
 		// Token: 0x04000358 RID: 856
-		private string _fiefsText;
+		private KingdomGiftFiefPopupVM _giftFief;
 
 		// Token: 0x04000359 RID: 857
-		private string _policiesText;
+		private BannerImageIdentifierVM _kingdomBanner;
 
 		// Token: 0x0400035A RID: 858
-		private string _armiesText;
+		private HeroVM _leader;
 
 		// Token: 0x0400035B RID: 859
-		private string _diplomacyText;
+		private KingdomDecisionsVM _decision;
 
 		// Token: 0x0400035C RID: 860
-		private string _doneText;
+		private HintViewModel _changeKingdomNameHint;
 
 		// Token: 0x0400035D RID: 861
-		private BasicTooltipViewModel _kingdomActionHint;
+		private string _name;
 
 		// Token: 0x0400035E RID: 862
-		private InputKeyItemVM _doneInputKey;
+		private bool _canSwitchTabs;
 
 		// Token: 0x0400035F RID: 863
-		private InputKeyItemVM _previousTabInputKey;
+		private bool _playerHasKingdom;
 
 		// Token: 0x04000360 RID: 864
+		private bool _isKingdomActionEnabled;
+
+		// Token: 0x04000361 RID: 865
+		private bool _playerCanChangeKingdomName;
+
+		// Token: 0x04000362 RID: 866
+		private string _kingdomActionText;
+
+		// Token: 0x04000363 RID: 867
+		private string _leaderText;
+
+		// Token: 0x04000364 RID: 868
+		private string _clansText;
+
+		// Token: 0x04000365 RID: 869
+		private string _fiefsText;
+
+		// Token: 0x04000366 RID: 870
+		private string _policiesText;
+
+		// Token: 0x04000367 RID: 871
+		private string _armiesText;
+
+		// Token: 0x04000368 RID: 872
+		private string _diplomacyText;
+
+		// Token: 0x04000369 RID: 873
+		private string _doneText;
+
+		// Token: 0x0400036A RID: 874
+		private BasicTooltipViewModel _kingdomActionHint;
+
+		// Token: 0x0400036B RID: 875
+		private InputKeyItemVM _doneInputKey;
+
+		// Token: 0x0400036C RID: 876
+		private InputKeyItemVM _previousTabInputKey;
+
+		// Token: 0x0400036D RID: 877
 		private InputKeyItemVM _nextTabInputKey;
 	}
 }

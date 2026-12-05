@@ -13,11 +13,11 @@ using TaleWorlds.Localization;
 
 namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 {
-	// Token: 0x02000411 RID: 1041
+	// Token: 0x02000434 RID: 1076
 	public class KingdomDecisionProposalBehavior : CampaignBehaviorBase
 	{
-		// Token: 0x17000E16 RID: 3606
-		// (get) Token: 0x060040B5 RID: 16565 RVA: 0x0012D4C1 File Offset: 0x0012B6C1
+		// Token: 0x17000E97 RID: 3735
+		// (get) Token: 0x0600441B RID: 17435 RVA: 0x00140D39 File Offset: 0x0013EF39
 		public ITradeAgreementsCampaignBehavior TradeAgreementsCampaignBehavior
 		{
 			get
@@ -30,7 +30,21 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x060040B6 RID: 16566 RVA: 0x0012D4E4 File Offset: 0x0012B6E4
+		// Token: 0x17000E98 RID: 3736
+		// (get) Token: 0x0600441C RID: 17436 RVA: 0x00140D59 File Offset: 0x0013EF59
+		private IAllianceCampaignBehavior AllianceCampaignBehavior
+		{
+			get
+			{
+				if (this._allianceCampaignBehavior == null)
+				{
+					this._allianceCampaignBehavior = Campaign.Current.GetCampaignBehavior<IAllianceCampaignBehavior>();
+				}
+				return this._allianceCampaignBehavior;
+			}
+		}
+
+		// Token: 0x0600441D RID: 17437 RVA: 0x00140D7C File Offset: 0x0013EF7C
 		public override void RegisterEvents()
 		{
 			CampaignEvents.DailyTickClanEvent.AddNonSerializedListener(this, new Action<Clan>(this.DailyTickClan));
@@ -43,13 +57,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			CampaignEvents.KingdomDecisionAdded.AddNonSerializedListener(this, new Action<KingdomDecision, bool>(this.OnKingdomDecisionAdded));
 		}
 
-		// Token: 0x060040B7 RID: 16567 RVA: 0x0012D5A9 File Offset: 0x0012B7A9
+		// Token: 0x0600441E RID: 17438 RVA: 0x00140E41 File Offset: 0x0013F041
 		private void OnKingdomDestroyed(Kingdom kingdom)
 		{
 			this.UpdateKingdomDecisions(kingdom);
 		}
 
-		// Token: 0x060040B8 RID: 16568 RVA: 0x0012D5B4 File Offset: 0x0012B7B4
+		// Token: 0x0600441F RID: 17439 RVA: 0x00140E4C File Offset: 0x0013F04C
 		private void DailyTickClan(Clan clan)
 		{
 			if ((float)((int)Campaign.Current.Models.CampaignTimeModel.CampaignStartTime.ElapsedDaysUntilNow) < 5f)
@@ -85,7 +99,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			AllianceModel allianceModel = Campaign.Current.Models.AllianceModel;
 			if (randomFloat < num2 && clan.Influence > (float)diplomacyModel.GetInfluenceCostOfProposingPeace(clan))
 			{
-				kingdomDecision = KingdomDecisionProposalBehavior.GetRandomPeaceDecision(clan);
+				kingdomDecision = this.GetRandomPeaceDecision(clan);
 			}
 			else if (randomFloat < num2 * 2f && clan.Influence > (float)diplomacyModel.GetInfluenceCostOfProposingWar(clan))
 			{
@@ -155,7 +169,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x060040B9 RID: 16569 RVA: 0x0012D9A0 File Offset: 0x0012BBA0
+		// Token: 0x06004420 RID: 17440 RVA: 0x00141238 File Offset: 0x0013F438
 		private void HourlyTick()
 		{
 			if (Clan.PlayerClan.Kingdom != null)
@@ -164,7 +178,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x060040BA RID: 16570 RVA: 0x0012D9C0 File Offset: 0x0012BBC0
+		// Token: 0x06004421 RID: 17441 RVA: 0x00141258 File Offset: 0x0013F458
 		private void DailyTick()
 		{
 			for (int i = this._kingdomDecisionsList.Count - 1; i >= 0; i--)
@@ -176,7 +190,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x060040BB RID: 16571 RVA: 0x0012DA14 File Offset: 0x0012BC14
+		// Token: 0x06004422 RID: 17442 RVA: 0x001412AC File Offset: 0x0013F4AC
 		public void UpdateKingdomDecisions(Kingdom kingdom)
 		{
 			List<KingdomDecision> list = new List<KingdomDecision>();
@@ -213,19 +227,19 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x060040BC RID: 16572 RVA: 0x0012DB74 File Offset: 0x0012BD74
+		// Token: 0x06004423 RID: 17443 RVA: 0x0014140C File Offset: 0x0013F60C
 		private void OnPeaceMade(IFaction side1Faction, IFaction side2Faction, MakePeaceAction.MakePeaceDetail detail)
 		{
 			this.HandleDiplomaticChangeBetweenFactions(side1Faction, side2Faction);
 		}
 
-		// Token: 0x060040BD RID: 16573 RVA: 0x0012DB7E File Offset: 0x0012BD7E
+		// Token: 0x06004424 RID: 17444 RVA: 0x00141416 File Offset: 0x0013F616
 		private void OnWarDeclared(IFaction side1Faction, IFaction side2Faction, DeclareWarAction.DeclareWarDetail detail)
 		{
 			this.HandleDiplomaticChangeBetweenFactions(side1Faction, side2Faction);
 		}
 
-		// Token: 0x060040BE RID: 16574 RVA: 0x0012DB88 File Offset: 0x0012BD88
+		// Token: 0x06004425 RID: 17445 RVA: 0x00141420 File Offset: 0x0013F620
 		private void HandleDiplomaticChangeBetweenFactions(IFaction side1Faction, IFaction side2Faction)
 		{
 			if (side1Faction.IsKingdomFaction && side2Faction.IsKingdomFaction)
@@ -235,7 +249,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x060040BF RID: 16575 RVA: 0x0012DBB4 File Offset: 0x0012BDB4
+		// Token: 0x06004426 RID: 17446 RVA: 0x0014144C File Offset: 0x0013F64C
 		private KingdomDecision GetRandomStartingAllianceDecision(Clan clan)
 		{
 			Kingdom kingdom = clan.Kingdom;
@@ -249,7 +263,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			{
 				kingdomDecision = new StartAllianceDecision(clan, randomElementWithPredicate);
 				TextObject textObject;
-				if (!kingdomDecision.CanMakeDecision(out textObject))
+				if (!kingdomDecision.CanMakeDecision(out textObject, false))
 				{
 					kingdomDecision = null;
 				}
@@ -257,7 +271,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return kingdomDecision;
 		}
 
-		// Token: 0x060040C0 RID: 16576 RVA: 0x0012DC58 File Offset: 0x0012BE58
+		// Token: 0x06004427 RID: 17447 RVA: 0x001414F0 File Offset: 0x0013F6F0
 		private KingdomDecision GetRandomWarDecision(Clan clan)
 		{
 			KingdomDecision result = null;
@@ -281,8 +295,8 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return result;
 		}
 
-		// Token: 0x060040C1 RID: 16577 RVA: 0x0012DD0C File Offset: 0x0012BF0C
-		private static KingdomDecision GetRandomPeaceDecision(Clan clan)
+		// Token: 0x06004428 RID: 17448 RVA: 0x001415A4 File Offset: 0x0013F7A4
+		private KingdomDecision GetRandomPeaceDecision(Clan clan)
 		{
 			KingdomDecision result = null;
 			Kingdom kingdom = clan.Kingdom;
@@ -290,16 +304,16 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			{
 				return null;
 			}
-			IAllianceCampaignBehavior allianceCampaignBehavior = Campaign.Current.GetCampaignBehavior<IAllianceCampaignBehavior>();
 			Kingdom randomElementWithPredicate = Kingdom.All.GetRandomElementWithPredicate(delegate(Kingdom x)
 			{
+				Kingdom kingdom;
 				if (x.IsAtWarWith(kingdom) && !x.IsAtConstantWarWith(kingdom))
 				{
-					IAllianceCampaignBehavior allianceCampaignBehavior = allianceCampaignBehavior;
-					if (allianceCampaignBehavior == null || !allianceCampaignBehavior.IsAtWarByCallToWarAgreement(kingdom, x))
+					IAllianceCampaignBehavior allianceCampaignBehavior = this.AllianceCampaignBehavior;
+					if (allianceCampaignBehavior == null || !allianceCampaignBehavior.IsAtWarByCallToWarAgreement(kingdom, x, out kingdom))
 					{
-						IAllianceCampaignBehavior allianceCampaignBehavior2 = allianceCampaignBehavior;
-						return allianceCampaignBehavior2 == null || !allianceCampaignBehavior2.IsAtWarByCallToWarAgreement(x, kingdom);
+						IAllianceCampaignBehavior allianceCampaignBehavior2 = this.AllianceCampaignBehavior;
+						return allianceCampaignBehavior2 == null || !allianceCampaignBehavior2.IsAtWarByCallToWarAgreement(x, kingdom, out kingdom);
 					}
 				}
 				return false;
@@ -312,7 +326,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return result;
 		}
 
-		// Token: 0x060040C2 RID: 16578 RVA: 0x0012DDA0 File Offset: 0x0012BFA0
+		// Token: 0x06004429 RID: 17449 RVA: 0x00141630 File Offset: 0x0013F830
 		private bool ConsiderWar(Clan clan, Kingdom kingdom, IFaction otherFaction)
 		{
 			int num = Campaign.Current.Models.DiplomacyModel.GetInfluenceCostOfProposingWar(clan) / 2;
@@ -345,13 +359,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return false;
 		}
 
-		// Token: 0x060040C3 RID: 16579 RVA: 0x0012DE64 File Offset: 0x0012C064
-		private float GetKingdomSupportForWar(Clan clan, Kingdom kingdom, IFaction otherFaction)
-		{
-			return new KingdomElection(new DeclareWarDecision(clan, otherFaction)).GetLikelihoodForSponsor(clan);
-		}
-
-		// Token: 0x060040C4 RID: 16580 RVA: 0x0012DE78 File Offset: 0x0012C078
+		// Token: 0x0600442A RID: 17450 RVA: 0x001416F4 File Offset: 0x0013F8F4
 		private static bool ConsiderPeace(Clan clan, Clan otherClan, IFaction otherFaction, out MakePeaceKingdomDecision decision)
 		{
 			if (!Campaign.Current.Models.DiplomacyModel.IsPeaceSuitable(clan.MapFaction, otherFaction))
@@ -386,7 +394,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return true;
 		}
 
-		// Token: 0x060040C5 RID: 16581 RVA: 0x0012DF54 File Offset: 0x0012C154
+		// Token: 0x0600442B RID: 17451 RVA: 0x001417D0 File Offset: 0x0013F9D0
 		private KingdomDecision GetRandomPolicyDecision(Clan clan)
 		{
 			KingdomDecision result = null;
@@ -408,7 +416,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return result;
 		}
 
-		// Token: 0x060040C6 RID: 16582 RVA: 0x0012DFD8 File Offset: 0x0012C1D8
+		// Token: 0x0600442C RID: 17452 RVA: 0x00141854 File Offset: 0x0013FA54
 		private bool ConsiderPolicy(Clan clan, Kingdom kingdom, PolicyObject policy, bool invert)
 		{
 			int influenceCostOfPolicyProposalAndDisavowal = Campaign.Current.Models.DiplomacyModel.GetInfluenceCostOfPolicyProposalAndDisavowal(clan);
@@ -441,14 +449,14 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return false;
 		}
 
-		// Token: 0x060040C7 RID: 16583 RVA: 0x0012E09C File Offset: 0x0012C29C
+		// Token: 0x0600442D RID: 17453 RVA: 0x00141918 File Offset: 0x0013FB18
 		private float GetKingdomSupportForPolicy(Clan clan, Kingdom kingdom, PolicyObject policy, bool invert)
 		{
 			Campaign.Current.Models.DiplomacyModel.GetInfluenceCostOfPolicyProposalAndDisavowal(clan);
 			return new KingdomElection(new KingdomPolicyDecision(clan, policy, invert)).GetLikelihoodForSponsor(clan);
 		}
 
-		// Token: 0x060040C8 RID: 16584 RVA: 0x0012E0C8 File Offset: 0x0012C2C8
+		// Token: 0x0600442E RID: 17454 RVA: 0x00141944 File Offset: 0x0013FB44
 		private KingdomDecision GetRandomAnnexationDecision(Clan clan)
 		{
 			KingdomDecision result = null;
@@ -477,7 +485,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return result;
 		}
 
-		// Token: 0x060040C9 RID: 16585 RVA: 0x0012E16C File Offset: 0x0012C36C
+		// Token: 0x0600442F RID: 17455 RVA: 0x001419E8 File Offset: 0x0013FBE8
 		private bool ConsiderAnnex(Clan clan, Town targetSettlement)
 		{
 			int influenceCostOfAnnexation = Campaign.Current.Models.DiplomacyModel.GetInfluenceCostOfAnnexation(clan);
@@ -509,7 +517,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return false;
 		}
 
-		// Token: 0x060040CA RID: 16586 RVA: 0x0012E234 File Offset: 0x0012C434
+		// Token: 0x06004430 RID: 17456 RVA: 0x00141AB0 File Offset: 0x0013FCB0
 		private KingdomDecision GetRandomTradeAgreementDecision(Clan clan)
 		{
 			KingdomDecision result = null;
@@ -526,39 +534,30 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return result;
 		}
 
-		// Token: 0x060040CB RID: 16587 RVA: 0x0012E2DC File Offset: 0x0012C4DC
+		// Token: 0x06004431 RID: 17457 RVA: 0x00141B58 File Offset: 0x0013FD58
 		private bool ConsiderTradeAgreement(Clan clan, Kingdom kingdom, Kingdom otherKingdom)
 		{
 			TextObject textObject;
-			if (Campaign.Current.Models.TradeAgreementModel.CanMakeTradeAgreement(kingdom, otherKingdom, Clan.PlayerClan.Kingdom != otherKingdom, out textObject))
+			if (!Campaign.Current.Models.TradeAgreementModel.CanMakeTradeAgreement(kingdom, otherKingdom, true, out textObject, false))
 			{
-				TradeAgreementDecision tradeAgreementDecision = new TradeAgreementDecision(clan, otherKingdom);
-				if (tradeAgreementDecision.CalculateSupport(clan) > 50f)
-				{
-					KingdomElection kingdomElection = new KingdomElection(tradeAgreementDecision);
-					float num = 0f;
-					using (List<DecisionOutcome>.Enumerator enumerator = kingdomElection.PossibleOutcomes.GetEnumerator())
-					{
-						while (enumerator.MoveNext())
-						{
-							TradeAgreementDecision.TradeAgreementDecisionOutcome tradeAgreementDecisionOutcome;
-							if ((tradeAgreementDecisionOutcome = (enumerator.Current as TradeAgreementDecision.TradeAgreementDecisionOutcome)) != null && tradeAgreementDecisionOutcome.ShouldTradeAgreementStart)
-							{
-								num = tradeAgreementDecisionOutcome.Likelihood;
-								break;
-							}
-						}
-					}
-					if (MBRandom.RandomFloat < num)
-					{
-						return true;
-					}
-				}
+				return false;
 			}
-			return false;
+			TradeAgreementDecision tradeAgreementDecision = new TradeAgreementDecision(clan, otherKingdom);
+			if (kingdom != Clan.PlayerClan.Kingdom)
+			{
+				return tradeAgreementDecision.CalculateSupport(clan, out textObject) > 50f;
+			}
+			KingdomElection kingdomElection = new KingdomElection(tradeAgreementDecision);
+			kingdomElection.SetupResultWithoutPlayerSupport();
+			DecisionOutcome supportedOutcome = kingdomElection.PossibleOutcomes.FirstOrDefault(delegate(DecisionOutcome x)
+			{
+				TradeAgreementDecision.TradeAgreementDecisionOutcome tradeAgreementDecisionOutcome;
+				return (tradeAgreementDecisionOutcome = (x as TradeAgreementDecision.TradeAgreementDecisionOutcome)) != null && tradeAgreementDecisionOutcome.ShouldTradeAgreementStart;
+			});
+			return kingdomElection.GetWinChanceWithPlayerSupport(supportedOutcome, Supporter.SupportWeights.FullyPush) > 0.5f;
 		}
 
-		// Token: 0x060040CC RID: 16588 RVA: 0x0012E39C File Offset: 0x0012C59C
+		// Token: 0x06004432 RID: 17458 RVA: 0x00141BF0 File Offset: 0x0013FDF0
 		public override void SyncData(IDataStore dataStore)
 		{
 			dataStore.SyncData<List<KingdomDecision>>("_kingdomDecisionsList", ref this._kingdomDecisionsList);
@@ -568,7 +567,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x060040CD RID: 16589 RVA: 0x0012E3F0 File Offset: 0x0012C5F0
+		// Token: 0x06004433 RID: 17459 RVA: 0x00141C44 File Offset: 0x0013FE44
 		private void OnClanChangedKingdom(Clan clan, Kingdom oldKingdom, Kingdom newKingdom, ChangeKingdomAction.ChangeKingdomActionDetail detail, bool showNotification = true)
 		{
 			if (clan == Clan.PlayerClan && oldKingdom != null && detail != ChangeKingdomAction.ChangeKingdomActionDetail.LeaveByKingdomDestruction)
@@ -577,23 +576,26 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x060040CE RID: 16590 RVA: 0x0012E409 File Offset: 0x0012C609
+		// Token: 0x06004434 RID: 17460 RVA: 0x00141C5D File Offset: 0x0013FE5D
 		private void OnKingdomDecisionAdded(KingdomDecision decision, bool isPlayerInvolved)
 		{
 			this._kingdomDecisionsList.Add(decision);
 		}
 
-		// Token: 0x040012BE RID: 4798
+		// Token: 0x040013F5 RID: 5109
 		private const float DaysBetweenSameProposal = 5f;
 
-		// Token: 0x040012BF RID: 4799
+		// Token: 0x040013F6 RID: 5110
 		private List<KingdomDecision> _kingdomDecisionsList = new List<KingdomDecision>();
 
-		// Token: 0x040012C0 RID: 4800
+		// Token: 0x040013F7 RID: 5111
 		private ITradeAgreementsCampaignBehavior _tradeAgreementsBehavior;
 
-		// Token: 0x02000803 RID: 2051
-		// (Invoke) Token: 0x06006515 RID: 25877
+		// Token: 0x040013F8 RID: 5112
+		private IAllianceCampaignBehavior _allianceCampaignBehavior;
+
+		// Token: 0x02000865 RID: 2149
+		// (Invoke) Token: 0x06006A57 RID: 27223
 		private delegate KingdomDecision KingdomDecisionCreatorDelegate(Clan sponsorClan);
 	}
 }
