@@ -25,7 +25,9 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
             WallsHint = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownWallsTooltip(settlement.Town));
             MilitasHint = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownMilitiaTooltip(settlement.Town));
-            ProsperityHint = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownProsperityTooltip(settlement.Town));
+            ProsperityHint = settlement.IsTown
+                ? new BasicTooltipViewModel(() => CampaignUIHelper.GetTownProsperityTooltip(settlement.Town))
+                : new BasicTooltipViewModel(() => GameTexts.FindText("str_prosperity").ToString());
             LoyaltyHint = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownLoyaltyTooltip(settlement.Town));
             SecurityHint = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownSecurityTooltip(settlement.Town));
             FoodHint = new BasicTooltipViewModel(() => CampaignUIHelper.GetTownFoodTooltip(settlement.Town));
@@ -39,9 +41,9 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public HeroVM Owner { get; }
         [DataSourceProperty] public string WallsText => _settlement.Town.GetWallLevel().ToString();
         [DataSourceProperty] public string MilitasText => ((int)_settlement.Militia).ToString();
-        [DataSourceProperty] public string ProsperityText => _settlement.Town.Prosperity.ToString("0");
-        [DataSourceProperty] public string LoyaltyText => _settlement.Town.Loyalty.ToString("0.#");
-        [DataSourceProperty] public string SecurityText => _settlement.Town.Security.ToString("0.#");
+        [DataSourceProperty] public string ProsperityText => _settlement.Town == null ? "" : ((int)_settlement.Town.Prosperity).ToString();
+        [DataSourceProperty] public string LoyaltyText => _settlement.Town?.Loyalty.ToString("0.#") ?? "-";
+        [DataSourceProperty] public string SecurityText => _settlement.Town?.Security.ToString("0.#") ?? "-";
         [DataSourceProperty] public string FoodText => _settlement.Town.FoodStocks.ToString("0.0");
         [DataSourceProperty] public string GarrisonText => (_settlement.Town.GarrisonParty?.Party.NumberOfAllMembers ?? 0).ToString();
         [DataSourceProperty] public bool HasNotables => NotableCharacters.Count > 0;

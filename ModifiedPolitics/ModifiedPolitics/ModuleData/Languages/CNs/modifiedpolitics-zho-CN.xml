@@ -634,5 +634,11 @@
     <string id="MP_ElectionBindingFailed" text="[封地分配] 选举界面不可用，决议仍待处理。" />
     <string id="MP_ElectionDeadlineStarted" text="[封地分配] {KINGDOM}的{SETTLEMENT}正式投票已到期，玩家本次未投票，开始自动结算。" />
     <string id="MP_ElectionForcedStarted" text="[封地分配] 玩家君主已进入{KINGDOM}的{SETTLEMENT}强制裁决流程。" />
+    <string id="MP_ElectionChooseCandidate" text="请选择候选氏族。" />
+    <string id="MP_ElectionChooseStrength" text="请选择支持力度。" />
+    <string id="MP_ElectionInsufficientInfluence" text="影响力不足。" />
+    <string id="MP_ElectionSupporterHint" text="{HERO}：{VOTES}票，{COST}影响力" />
+    <string id="MP_ElectionFinalCost" text="实际扣除影响力：{VALUE}" />
+    <string id="MP_ElectionExpectedCost" text="预计消耗影响力：{VALUE}" />
   </strings>
 </base>

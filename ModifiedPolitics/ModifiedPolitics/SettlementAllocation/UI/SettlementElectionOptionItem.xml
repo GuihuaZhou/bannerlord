@@ -1,17 +1,13 @@
 <Prefab>
-  <Parameters>
-    <Parameter Name="IsOptionForAbstain" DefaultValue="false" />
-  </Parameters>
   <Constants>
-    <Constant Name="Kingdom.Voter.Percent.Divider.Width" BrushLayer="Default" BrushName="Kingdom.Voter.PercentageIndicator" BrushValueType="Width" />
-    <Constant Name="Kingdom.Voter.Percent.Divider.Height" BrushLayer="Default" BrushName="Kingdom.Voter.PercentageIndicator" BrushValueType="Height" />
-    <Constant Name="Kingdom.Voter.Tuple.Width" BrushLayer="Default" BrushName="Kingdom.Voter.Tuple" BrushValueType="Width" MultiplyResult="0.70" />
-    <Constant Name="Kingdom.Voter.Tuple.Height" BrushLayer="Default" BrushName="Kingdom.Voter.Tuple" BrushValueType="Height" MultiplyResult="0.70" />
-    <Constant Name="Kingdom.Voter.Brush" BooleanCheck="*IsOptionForAbstain" OnFalse="Kingdom.Voter.Tuple" OnTrue="Kingdom.Voter.Abstain.Tuple" />
-    <Constant Name="Banner.Width" BrushLayer="Default" BrushName="Flat.Tuple.Banner.Small" BrushValueType="Width" />
-    <Constant Name="Banner.Height" BrushLayer="Default" BrushName="Flat.Tuple.Banner.Small" BrushValueType="Height" />
-    <Constant Name="Banner.Width.Scaled" MultiplyResult="0.30" Value="!Banner.Width" />
-    <Constant Name="Banner.Height.Scaled" MultiplyResult="0.38" Value="!Banner.Height" />
+    <Constant Name="MP.Settlement.Kingdom.Voter.Percent.Divider.Width" BrushLayer="Default" BrushName="Kingdom.Voter.PercentageIndicator" BrushValueType="Width" />
+    <Constant Name="MP.Settlement.Kingdom.Voter.Percent.Divider.Height" BrushLayer="Default" BrushName="Kingdom.Voter.PercentageIndicator" BrushValueType="Height" />
+    <Constant Name="MP.Settlement.Kingdom.Voter.Tuple.Width" BrushLayer="Default" BrushName="Kingdom.Voter.Tuple" BrushValueType="Width" MultiplyResult="0.70" />
+    <Constant Name="MP.Settlement.Kingdom.Voter.Tuple.Height" BrushLayer="Default" BrushName="Kingdom.Voter.Tuple" BrushValueType="Height" MultiplyResult="0.70" />
+    <Constant Name="MP.Settlement.Banner.Width" BrushLayer="Default" BrushName="Flat.Tuple.Banner.Small" BrushValueType="Width" />
+    <Constant Name="MP.Settlement.Banner.Height" BrushLayer="Default" BrushName="Flat.Tuple.Banner.Small" BrushValueType="Height" />
+    <Constant Name="MP.Settlement.Banner.Width.Scaled" MultiplyResult="0.30" Value="!MP.Settlement.Banner.Width" />
+    <Constant Name="MP.Settlement.Banner.Height.Scaled" MultiplyResult="0.38" Value="!MP.Settlement.Banner.Height" />
   </Constants>
   <Window>
     <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
@@ -23,18 +19,22 @@
             <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center">
               <Children>
                 <!--Sponsor-->
-                <Widget DataSource="{Sponsor}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="108" SuggestedHeight="82" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="108" SuggestedHeight="82" VerticalAlignment="Center" HorizontalAlignment="Center">
                   <Children>
-                    <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.Click="ExecuteLink" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" HoveredCursorState="RightClickLink">
+                    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="108" SuggestedHeight="82" VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="@HasSponsor">
                       <Children>
-                        <!--Sponsor Clan Banner-->
-                        <MaskedTextureWidget DataSource="{ClanBanner_9}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="55" SuggestedHeight="72" HorizontalAlignment="Right" MarginRight="10" MarginTop="0" Brush="Flat.Tuple.Banner.Small.Hero" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsDisabled="true" />
-                        <ImageIdentifierWidget DataSource="{ImageIdentifier}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="95" SuggestedHeight="70" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" />
-                        <Widget DataSource="{..}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="5" Sprite="@SponsorWeightImagePath" ColorFactor="1.8" IsDisabled="true" />
+                        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.Click="ExecuteLink" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" HoveredCursorState="RightClickLink" DataSource="{Sponsor}">
+                          <Children>
+                            <!--Sponsor Clan Banner-->
+                            <MaskedTextureWidget DataSource="{ClanBanner_9}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="!MP.Settlement.Banner.Width.Scaled" SuggestedHeight="!MP.Settlement.Banner.Height.Scaled" HorizontalAlignment="Right" MarginRight="10" MarginTop="0" Brush="Flat.Tuple.Banner.Small.Hero" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsDisabled="true" />
+                            <ImageIdentifierWidget DataSource="{ImageIdentifier}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="95" SuggestedHeight="70" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" />
+                            <Widget DataSource="{..}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="5" Sprite="@SponsorWeightImagePath" ColorFactor="1.8" IsDisabled="true" />
+                          </Children>
+                        </ButtonWidget>
+                        <!--Sponsor Name-->
+                        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="128" SuggestedHeight="36" VerticalAlignment="Bottom" PositionXOffset="-10" PositionYOffset="26" Brush="Kingdom.DecisionParagraph.Text" Text="@NameText" DataSource="{Sponsor}" />
                       </Children>
-                    </ButtonWidget>
-                    <!--Sponsor Name-->
-                    <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="128" SuggestedHeight="36" VerticalAlignment="Bottom" PositionXOffset="-10" PositionYOffset="26" Brush="Kingdom.DecisionParagraph.Text" Text="@NameText" />
+                    </Widget>
                   </Children>
                 </Widget>
                 <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" MarginLeft="5">
@@ -58,7 +58,7 @@
         </Widget>
         <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren">
           <Children>
-            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="310" SuggestedHeight="360" Brush="@CardBrush" Command.Click="ExecuteSelection" IsEnabled="@CanBeChosen" IsSelected="@IsSelected" UpdateChildrenStates="true">
+            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="!MP.Settlement.Kingdom.Voter.Tuple.Width" SuggestedHeight="!MP.Settlement.Kingdom.Voter.Tuple.Height" Brush="@CardBrush" Command.Click="ExecuteSelection" IsEnabled="@CanBeChosen" IsSelected="@IsSelected" UpdateChildrenStates="true">
               <Children>
                 <KingdomDecisionOptionWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" MarginLeft="2" MarginRight="5" IsOptionSelected="@IsSelected" IsPlayerSupporter="@IsPlayerSupporter" SealVisualWidget="VerticalLayoutPanel\SupportAndSealWidget\SealVisualWidget" StrengthWidget="VerticalLayoutPanel\SupportAndSealWidget\StrengthWidget" IsKingsOption="@IsKingsOutcome" IsAbstain="@IsOptionForAbstain" UpdateChildrenStates="true" GamepadNavigationIndex="0">
                   <Children>
@@ -130,7 +130,7 @@
                     </Widget>
                     <Widget Id="ChangeWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="203" SuggestedHeight="19" VerticalAlignment="Center" Sprite="SPKingdom\voter_progress_bar_change_sharp_cornered" />
                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="266" SuggestedHeight="67" VerticalAlignment="Center" HorizontalAlignment="Center" Sprite="SPKingdom\Decision\progress_bar_frame" IsEnabled="false" IsHidden="@IsOptionForAbstain" />
-                    <Widget Id="DividerWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="8" SuggestedHeight="33" VerticalAlignment="Center" Sprite="progress_bar_indicator_9" ExtendLeft="6" ExtendBottom="5" ExtendTop="5" ExtendRight="6" />
+                    <Widget Id="DividerWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="!MP.Settlement.Kingdom.Voter.Percent.Divider.Width" SuggestedHeight="!MP.Settlement.Kingdom.Voter.Percent.Divider.Height" VerticalAlignment="Center" Sprite="progress_bar_indicator_9" ExtendLeft="6" ExtendBottom="5" ExtendTop="5" ExtendRight="6" />
                   </Children>
                 </FillBarWidget>
               </Children>

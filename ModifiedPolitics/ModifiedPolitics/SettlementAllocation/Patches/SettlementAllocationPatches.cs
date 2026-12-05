@@ -189,7 +189,10 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
                 if (decisions == null || decisions.CurrentDecision != null)
                     return;
                 var election = SettlementElectionVMMixin.Find(decisions);
-                if (election?.CanEndDecision == true && ____gauntletLayer.Input.IsHotKeyReleased("Confirm"))
+                if (election?.IsOpen != true)
+                    return;
+                election.BindDoneInputKey(__instance.DataSource.DoneInputKey);
+                if (election.CanEndDecision && ____gauntletLayer.Input.IsHotKeyReleased("Confirm"))
                     election.ExecuteFinalSelection();
             }
         }

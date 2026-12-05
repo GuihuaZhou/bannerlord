@@ -4,6 +4,7 @@ using System.Linq;
 using ModifiedPolitics.SettlementAllocation.Domain;
 using ModifiedPolitics.SettlementAllocation.Models;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Decisions;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
@@ -42,7 +43,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             {
                 if (vote.Voter == Clan)
                     continue;
-                Supporters.Add(new SettlementElectionSupporterVM(vote.Voter.Leader, vote.VoteWeight));
+                Supporters.Add(new SettlementElectionSupporterVM(vote.Voter.Leader, vote.VoteWeight, vote.Influence));
             }
             SponsorWeightImagePath = SettlementElectionSupporterVM.WeightImage(
                 voters.FirstOrDefault(vote => vote.Voter == Clan)?.VoteWeight ?? 0);
@@ -80,7 +81,10 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         public void ExecuteAward() => _owner.Select(Clan, 0);
 
         [DataSourceProperty] public HeroVM Sponsor { get; }
-        [DataSourceProperty] public string Description => Status;
+        [DataSourceProperty] public string Description => Clan == null
+            ? GameTexts.FindText("str_kingdom_decision_abstain_desc").ToString()
+            : new SettlementClaimantDecision.ClanAsDecisionOutcome(Clan).GetDecisionDescription().ToString() +
+                (string.IsNullOrEmpty(Status) ? "" : "\n" + Status);
         [DataSourceProperty] public bool IsSelected => _owner.IsSelected(Clan);
         [DataSourceProperty] public bool CanBeChosen => _owner.ShowCandidates && (IsVoting && Clan != null
             ? CanLight || CanStrong || CanFull : CanAward);

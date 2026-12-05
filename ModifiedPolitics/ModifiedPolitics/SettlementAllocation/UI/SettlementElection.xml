@@ -37,7 +37,7 @@
                                 <NavigationScopeTargeter ScopeID="SettlementElectionCards" ScopeParent="..\ClipRect" ScopeMovements="Horizontal" />
                                 <Widget Id="ClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginBottom="20" ClipContents="true">
                                   <Children>
-                                    <NavigatableListPanel DataSource="{DecisionOptionsList}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" Id="ElectionCards">
+                                    <NavigatableListPanel DataSource="{DecisionOptionsList}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" Id="ElectionCards" StackLayout.LayoutMethod="HorizontalLeftToRight">
                                       <ItemTemplate>
                                         <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren">
                                           <Children>
@@ -84,12 +84,14 @@
                                       <Children>
                                         <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Left" VerticalAlignment="Center" PositionXOffset="-40" PositionYOffset="-1" IsVisible="@CanEndDecision">
                                           <Children>
+                                            <InputKeyVisualWidget DataSource="{DoneInputKey}" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" KeyID="@KeyID" IsVisible="@IsVisible" />
                                           </Children>
                                         </Widget>
                                       </Children>
                                     </TextWidget>
                                   </Children>
                                 </ButtonWidget>
+                                <HintWidget DataSource="{EndDecisionHint}" DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" HorizontalAlignment="Center" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" />
                               </Children>
                             </Widget>
                           </Children>
@@ -98,7 +100,7 @@
                           <Children>
                             <!--Influence Cost-->
                             <RichTextWidget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Brush="Kingdom.DecisionParagraph.Text" Text="@InfluenceCostText" />
-                            <RichTextWidget PositionYOffset="30" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" Brush="Kingdom.DecisionParagraph.Text" Text="@RelationChangeText" />
+                            <RichTextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" Brush="Kingdom.DecisionParagraph.Text" Text="@RelationChangeText" SuggestedWidth="410" SuggestedHeight="45" />
                             <!--Relation Change Text-->
                           </Children>
                         </ListPanel>

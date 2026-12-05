@@ -2,6 +2,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TaleWorlds.CampaignSystem.ViewModelCollection.Input;
+using TaleWorlds.Core.ViewModelCollection.Information;
 using ModifiedPolitics.SettlementAllocation.Models;
 using ModifiedPolitics.SettlementAllocation.Diagnostics;
 using ModifiedPolitics.SettlementAllocation.Coordinators;
@@ -28,6 +30,38 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         private int _weight;
         private bool _hasSelection;
         private bool _showingResultInquiry;
+
+        public SettlementElectionVM()
+        {
+            EndDecisionHint = new BasicTooltipViewModel(GetConfirmHint);
+        }
+
+        [DataSourceProperty] public InputKeyItemVM DoneInputKey { get; private set; }
+        [DataSourceProperty] public BasicTooltipViewModel EndDecisionHint { get; }
+
+        internal void BindDoneInputKey(InputKeyItemVM key)
+        {
+            if (ReferenceEquals(DoneInputKey, key))
+                return;
+            DoneInputKey = key;
+            OnPropertyChanged(nameof(DoneInputKey));
+        }
+
+        private string GetConfirmHint()
+        {
+            if (!ShowCandidates || CanConfirm)
+                return "";
+
+            if (!_hasSelection)
+                return Label("{=MP_ElectionChooseCandidate}Select a candidate.");
+            if (_election.RequiresPlayerVote && _selected != null && _weight == 0)
+                return Label("{=MP_ElectionChooseStrength}Select a support strength.");
+            if (_election.RequiresPlayerVote &&
+                _coordinator.GetPlayerVoteCost(_election, _selected, _weight) < 0)
+                return Label("{=MP_ElectionIneligible}Unavailable");
+
+            return Label("{=MP_ElectionInsufficientInfluence}Not enough influence.");
+        }
 
         [DataSourceProperty] public bool IsOpen => _election != null;
         [DataSourceProperty] public bool IsResult => _result != null;
@@ -70,7 +104,23 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public string TitleText => Title;
         [DataSourceProperty] public string DoneText => IsResult ? CloseText : ConfirmText;
         [DataSourceProperty] public bool CanEndDecision => CanConfirm;
-        [DataSourceProperty] public string InfluenceCostText => Selection;
+        [DataSourceProperty] public string InfluenceCostText
+        {
+            get
+            {
+                if (IsResult)
+                    return Format("{=MP_ElectionFinalCost}Influence paid: {VALUE}", PlayerCost(_result).ToString());
+                if (!_hasSelection || !ShowCandidates)
+                    return "";
+                if (_election.RequiresPlayerVote)
+                {
+                    int cost = _coordinator.GetPlayerVoteCost(_election, _selected, _weight);
+                    return cost < 0 ? "" : Format("{=MP_ElectionExpectedCost}Expected influence cost: {VALUE}", cost.ToString());
+                }
+                return _selected != null && _rulingPreviews.TryGetValue(_selected, out var plan) && plan != null
+                    ? FormatCost(plan) : "";
+            }
+        }
         [DataSourceProperty] public int CurrentStageIndex => !IsResult && _election?.RequiresPlayerVote == true ? 0 : 1;
         [DataSourceProperty] public MBBindingList<SettlementElectionOptionVM> DecisionOptionsList => Options;
         [DataSourceProperty] public SettlementElectionInfoVM SettlementInfo { get; private set; }
@@ -80,8 +130,9 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         internal bool IsWinner(Clan clan) => clan != null && _result?.Recipient == clan;
         internal string VoteCost(Clan clan, int weight)
         {
-            int cost = _coordinator.GetPlayerVoteCost(_election, clan, weight);
-            return cost < 0 ? "" : cost.ToString();
+            return _election?.RequiresPlayerVote == true && clan != null && Clan.PlayerClan != null && !IsResult
+                ? _election.Decision.GetInfluenceCostOfSupport(Clan.PlayerClan, SettlementResolutionModel.Weight(weight)).ToString()
+                : "";
         }
 
         internal void SelectCard(Clan clan)

@@ -34,6 +34,7 @@ namespace ModifiedPolitics.SettlementAllocation.UI
                 var native = new XmlDocument();
                 native.Load(Path.Combine(BasePath.Name, "Modules", "SandBox", "GUI", "Prefabs",
                     "KingdomManagement", "Decision", "KingdomDecision.xml"));
+                SettlementElectionConstantsPatch.Compose(native);
                 var originalRoot = RequiredElement(native, "/Prefab/Window/Widget");
                 fallback = new XmlDocument();
                 fallback.AppendChild(fallback.ImportNode(originalRoot, true));
@@ -81,18 +82,65 @@ namespace ModifiedPolitics.SettlementAllocation.UI
             return element;
         }
 
-        private static XmlElement ReadWindow(string name)
+        internal static XmlElement ReadWindow(string name)
+        {
+            return RequiredElement(ReadResource(name), "/Prefab/Window/*");
+        }
+
+        internal static XmlDocument ReadResource(string name)
         {
             var document = new XmlDocument();
             document.Load(Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),
                 "SettlementAllocation", "UI", name));
-            return RequiredElement(document, "/Prefab/Window/*");
+            return document;
         }
 
         private static void Inline(XmlElement election, string placeholder, string file)
         {
             var target = RequiredElement(election, ".//" + placeholder);
             target.ParentNode.ReplaceChild(election.OwnerDocument.ImportNode(ReadWindow(file), true), target);
+        }
+    }
+
+    /// <summary>Preserves native constants and supplies the namespaced constants used by inline fragments.</summary>
+    [PrefabExtension("KingdomDecision", "/Prefab/Constants")]
+    public sealed class SettlementElectionConstantsPatch : PrefabExtensionReplacePatch
+    {
+        public override string Id => "ModifiedPolitics_SettlementElectionConstants";
+
+        public override XmlDocument GetPrefabExtension()
+        {
+            var native = new XmlDocument();
+            native.Load(Path.Combine(BasePath.Name, "Modules", "SandBox", "GUI", "Prefabs",
+                "KingdomManagement", "Decision", "KingdomDecision.xml"));
+            var resource = new XmlDocument();
+            resource.AppendChild(resource.ImportNode(Compose(native), true));
+            return resource;
+        }
+
+        internal static XmlElement Compose(XmlDocument native)
+        {
+            var constants = (XmlElement)native.SelectSingleNode("/Prefab/Constants");
+            var definitions = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (XmlElement node in constants.SelectNodes("Constant"))
+                definitions.Add(node.GetAttribute("Name"), node.OuterXml);
+
+            foreach (var file in new[] { "SettlementElectionInfoPanel.xml", "SettlementElectionOptionItem.xml" })
+            {
+                foreach (XmlElement node in SettlementElectionPrefabExtension.ReadResource(file).SelectNodes("/Prefab/Constants/Constant"))
+                {
+                    var name = node.GetAttribute("Name");
+                    if (definitions.TryGetValue(name, out var existing))
+                    {
+                        if (existing != node.OuterXml)
+                            throw new InvalidDataException("Conflicting election constant " + name);
+                        continue;
+                    }
+                    definitions.Add(name, node.OuterXml);
+                    constants.AppendChild(native.ImportNode(node, true));
+                }
+            }
+            return constants;
         }
     }
 }
