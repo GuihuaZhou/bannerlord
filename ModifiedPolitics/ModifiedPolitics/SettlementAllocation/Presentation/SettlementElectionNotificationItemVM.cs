@@ -18,7 +18,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             _behavior = Campaign.Current?.GetCampaignBehavior<SettlementAllocationBehavior>();
             NotificationIdentifier = "vote";
             TitleText = notice.TitleText.ToString();
-            DescriptionText = notice.DescriptionText.ToString();
+            DescriptionText = notice.DescribeCurrent().ToString();
             SoundId = notice.SoundEventPath;
             _onInspect = Inspect;
             if (_behavior != null)

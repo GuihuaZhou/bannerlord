@@ -22,14 +22,17 @@ namespace ModifiedPolitics.SettlementAllocation.Notifications
         public override bool IsValid()
         {
             var coordinator = SettlementAllocationCoordinator.Current;
-            return Decision != null && (coordinator == null || coordinator.CanOpenElection(Decision));
+            return Decision != null && (coordinator == null || coordinator.IsElectionNoticeValid(Decision));
         }
+
+        internal TextObject DescribeCurrent() => Describe(Decision);
 
         private static TextObject Describe(SettlementClaimantDecision decision)
         {
-            var text = new TextObject("{=MP_ElectionNotice}{KINGDOM} is allocating {SETTLEMENT}. Open the council to participate.");
+            var text = new TextObject("{=MP_ElectionNotice}{KINGDOM} is allocating {SETTLEMENT}. Open the council to participate. Time remaining: {DAYS} days.");
             text.SetTextVariable("KINGDOM", decision.Kingdom.Name);
             text.SetTextVariable("SETTLEMENT", decision.Settlement.Name);
+            text.SetTextVariable("DAYS", System.Math.Max(0f, decision.TriggerTime.RemainingDaysFromNow).ToString("0.#"));
             return text;
         }
     }

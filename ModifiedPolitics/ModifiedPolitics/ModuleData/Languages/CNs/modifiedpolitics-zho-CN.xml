@@ -606,7 +606,7 @@
     <string id="MP_ResolutionScore" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{RULER}对{CLAN}的支持评分为{SCORE}。" />
     <string id="MP_ResolutionOverride" text="[封地分配] {KINGDOM}推翻议会推荐的{COUNCIL}，将{SETTLEMENT}授予{RECIPIENT}。推翻费用={COST}" />
     <string id="MP_ElectionTitle" text="封地分配" />
-    <string id="MP_ElectionNotice" text="{KINGDOM}正在分配{SETTLEMENT}，请前往王国界面参与。" />
+    <string id="MP_ElectionNotice" text="{KINGDOM}正在分配{SETTLEMENT}，请前往王国界面参与。剩余 {DAYS} 游戏日。" />
     <string id="MP_ElectionSelectRecipient" text="选择获封氏族" />
     <string id="MP_ElectionResult" text="封地授予结果" />
     <string id="MP_ElectionVoting" text="议会投票" />
@@ -630,5 +630,11 @@
     <string id="MP_ElectionVoteConfirmed" text="[封地分配] 玩家在{KINGDOM}的{SETTLEMENT}分配中选择{TARGET}，承诺 {COST} 影响力，贡献 {VOTES} 票。" />
     <string id="MP_ElectionUiOpened" text="[封地分配] 已打开{KINGDOM}的{SETTLEMENT}分配界面。" />
     <string id="MP_ElectionPrefabError" text="[封地分配] 无法加载选举界面。错误={ERROR}" />
+    <string id="MP_ElectionForcedPrompt" text="你必须处理这项封地分配决议。" />
+    <string id="MP_ElectionOptionalPrompt" text="是否进入这项封地的议会投票？" />
+    <string id="MP_ElectionInterrupted" text="封地结算在写入开始后中断。本次决定无法重放。" />
+    <string id="MP_ElectionBindingFailed" text="[封地分配] 选举界面不可用，决议仍待处理。" />
+    <string id="MP_ElectionDeadlineStarted" text="[封地分配] {KINGDOM}的{SETTLEMENT}正式投票已到期，玩家本次未投票，开始自动结算。" />
+    <string id="MP_ElectionForcedStarted" text="[封地分配] 玩家君主已进入{KINGDOM}的{SETTLEMENT}强制裁决流程。" />
   </strings>
 </base>

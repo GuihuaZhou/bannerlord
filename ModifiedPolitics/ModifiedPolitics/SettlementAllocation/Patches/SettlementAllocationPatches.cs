@@ -13,6 +13,7 @@ using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Decisions;
 using TaleWorlds.Library;
+using SandBox.GauntletUI;
 
 namespace ModifiedPolitics.SettlementAllocation.Patches
 {
@@ -89,9 +90,10 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
                     return code;
                 }
 
-                var filtered = ReplaceQueueGetter(code, original, 1).ToList();
+                var filtered = ReplaceQueueGetter(code, original, 1, true).ToList();
                 if (MatchedTargets.Contains(original))
                 {
+                    InsertViewArgument(filtered, calls[0]);
                     calls[0].opcode = OpCodes.Call;
                     calls[0].operand = AccessTools.Method(typeof(SettlementAllocationPatches), nameof(GetNativeFollowUp));
                 }
@@ -105,7 +107,7 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         {
             [HarmonyTranspiler]
             private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions,
-                MethodBase original) => ReplaceQueueGetter(instructions, original, 1);
+                MethodBase original) => ReplaceQueueGetter(instructions, original, 1, true);
         }
 
         [HarmonyPatch(typeof(KingdomDecisionsVM), nameof(KingdomDecisionsVM.HandleDecision))]
@@ -113,14 +115,14 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         {
             [HarmonyPrefix]
             private static bool Prefix(KingdomDecisionsVM __instance, KingdomDecision curDecision) =>
-                BeforeHandle(__instance, curDecision);
+                BeforeHandle(__instance, curDecision, true);
         }
 
         [HarmonyPatch(typeof(KingdomDecisionsVM), nameof(KingdomDecisionsVM.RefreshWith))]
         private static class RefreshDecisionPatch
         {
             [HarmonyPrefix]
-            private static bool Prefix(KingdomDecisionsVM __instance, KingdomDecision decision) => BeforeHandle(__instance, decision);
+            private static bool Prefix(KingdomDecisionsVM __instance, KingdomDecision decision) => BeforeHandle(__instance, decision, false);
         }
 
         [HarmonyPatch(typeof(KingdomDecisionsVM), nameof(KingdomDecisionsVM.OnFrameTick))]
@@ -131,7 +133,7 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             {
                 var view = SettlementElectionVMMixin.Find(__instance);
                 view?.CheckLive();
-                return view?.IsOpen != true;
+                return view?.IsOpen != true && view?.IsAsking != true;
             }
 
             [HarmonyPostfix]
@@ -139,10 +141,51 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
                 SettlementElectionVMMixin.RefreshVisibility(__instance);
         }
 
-        private static KingdomDecision GetNativeFollowUp(KingdomDecision previous)
+        private static KingdomDecision GetNativeFollowUp(KingdomDecision previous, KingdomDecisionsVM vm)
         {
             var followUp = previous.GetFollowUpDecision();
-            return Handles(followUp) ? null : followUp;
+            return CanPrompt(followUp, vm) ? followUp : null;
+        }
+
+        [HarmonyPatch(typeof(KingdomDecision), "get_NeedsPlayerResolution")]
+        private static class RequiredResolutionPatch
+        {
+            [HarmonyPostfix]
+            private static void Postfix(KingdomDecision __instance, ref bool __result)
+            {
+                if (Handles(__instance))
+                    __result = SettlementAllocationCoordinator.Current.RequiresRulerDecision((SettlementClaimantDecision)__instance);
+            }
+        }
+
+        [HarmonyPatch(typeof(KingdomDecision), "get_NotifyPlayer")]
+        private static class NativeNotificationPatch
+        {
+            [HarmonyPostfix]
+            private static void Postfix(KingdomDecision __instance, ref bool __result)
+            {
+                if (Handles(__instance))
+                    __result = false;
+            }
+        }
+
+        [HarmonyPatch(typeof(GauntletKingdomScreen), "CloseKingdomScreen")]
+        private static class KingdomClosePatch
+        {
+            [HarmonyPrefix]
+            private static bool Prefix(GauntletKingdomScreen __instance) =>
+                __instance.DataSource?.Decision == null ||
+                SettlementElectionVMMixin.Find(__instance.DataSource.Decision)?.IsOpen != true;
+        }
+
+        private static bool CanPrompt(KingdomDecision decision, KingdomDecisionsVM vm)
+        {
+            if (!Handles(decision))
+                return true;
+
+            var allocation = (SettlementClaimantDecision)decision;
+            return SettlementAllocationCoordinator.Current.CanOpenElection(allocation) &&
+                SettlementElectionVMMixin.Find(vm)?.IsDeferred(allocation) != true;
         }
 
         private static bool Handles(KingdomDecision decision) =>
@@ -201,7 +244,7 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             Handles(decision) ? decision.Kingdom : playerClan.Kingdom;
 
         /// <summary>Filters only the local enumeration while preserving the native list return type.</summary>
-        private static IEnumerable<CodeInstruction> ReplaceQueueGetter(IEnumerable<CodeInstruction> instructions, MethodBase target, int expectedCount)
+        private static IEnumerable<CodeInstruction> ReplaceQueueGetter(IEnumerable<CodeInstruction> instructions, MethodBase target, int expectedCount, bool ui = false)
         {
             var code = instructions.ToList();
             var getter = AccessTools.PropertyGetter(typeof(Kingdom), nameof(Kingdom.UnresolvedDecisions));
@@ -211,11 +254,32 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
 
             foreach (var match in matches)
             {
+                if (ui)
+                    InsertViewArgument(code, match);
                 match.opcode = OpCodes.Call;
-                match.operand = AccessTools.Method(typeof(SettlementAllocationPatches), nameof(GetNativeQueue));
+                match.operand = AccessTools.Method(typeof(SettlementAllocationPatches), ui ? nameof(GetUiQueue) : nameof(GetNativeQueue));
             }
 
             return code;
+        }
+
+        private static void InsertViewArgument(List<CodeInstruction> code, CodeInstruction call)
+        {
+            var load = new CodeInstruction(OpCodes.Ldarg_0);
+            load.labels.AddRange(call.labels);
+            load.blocks.AddRange(call.blocks);
+            call.labels.Clear();
+            call.blocks.Clear();
+            code.Insert(code.IndexOf(call), load);
+        }
+
+        private static MBReadOnlyList<KingdomDecision> GetUiQueue(Kingdom kingdom, KingdomDecisionsVM vm)
+        {
+            if (SettlementAllocationCoordinator.Current?.IsEnabled != true)
+                return kingdom.UnresolvedDecisions;
+
+            return new MBList<KingdomDecision>(kingdom.UnresolvedDecisions.Where(decision => CanPrompt(decision, vm))
+                .OrderByDescending(decision => Handles(decision) && decision.NeedsPlayerResolution));
         }
 
         private static MBReadOnlyList<KingdomDecision> GetNativeQueue(Kingdom kingdom)
@@ -242,7 +306,7 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             return false;
         }
 
-        private static bool BeforeHandle(KingdomDecisionsVM __instance, KingdomDecision curDecision)
+        private static bool BeforeHandle(KingdomDecisionsVM __instance, KingdomDecision curDecision, bool confirmEntry)
         {
             if (SettlementElectionVMMixin.Find(__instance)?.IsOpen == true)
                 return false;
@@ -250,9 +314,21 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             if (!Handles(curDecision))
                 return true;
 
-            if (!__instance.IsCurrentDecisionActive)
+            var decision = (SettlementClaimantDecision)curDecision;
+            if (!__instance.IsCurrentDecisionActive && SettlementAllocationCoordinator.Current.CanOpenElection(decision))
             {
-                SettlementElectionVMMixin.Find(__instance)?.Open((SettlementClaimantDecision)curDecision);
+                var view = SettlementElectionVMMixin.Find(__instance);
+                if (view == null)
+                {
+                    var error = new TaleWorlds.Localization.TextObject("{=MP_ElectionBindingFailed}[Settlement Allocation] The election interface is unavailable. The decision remains pending.");
+                    ModLogger.FileError(error.ToString());
+                    SettlementElectionVM.ShowMessage(error);
+                }
+                else if (confirmEntry)
+                    view.AskToOpen(decision);
+                else if (!view.IsAsking)
+                    view.Open(decision);
+
                 SettlementElectionVMMixin.RefreshVisibility(__instance);
             }
             return false;

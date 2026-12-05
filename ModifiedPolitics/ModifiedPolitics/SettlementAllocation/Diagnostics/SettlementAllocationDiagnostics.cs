@@ -177,6 +177,8 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             var text = ElectionText(decision, action switch
             {
                 "ElectionNoticeCreated" => "{=MP_ElectionNoticeIssued}[Settlement Allocation] {KINGDOM} issued a council vote notice for {SETTLEMENT}.",
+                "AutomaticDeadline" => "{=MP_ElectionDeadlineStarted}[Settlement Allocation] The council vote deadline arrived for {SETTLEMENT} in {KINGDOM}; resolving without a player vote.",
+                "ForcedEntry" => "{=MP_ElectionForcedStarted}[Settlement Allocation] The ruler opened the required allocation of {SETTLEMENT} in {KINGDOM}.",
                 "Opened" => "{=MP_ElectionUiOpened}[Settlement Allocation] Opened the allocation of {SETTLEMENT} in {KINGDOM}.",
                 _ => "{=MP_ElectionVoteConfirmed}[Settlement Allocation] The player chose {TARGET} for {SETTLEMENT} in {KINGDOM}, committing {COST} influence for {VOTES} votes."
             });

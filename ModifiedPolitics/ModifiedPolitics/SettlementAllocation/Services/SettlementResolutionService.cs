@@ -39,9 +39,9 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                     if (cost.Value <= 0)
                         continue;
 
-                    // Ownership and previous influence callbacks can change the live balance.
+                    // Native influence charges may cross zero after an ownership callback.
                     if (cost.Key.Kingdom != decision.Kingdom || cost.Key.IsEliminated ||
-                        cost.Key.Leader?.IsDead != false || !(cost.Key.Influence >= cost.Value))
+                        cost.Key.Leader?.IsDead != false)
                         throw new InvalidOperationException("PayerChangedDuringSettlement: " + cost.Key.Name);
 
                     ChangeClanInfluenceAction.Apply(cost.Key, -cost.Value);

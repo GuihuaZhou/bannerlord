@@ -9,13 +9,15 @@ using TaleWorlds.Library;
 
 namespace ModifiedPolitics.SettlementAllocation.Presentation
 {
+#if SETTLEMENT_ALLOCATION_PHASE_ONE_TEST
     [ViewModelMixin("RefreshValues")]
+#endif
     public sealed class SettlementElectionVMMixin : BaseViewModelMixin<KingdomDecisionsVM>
     {
         private static readonly ConditionalWeakTable<KingdomDecisionsVM, SettlementElectionVMMixin> Instances =
             new ConditionalWeakTable<KingdomDecisionsVM, SettlementElectionVMMixin>();
-        private static readonly AccessTools.FieldRef<KingdomDecisionsVM, Action> RefreshKingdom =
-            AccessTools.FieldRefAccess<KingdomDecisionsVM, Action>("_refreshKingdomManagement");
+        private static readonly System.Reflection.FieldInfo RefreshKingdom =
+            AccessTools.Field(typeof(KingdomDecisionsVM), "_refreshKingdomManagement");
 
         private readonly KingdomDecisionsVM _vm;
         private bool _overlayVisible;
@@ -42,8 +44,9 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
         private void RefreshVisibility()
         {
-            bool overlay = _vm.IsActive || SettlementElection.IsOpen;
-            bool native = _vm.IsActive && !SettlementElection.IsOpen;
+            bool overlay = _vm.IsCurrentDecisionActive || SettlementElection.IsOpen;
+            bool native = _vm.IsCurrentDecisionActive && !SettlementElection.IsOpen;
+            _vm.IsActive = overlay;
             if (_overlayVisible != overlay)
             {
                 _overlayVisible = overlay;
@@ -61,7 +64,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             if (_finalizing)
                 return;
             RefreshVisibility();
-            RefreshKingdom(_vm)?.Invoke();
+            (RefreshKingdom?.GetValue(_vm) as Action)?.Invoke();
         }
 
         internal static SettlementElectionVM Find(KingdomDecisionsVM vm) =>
@@ -70,7 +73,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         public override void OnFinalize()
         {
             _finalizing = true;
-            SettlementElection.ExecuteClose();
+            SettlementElection.CloseInternal();
             Instances.Remove(_vm);
             base.OnFinalize();
         }

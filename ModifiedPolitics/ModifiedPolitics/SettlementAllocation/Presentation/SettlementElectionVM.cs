@@ -49,6 +49,29 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             new MBBindingList<SettlementElectionOptionVM>();
 
         internal event Action Closed;
+        internal bool IsAsking { get; private set; }
+        private readonly HashSet<SettlementClaimantDecision> _deferred =
+            new HashSet<SettlementClaimantDecision>();
+
+        /// <summary>Deferral applies to optional automatic prompts, never to a forced or explicit entry.</summary>
+        internal bool IsDeferred(SettlementClaimantDecision decision) =>
+            _deferred.Contains(decision) && !decision.NeedsPlayerResolution;
+
+        /// <summary>Confirms entry before any AI votes are calculated.</summary>
+        internal void AskToOpen(SettlementClaimantDecision decision)
+        {
+            if (IsOpen || IsAsking || !CampaignUIHelper.GetMapScreenActionIsEnabledWithReason(out _))
+                return;
+
+            IsAsking = true;
+            bool forced = decision.NeedsPlayerResolution;
+            InformationManager.ShowInquiry(new InquiryData(decision.GetGeneralTitle().ToString(),
+                new TextObject(forced ? "{=MP_ElectionForcedPrompt}You must resolve this fief allocation."
+                    : "{=MP_ElectionOptionalPrompt}Enter the council vote for this fief?").ToString(),
+                true, !forced, GameTexts.FindText("str_ok").ToString(), GameTexts.FindText("str_cancel").ToString(),
+                () => { IsAsking = false; if (!Open(decision)) _deferred.Add(decision); },
+                () => { IsAsking = false; _deferred.Add(decision); }), false, false);
+        }
 
         /// <summary>Opens a live decision and subscribes to the final result before any player action.</summary>
         internal bool Open(SettlementClaimantDecision decision)
@@ -67,13 +90,20 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             _coordinator = coordinator;
             _coordinator.ElectionResolved += OnResolved;
             Bind(snapshot);
+            if (!snapshot.RequiresPlayerVote && decision.DetermineChooser() != Clan.PlayerClan &&
+                !coordinator.TryResolveElection(snapshot))
+            {
+                CloseInternal();
+                ShowMessage(new TextObject("{=MP_ElectionActionFailed}The choice could not be settled. Check eligibility and available influence."));
+                return false;
+            }
             return true;
         }
 
         internal void CheckLive()
         {
             if (ShowCandidates && !_coordinator.CanOpenElection(_election.Decision))
-                ExecuteClose();
+                CloseInternal();
         }
 
         private void Bind(SettlementElectionResult snapshot)
@@ -101,11 +131,11 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             if (_election.RequiresPlayerVote)
             {
                 int cost = _coordinator.GetPlayerVoteCost(_election, clan, weight);
-                return cost >= 0 && Clan.PlayerClan?.Influence >= cost;
+                return cost == 0 || (cost > 0 && Clan.PlayerClan?.Influence >= cost);
             }
 
             return clan != null && _rulingPreviews.TryGetValue(clan, out var plan) && plan != null &&
-                Clan.PlayerClan?.Influence >= PlayerCost(plan);
+                (PlayerCost(plan) == 0 || Clan.PlayerClan?.Influence >= PlayerCost(plan));
         }
 
         internal string TierLabel(Clan clan, int weight)
@@ -170,12 +200,14 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 return;
 
             var snapshot = _coordinator.OpenElection(decision);
-            if (!accepted || snapshot == null)
+            if (_coordinator.HasStartedWriting(decision))
+                ShowMessage(new TextObject("{=MP_ElectionInterrupted}Settlement stopped after changes began. This decision cannot be replayed."));
+            else if (!accepted || snapshot == null)
                 ShowMessage(new TextObject("{=MP_ElectionActionFailed}The choice could not be settled. Check eligibility and available influence."));
             if (snapshot != null)
                 Bind(snapshot);
             else if (!_coordinator.CanOpenElection(decision))
-                ExecuteClose();
+                CloseInternal();
         }
 
         private void OnResolved(SettlementResolutionResult result)
@@ -231,6 +263,13 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         }
 
         public void ExecuteClose()
+        {
+            if (IsResult)
+                CloseInternal();
+        }
+
+        /// <summary>Releases UI subscriptions even when the game destroys or invalidates this view.</summary>
+        internal void CloseInternal()
         {
             if (!IsOpen)
                 return;

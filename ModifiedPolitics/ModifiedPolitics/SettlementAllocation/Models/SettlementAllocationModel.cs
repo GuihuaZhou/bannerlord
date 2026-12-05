@@ -29,7 +29,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             Math.Max(0f, clan.Influence) * 0.1f;
 
         /// <summary>Draws once per eligible AI clan and records exactly one vote per eligible AI voter.</summary>
-        internal SettlementElectionResult CalculateElection(SettlementClaimantDecision decision, PlayerClaimState? playerClaim)
+        internal SettlementElectionResult CalculateElection(SettlementClaimantDecision decision, PlayerClaimState? playerClaim, bool interactive)
         {
             var eligible = GetEligibleClans(decision).Distinct().ToArray();
             var voters = GetEligibleVoters(decision).Distinct().ToArray();
@@ -39,13 +39,13 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 : WantsSettlement(clan, decision.Settlement)).ToArray();
             var claimantSet = new HashSet<Clan>(claimants);
             var votes = voters.Where(clan => clan != player).Select(clan => claimantSet.Contains(clan)
-                ? MatchTier(clan, clan, CalculateClaimBudget(clan, decision.Settlement))
-                : DetermineSupport(clan, claimants)).ToArray();
-            return new SettlementElectionResult(decision, eligible, voters, claimants, votes, claimants.Length != 0 && voters.Contains(player));
+                ? MatchTier(decision, clan, clan, CalculateClaimBudget(clan, decision.Settlement))
+                : DetermineSupport(decision, clan, claimants)).ToArray();
+            return new SettlementElectionResult(decision, eligible, voters, claimants, votes, interactive && claimants.Length != 0 && voters.Contains(player));
         }
 
         /// <summary>Chooses the strongest positive relation with ordinal clan IDs breaking ties.</summary>
-        internal ClanVote DetermineSupport(Clan voter, IReadOnlyList<Clan> claimants)
+        internal ClanVote DetermineSupport(SettlementClaimantDecision decision, Clan voter, IReadOnlyList<Clan> claimants)
         {
             Clan target = null;
             float best = 0f;
@@ -63,20 +63,20 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             if (target == null)
                 return new ClanVote(voter, null, 0, 0, best);
 
-            return MatchTier(voter, target, best >= 70f ? FullInfluence : best >= 40f ? StrongInfluence : LightInfluence, best);
+            return MatchTier(decision, voter, target, best >= 70f ? FullInfluence : best >= 40f ? StrongInfluence : LightInfluence, best);
         }
 
         /// <summary>Matches willingness and available influence to the highest payable tier.</summary>
-        private static ClanVote MatchTier(Clan voter, Clan target, float budget, float? score = null)
+        private static ClanVote MatchTier(SettlementClaimantDecision decision, Clan voter, Clan target, float budget, float? score = null)
         {
-            float limit = Math.Min(budget, voter.Influence);
             float? claimBudget = score.HasValue ? (float?)null : budget;
-            if (limit >= FullInfluence)
-                return new ClanVote(voter, target, FullInfluence, 3, score, claimBudget);
-            if (limit >= StrongInfluence)
-                return new ClanVote(voter, target, StrongInfluence, 2, score, claimBudget);
-            if (limit >= LightInfluence)
-                return new ClanVote(voter, target, LightInfluence, 1, score, claimBudget);
+            int desired = budget >= FullInfluence ? 3 : budget >= StrongInfluence ? 2 : budget >= LightInfluence ? 1 : 0;
+            for (int weight = desired; weight > 0; weight--)
+            {
+                int cost = decision.GetInfluenceCostOfSupport(voter, SettlementResolutionModel.Weight(weight));
+                if (voter.Influence >= cost)
+                    return new ClanVote(voter, target, cost, weight, score, claimBudget);
+            }
 
             return new ClanVote(voter, score.HasValue ? null : target, 0, 0, score, claimBudget);
         }
