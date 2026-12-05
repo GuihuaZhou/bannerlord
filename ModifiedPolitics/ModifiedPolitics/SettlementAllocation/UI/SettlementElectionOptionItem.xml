@@ -57,7 +57,7 @@
         </Widget>
         <Widget WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren">
           <Children>
-            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="310" SuggestedHeight="360" Brush="Kingdom.Voter.Tuple" Command.Click="ExecuteSelection" IsEnabled="@CanBeChosen" IsSelected="@IsSelected" UpdateChildrenStates="true">
+            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="310" SuggestedHeight="360" Brush="@CardBrush" Command.Click="ExecuteSelection" IsEnabled="@CanBeChosen" IsSelected="@IsSelected" UpdateChildrenStates="true">
               <Children>
                 <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" VerticalAlignment="Center" MarginLeft="2" MarginRight="5" UpdateChildrenStates="true" GamepadNavigationIndex="0">
                   <Children>
@@ -70,7 +70,7 @@
                             <ListPanel Id="StrengthWidget" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" MarginBottom="90" MarginRight="5" StackLayout.LayoutMethod="HorizontalLeftToRight" IsVisible="@ShowStrength">
                               <Children>
                                 <!--Strength 0-->
-                                <ButtonWidget DoNotPassEventsToChildren="true" Id="StrengthButton0" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="68" SuggestedHeight="55" VerticalAlignment="Center" MarginRight="15" Brush="Kingdom.VoteStrength1.Button" Command.Click="ExecuteLight" IsEnabled="@IsSupportOption1Enabled" UpdateChildrenStates="true" GamepadNavigationIndex="0">
+                                <ButtonWidget DoNotPassEventsToChildren="true" Id="StrengthButton0" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="68" SuggestedHeight="55" VerticalAlignment="Center" MarginRight="15" Brush="Kingdom.VoteStrength1.Button" Command.Click="ExecuteLight" IsSelected="@SelectedLight" IsEnabled="@IsSupportOption1Enabled" UpdateChildrenStates="true" GamepadNavigationIndex="0">
                                   <Children>
                                     <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" UpdateChildrenStates="true">
                                       <Children>
@@ -81,7 +81,7 @@
                                   </Children>
                                 </ButtonWidget>
                                 <!--Strength 1-->
-                                <ButtonWidget DoNotPassEventsToChildren="true" Id="StrengthButton1" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="72" SuggestedHeight="60" VerticalAlignment="Center" MarginRight="15" Brush="Kingdom.VoteStrength2.Button" Command.Click="ExecuteStrong" IsEnabled="@IsSupportOption2Enabled" UpdateChildrenStates="true" GamepadNavigationIndex="1">
+                                <ButtonWidget DoNotPassEventsToChildren="true" Id="StrengthButton1" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="72" SuggestedHeight="60" VerticalAlignment="Center" MarginRight="15" Brush="Kingdom.VoteStrength2.Button" Command.Click="ExecuteStrong" IsSelected="@SelectedStrong" IsEnabled="@IsSupportOption2Enabled" UpdateChildrenStates="true" GamepadNavigationIndex="1">
                                   <Children>
                                     <ListPanel WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" UpdateChildrenStates="true">
                                       <Children>
@@ -92,7 +92,7 @@
                                   </Children>
                                 </ButtonWidget>
                                 <!--Strength 2-->
-                                <ButtonWidget DoNotPassEventsToChildren="true" Id="StrengthButton2" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="68" SuggestedHeight="55" VerticalAlignment="Center" Brush="Kingdom.VoteStrength3.Button" Command.Click="ExecuteFull" IsEnabled="@IsSupportOption3Enabled" UpdateChildrenStates="true" GamepadNavigationIndex="2">
+                                <ButtonWidget DoNotPassEventsToChildren="true" Id="StrengthButton2" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="68" SuggestedHeight="55" VerticalAlignment="Center" Brush="Kingdom.VoteStrength3.Button" Command.Click="ExecuteFull" IsSelected="@SelectedFull" IsEnabled="@IsSupportOption3Enabled" UpdateChildrenStates="true" GamepadNavigationIndex="2">
                                   <Children>
                                     <ListPanel DoNotAcceptEvents="true" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren" HorizontalAlignment="Center" VerticalAlignment="Center" UpdateChildrenStates="true">
                                       <Children>

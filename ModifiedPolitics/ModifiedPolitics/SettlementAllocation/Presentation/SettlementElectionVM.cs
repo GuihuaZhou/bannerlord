@@ -21,6 +21,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         private SettlementAllocationCoordinator _coordinator;
         private SettlementElectionResult _election;
         private SettlementResolutionResult _result;
+        private readonly Dictionary<Clan, int> _chosenWeights = new Dictionary<Clan, int>();
         private Clan _selected;
         private int _weight;
         private bool _hasSelection;
@@ -29,7 +30,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public bool IsResult => _result != null;
         [DataSourceProperty] public bool ShowCandidates => IsOpen && !IsResult;
         [DataSourceProperty] public bool CanAbstain => ShowCandidates && _election.RequiresPlayerVote;
-        [DataSourceProperty] public bool CanConfirm => ShowCandidates && _hasSelection && CanSelect(_selected, _weight);
+        [DataSourceProperty] public bool CanConfirm => ShowCandidates && _hasSelection && (!_election.RequiresPlayerVote || _selected == null || _weight > 0) && CanSelect(_selected, _weight);
         [DataSourceProperty] public string Title => Label(IsResult ? "{=MP_ElectionResult}Fief awarded" :
             _election?.RequiresPlayerVote == true ? "{=MP_ElectionVoting}Council vote" : "{=MP_ElectionRuling}Royal ruling");
         [DataSourceProperty] public string SettlementName => _election?.Decision.Settlement.Name.ToString();
@@ -59,7 +60,26 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         internal bool IsSelected(Clan clan) => _hasSelection && clan == _selected;
         internal int SelectedWeight => _weight;
         internal bool IsWinner(Clan clan) => clan != null && _result?.Recipient == clan;
-        internal string VoteCost(Clan clan, int weight) => _coordinator.GetPlayerVoteCost(_election, clan, weight).ToString();
+        internal string VoteCost(Clan clan, int weight)
+        {
+            int cost = _coordinator.GetPlayerVoteCost(_election, clan, weight);
+            return cost < 0 ? "" : cost.ToString();
+        }
+
+        internal void SelectCard(Clan clan)
+        {
+            if (IsSelected(clan))
+                return;
+            if (clan == null || _election?.RequiresPlayerVote != true)
+            {
+                Select(clan, 0);
+                return;
+            }
+            if (!CanSelect(clan, 1) && !CanSelect(clan, 2) && !CanSelect(clan, 3))
+                return;
+            ApplySelection(clan, _chosenWeights.TryGetValue(clan, out int weight) && CanSelect(clan, weight)
+                ? weight : 0);
+        }
 
         public void ExecuteFinalSelection()
         {
@@ -136,6 +156,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             _hasSelection = false;
             Options.Clear();
             _rulingPreviews.Clear();
+            _chosenWeights.Clear();
             foreach (var clan in snapshot.RequiresPlayerVote ? snapshot.ClaimantClans : snapshot.EligibleClans)
             {
                 if (!snapshot.RequiresPlayerVote)
@@ -196,9 +217,16 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
         internal void Select(Clan clan, int weight)
         {
-            if (!ShowCandidates || !CanSelect(clan, weight))
+            if (!ShowCandidates || !CanSelect(clan, weight) || (weight > 0 && !IsSelected(clan)))
                 return;
 
+            if (weight > 0)
+                _chosenWeights[clan] = weight;
+            ApplySelection(clan, weight);
+        }
+
+        private void ApplySelection(Clan clan, int weight)
+        {
             _selected = clan;
             _weight = weight;
             _hasSelection = true;
@@ -244,8 +272,10 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             _election = result.Election;
             _hasSelection = false;
             _weight = 0;
-            Options.Clear();
-            Options.Add(new SettlementElectionOptionVM(this, _election, result.Recipient));
+            if (!System.Linq.Enumerable.Any(Options, card => card.Clan == result.Recipient))
+                Options.Add(new SettlementElectionOptionVM(this, _election, result.Recipient));
+            foreach (var card in Options)
+                card.RefreshTally();
             RefreshBindings();
         }
 
@@ -266,6 +296,8 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 return "";
             if (_selected == null)
                 return AbstainText;
+            if (_election.RequiresPlayerVote && _weight == 0)
+                return "";
             return _selected.Name + " · " + (_election.RequiresPlayerVote
                 ? TierLabel(_selected, _weight) : FormatCost(_rulingPreviews[_selected]));
         }
@@ -312,6 +344,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             _hasSelection = false;
             Options.Clear();
             _rulingPreviews.Clear();
+            _chosenWeights.Clear();
             RefreshBindings();
             Closed?.Invoke();
         }

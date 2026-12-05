@@ -78,11 +78,21 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public float InitialPercentage => Clan == null ? 0 : _election.GetSupportRate(Clan);
         [DataSourceProperty] public string WinPercentageStr => Clan == null ? "" : Tally;
 
-        public void ExecuteSelection() => _owner.Select(Clan, IsVoting && Clan != null ? 1 : 0);
+        [DataSourceProperty] public string CardBrush => IsOptionForAbstain ? "Kingdom.Voter.Abstain.Tuple" : "Kingdom.Voter.Tuple";
+        [DataSourceProperty] public bool SelectedLight => IsSelected && _owner.SelectedWeight == 1;
+        [DataSourceProperty] public bool SelectedStrong => IsSelected && _owner.SelectedWeight == 2;
+        [DataSourceProperty] public bool SelectedFull => IsSelected && _owner.SelectedWeight == 3;
+
+        public void ExecuteSelection() => _owner.SelectCard(Clan);
 
         internal void RefreshTally()
         {
             OnPropertyChanged(nameof(IsSelected));
+            OnPropertyChanged(nameof(IsKingsOutcome));
+            OnPropertyChanged(nameof(CanBeChosen));
+            OnPropertyChanged(nameof(SelectedLight));
+            OnPropertyChanged(nameof(SelectedStrong));
+            OnPropertyChanged(nameof(SelectedFull));
             OnPropertyChanged(nameof(ShowStrength));
             OnPropertyChanged(nameof(WinPercentage));
             OnPropertyChanged(nameof(WinPercentageStr));
