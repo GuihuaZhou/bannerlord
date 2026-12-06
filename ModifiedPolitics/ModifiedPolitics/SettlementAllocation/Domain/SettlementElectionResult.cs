@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ModifiedPolitics.ClanCooperation.Models;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
 
@@ -10,21 +11,25 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class SettlementElectionResult
     {
         internal SettlementElectionResult(SettlementClaimantDecision decision, Clan[] eligibleClans,
-            Clan[] eligibleVoters, Clan[] claimants, ClanVote[] votes, bool requiresPlayerVote, SettlementClaimEvaluation[] evaluations)
+            Clan[] eligibleVoters, Clan[] claimants, ClanVote[] votes, bool requiresPlayerVote, SettlementClaimEvaluation[] evaluations, ClanPoliticalPowerSnapshot power, SettlementCooperationVote[] cooperation)
         {
             Decision = decision;
+            Power = power;
+            Cooperation = Array.AsReadOnly(cooperation.ToArray());
             AiClaimEvaluations = Array.AsReadOnly(evaluations.ToArray());
-            EligibleClans = Array.AsReadOnly(eligibleClans);
-            EligibleVoters = Array.AsReadOnly(eligibleVoters);
-            ClaimantClans = Array.AsReadOnly(claimants);
+            EligibleClans = Array.AsReadOnly(eligibleClans.ToArray());
+            EligibleVoters = Array.AsReadOnly(eligibleVoters.ToArray());
+            ClaimantClans = Array.AsReadOnly(claimants.ToArray());
             NonClaimantClans = Array.AsReadOnly(eligibleClans.Except(claimants).ToArray());
-            Votes = Array.AsReadOnly(votes);
+            Votes = Array.AsReadOnly(votes.ToArray());
             RequiresPlayerVote = requiresPlayerVote;
             TotalVotes = votes.Sum(vote => vote.VoteWeight);
             int highest = claimants.Select(GetVoteCount).DefaultIfEmpty().Max();
             HighestVoteClans = Array.AsReadOnly(claimants.Where(clan => highest > 0 && GetVoteCount(clan) == highest).ToArray());
         }
 
+        internal ClanPoliticalPowerSnapshot Power { get; }
+        internal IReadOnlyList<SettlementCooperationVote> Cooperation { get; }
         internal SettlementClaimantDecision Decision { get; }
         internal IReadOnlyList<Clan> EligibleClans { get; }
         internal IReadOnlyList<Clan> EligibleVoters { get; }
@@ -40,7 +45,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         /// <summary>Adds the confirmed player vote to the existing immutable AI tally.</summary>
         internal SettlementElectionResult WithPlayerVote(ClanVote vote) =>
             new SettlementElectionResult(Decision, EligibleClans.ToArray(), EligibleVoters.ToArray(),
-                ClaimantClans.ToArray(), Votes.Concat(new[] { vote }).ToArray(), false, AiClaimEvaluations.ToArray());
+                ClaimantClans.ToArray(), Votes.Concat(new[] { vote }).ToArray(), false, AiClaimEvaluations.ToArray(), Power, Cooperation.ToArray());
 
         /// <summary>Derives the tally directly from the immutable vote records.</summary>
         internal int GetVoteCount(Clan clan) => Votes.Where(vote => vote.Target == clan).Sum(vote => vote.VoteWeight);

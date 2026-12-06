@@ -600,7 +600,15 @@
     <string id="MP_ClaimApply" text="申请" />
     <string id="MP_ClaimDecline" text="不申请" />
     <string id="MP_ClaimEvaluation" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{CLAN}的影响力={INFLUENCE}，精于算计={TRAIT}，已有封地={HOLDINGS}，可达封地={REACHABLE}，预计行程天数={DAYS}，经济价值={ECONOMY}，文化系数={CULTURE}，距离系数={DISTANCE}，氏族价值={VALUE}，门槛={THRESHOLD}，决定={DECISION}，档位={TIER}，报价={COST}，原因={REASON}，存在异常报价={INVALID}。" />
-    <string id="MP_ElectionCooperation" text="合作分 {VALUE}" />
+    <string id="MP_ElectionCooperation" text="政治合作收益 {VALUE}" />
+    <string id="MP_PoliticalPowerSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：有效氏族={COUNT}，目标经济价值={ECONOMY}，当前平均实力={CURRENT}，预期平均实力={PROJECTED}。" />
+    <string id="MP_ClanPoliticalPower" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，封地价值={ECONOMY}，影响力={INFLUENCE}，成年领主={ADULTS}，综合实力={POWER}，相对实力={RELATIVE}，实力等级={STRENGTH}。" />
+    <string id="MP_PowerVeryWeak" text="非常弱小" />
+    <string id="MP_PowerWeak" text="弱小" />
+    <string id="MP_PowerAverage" text="一般" />
+    <string id="MP_PowerStrong" text="强大" />
+    <string id="MP_PowerVeryStrong" text="非常强大" />
+    <string id="MP_CooperationEvaluation" text="[封地分配] {KINGDOM} / {SETTLEMENT}：合作顺序={ORDER}/{COUNT}，投票氏族={VOTER}，最佳候选={BEST}，最高威胁氏族={HIGHEST}（{MAX}），预期自身实力={OBSERVER}，预期候选实力={CANDIDATE}，基础威胁={BASE}，氏族关系={RELATION}，关系系数={RELATION_FACTOR}，威权／寡头／平等={TRAITS}，政治倾向系数={IDEOLOGY}，政治威胁={THREAT}，制衡收益={BALANCE}，自身票={SELF}，已有外部支持氏族={SUPPORTERS}，外部票={EXTERNAL}，竞争力={COMPETITION}，合作收益={SCORE}，影响力={INFLUENCE}，慷慨={GENEROSITY}，精于算计={CALCULATING}，性格系数={PERSONALITY}，投入上限={LIMIT}，名义档位={NOMINAL}，实际档位={TIER}，报价={COST}，原因={REASON}，异常报价={INVALID}。" />
     <string id="MP_ResolutionPlanned" text="[封地分配] {KINGDOM}的{SETTLEMENT}由{RULER}裁决授予{RECIPIENT}。议会推荐={COUNCIL}，推荐支持率={RATE}%，推翻费用={COST}" />
     <string id="MP_ResolutionCompleted" text="[封地分配] {KINGDOM}已将{SETTLEMENT}授予{RECIPIENT}。" />
     <string id="MP_ResolutionRejected" text="[封地分配] {KINGDOM}未能完成{SETTLEMENT}分配。原因={REASON}" />

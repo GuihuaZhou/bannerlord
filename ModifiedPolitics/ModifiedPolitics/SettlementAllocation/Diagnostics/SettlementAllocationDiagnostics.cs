@@ -36,6 +36,81 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             ModLogger.FileDebug(text.ToString());
         }
 
+        /// <summary>Reports the frozen political inputs and each voter's decision-time support.</summary>
+        private static void LogCooperation(SettlementElectionResult result)
+        {
+            var decision = result.Decision;
+            var power = result.Power;
+            if (power != null)
+            {
+                var summary = ElectionText(decision, "{=MP_PoliticalPowerSummary}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: clans={COUNT}, target economy={ECONOMY}, current mean={CURRENT}, projected mean={PROJECTED}");
+                summary.SetTextVariable("COUNT", result.EligibleVoters.Count);
+                summary.SetTextVariable("ECONOMY", FormatPoliticalValue(power.TargetEconomy));
+                summary.SetTextVariable("CURRENT", FormatPoliticalValue(power.Mean(false)));
+                summary.SetTextVariable("PROJECTED", FormatPoliticalValue(power.Mean(true)));
+                ModLogger.FileDebug(summary.ToString());
+
+                foreach (var clan in result.EligibleVoters)
+                {
+                    var row = power.GetInputs(clan);
+                    double relative = power.Relative(clan);
+                    var text = ElectionText(decision, "{=MP_ClanPoliticalPower}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, economy={ECONOMY}, influence={INFLUENCE}, adults={ADULTS}, power={POWER}, relative={RELATIVE}, strength={STRENGTH}");
+                    text.SetTextVariable("CLAN", clan.Name);
+                    text.SetTextVariable("ECONOMY", FormatPoliticalValue(row.Economy));
+                    text.SetTextVariable("INFLUENCE", FormatPoliticalValue(row.Influence));
+                    text.SetTextVariable("ADULTS", row.Adults);
+                    text.SetTextVariable("POWER", FormatPoliticalValue(power.Share(clan)));
+                    text.SetTextVariable("RELATIVE", FormatPoliticalValue(relative));
+                    text.SetTextVariable("STRENGTH", new TextObject(relative < 0.5 ? "{=MP_PowerVeryWeak}Very weak" :
+                        relative < 0.75 ? "{=MP_PowerWeak}Weak" : relative < 1.5 ? "{=MP_PowerAverage}Average" :
+                        relative < 2.5 ? "{=MP_PowerStrong}Strong" : "{=MP_PowerVeryStrong}Very strong"));
+                    ModLogger.FileDebug(text.ToString());
+                }
+            }
+
+            var unavailable = new TextObject("{=MP_ClaimNotApplicable}Not applicable");
+            for (int index = 0; index < result.Cooperation.Count; index++)
+            {
+                var evaluation = result.Cooperation[index];
+                var threat = evaluation.Threat;
+                var text = ElectionText(decision, "{=MP_CooperationEvaluation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: order={ORDER}/{COUNT}, voter={VOTER}, best={BEST}, highest threat={HIGHEST} ({MAX}), projected observer={OBSERVER}, projected candidate={CANDIDATE}, base threat={BASE}, relation={RELATION}, relation factor={RELATION_FACTOR}, authoritarian/oligarchic/egalitarian={TRAITS}, ideology factor={IDEOLOGY}, threat={THREAT}, balancing benefit={BALANCE}, self votes={SELF}, prior supporters={SUPPORTERS}, prior votes={EXTERNAL}, competitiveness={COMPETITION}, benefit={SCORE}, influence={INFLUENCE}, generosity={GENEROSITY}, calculating={CALCULATING}, personality={PERSONALITY}, limit={LIMIT}, nominal tier={NOMINAL}, committed tier={TIER}, quote={COST}, reason={REASON}, invalid quote={INVALID}");
+                text.SetTextVariable("ORDER", index + 1);
+                text.SetTextVariable("COUNT", result.Cooperation.Count);
+                text.SetTextVariable("VOTER", evaluation.Vote.Voter.Name);
+                text.SetTextVariable("BEST", evaluation.Best?.Name ?? unavailable);
+                text.SetTextVariable("HIGHEST", evaluation.MostThreatening?.Name ?? unavailable);
+                text.SetTextVariable("MAX", FormatPoliticalValue(evaluation.MaxThreat));
+                text.SetTextVariable("OBSERVER", FormatPoliticalValue(threat?.Observer));
+                text.SetTextVariable("CANDIDATE", FormatPoliticalValue(threat?.Candidate));
+                text.SetTextVariable("BASE", FormatPoliticalValue(threat?.Base));
+                text.SetTextVariable("RELATION", FormatPoliticalValue(threat?.Relation));
+                text.SetTextVariable("RELATION_FACTOR", FormatPoliticalValue(threat?.RelationFactor));
+                text.SetTextVariable("TRAITS", $"{evaluation.Authoritarian}/{evaluation.Oligarchic}/{evaluation.Egalitarian}");
+                text.SetTextVariable("IDEOLOGY", FormatPoliticalValue(threat?.Ideology));
+                text.SetTextVariable("THREAT", FormatPoliticalValue(threat?.Value));
+                text.SetTextVariable("BALANCE", FormatPoliticalValue(evaluation.MaxThreat - threat?.Value));
+                text.SetTextVariable("SELF", evaluation.SelfWeight);
+                text.SetTextVariable("SUPPORTERS", evaluation.PriorCount);
+                text.SetTextVariable("EXTERNAL", evaluation.PriorWeight);
+                text.SetTextVariable("COMPETITION", FormatPoliticalValue(evaluation.Competition));
+                text.SetTextVariable("SCORE", FormatPoliticalValue(evaluation.Score));
+                text.SetTextVariable("INFLUENCE", FormatPoliticalValue(evaluation.Influence));
+                text.SetTextVariable("GENEROSITY", evaluation.Generosity);
+                text.SetTextVariable("CALCULATING", evaluation.Calculating);
+                text.SetTextVariable("PERSONALITY", FormatPoliticalValue(evaluation.Personality));
+                text.SetTextVariable("LIMIT", FormatPoliticalValue(evaluation.Limit));
+                text.SetTextVariable("NOMINAL", evaluation.NominalWeight);
+                text.SetTextVariable("TIER", evaluation.Vote.VoteWeight);
+                text.SetTextVariable("COST", evaluation.Vote.Influence);
+                text.SetTextVariable("REASON", evaluation.Reason);
+                text.SetTextVariable("INVALID", evaluation.InvalidQuote ? 1 : 0);
+                ModLogger.FileDebug(text.ToString());
+            }
+        }
+
+        private static string FormatPoliticalValue(double? value) =>
+            value?.ToString("0.####") ?? new TextObject("{=MP_ClaimNotApplicable}Not applicable").ToString();
+
         internal static void Queued(SettlementClaimantDecision decision) =>
             Write(decision, "{=MP_AllocationQueued}[Settlement Allocation] {SETTLEMENT} in {KINGDOM} entered the managed allocation queue.");
 
@@ -81,6 +156,8 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             foreach (var evaluation in result.AiClaimEvaluations)
                 LogApplication(decision, evaluation);
 
+            LogCooperation(result);
+
             foreach (var vote in result.Votes)
             {
                 var text = ElectionText(decision, "{=MP_ElectionVote}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {VOTER} supports {TARGET}. basis={BASIS} influence={INFLUENCE} votes={VOTES}");
@@ -88,7 +165,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                     ? "{=MP_ElectionAbstain}Abstention"
                     : vote.Voter == vote.Target
                         ? "{=MP_ElectionSelfClaim}Self-claim"
-                        : "{=MP_ElectionCooperation}cooperation {VALUE}");
+                        : "{=MP_ElectionCooperation}political cooperation benefit {VALUE}");
                 basis.SetTextVariable("VALUE", (vote.CooperationScore ?? 0f).ToString("0.##"));
                 text.SetTextVariable("VOTER", vote.Voter.Name);
                 text.SetTextVariable("TARGET", vote.Target?.Name ?? new TextObject("{=MP_ElectionAbstain}Abstention"));

@@ -1,24 +1,17 @@
 // Settlement allocation policy. Native decisions and clans own the input state.
 using System;
 using System.Collections.Generic;
-using ModifiedPolitics.ClanCooperation.Domain;
+using System.Linq;
 using ModifiedPolitics.ClanCooperation.Models;
 using ModifiedPolitics.SettlementAllocation.Domain;
-using System.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
-using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 
 namespace ModifiedPolitics.SettlementAllocation.Models
 {
     internal sealed class SettlementAllocationModel
     {
-        private const int LightInfluence = 20;
-        private const int StrongInfluence = 60;
-        private const int FullInfluence = 100;
-        private readonly ClanCooperationModel _cooperation = new ClanCooperationModel();
-
         private readonly SettlementClaimValueModel _claimValue = new SettlementClaimValueModel();
         private readonly SettlementClaimApplicationModel _applications = new SettlementClaimApplicationModel();
 
@@ -41,50 +34,17 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 ? playerClaim == PlayerClaimState.Claim
                 : evaluations[clan].ShouldApply).ToArray();
             var claimantSet = new HashSet<Clan>(claimants);
-            var votes = voters.Where(clan => clan != player).Select(clan => claimantSet.Contains(clan)
-                ? evaluations[clan].ToSelfVote()
-                : DetermineSupport(decision, clan, claimants)).ToArray();
-            return new SettlementElectionResult(decision, eligible, voters, claimants, votes,
+            var votes = claimants.Where(clan => clan != player).Select(clan => evaluations[clan].ToSelfVote()).ToList();
+            var remaining = voters.Where(clan => clan != player && !claimantSet.Contains(clan))
+                .OrderBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
+            SettlementCooperationVoteModel.Shuffle(remaining, count => MBRandom.RandomInt(count));
+            var power = voters.Length == 0 ? null : ClanPoliticalPowerSnapshot.Capture(voters, decision.Settlement,
+                economicValue, _claimValue.CalculateSettlementEconomicValue);
+            var cooperation = SettlementCooperationVoteModel.Run(decision, remaining, claimants, power, votes);
+            return new SettlementElectionResult(decision, eligible, voters, claimants, votes.ToArray(),
                 interactive && player != decision.Kingdom.RulingClan && claimants.Length != 0 && voters.Contains(player),
-                eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray());
+                eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray(), power, cooperation);
         }
-
-        /// <summary>Chooses the strongest positive relation with ordinal clan IDs breaking ties.</summary>
-        internal ClanVote DetermineSupport(SettlementClaimantDecision decision, Clan voter, IReadOnlyList<Clan> claimants)
-        {
-            Clan target = null;
-            float best = 0f;
-            foreach (var claimant in claimants)
-            {
-                float score = _cooperation.CalculateCooperationScore(voter, claimant, ClanCooperationType.SettlementAllocation);
-                if (score > best || (score == best && target != null &&
-                    string.CompareOrdinal(claimant.StringId, target.StringId) < 0))
-                {
-                    target = claimant;
-                    best = score;
-                }
-            }
-
-            if (target == null)
-                return new ClanVote(voter, null, 0, 0, best);
-
-            return MatchTier(decision, voter, target, best >= 70f ? FullInfluence : best >= 40f ? StrongInfluence : LightInfluence, best);
-        }
-
-        /// <summary>Matches willingness and available influence to the highest payable tier.</summary>
-        private static ClanVote MatchTier(SettlementClaimantDecision decision, Clan voter, Clan target, float budget, float? score = null)
-        {
-            int desired = budget >= FullInfluence ? 3 : budget >= StrongInfluence ? 2 : budget >= LightInfluence ? 1 : 0;
-            for (int weight = desired; weight > 0; weight--)
-            {
-                int cost = decision.GetInfluenceCostOfSupport(voter, SettlementResolutionModel.Weight(weight));
-                if (voter.Influence >= cost)
-                    return new ClanVote(voter, target, cost, weight, score);
-            }
-
-            return new ClanVote(voter, null, 0, 0, score);
-        }
-
 
         /// <summary>Checks objective cancellation conditions without scoring or drawing candidates.</summary>
         internal string GetCancellationReason(SettlementClaimantDecision decision)
