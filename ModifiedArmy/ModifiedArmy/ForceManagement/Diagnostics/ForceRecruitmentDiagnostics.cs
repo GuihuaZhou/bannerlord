@@ -4,6 +4,7 @@ using ModifiedArmy.ForceManagement.Transport;
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Recruitment.Diagnostics;
 using ModifiedArmy.Tool;
+using ModifiedArmy.PartyManagement.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -75,9 +76,16 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
             PartyForcePlanningContext context,
             PartyForcePlan plan)
         {
-            if (!ModLogger.IsEnabled(LogLevel.Debug) || context == null ||
-                (context.ForceTarget?.GapCount ?? 0) <= 0) return;
+            if ((context?.ForceTarget?.GapCount ?? 0) <= 0) return;
             string reason = plan?.ReasonCode ?? "Unspecified";
+            if ((reason == "NoFeasibleRecruitmentSource" || reason == "HigherPriorityOrder" ||
+                 reason == "RecruitmentNeedBelowThreshold" || reason == "RecruitmentRandomGateClosed") &&
+                PartyCreationDiagnostics.TraceEnabled(party?.ActualClan))
+            {
+                LogRecruitmentBlock(party, context, reason);
+                return;
+            }
+            if (!ModLogger.IsEnabled(LogLevel.Debug)) return;
             if (reason == "NoActiveTask" || reason == "TargetReached" || reason == "PeaceNoRecruitment" || reason == "ForceTargetSatisfied" || reason == "RecruitmentRandomGateClosed" || reason == "ContinueExistingTask") return;
             if (!DiagnosticState.Changed("plan:" + party?.StringId,
                 reason + ":" + plan?.Task?.TargetSettlement?.StringId)) return;
@@ -115,6 +123,23 @@ namespace ModifiedArmy.ForceManagement.Diagnostics
                 "SOURCE", task?.SourceKind.ToString() ?? None().ToString());
             message.SetTextVariable("TRACE_ID", GetTraceId(party, task));
             ModLogger.Debug(message.ToString());
+        }
+
+        private static void LogRecruitmentBlock(MobileParty party,
+            PartyForcePlanningContext context, string reason)
+        {
+            var text = new TextObject(
+                "{=MA_CreateRecruitmentBlock}[Force planning] {PARTY} in {KINGDOM}: current {CURRENT}, target {TARGET}, gap {GAP}. Recruitment need score: {SCORE}. Threshold: {THRESHOLD}. Decision: {REASON}. Party ID: {ID}.");
+            text.SetTextVariable("PARTY", PartyLogFormatter.GetDisplayName(party));
+            text.SetTextVariable("KINGDOM", party.ActualClan.Kingdom.Name);
+            text.SetTextVariable("CURRENT", context.ForceTarget.CurrentCount);
+            text.SetTextVariable("TARGET", context.ForceTarget.TargetCount);
+            text.SetTextVariable("GAP", context.ForceTarget.GapCount);
+            text.SetTextVariable("SCORE", context.RecruitmentNeedScore.ToString("0.####"));
+            text.SetTextVariable("THRESHOLD", context.RecruitmentNeedThreshold.ToString("0.####"));
+            text.SetTextVariable("REASON", reason);
+            text.SetTextVariable("ID", party.StringId);
+            ModLogger.FileDebug(text.ToString());
         }
 
         internal static void LogMovementChanged(

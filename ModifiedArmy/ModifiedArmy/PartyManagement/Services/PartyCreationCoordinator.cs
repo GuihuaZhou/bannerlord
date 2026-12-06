@@ -53,6 +53,10 @@ namespace ModifiedArmy.PartyManagement.Services
 
             var rejectionReasons = PartyCreationDiagnostics.TraceEnabled(leader?.Clan)
                 ? new List<string>() : null;
+            if (rejectionReasons != null)
+                foreach (PartyCreationSiteResult site in evaluations.Where(item => item?.Settlement?.IsFortification == true))
+                    PartyCreationDiagnostics.Site(leader, attemptId, site);
+
             PendingPartyCreation selectedToken = null;
             PartyCreationSiteResult selectedSite = null;
             InitialMobilizationPreview selectedPreview = null;
@@ -73,6 +77,8 @@ namespace ModifiedArmy.PartyManagement.Services
                 if (preview?.Approved != true)
                 {
                     rejectionReasons?.Add(preview?.RejectReason ?? "PreviewUnavailable");
+                    if (rejectionReasons != null && preview != null)
+                        PartyCreationDiagnostics.PreviewRejected(leader, preview);
                     bindings.CancelCreationReservation(token);
                     continue;
                 }

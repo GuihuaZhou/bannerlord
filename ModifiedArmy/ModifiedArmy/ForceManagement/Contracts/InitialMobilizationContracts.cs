@@ -26,6 +26,8 @@ namespace ModifiedArmy.ForceManagement.Contracts
         public int AssumedPartyLimit { get; set; }
         public int TargetCount { get; set; }
         public int PaymentLimit { get; set; }
+        internal PartyForceTargetResult ObservedTarget { get; set; }
+        internal string ObservedFiefReason { get; set; }
         public int MinimumPartyMembers { get; set; }
         public int InitialMemberCount { get; set; }
         public int RequiredNewTroops => Math.Max(

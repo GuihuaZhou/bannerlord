@@ -22,8 +22,13 @@ namespace ModifiedArmy.PartyManagement.Services
         public RecruitmentSubject Create(
             Hero leader,
             Clan clan,
-            Settlement site)
+            Settlement site) => Create(leader, clan, site, out _);
+
+        /// <summary>Exposes the original force target for diagnostics without recalculating it.</summary>
+        internal RecruitmentSubject Create(Hero leader, Clan clan, Settlement site,
+            out PartyForceTargetResult target)
         {
+            target = null;
             if (leader == null || clan == null || site == null ||
                 leader.Clan != clan)
                 return null;
@@ -36,7 +41,7 @@ namespace ModifiedArmy.PartyManagement.Services
                         clan.MapFaction,
                         clan));
             bool atWar = ForceManagementFacade.IsAtFormalWar(clan);
-            PartyForceTargetResult target = ForceManagementFacade.Current
+            target = ForceManagementFacade.Current
                 .PartyTargets.Evaluate(new PartyForceEvaluationInput
                 {
                     Clan = clan,

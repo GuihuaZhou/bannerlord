@@ -1,5 +1,6 @@
 // Personnel diagnostics accumulate observed native losses; native rosters remain authoritative.
 using ModifiedArmy.Tool;
+using ModifiedArmy.PartyManagement.Diagnostics;
 using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem;
@@ -27,6 +28,7 @@ namespace ModifiedArmy.PartyManagement.Behaviors
 
         public override void RegisterEvents()
         {
+            CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, OnPartyDestroyed);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, FlushLosses);
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, starter => _losses.Clear());
             CampaignEvents.OnTroopsDesertedEvent
@@ -88,6 +90,8 @@ namespace ModifiedArmy.PartyManagement.Behaviors
         private static void OnPartyDisbandStarted(MobileParty party)
         {
             if (!ShouldNotify(party))
+                PartyCreationDiagnostics.Lifecycle(party, false, null);
+            if (!ShouldNotify(party))
             {
                 return;
             }
@@ -108,6 +112,9 @@ namespace ModifiedArmy.PartyManagement.Behaviors
         /// the player's current kingdom. Caravans, villagers and temporary
         /// logistics parties are intentionally excluded.
         /// </summary>
+        private static void OnPartyDestroyed(MobileParty party, PartyBase destroyer) =>
+            PartyCreationDiagnostics.Lifecycle(party, true, destroyer);
+
         private static bool ShouldNotify(MobileParty party)
         {
             Kingdom playerKingdom = Clan.PlayerClan?.Kingdom;

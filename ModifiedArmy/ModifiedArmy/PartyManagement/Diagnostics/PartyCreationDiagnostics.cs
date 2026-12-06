@@ -42,38 +42,162 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
 
         internal static bool ShouldLog(Hero leader) => RecruitmentLogFilter.ShouldLog(leader?.Clan);
 
-        internal static bool TraceEnabled(Clan clan) =>
-            ModLogger.IsEnabled(LogLevel.Debug) && RecruitmentLogFilter.ShouldLog(clan);
+        internal static bool TraceEnabled(Clan clan, LogLevel level = LogLevel.Debug) =>
+            !string.Equals(Environment.GetEnvironmentVariable("MODIFIEDARMY_PARTY_CREATION_DIAGNOSTICS"),
+                "0", StringComparison.Ordinal) &&
+            ModLogger.IsFileEnabled(level) && RecruitmentLogFilter.ShouldLog(clan);
 
         /// <summary>Reports one failed evaluation with counts from the original checks.</summary>
         internal static void NoApprovedBase(Hero leader, string attempt, int minimum,
             System.Collections.Generic.IReadOnlyCollection<Models.PartyCreationSiteResult> sites,
             System.Collections.Generic.IEnumerable<string> reasons)
         {
-            var eligible = sites.Where(site => site.BindingEligible).ToList();
-            var text = Create(leader, attempt,
-                "{=MA_CreateBlockedBase}[Party creation] {LEADER} of {CLAN} in {KINGDOM}: no base approved. Sites checked: {SITES}. Binding eligible: {ELIGIBLE}. Estimated sources meeting required reinforcements of {MINIMUM}: {ENOUGH}. Reservation and preview outcomes: {REASONS}. Attempt: {ATTEMPT}.");
+            var bases = sites.Where(site => site.Settlement?.IsFortification == true).ToList();
+            var eligible = bases.Where(site => site.BindingEligible).ToList();
+            var outcomes = reasons.ToList();
+            string template = bases.Count == 0
+                ? "{=MA_CreateNoFiefs}[Party creation] {LEADER} of {CLAN} in {KINGDOM} has no clan fief to reserve. Attempt: {ATTEMPT}."
+                : eligible.Count == 0
+                    ? "{=MA_CreateNoBindableBase}[Party creation] {LEADER} of {CLAN} in {KINGDOM} found no bindable base among {SITES} fiefs. Reasons: {REASONS}. Attempt: {ATTEMPT}."
+                    : outcomes.Count == 0
+                        ? "{=MA_CreateNoEstimatedSupply}[Party creation] {LEADER} of {CLAN} in {KINGDOM} found insufficient estimated supply at {ELIGIBLE} bindable fiefs. Required reinforcements: {MINIMUM}. Maximum estimate: {MAXIMUM}. Attempt: {ATTEMPT}."
+                        : outcomes.All(reason => reason == "ReservationRejected")
+                            ? "{=MA_CreateNoReservation}[Party creation] {LEADER} of {CLAN} in {KINGDOM} could not reserve any of {OUTCOMES} attempted fiefs. Attempt: {ATTEMPT}."
+                            : "{=MA_CreateNoPreview}[Party creation] {LEADER} of {CLAN} in {KINGDOM} found no approved preview among {SITES} evaluated fiefs. Outcomes: {REASONS}. Attempt: {ATTEMPT}.";
+            var text = Create(leader, attempt, template);
             text.SetTextVariable("KINGDOM", leader.Clan.Kingdom.Name);
-            text.SetTextVariable("SITES", sites.Count);
+            text.SetTextVariable("SITES", bases.Count);
             text.SetTextVariable("ELIGIBLE", eligible.Count);
             text.SetTextVariable("MINIMUM", minimum);
-            text.SetTextVariable("ENOUGH", eligible.Count(site => site.EstimatedCombinedRegulars >= minimum));
-            text.SetTextVariable("REASONS", string.Join(", ", reasons.GroupBy(reason => reason)
-                .Select(group => group.Key + ": " + group.Count())));
+            text.SetTextVariable("MAXIMUM", eligible.Select(site => site.EstimatedCombinedRegulars).DefaultIfEmpty().Max());
+            text.SetTextVariable("OUTCOMES", outcomes.Count);
+            text.SetTextVariable("REASONS", string.Join(", ", outcomes
+                .Concat(bases.Where(site => !site.BindingEligible).Select(site => site.RejectionReason))
+                .GroupBy(reason => reason).Select(group => group.Key + ": " + group.Count())));
             ModLogger.FileDebug(text.ToString());
         }
 
-        /// <summary>Reports a native spawn check blocked by the effective clan limit.</summary>
-        internal static void AtClanLimit(Clan clan, int count, int limit)
+        /// <summary>Reports the recorded preflight estimate for one real fortification.</summary>
+        internal static void Site(Hero leader, string attempt, Models.PartyCreationSiteResult site)
         {
-            var text = new TextObject(
-                "{=MA_CreateBlockedLimit}[Party creation] {CLAN} in {KINGDOM} has {COUNT} war parties, an effective limit of {LIMIT} and {FIEFS} fiefs. Native creation is blocked by the clan limit.");
+            var text = Create(leader, attempt,
+                "{=MA_CreateSiteTrace}[Creation base] {LEADER} of {CLAN} in {KINGDOM} evaluated {SITE}, owned by {OWNER}. Reason: {REASON}. Eligible feudal stock: {STOCK}. Minimum batch: {BATCH}. Estimated feudal: {FIEF}. Safe garrison estimate: {PRO}. Required reinforcements: {MINIMUM}. Attempt: {ATTEMPT}.");
+            text.SetTextVariable("KINGDOM", leader.Clan.Kingdom.Name);
+            text.SetTextVariable("SITE", site.Settlement.Name);
+            text.SetTextVariable("OWNER", site.Settlement.OwnerClan?.Name ?? new TextObject(UnknownText));
+            text.SetTextVariable("REASON", site.RejectionReason);
+            text.SetTextVariable("STOCK", site.EligibleFiefStock);
+            text.SetTextVariable("BATCH", site.MinimumFiefBatch);
+            text.SetTextVariable("FIEF", site.EstimatedFiefRegulars);
+            text.SetTextVariable("PRO", site.EstimatedGarrisonRegulars);
+            text.SetTextVariable("MINIMUM", site.MinimumRequired);
+            ModLogger.FileDebug(text.ToString());
+        }
+
+        /// <summary>Reports an observed preview rejection without rerunning approvals.</summary>
+        internal static void PreviewRejected(Hero leader, InitialMobilizationPreview preview)
+        {
+            var text = Create(leader, preview.AttemptId,
+                "{=MA_CreatePreviewTrace}[Creation preview] {LEADER} of {CLAN} in {KINGDOM} could not pass preview at {SITE}. Reason: {REASON}. {DETAILS} Attempt: {ATTEMPT}.");
+            text.SetTextVariable("KINGDOM", leader.Clan.Kingdom.Name);
+            text.SetTextVariable("SITE", preview.BaseSettlement.Name);
+            text.SetTextVariable("REASON", preview.RejectReason ?? "InsufficientApprovedRegulars");
+            string details = string.Empty;
+            if (preview.InitialMemberCount > 0)
+            {
+                bool capacityRejected = preview.RejectReason == "PartyLimitBelowMinimum";
+                bool targetRejected = preview.RejectReason == "TargetBelowMinimum";
+                var values = new TextObject(capacityRejected
+                    ? "{=MA_CreatePreviewCapacity}Estimated capacity: {LIMIT}. Required members: {MINIMUM}."
+                    : targetRejected
+                        ? "{=MA_CreatePreviewTarget}Estimated capacity: {LIMIT}. Target: {TARGET}. War disposition: {DISPOSITION}. Required members: {MINIMUM}."
+                        : "{=MA_CreatePreviewSources}Required reinforcements: {MINIMUM}. Counted feudal: {FIEF}. Counted professional: {PRO}. Feudal preview reason: {FIEF_REASON}.");
+                values.SetTextVariable("LIMIT", preview.AssumedPartyLimit);
+                values.SetTextVariable("TARGET", preview.TargetCount);
+                values.SetTextVariable("MINIMUM", capacityRejected || targetRejected
+                    ? preview.MinimumPartyMembers : preview.RequiredNewTroops);
+                values.SetTextVariable("FIEF", preview.ApprovedFiefCount);
+                values.SetTextVariable("PRO", preview.ApprovedGarrisonCount);
+                values.SetTextVariable("DISPOSITION", preview.ObservedTarget?.WarDisposition.ToString("0.##") ?? new TextObject(UnknownText).ToString());
+                values.SetTextVariable("FIEF_REASON", preview.ObservedFiefReason ?? new TextObject(UnknownText).ToString());
+                details = values.ToString();
+            }
+            text.SetTextVariable("DETAILS", details);
+            ModLogger.FileDebug(text.ToString());
+        }
+
+        /// <summary>Reports the actual values used by the native clan creation check.</summary>
+        internal static void ClanCheck(int count, int limit, Clan clan, bool isNewGame)
+        {
+            try
+            {
+                if (!TraceEnabled(clan)) return;
+                var text = new TextObject(count >= limit
+                    ? "{=MA_CreateBlockedLimit}[Creation check] {CLAN} in {KINGDOM}, tier {TIER}, has {FIEFS} fiefs and {COUNT} war parties. Effective limit {LIMIT} reached. Initial setup: {INITIAL}."
+                    : "{=MA_CreateOpenLimit}[Creation check] {CLAN} in {KINGDOM}, tier {TIER}, has {FIEFS} fiefs and {COUNT} war parties. Effective limit {LIMIT}. Open slots: {SLOTS}. Initial setup: {INITIAL}.");
+                text.SetTextVariable("CLAN", clan.Name);
+                text.SetTextVariable("KINGDOM", clan.Kingdom.Name);
+                text.SetTextVariable("TIER", clan.Tier);
+                text.SetTextVariable("FIEFS", clan.Fiefs.Count);
+                text.SetTextVariable("COUNT", count);
+                text.SetTextVariable("LIMIT", limit);
+                text.SetTextVariable("SLOTS", limit - count);
+                text.SetTextVariable("INITIAL", isNewGame.ToString());
+                ModLogger.FileDebug(text.ToString());
+            }
+            catch (Exception) { /* Diagnostics must leave the native check running. */ }
+        }
+
+        /// <summary>Reports when native selection actually returned no commander.</summary>
+        internal static void CommanderObserved(Hero commander, Clan clan)
+        {
+            try
+            {
+                if (commander != null || !TraceEnabled(clan)) return;
+                var text = new TextObject(
+                    "{=MA_CreateNoCommander}[Creation check] {CLAN} in {KINGDOM} had no available commander.");
+                text.SetTextVariable("CLAN", clan.Name);
+                text.SetTextVariable("KINGDOM", clan.Kingdom.Name);
+                ModLogger.FileDebug(text.ToString());
+            }
+            catch (Exception) { /* Diagnostics must leave native selection running. */ }
+        }
+
+        /// <summary>Reports the combined score read from the native comparison stack.</summary>
+        internal static void ScoreObserved(float score, Clan clan)
+        {
+            try
+            {
+                if (!TraceEnabled(clan)) return;
+                var text = new TextObject(score > 100f
+                    ? "{=MA_CreateScorePass}[Creation check] {CLAN} in {KINGDOM} passed the creation score check with {SCORE}, above 100."
+                    : "{=MA_CreateScoreFail}[Creation check] {CLAN} in {KINGDOM} failed the creation score check with {SCORE}. The score must exceed 100.");
+                text.SetTextVariable("CLAN", clan.Name);
+                text.SetTextVariable("KINGDOM", clan.Kingdom.Name);
+                text.SetTextVariable("SCORE", score.ToString("0.##"));
+                ModLogger.FileDebug(text.ToString());
+            }
+            catch (Exception) { /* Diagnostics must leave native scoring running. */ }
+        }
+
+        /// <summary>Observes lord party lifecycle events while native ownership is still available.</summary>
+        internal static void Lifecycle(MobileParty party, bool destroyed, PartyBase destroyer)
+        {
+            Clan clan = party?.ActualClan;
+            if (party?.IsLordParty != true || clan == null || clan == Clan.PlayerClan ||
+                clan.IsMinorFaction || clan.IsRebelClan || !TraceEnabled(clan, LogLevel.Info))
+                return;
+
+            var text = new TextObject(destroyed
+                ? "{=MA_CreateLifecycleDestroyed}[Party destroyed] {PARTY} of {CLAN} in {KINGDOM} was reported destroyed with {MEMBERS} members at the event. Destroyer: {DESTROYER}. Party ID: {ID}."
+                : "{=MA_CreateLifecycleDisband}[Party disband] {PARTY} of {CLAN} in {KINGDOM} began disbanding with {MEMBERS} members. Party ID: {ID}.");
+            text.SetTextVariable("PARTY", party.Name);
             text.SetTextVariable("CLAN", clan.Name);
             text.SetTextVariable("KINGDOM", clan.Kingdom.Name);
-            text.SetTextVariable("COUNT", count);
-            text.SetTextVariable("LIMIT", limit);
-            text.SetTextVariable("FIEFS", clan.Fiefs.Count);
-            ModLogger.FileDebug(text.ToString());
+            text.SetTextVariable("MEMBERS", party.Party.NumberOfAllMembers);
+            text.SetTextVariable("ID", party.StringId);
+            text.SetTextVariable("DESTROYER", destroyer?.Name ?? new TextObject(UnknownText));
+            ModLogger.FileInfo(text.ToString());
         }
 
         internal static void ServiceUnavailable(Hero leader, string attempt) =>

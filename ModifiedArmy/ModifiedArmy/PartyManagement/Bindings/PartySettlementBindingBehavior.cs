@@ -145,12 +145,24 @@ namespace ModifiedArmy.PartyManagement.Bindings
             _records.TryGetValue(party.StringId, out var record) &&
             record.LegacyUnbound;
 
-        public bool CanReserveForCreation(
-            Hero leader, Clan clan, Settlement primary) =>
-            leader != null && clan != null && primary != null &&
-            leader.Clan == clan && IsLegalBase(clan, primary) &&
-            IsAvailable(primary, null) &&
-            GetCurrentOwnerServingParties(primary).Count == 0;
+        public bool CanReserveForCreation(Hero leader, Clan clan, Settlement primary) =>
+            GetCreationBaseRejection(leader, clan, primary) == null;
+
+        /// <summary>Returns the first failing creation eligibility check, in native mod order.</summary>
+        internal string GetCreationBaseRejection(Hero leader, Clan clan, Settlement primary)
+        {
+            if (leader == null || clan == null || primary == null || leader.Clan != clan)
+                return "InvalidLeaderClanOrSettlement";
+            if (!primary.IsFortification) return "NotFortification";
+            if (primary.IsUnderSiege) return "UnderSiege";
+            if (primary.OwnerClan != clan) return "OwnershipMismatch";
+            if (primary.StringId == null) return "MissingSettlementId";
+            if (_reservations.ContainsKey(primary.StringId)) return "AlreadyReserved";
+            if (_settlementOwners.TryGetValue(primary.StringId, out string owner) && owner != null)
+                return "AlreadyBound";
+            return GetCurrentOwnerServingParties(primary).Count == 0
+                ? null : "CurrentOwnerServingParty";
+        }
 
         public bool TryBindSecondary(MobileParty party, Settlement settlement)
         {
@@ -166,10 +178,7 @@ namespace ModifiedArmy.PartyManagement.Bindings
             out PendingPartyCreation token)
         {
             token = null;
-            if (leader == null || clan == null || primary == null ||
-                leader.Clan != clan || !IsLegalBase(clan, primary) ||
-                !IsAvailable(primary, null) ||
-                GetCurrentOwnerServingParties(primary).Count > 0)
+            if (GetCreationBaseRejection(leader, clan, primary) != null)
             {
                 PartyBindingDiagnostics.LogReservation(
                     leader,

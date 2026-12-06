@@ -47,9 +47,10 @@ namespace ModifiedArmy.PartyManagement.Services
                     reservation, leader, clan, settlement) != true)
                 return Reject(result, "NoCreationBinding");
             RecruitmentSubject subject = _subjects.Create(
-                leader, clan, settlement);
+                leader, clan, settlement, out PartyForceTargetResult target);
             if (subject == null)
                 return Reject(result, "InvalidPlannedParty");
+            result.ObservedTarget = target;
             result.InitialMemberCount = subject.CurrentMemberCount;
             result.AssumedPartyLimit = subject.PartySizeLimit;
             result.TargetCount = subject.TargetCount;
@@ -73,6 +74,7 @@ namespace ModifiedArmy.PartyManagement.Services
                     subject.TargetCount,
                     out RecruitmentSimulationState accepted,
                     out fiefReason);
+                result.ObservedFiefReason = fiefReason;
                 if (result.FiefByVillage.Count > 0) state = accepted;
             }
             result.ApprovedFiefCount = result.FiefByVillage.Sum(item =>

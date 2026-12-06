@@ -16,6 +16,7 @@ namespace ModifiedArmy.PartyManagement.Models
     {
         public Settlement Settlement { get; set; }
         public int EstimatedGarrisonRegulars { get; set; }
+        internal int EligibleFiefStock { get; set; }
         public int EstimatedFiefRegulars { get; set; }
         public int EstimatedCombinedRegulars { get; set; }
         public PartyForceSourceKind PreferredInitialSource { get; set; }
@@ -71,8 +72,8 @@ namespace ModifiedArmy.PartyManagement.Models
             Clan clan,
             Settlement origin, int minimum, int minimumFiefBatch)
         {
-            bool bindingEligible = bindings.CanReserveForCreation(
-                leader, clan, settlement);
+            string bindingRejection = bindings.GetCreationBaseRejection(leader, clan, settlement);
+            bool bindingEligible = bindingRejection == null;
             int garrison = GarrisonTransferPolicyModel
                 .GetTransferableGarrisonTroopCount(settlement);
             int fief = GetEligibleFiefRegulars(fiefs, settlement);
@@ -86,6 +87,7 @@ namespace ModifiedArmy.PartyManagement.Models
             {
                 Settlement = settlement,
                 EstimatedGarrisonRegulars = garrison,
+                EligibleFiefStock = fief,
                 EstimatedFiefRegulars = usableFief,
                 EstimatedCombinedRegulars = combined,
                 PreferredInitialSource = first,
@@ -95,7 +97,7 @@ namespace ModifiedArmy.PartyManagement.Models
                 MinimumRequired = minimum,
                 MinimumFiefBatch = minimumFiefBatch,
                 RejectionReason = !bindingEligible
-                    ? "SettlementReservationRejected"
+                    ? bindingRejection
                     : combined < minimum
                         ? "InsufficientCombinedTroops"
                         : "Eligible"

@@ -33,6 +33,10 @@ namespace ModifiedArmy.Tool
             (CurrentScreenMinLogLevel != LogLevel.Disabled && level >= CurrentScreenMinLogLevel) ||
             (CurrentFileMinLogLevel != LogLevel.Disabled && level >= CurrentFileMinLogLevel);
 
+        /// <summary>Checks only the file destination for file-only diagnostics.</summary>
+        internal static bool IsFileEnabled(LogLevel level) =>
+            CurrentFileMinLogLevel != LogLevel.Disabled && level >= CurrentFileMinLogLevel;
+
         /// <summary>Optional verbose probes; ordinary decisions and failures bypass this switch.</summary>
         internal static bool DetailedDiagnosticsEnabled { get; set; } = false;
         private static readonly object FileLock = new object();
