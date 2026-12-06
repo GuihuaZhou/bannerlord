@@ -6,6 +6,7 @@ using System.Linq;
 using ModifiedArmy.Army.Diagnostics;
 using ModifiedArmy.Army.Services;
 using ModifiedArmy.Tool;
+using ModifiedArmy.Recruitment.Diagnostics;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors.AiBehaviors;
 using TaleWorlds.CampaignSystem.MapEvents;
@@ -412,7 +413,7 @@ namespace ModifiedArmy.Army.Behaviors
                 return;
 
             _lastStates[party] = state;
-            if (Clan.PlayerClan?.Kingdom != kingdom)
+            if (!RecruitmentLogFilter.ShouldLogKingdom(kingdom))
                 return;
 
             TextObject message = new TextObject(
@@ -444,7 +445,7 @@ namespace ModifiedArmy.Army.Behaviors
                 return;
 
             _lastStates[party] = state;
-            if (Clan.PlayerClan?.Kingdom != kingdom)
+            if (!RecruitmentLogFilter.ShouldLogKingdom(kingdom))
                 return;
 
             TextObject message = new TextObject(

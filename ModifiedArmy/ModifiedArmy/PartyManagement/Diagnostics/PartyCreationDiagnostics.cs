@@ -42,6 +42,40 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
 
         internal static bool ShouldLog(Hero leader) => RecruitmentLogFilter.ShouldLog(leader?.Clan);
 
+        internal static bool TraceEnabled(Clan clan) =>
+            ModLogger.IsEnabled(LogLevel.Debug) && RecruitmentLogFilter.ShouldLog(clan);
+
+        /// <summary>Reports one failed evaluation with counts from the original checks.</summary>
+        internal static void NoApprovedBase(Hero leader, string attempt, int minimum,
+            System.Collections.Generic.IReadOnlyCollection<Models.PartyCreationSiteResult> sites,
+            System.Collections.Generic.IEnumerable<string> reasons)
+        {
+            var eligible = sites.Where(site => site.BindingEligible).ToList();
+            var text = Create(leader, attempt,
+                "{=MA_CreateBlockedBase}[Party creation] {LEADER} of {CLAN} in {KINGDOM}: no base approved. Sites checked: {SITES}. Binding eligible: {ELIGIBLE}. Estimated sources meeting required reinforcements of {MINIMUM}: {ENOUGH}. Reservation and preview outcomes: {REASONS}. Attempt: {ATTEMPT}.");
+            text.SetTextVariable("KINGDOM", leader.Clan.Kingdom.Name);
+            text.SetTextVariable("SITES", sites.Count);
+            text.SetTextVariable("ELIGIBLE", eligible.Count);
+            text.SetTextVariable("MINIMUM", minimum);
+            text.SetTextVariable("ENOUGH", eligible.Count(site => site.EstimatedCombinedRegulars >= minimum));
+            text.SetTextVariable("REASONS", string.Join(", ", reasons.GroupBy(reason => reason)
+                .Select(group => group.Key + ": " + group.Count())));
+            ModLogger.FileDebug(text.ToString());
+        }
+
+        /// <summary>Reports a native spawn check blocked by the effective clan limit.</summary>
+        internal static void AtClanLimit(Clan clan, int count, int limit)
+        {
+            var text = new TextObject(
+                "{=MA_CreateBlockedLimit}[Party creation] {CLAN} in {KINGDOM} has {COUNT} war parties, an effective limit of {LIMIT} and {FIEFS} fiefs. Native creation is blocked by the clan limit.");
+            text.SetTextVariable("CLAN", clan.Name);
+            text.SetTextVariable("KINGDOM", clan.Kingdom.Name);
+            text.SetTextVariable("COUNT", count);
+            text.SetTextVariable("LIMIT", limit);
+            text.SetTextVariable("FIEFS", clan.Fiefs.Count);
+            ModLogger.FileDebug(text.ToString());
+        }
+
         internal static void ServiceUnavailable(Hero leader, string attempt) =>
             Report(leader, attempt, LogLevel.Error, ServicesText);
 

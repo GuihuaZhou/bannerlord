@@ -1,6 +1,8 @@
+// Observes native clan spawn limits and delegates managed spawns to the creation coordinator.
 using HarmonyLib;
 using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.PartyManagement.Services;
+using ModifiedArmy.PartyManagement.Diagnostics;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
@@ -22,6 +24,25 @@ namespace ModifiedArmy.Recruitment.Patches
             __result = new PartyCreationCoordinator()
                 .TryCreateManagedLordParty(hero, isNewGame);
             return false;
+        }
+    }
+}
+
+namespace ModifiedArmy.Recruitment.Patches
+{
+    [HarmonyPatch(typeof(HeroSpawnCampaignBehavior), "ConsiderSpawningLordParties")]
+    internal static class ClanPartySpawnLimitTracePatch
+    {
+        [HarmonyPrefix]
+        private static void TraceMissingParties(Clan clan)
+        {
+            if (clan == null || clan.WarPartyComponents.Count != 0 ||
+                !PartyCreationDiagnostics.TraceEnabled(clan))
+                return;
+
+            int limit = Campaign.Current.Models.ClanTierModel.GetPartyLimitForTier(clan, clan.Tier);
+            if (limit <= 0)
+                PartyCreationDiagnostics.AtClanLimit(clan, 0, limit);
         }
     }
 }

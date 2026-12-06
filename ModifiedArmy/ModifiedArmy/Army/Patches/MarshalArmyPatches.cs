@@ -4,6 +4,7 @@ using System.Linq;
 using HarmonyLib;
 using ModifiedArmy.Army.Diagnostics;
 using ModifiedArmy.Army.Services;
+using ModifiedArmy.Recruitment.Diagnostics;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors.AiBehaviors;
 using TaleWorlds.CampaignSystem.GameComponents;
@@ -30,7 +31,7 @@ namespace ModifiedArmy.Army.Patches
             Settlement targetSettlement,
             CampaignArmy.ArmyTypes selectedArmyType)
         {
-            bool relevant = Clan.PlayerClan?.Kingdom == __instance
+            bool relevant = RecruitmentLogFilter.ShouldLogKingdom(__instance)
                             && (armyLeader == __instance?.Leader || IsAppointedMarshal(armyLeader, __instance));
             if (__instance == null || armyLeader == null || armyLeader == __instance.Leader)
             {
@@ -54,7 +55,7 @@ namespace ModifiedArmy.Army.Patches
                     new TextObject("{=MP_MarshalRequired}Only the ruler or the kingdom marshal may create an army.").ToString()));
             }
 
-            if (relevant || Clan.PlayerClan?.Kingdom == __instance)
+            if (relevant || RecruitmentLogFilter.ShouldLogKingdom(__instance))
                 TraceCreateArmy(__instance, armyLeader, targetSettlement, selectedArmyType, allowed);
 
             return allowed;

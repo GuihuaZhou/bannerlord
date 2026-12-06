@@ -528,5 +528,7 @@
     <string id="MA_CreatePreviewException" text="[部队创建] {CLAN}的{LEADER}在{SITE}执行前置检查或预演时发生异常。{FAILURE}。{CHANGES}尝试编号：{ATTEMPT}。" />
     <string id="MA_CreatePreviewSnapshot" text="氏族金钱由{CLAN_BEFORE}变为{CLAN_AFTER}，领队金钱由{LEADER_BEFORE}变为{LEADER_AFTER}，采购预算由{PURCHASE_BEFORE}变为{PURCHASE_AFTER}，承诺预算由{COMMIT_BEFORE}变为{COMMIT_AFTER}。" />
     <string id="MA_CreatePreviewSnapshotMissing" text="未取得完整资源快照，无法比较。" />
+    <string id="MA_CreateBlockedBase" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}未获批创建基地。检查{SITES}处，可绑定{ELIGIBLE}处，其中估算可补足{MINIMUM}名新兵的有{ENOUGH}处。预留及预演结果：{REASONS}。尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateBlockedLimit" text="[部队创建] {KINGDOM}的{CLAN}现有战斗部队{COUNT}支，实际部队上限{LIMIT}支，城镇和城堡共{FIEFS}座。本体因氏族部队上限停止创建。" />
 </strings>
 </base>

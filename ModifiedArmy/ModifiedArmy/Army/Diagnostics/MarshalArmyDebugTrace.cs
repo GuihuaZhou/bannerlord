@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using ModifiedArmy.Army.Services;
 using ModifiedArmy.Tool;
+using ModifiedArmy.Recruitment.Diagnostics;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -26,7 +27,7 @@ namespace ModifiedArmy.Army.Diagnostics
             Kingdom kingdom = party?.MapFaction as Kingdom;
             Hero hero = party?.LeaderHero;
             return party?.IsActive == true && hero != null && kingdom != null && !kingdom.IsEliminated
-                   && Clan.PlayerClan?.Kingdom == kingdom
+                   && RecruitmentLogFilter.ShouldLogKingdom(kingdom)
                    && (hero == kingdom.Leader ||
                        ArmyAuthorityProviderRegistry.IsEligibleMarshal(
                            hero, kingdom));

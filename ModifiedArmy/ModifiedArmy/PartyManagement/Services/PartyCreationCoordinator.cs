@@ -51,6 +51,8 @@ namespace ModifiedArmy.PartyManagement.Services
                 return null;
             }
 
+            var rejectionReasons = PartyCreationDiagnostics.TraceEnabled(leader?.Clan)
+                ? new List<string>() : null;
             PendingPartyCreation selectedToken = null;
             PartyCreationSiteResult selectedSite = null;
             InitialMobilizationPreview selectedPreview = null;
@@ -63,12 +65,14 @@ namespace ModifiedArmy.PartyManagement.Services
                 if (!bindings.TryReserveForCreation(leader, leader.Clan,
                         candidate.Settlement, out PendingPartyCreation token))
                 {
+                    rejectionReasons?.Add("ReservationRejected");
                     continue;
                 }
                 InitialMobilizationPreview preview = RunSingleDryRun(
                     leader, candidate.Settlement, token, attemptId);
                 if (preview?.Approved != true)
                 {
+                    rejectionReasons?.Add(preview?.RejectReason ?? "PreviewUnavailable");
                     bindings.CancelCreationReservation(token);
                     continue;
                 }
@@ -82,7 +86,13 @@ namespace ModifiedArmy.PartyManagement.Services
                 }
                 else bindings.CancelCreationReservation(token);
             }
-            if (selectedPreview == null) return null;
+            if (selectedPreview == null)
+            {
+                if (rejectionReasons != null)
+                    PartyCreationDiagnostics.NoApprovedBase(leader, attemptId, requiredNewTroops,
+                        evaluations, rejectionReasons);
+                return null;
+            }
 
             MobileParty party = null;
             bool bindingCommitted = false;
