@@ -78,7 +78,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 evaluation.Recommended == null ? "NoEffectiveVotes" : selected.IsOverride ? "Override" : "CouncilChoice";
             return new SettlementResolutionResult(election, ruler, evaluation.Recommended, selected.Candidate,
                 selected.OverrideCost, outcomes.Values.ToArray(), outcomes[selected.Candidate], evaluation.Rows, selected,
-                evaluation.TotalInvestment, kind, costs, CalculateRelations(election, evaluation.Votes));
+                evaluation.TotalInvestment, kind, costs, SettlementRelationModel.Calculate(election, evaluation.Votes, ruler, selected.Candidate, selected.IsOverride));
         }
 
         /// <summary>Ranks payable choices deterministically by net interest, council status, and votes.</summary>
@@ -235,31 +235,6 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 return cost;
 
             return vote.Voter.Leader.GetPerkValue(DefaultPerks.Charm.GoodNatured) ? 0 : cost / 2;
-        }
-
-        /// <summary>Preserves each independent vote's relations in candidate order, including opposition to every other claimant.</summary>
-        internal static IReadOnlyList<(Hero Voter, Hero Candidate, int Delta)> CalculateRelations(
-            SettlementElectionResult election, IReadOnlyList<ClanVote> votes)
-        {
-            var changes = new List<(Hero, Hero, int)>();
-            foreach (var candidate in election.ClaimantClans)
-            {
-                foreach (var vote in votes.OrderByDescending(vote => vote.Target == candidate))
-                {
-                    var voter = vote.Voter.Leader;
-                    if (voter == candidate.Leader)
-                        continue;
-
-                    int basis = election.Decision.GetInfluenceCostOfSupport(vote.Voter, Weight(vote.VoteWeight)) / 20;
-                    int delta = vote.Target == candidate ? basis * (election.ClaimantClans.Count > 2 ? 4 : 2) : -basis;
-                    if (delta < 0 && voter.Culture.HasFeat(DefaultCulturalFeats.SturgianDecisionPenaltyFeat))
-                        delta += (int)(delta * DefaultCulturalFeats.SturgianDecisionPenaltyFeat.EffectBonus);
-                    if (delta != 0)
-                        changes.Add((voter, candidate.Leader, delta));
-                }
-            }
-
-            return changes;
         }
 
         internal static Supporter.SupportWeights Weight(int weight) => weight switch

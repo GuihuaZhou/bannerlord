@@ -11,7 +11,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     {
         internal SettlementResolutionResult(SettlementElectionResult election, Clan ruler, Clan recommended,
             Clan recipient, int overrideCost, IReadOnlyList<DecisionOutcome> outcomes, DecisionOutcome chosen,
-            SettlementRulingEvaluation[] evaluations, SettlementRulingEvaluation selected, long investment, string kind, IReadOnlyDictionary<Clan, int> costs, IReadOnlyList<(Hero Voter, Hero Candidate, int Delta)> relations)
+            SettlementRulingEvaluation[] evaluations, SettlementRulingEvaluation selected, long investment, string kind, IReadOnlyDictionary<Clan, int> costs, IReadOnlyList<SettlementRelationChange> relations)
         {
             Election = election;
             Ruler = ruler;
@@ -40,6 +40,6 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal long Investment { get; }
         internal string Kind { get; }
         internal IReadOnlyDictionary<Clan, int> Costs { get; }
-        internal IReadOnlyList<(Hero Voter, Hero Candidate, int Delta)> Relations { get; }
+        internal IReadOnlyList<SettlementRelationChange> Relations { get; }
     }
 }

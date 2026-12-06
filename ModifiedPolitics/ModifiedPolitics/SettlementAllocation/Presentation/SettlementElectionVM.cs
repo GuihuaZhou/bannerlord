@@ -87,11 +87,9 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 if (!CanConfirm || !_election.RequiresPlayerVote || _selected == null)
                     return "";
 
-                var vote = new ClanVote(Clan.PlayerClan, _selected,
-                    _coordinator.GetPlayerVoteCost(_election, _selected, _weight), _weight);
-                var groups = SettlementResolutionModel.CalculateRelations(_election, new[] { vote })
-                    .Where(change => change.Delta != 0)
-                    .GroupBy(change => change.Delta)
+                var player = Clan.PlayerClan;
+                var groups = _election.ClaimantClans.Where(clan => clan.Leader != null && clan.Leader != player.Leader)
+                    .GroupBy(clan => SettlementRelationModel.VoteDelta(_weight, clan == _selected))
                     .OrderByDescending(group => group.Key);
                 var separator = Label("{=MP_ElectionRelationSeparator}, ");
                 return string.Join("\n\n", groups.Select(group =>
@@ -103,7 +101,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                     text.SetTextVariable("DELTA", group.Key.ToString("+0;-0"));
                     var style = group.Key > 0 ? "IncreaseStyle" : "DecreaseStyle";
                     return $"<a style=\"{style}\"><b>{text}</b></a>\n" +
-                        string.Join(separator, group.Select(change => change.Candidate.Name.ToString()));
+                        string.Join(separator, group.Select(clan => clan.Leader.Name.ToString()));
                 }));
             }
         }

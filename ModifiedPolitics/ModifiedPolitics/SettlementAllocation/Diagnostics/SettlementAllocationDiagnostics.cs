@@ -250,12 +250,32 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
 
             foreach (var change in plan.Relations)
             {
-                var detail = ElectionText(decision, "{=MP_ResolutionRelation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {VOTER} and {CANDIDATE}, relation delta={DELTA}.");
-                detail.SetTextVariable("VOTER", change.Voter.Name);
-                detail.SetTextVariable("CANDIDATE", change.Candidate.Name);
-                detail.SetTextVariable("DELTA", change.Delta);
+                var detail = ElectionText(decision, "{=MP_ResolutionRelation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {FIRST} and {SECOND}, vote={VOTE}, ruling={RULING}, grant={GRANT}, raw={RAW}, planned={PLANNED}.");
+                detail.SetTextVariable("FIRST", change.First.Name);
+                detail.SetTextVariable("SECOND", change.Second.Name);
+                detail.SetTextVariable("VOTE", change.Ordinary.ToString());
+                detail.SetTextVariable("RULING", change.Royal.ToString());
+                detail.SetTextVariable("GRANT", change.Grant.ToString());
+                detail.SetTextVariable("RAW", change.RawDelta.ToString());
+                detail.SetTextVariable("PLANNED", change.Delta);
                 ModLogger.FileDebug(detail.ToString());
             }
+        }
+
+        /// <summary>Records the one native write after clipping against the live relationship.</summary>
+        internal static void RelationApplied(SettlementClaimantDecision decision, SettlementRelationChange change, int before, int after)
+        {
+            if (!IsPlayerKingdom(decision))
+                return;
+
+            var detail = ElectionText(decision, "{=MP_ResolutionRelationApplied}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {FIRST} and {SECOND}, before={BEFORE}, planned={PLANNED}, applied={APPLIED}, target={AFTER}.");
+            detail.SetTextVariable("FIRST", change.First.Name);
+            detail.SetTextVariable("SECOND", change.Second.Name);
+            detail.SetTextVariable("BEFORE", before);
+            detail.SetTextVariable("PLANNED", change.Delta);
+            detail.SetTextVariable("APPLIED", after - before);
+            detail.SetTextVariable("AFTER", after);
+            ModLogger.FileDebug(detail.ToString());
         }
 
         /// <summary>Reports successful native completion after its callback returns.</summary>

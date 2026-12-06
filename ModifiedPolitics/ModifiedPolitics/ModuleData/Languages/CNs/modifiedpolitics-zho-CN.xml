@@ -620,7 +620,8 @@
     <string id="MP_ResolutionRejected" text="[封地分配] {KINGDOM}未能完成{SETTLEMENT}分配。原因={REASON}" />
     <string id="MP_ResolutionFailed" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配执行失败。阶段={STAGE}，错误={ERROR}" />
     <string id="MP_ResolutionCost" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{CLAN}支付{COST}影响力。" />
-    <string id="MP_ResolutionRelation" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{VOTER}与{CANDIDATE}的预定关系变化为{DELTA}。" />
+    <string id="MP_ResolutionRelation" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{FIRST}与{SECOND}，投票关系={VOTE}，裁决关系={RULING}，受封感激={GRANT}，累计={RAW}，计划变化={PLANNED}。" />
+    <string id="MP_ResolutionRelationApplied" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{FIRST}与{SECOND}，原关系={BEFORE}，计划变化={PLANNED}，实际变化={APPLIED}，目标关系={AFTER}。" />
     <string id="MP_ResolutionOverride" text="[封地分配] {KINGDOM}推翻议会推荐的{COUNCIL}，将{SETTLEMENT}授予{RECIPIENT}。推翻费用={COST}" />
     <string id="MP_ElectionTitle" text="封地分配" />
     <string id="MP_ElectionSelectRecipient" text="选择获封氏族" />
