@@ -11,11 +11,11 @@ namespace ModifiedPolitics.SettlementAllocation.Models
     {
         /// <summary>Uses the standard vote tier regardless of commitment or actual influence charged.</summary>
         internal static int VoteDelta(int weight, bool supports) =>
-            (supports ? 2 : -3) * Basis(weight);
+            (supports ? 1 : -1) * Basis(weight);
 
         private static int Basis(int weight) => SettlementOverrideCostModel.Investment(weight) / 20;
 
-        internal static int ClampDelta(long delta) => (int)Math.Max(-15, Math.Min(10, delta));
+        internal static int ClampDelta(long delta) => (int)Math.Max(-10, Math.Min(10, delta));
 
         /// <summary>Clips a planned change against live native bounds and rejects corrupt baseline values.</summary>
         internal static int ClampTarget(int before, int delta)
@@ -85,7 +85,8 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     continue;
 
                 int basis = Basis(vote.VoteWeight);
-                int royal = vote.Target == recipient ? (town ? 2 : 1) * basis : overriding ? -basis : 0;
+                int royal = vote.Target == recipient ? (town ? 2 : 1) * basis :
+                    overriding ? -basis : vote.Voter == vote.Target && claimants.Contains(vote.Voter) ? -vote.VoteWeight : 0;
                 Add(ruler, vote.Voter, 0, royal, 0);
             }
 

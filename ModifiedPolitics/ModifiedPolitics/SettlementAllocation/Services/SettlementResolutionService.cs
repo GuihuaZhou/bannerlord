@@ -42,27 +42,36 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                 stage = "Influence";
                 foreach (var cost in plan.Costs)
                 {
-                    if (cost.Value <= 0)
-                        continue;
-
-                    // Native influence charges may cross zero after an ownership callback.
-                    if (cost.Key.Kingdom != decision.Kingdom || cost.Key.IsEliminated ||
-                        cost.Key.Leader?.IsDead != false)
+                    if (cost.Value > 0 && (cost.Key.Kingdom != decision.Kingdom || cost.Key.IsEliminated ||
+                        cost.Key.Leader?.IsDead != false))
                         throw new InvalidOperationException("PayerChangedDuringSettlement: " + cost.Key.Name);
 
-                    ChangeClanInfluenceAction.Apply(cost.Key, -cost.Value);
+                    float before = cost.Key.Influence;
+                    if (cost.Value > 0)
+                        ChangeClanInfluenceAction.Apply(cost.Key, -cost.Value);
+                    SettlementAllocationDiagnostics.Influence(plan, cost.Key, cost.Value, before,
+                        cost.Value > 0 ? cost.Key.Influence : before);
                 }
 
                 stage = "Relations";
                 foreach (var change in plan.Relations)
                 {
                     int before = ReadRelationship(change, decision);
-                    int after = SettlementRelationModel.ClampTarget(before, change.Delta);
-                    if (after == before)
-                        continue;
-
-                    ChangeRelationAction.SetRelationBetweenHeroes(change.First, change.Second, after, true);
-                    SettlementAllocationDiagnostics.RelationApplied(decision, change, before, after);
+                    int target = SettlementRelationModel.ClampTarget(before, change.Delta);
+                    int? observed = before;
+                    if (target != before)
+                    {
+                        ChangeRelationAction.SetRelationBetweenHeroes(change.First, change.Second, target, true);
+                        try
+                        {
+                            observed = CharacterRelationManager.GetHeroRelation(change.First, change.Second);
+                        }
+                        catch (Exception)
+                        {
+                            observed = null;
+                        }
+                    }
+                    SettlementAllocationDiagnostics.RelationApplied(decision, change, before, target, observed);
                 }
 
                 stage = "RemoveDecision";

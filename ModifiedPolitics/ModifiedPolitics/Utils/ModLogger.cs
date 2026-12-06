@@ -96,6 +96,8 @@ namespace ModifiedPolitics.Tool
 
         public static void FileDebug(string message) =>
             WriteToFile(LogLevel.Debug, message);
+        public static void FileNotice(string message) => WriteToFile(LogLevel.Notice, message);
+
         public static void FileInfo(string message) =>
             WriteToFile(LogLevel.Info, message);
         public static void FileWarn(string message) =>

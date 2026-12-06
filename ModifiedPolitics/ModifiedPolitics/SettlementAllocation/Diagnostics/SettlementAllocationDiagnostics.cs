@@ -1,3 +1,4 @@
+using ModifiedPolitics.SettlementAllocation.Models;
 // Settlement allocation diagnostics observe the native decision without changing campaign state.
 using System;
 using System.Linq;
@@ -172,7 +173,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         internal static void ElectionPrepared(SettlementElectionResult result)
         {
             var decision = result.Decision;
-            if (!IsPlayerKingdom(decision))
+            if (decision?.Kingdom == null || decision.Settlement == null)
                 return;
 
             var status = new TextObject(result.RequiresPlayerVote
@@ -235,7 +236,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         internal static void ResolutionPlanned(SettlementResolutionResult plan)
         {
             var decision = plan.Election.Decision;
-            if (!IsPlayerKingdom(decision))
+            if (decision?.Kingdom == null || decision.Settlement == null)
                 return;
 
             var text = ElectionText(decision, "{=MP_ResolutionPlanned}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {RULER} selected {RECIPIENT}. council={COUNCIL} support={RATE}% override cost={COST}, type={KIND}, candidates={CANDIDATES}, voters={VOTERS}, votes={VOTES}, investment={INVESTMENT}, participation={PARTICIPATION}, ordinary={ORDINARY}, total={TOTAL}, stock={STOCK}");
@@ -282,12 +283,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             }
 
             foreach (var cost in plan.Costs)
-            {
-                var detail = ElectionText(decision, "{=MP_ResolutionCost}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN} pays {COST} influence.");
-                detail.SetTextVariable("CLAN", cost.Key.Name);
-                detail.SetTextVariable("COST", cost.Value);
-                ModLogger.FileDebug(detail.ToString());
-            }
+                Influence(plan, cost.Key, cost.Value);
 
             foreach (var change in plan.Relations)
             {
@@ -303,26 +299,63 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             }
         }
 
-        /// <summary>Records the one native write after clipping against the live relationship.</summary>
-        internal static void RelationApplied(SettlementClaimantDecision decision, SettlementRelationChange change, int before, int after)
+        /// <summary>Records the native balance difference, or the planned charge before execution.</summary>
+        internal static void Influence(SettlementResolutionResult plan, Clan clan, int cost,
+            float? before = null, float? after = null)
         {
-            if (!IsPlayerKingdom(decision))
-                return;
+            var template = before.HasValue
+                ? "{=MP_ResolutionInfluenceApplied}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, target={TARGET}, weight={WEIGHT}, nominal={NOMINAL}, quote={QUOTE}, base={BASE}, ordinary={ORDINARY}, override={OVERRIDE}, planned={COST}, reason={REASON}, before={BEFORE}, actual={ACTUAL}, after={AFTER}, result={RESULT}."
+                : "{=MP_ResolutionCost}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, target={TARGET}, weight={WEIGHT}, nominal={NOMINAL}, quote={QUOTE}, base={BASE}, ordinary={ORDINARY}, override={OVERRIDE}, planned={COST}, reason={REASON}.";
+            var detail = ElectionText(plan.Election.Decision, template);
+            var vote = plan.Election.Votes.FirstOrDefault(v => v.Voter == clan && v.VoteWeight > 0);
+            plan.OrdinaryCharges.TryGetValue(clan, out var charge);
+            detail.SetTextVariable("CLAN", clan.Name);
+            detail.SetTextVariable("TARGET", vote?.Target?.Name ?? new TextObject("{=MP_ElectionNone}None"));
+            detail.SetTextVariable("WEIGHT", vote?.VoteWeight ?? 0);
+            detail.SetTextVariable("NOMINAL", SettlementOverrideCostModel.Investment(vote?.VoteWeight ?? 0));
+            detail.SetTextVariable("QUOTE", vote?.Influence ?? 0);
+            detail.SetTextVariable("BASE", charge.BaseCost?.ToString() ?? "N/A");
+            detail.SetTextVariable("ORDINARY", charge.Amount);
+            detail.SetTextVariable("OVERRIDE", clan == plan.Ruler ? plan.OverrideCost : 0);
+            detail.SetTextVariable("COST", cost);
+            detail.SetTextVariable("REASON", charge.Reason ?? "NoOrdinaryVote");
+            if (before.HasValue && after.HasValue)
+            {
+                double actual = (double)before.Value - after.Value;
+                double tolerance = Math.Max(0.01, Math.Max(Math.Abs(before.Value), Math.Abs(after.Value)) * 1.2e-7);
+                detail.SetTextVariable("BEFORE", before.Value.ToString("G9"));
+                detail.SetTextVariable("AFTER", after.Value.ToString("G9"));
+                detail.SetTextVariable("ACTUAL", actual.ToString("G9"));
+                detail.SetTextVariable("RESULT", cost == 0 ? "NoCharge" :
+                    Math.Abs(actual - cost) <= tolerance ? "Applied" : "BalanceDeltaMismatch");
+            }
+            ModLogger.FileDebug(detail.ToString());
+        }
 
-            var detail = ElectionText(decision, "{=MP_ResolutionRelationApplied}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {FIRST} and {SECOND}, before={BEFORE}, planned={PLANNED}, applied={APPLIED}, target={AFTER}.");
+        /// <summary>Records clipping and actual native state, including plans that require no write.</summary>
+        internal static void RelationApplied(SettlementClaimantDecision decision, SettlementRelationChange change,
+            int before, int target, int? after)
+        {
+            var detail = ElectionText(decision, "{=MP_ResolutionRelationApplied}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {FIRST} and {SECOND}, before={BEFORE}, raw={RAW}, planned={PLANNED}, target={TARGET}, observed={AFTER}, applied={APPLIED}, reason={REASON}.");
+            string reason = !after.HasValue ? "ObservedUnavailable" : after != target ? "ObservedMismatch" :
+                target == before ? (target == 100 ? "AtUpperBound" : "AtLowerBound") :
+                target - before != change.Delta ? (target == 100 ? "ClippedAtUpperBound" : "ClippedAtLowerBound") : "Applied";
             detail.SetTextVariable("FIRST", change.First.Name);
             detail.SetTextVariable("SECOND", change.Second.Name);
             detail.SetTextVariable("BEFORE", before);
+            detail.SetTextVariable("RAW", change.RawDelta.ToString());
             detail.SetTextVariable("PLANNED", change.Delta);
-            detail.SetTextVariable("APPLIED", after - before);
-            detail.SetTextVariable("AFTER", after);
+            detail.SetTextVariable("TARGET", target);
+            detail.SetTextVariable("AFTER", after?.ToString() ?? "N/A");
+            detail.SetTextVariable("APPLIED", (after - before)?.ToString() ?? "N/A");
+            detail.SetTextVariable("REASON", reason);
             ModLogger.FileDebug(detail.ToString());
         }
 
         /// <summary>Reports successful native completion after its callback returns.</summary>
         internal static void ResolutionCompleted(SettlementResolutionResult plan)
         {
-            if (!IsPlayerKingdom(plan.Election.Decision))
+            if (plan.Election.Decision?.Kingdom == null || plan.Election.Decision.Settlement == null)
                 return;
 
             var template = plan.Kind switch
@@ -341,13 +374,16 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 text.SetTextVariable("COST", plan.OverrideCost);
             }
 
-            ModLogger.Notice(text.ToString());
+            if (IsPlayerKingdom(plan.Election.Decision))
+                ModLogger.Notice(text.ToString());
+            else
+                ModLogger.FileNotice(text.ToString());
         }
 
         /// <summary>Reports a failed validation without repeating the attempt.</summary>
         internal static void ResolutionRejected(SettlementClaimantDecision decision, string reason)
         {
-            if (!IsPlayerKingdom(decision))
+            if (decision?.Kingdom == null || decision.Settlement == null)
                 return;
 
             var text = ElectionText(decision, "{=MP_ResolutionRejected}[Settlement Allocation] {KINGDOM} could not resolve {SETTLEMENT}. reason={REASON}");
@@ -358,7 +394,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         /// <summary>Reports the last attempted native stage, which may have notified listeners before throwing.</summary>
         internal static void ResolutionFailed(SettlementClaimantDecision decision, string stage, Exception exception)
         {
-            if (!IsPlayerKingdom(decision))
+            if (decision?.Kingdom == null || decision.Settlement == null)
                 return;
 
             var text = ElectionText(decision, "{=MP_ResolutionFailed}[Settlement Allocation] {KINGDOM} failed to resolve {SETTLEMENT}. stage={STAGE} error={ERROR}");
@@ -371,7 +407,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         /// <summary>Logs explicit player interactions and notification issuance once at their call sites.</summary>
         internal static void PlayerElectionAction(SettlementClaimantDecision decision, string action, Clan target, int cost, int weight)
         {
-            if (!IsPlayerKingdom(decision))
+            if (decision?.Kingdom == null || decision.Settlement == null)
                 return;
 
             var text = ElectionText(decision, action switch
@@ -404,7 +440,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
 
         private static void Write(SettlementClaimantDecision decision, string template, string reason = null, bool error = false)
         {
-            if (!IsPlayerKingdom(decision))
+            if (decision?.Kingdom == null || decision.Settlement == null)
                 return;
 
             var text = new TextObject(template);

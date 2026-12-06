@@ -614,9 +614,9 @@
     <string id="MP_ResolutionCompleted" text="[封地分配] {KINGDOM}已将{SETTLEMENT}授予{RECIPIENT}。" />
     <string id="MP_ResolutionRejected" text="[封地分配] {KINGDOM}未能完成{SETTLEMENT}分配。原因={REASON}" />
     <string id="MP_ResolutionFailed" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配执行失败。阶段={STAGE}，错误={ERROR}" />
-    <string id="MP_ResolutionCost" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{CLAN}支付{COST}影响力。" />
+    <string id="MP_ResolutionCost" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，支持={TARGET}，权重={WEIGHT}，名义投入={NOMINAL}，承诺报价={QUOTE}，结算基价={BASE}，普通费用={ORDINARY}，推翻费用={OVERRIDE}，计划扣费={COST}，原因={REASON}。" />
     <string id="MP_ResolutionRelation" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{FIRST}与{SECOND}，投票关系={VOTE}，裁决关系={RULING}，受封感激={GRANT}，累计={RAW}，计划变化={PLANNED}。" />
-    <string id="MP_ResolutionRelationApplied" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{FIRST}与{SECOND}，原关系={BEFORE}，计划变化={PLANNED}，实际变化={APPLIED}，目标关系={AFTER}。" />
+    <string id="MP_ResolutionRelationApplied" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{FIRST} 与 {SECOND}，原关系={BEFORE}，原始累计={RAW}，计划变化={PLANNED}，目标关系={TARGET}，实际关系={AFTER}，实际变化={APPLIED}，原因={REASON}。" />
     <string id="MP_ResolutionOverride" text="[封地分配] {KINGDOM}推翻议会推荐的{COUNCIL}，将{SETTLEMENT}授予{RECIPIENT}。推翻费用={COST}" />
     <string id="MP_ElectionTitle" text="封地分配" />
     <string id="MP_ElectionSelectRecipient" text="选择获封氏族" />
@@ -655,5 +655,6 @@
     <string id="MP_ElectionRelationIncrease" text="关系提升（{DELTA}）：" />
     <string id="MP_ElectionRelationDecrease" text="关系降低（{DELTA}）：" />
     <string id="MP_ElectionRelationSeparator" text="、" />
+    <string id="MP_ResolutionInfluenceApplied" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，支持={TARGET}，权重={WEIGHT}，名义投入={NOMINAL}，承诺报价={QUOTE}，结算基价={BASE}，普通费用={ORDINARY}，推翻费用={OVERRIDE}，计划扣费={COST}，原因={REASON}，扣费前={BEFORE}，实际扣除={ACTUAL}，扣费后={AFTER}，结果={RESULT}。" />
   </strings>
 </base>

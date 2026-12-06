@@ -66,8 +66,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             foreach (var vote in evaluation.Votes)
                 outcomes[vote.Target].AddSupport(new Supporter(vote.Voter) { SupportWeight = Weight(vote.VoteWeight) });
 
-            var costs = evaluation.Votes.ToDictionary(vote => vote.Voter,
-                vote => vote.Voter == ruler ? selected.OrdinaryCost : GetOrdinaryCost(election, outcomes[vote.Target], vote, selected.Candidate));
+            var charges = evaluation.Votes.ToDictionary(vote => vote.Voter,
+                vote => vote.Voter == ruler ? evaluation.RulerCharges[selected.Candidate] : GetOrdinaryCost(election, outcomes[vote.Target], vote, selected.Candidate));
+            var costs = charges.ToDictionary(charge => charge.Key, charge => charge.Value.Amount);
             if (selected.OverrideCost > 0)
             {
                 costs.TryGetValue(ruler, out int ordinary);
@@ -78,7 +79,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 evaluation.Recommended == null ? "NoEffectiveVotes" : selected.IsOverride ? "Override" : "CouncilChoice";
             return new SettlementResolutionResult(election, ruler, evaluation.Recommended, selected.Candidate,
                 selected.OverrideCost, outcomes.Values.ToArray(), outcomes[selected.Candidate], evaluation.Rows, selected,
-                evaluation.TotalInvestment, kind, costs, SettlementRelationModel.Calculate(election, evaluation.Votes, ruler, selected.Candidate, selected.IsOverride));
+                evaluation.TotalInvestment, kind, costs, charges, SettlementRelationModel.Calculate(election, evaluation.Votes, ruler, selected.Candidate, selected.IsOverride));
         }
 
         /// <summary>Ranks payable choices deterministically by net interest, council status, and votes.</summary>
@@ -89,13 +90,13 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 .ThenBy(row => row.Candidate.StringId, StringComparer.Ordinal).FirstOrDefault();
 
         private static (SettlementRulingEvaluation[] Rows, Dictionary<Clan, DecisionOutcome> Outcomes,
-            ClanVote[] Votes, Clan Recommended, long TotalInvestment) Evaluate(SettlementElectionResult election, Clan ruler, bool player)
+            ClanVote[] Votes, Clan Recommended, long TotalInvestment, Dictionary<Clan, (int Amount, int? BaseCost, string Reason)> RulerCharges) Evaluate(SettlementElectionResult election, Clan ruler, bool player)
         {
             var recipients = GetLegalRecipients(election, ruler);
             var outcomes = recipients.OrderBy(clan => clan.StringId, StringComparer.Ordinal)
                 .ToDictionary(clan => clan, clan => CreateOutcome(election, clan));
             if (outcomes.Count == 0 || election.RequiresPlayerVote)
-                return (Array.Empty<SettlementRulingEvaluation>(), outcomes, Array.Empty<ClanVote>(), null, 0);
+                return (Array.Empty<SettlementRulingEvaluation>(), outcomes, Array.Empty<ClanVote>(), null, 0, null);
 
             var investments = recipients.ToDictionary(clan => clan, clan => 0L);
             var votes = new List<ClanVote>();
@@ -135,6 +136,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             int valor = scorePolitics ? leader.GetTraitLevel(DefaultTraits.Valor) : 0;
             int calculating = scorePolitics ? leader.GetTraitLevel(DefaultTraits.Calculating) : 0;
             var rows = new List<SettlementRulingEvaluation>();
+            var rulerCharges = new Dictionary<Clan, (int Amount, int? BaseCost, string Reason)>();
             foreach (var candidate in outcomes.Keys)
             {
                 bool overriding = recommended != null && !election.HighestVoteClans.Contains(candidate);
@@ -142,7 +144,10 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 if (raw > 0 && !quote.HasValue)
                     quote = decision.GetInfluenceCostOfSupport(ruler, Weight(3));
                 int extra = SettlementOverrideCostModel.Price(raw, quote.GetValueOrDefault(), privilege);
-                int ordinary = rulerVote == null ? 0 : GetOrdinaryCost(election, outcomes[rulerVote.Target], rulerVote, candidate);
+                var charge = rulerVote == null ? (0, (int?)null, "NoOrdinaryVote") :
+                    GetOrdinaryCost(election, outcomes[rulerVote.Target], rulerVote, candidate);
+                rulerCharges.Add(candidate, charge);
+                int ordinary = charge.Item1;
                 string blocked = SettlementOverrideCostModel.Blocked(overriding, allowed, player, extra, ordinary, stock);
                 var interest = scorePolitics ? RulerPoliticalInterestModel.Evaluate(election, ruler, candidate, selfValue,
                     authoritarian, oligarchic, egalitarian, FactionManager.GetRelationBetweenClans) : null;
@@ -152,7 +157,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     extra, ordinary, stock, blocked, interest, subjective));
             }
 
-            return (rows.ToArray(), outcomes, votes.ToArray(), recommended, total);
+            return (rows.ToArray(), outcomes, votes.ToArray(), recommended, total, rulerCharges);
         }
 
         /// <summary>Preserves legacy merit for native outcome consumers. Royal ranking uses political interest.</summary>
@@ -225,16 +230,16 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             return outcome;
         }
 
-        private static int GetOrdinaryCost(SettlementElectionResult election, DecisionOutcome outcome, ClanVote vote, Clan recipient)
+        private static (int Amount, int? BaseCost, string Reason) GetOrdinaryCost(SettlementElectionResult election, DecisionOutcome outcome, ClanVote vote, Clan recipient)
         {
             if (election.EligibleVoters.Count == 1)
-                return 0;
+                return (0, null, "SingleEligibleVoter");
 
             int cost = Math.Max(0, election.Decision.GetInfluenceCost(outcome, vote.Voter, Weight(vote.VoteWeight)));
             if (vote.Target == recipient)
-                return cost;
+                return (cost, cost, "WinnerFull");
 
-            return vote.Voter.Leader.GetPerkValue(DefaultPerks.Charm.GoodNatured) ? 0 : cost / 2;
+            return vote.Voter.Leader.GetPerkValue(DefaultPerks.Charm.GoodNatured) ? (0, cost, "LoserGoodNaturedExempt") : (cost / 2, cost, "LoserHalf");
         }
 
         internal static Supporter.SupportWeights Weight(int weight) => weight switch
