@@ -62,19 +62,22 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         }
 
         /// <summary>Applies culture and proximity using the same holdings that define landlessness.</summary>
-        internal SettlementClaimValue CalculateSettlementValueForClan(Settlement settlement, Clan clan, float economicValue)
+        internal SettlementClaimValue CalculateSettlementValueForClan(Settlement settlement, Clan clan, float economicValue, Func<Settlement, float> evaluateEconomy)
         {
             var campaign = Campaign.Current;
             int holdings = 0;
+            double holdingsEconomy = 0;
+            var seen = new HashSet<Settlement>();
             int reachable = 0;
             float nearest = float.PositiveInfinity;
             float second = float.PositiveInfinity;
             foreach (var owned in clan.Settlements)
             {
-                if (owned == settlement || owned.OwnerClan != clan || !owned.IsFortification)
+                if (owned == null || owned == settlement || owned.OwnerClan != clan || !owned.IsFortification || !seen.Add(owned))
                     continue;
 
                 holdings++;
+                holdingsEconomy += evaluateEconomy(owned);
                 float distance = campaign.Models.MapDistanceModel.GetDistance(owned, settlement, false, false, MobileParty.NavigationType.All);
                 if (float.IsNaN(distance) || float.IsInfinity(distance) || distance < 0f || distance >= Campaign.MapDiagonal)
                     continue;
@@ -102,7 +105,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             float proximity = days.HasValue ? 1f + 0.3f * Math.Max(0f, 1f - days.Value) : 1f;
             float culture = settlement.Culture != null && settlement.Culture == clan.Culture ? 1.2f : 1f;
             return new SettlementClaimValue(economicValue, culture, proximity, days, holdings, reachable,
-                NonNegativeFinite(economicValue * culture * proximity));
+                NonNegativeFinite(economicValue * culture * proximity), holdingsEconomy);
         }
 
         /// <summary>Rejects invalid numeric inputs through the existing preparation failure path.</summary>

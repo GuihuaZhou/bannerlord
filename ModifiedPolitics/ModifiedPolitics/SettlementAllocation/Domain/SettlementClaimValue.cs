@@ -4,9 +4,10 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class SettlementClaimValue
     {
         internal SettlementClaimValue(float economicValue, float cultureMultiplier, float distanceMultiplier,
-            float? travelDays, int holdings, int reachableHoldings, float clanValue)
+            float? travelDays, int holdings, int reachableHoldings, float clanValue, double existingHoldingsEconomicValue)
         {
             EconomicValue = economicValue;
+            ExistingHoldingsEconomicValue = existingHoldingsEconomicValue;
             CultureMultiplier = cultureMultiplier;
             DistanceMultiplier = distanceMultiplier;
             TravelDays = travelDays;
@@ -15,6 +16,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             ClanValue = clanValue;
         }
 
+        internal double ExistingHoldingsEconomicValue { get; }
         internal float EconomicValue { get; }
         internal float CultureMultiplier { get; }
         internal float DistanceMultiplier { get; }

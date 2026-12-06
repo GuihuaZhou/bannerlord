@@ -599,7 +599,11 @@
     <string id="MP_ClaimNotApplicable" text="不适用" />
     <string id="MP_ClaimApply" text="申请" />
     <string id="MP_ClaimDecline" text="不申请" />
-    <string id="MP_ClaimEvaluation" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{CLAN}的影响力={INFLUENCE}，精于算计={TRAIT}，已有封地={HOLDINGS}，可达封地={REACHABLE}，预计行程天数={DAYS}，经济价值={ECONOMY}，文化系数={CULTURE}，距离系数={DISTANCE}，氏族价值={VALUE}，门槛={THRESHOLD}，决定={DECISION}，档位={TIER}，报价={COST}，原因={REASON}，存在异常报价={INVALID}。" />
+    <string id="MP_ClaimEvaluation" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{CLAN}的影响力={INFLUENCE}，精于算计={TRAIT}，已有封地={HOLDINGS}，可达封地={REACHABLE}，预计行程天数={DAYS}，经济价值={ECONOMY}，文化系数={CULTURE}，距离系数={DISTANCE}，氏族价值={VALUE}，门槛={THRESHOLD}，决定={DECISION}，档位={TIER}，报价={COST}，原因={REASON}，存在异常报价={INVALID}，已有领地价值={HOLDINGS_ECONOMY}，基础门槛={BASE_THRESHOLD}，影响力系数={INFLUENCE_FACTOR}，性格系数={CALCULATING_FACTOR}，领地数量系数={HOLDINGS_FACTOR}，数量修正前门槛={BEFORE_HOLDINGS}，门槛余量={MARGIN}，投入上限={LIMIT}，名义档位={NOMINAL_TIER}，报价尝试={QUOTES}。" />
+    <string id="MP_ClaimThresholdSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：目标经济价值={ECONOMY}，AI评估={COUNT}，无地申请={LANDLESS}，有地申请={LANDED}，价值不足={BELOW}，无可支付档位={UNPAYABLE}，异常报价氏族={INVALID}，玩家申请={PLAYER}，全部申请={CLAIMANTS}，剩余AI合作氏族={REMAINING}，最接近门槛={CLOSEST}（{MARGIN}）。" />
+    <string id="MP_ClaimYes" text="是" />
+    <string id="MP_ClaimNo" text="否" />
+    <string id="MP_NoClaimantsCooperationSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：无人申请，合作投票无候选，已有AI弃权记录={COUNT}，有效票数={VOTES}。" />
     <string id="MP_ElectionCooperation" text="政治合作收益 {VALUE}" />
     <string id="MP_PoliticalPowerSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：有效氏族={COUNT}，目标经济价值={ECONOMY}，当前平均实力={CURRENT}，预期平均实力={PROJECTED}。" />
     <string id="MP_ClanPoliticalPower" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，封地价值={ECONOMY}，影响力={INFLUENCE}，成年领主={ADULTS}，综合实力={POWER}，相对实力={RELATIVE}，实力等级={STRENGTH}。" />

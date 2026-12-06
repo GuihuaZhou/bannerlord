@@ -7,6 +7,7 @@ using ModifiedPolitics.SettlementAllocation.Domain;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.Core;
+using TaleWorlds.CampaignSystem.Settlements;
 
 namespace ModifiedPolitics.SettlementAllocation.Models
 {
@@ -26,10 +27,21 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var eligible = GetEligibleClans(decision).Distinct().ToArray();
             var voters = GetEligibleVoters(decision).Distinct().ToArray();
             var player = Clan.PlayerClan;
-            float economicValue = _claimValue.CalculateSettlementEconomicValue(decision.Settlement);
+            var values = new Dictionary<Settlement, float>();
+            float EvaluateEconomy(Settlement site)
+            {
+                if (!values.TryGetValue(site, out float value))
+                {
+                    value = _claimValue.CalculateSettlementEconomicValue(site);
+                    values.Add(site, value);
+                }
+                return value;
+            }
+
+            float economicValue = EvaluateEconomy(decision.Settlement);
             var evaluations = eligible.Where(clan => clan != player).ToDictionary(clan => clan,
                 clan => _applications.Evaluate(decision, clan,
-                    _claimValue.CalculateSettlementValueForClan(decision.Settlement, clan, economicValue)));
+                    _claimValue.CalculateSettlementValueForClan(decision.Settlement, clan, economicValue, EvaluateEconomy)));
             var claimants = eligible.Where(clan => clan == player
                 ? playerClaim == PlayerClaimState.Claim
                 : evaluations[clan].ShouldApply).ToArray();
@@ -39,7 +51,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 .OrderBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
             SettlementCooperationVoteModel.Shuffle(remaining, count => MBRandom.RandomInt(count));
             var power = voters.Length == 0 ? null : ClanPoliticalPowerSnapshot.Capture(voters, decision.Settlement,
-                economicValue, _claimValue.CalculateSettlementEconomicValue);
+                economicValue, EvaluateEconomy);
             var cooperation = SettlementCooperationVoteModel.Run(decision, remaining, claimants, power, votes);
             return new SettlementElectionResult(decision, eligible, voters, claimants, votes.ToArray(),
                 interactive && player != decision.Kingdom.RulingClan && claimants.Length != 0 && voters.Contains(player),

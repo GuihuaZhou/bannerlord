@@ -1,5 +1,6 @@
 // AI application policy reads native influence and quotes without spending influence.
 using System;
+using System.Collections.Generic;
 using ModifiedPolitics.SettlementAllocation.Domain;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
@@ -21,26 +22,50 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             influence = SettlementClaimValueModel.NonNegativeFinite(influence);
             calculating = Math.Max(-2, Math.Min(2, calculating));
             bool landless = value.Holdings == 0;
-            float? threshold = landless ? (float?)null : 100f + 500f * (influence / (influence + 500f)) + 50f * calculating;
-            if (threshold.HasValue && value.ClanValue < threshold.Value)
+            var threshold = CalculateThreshold(value.ExistingHoldingsEconomicValue, value.Holdings, influence, calculating);
+            if (threshold != null && value.ClanValue < threshold.Final)
                 return new SettlementClaimEvaluation(clan, value, influence, calculating, threshold, 0, 0,
-                    SettlementClaimReason.ValueBelowThreshold, false);
+                    SettlementClaimReason.ValueBelowThreshold, null, 0);
 
             double limit = landless ? 100 : Math.Min(100, Math.Max(20, influence * Math.Min(0.5, value.ClanValue / 2000.0)));
             int desired = limit >= 100 ? 3 : limit >= 60 ? 2 : 1;
-            bool invalidQuote = false;
+            var attempts = new List<SettlementClaimQuoteAttempt>(desired);
             for (int weight = desired; weight > 0; weight--)
             {
                 int cost = quote(weight);
-                if (cost <= 0)
-                    invalidQuote = true;
-                else if (cost <= influence)
+                var result = cost <= 0 ? ClaimQuoteResult.InvalidQuote :
+                    cost > influence ? ClaimQuoteResult.Unaffordable : ClaimQuoteResult.Accepted;
+                attempts.Add(new SettlementClaimQuoteAttempt(weight, cost, result));
+                if (result == ClaimQuoteResult.Accepted)
                     return new SettlementClaimEvaluation(clan, value, influence, calculating, threshold, weight, cost,
-                        landless ? SettlementClaimReason.Landless : SettlementClaimReason.ValueMeetsThreshold, invalidQuote);
+                        landless ? SettlementClaimReason.Landless : SettlementClaimReason.ValueMeetsThreshold, limit, desired, attempts);
             }
 
             return new SettlementClaimEvaluation(clan, value, influence, calculating, threshold, 0, 0,
-                landless ? SettlementClaimReason.Landless : SettlementClaimReason.NoPayablePositiveTier, invalidQuote);
+                landless ? SettlementClaimReason.Landless : SettlementClaimReason.NoPayablePositiveTier, limit, desired, attempts);
+        }
+
+        /// <summary>Computes the held-land threshold in double precision. Landless clans bypass it.</summary>
+        internal static SettlementClaimThreshold CalculateThreshold(double economy, int holdings, double influence, int calculating)
+        {
+            if (economy < 0 || double.IsNaN(economy) || double.IsInfinity(economy) || holdings < 0 ||
+                double.IsNaN(influence) || double.IsInfinity(influence))
+                throw new ArgumentException("Invalid inputs to the settlement claim threshold.");
+            if (holdings == 0)
+                return null;
+
+            influence = Math.Max(0, influence);
+            var multiplier = holdings switch
+            {
+                1 => 0.70,
+                2 => 0.85,
+                3 => 1.00,
+                4 => 1.05,
+                5 => 1.10,
+                _ => 1.15
+            };
+            return new SettlementClaimThreshold(25 + 300 * (economy / (economy + 3000)),
+                1 + 0.2 * (influence / (influence + 500)), 1 + 0.1 * Math.Max(-2, Math.Min(2, calculating)), multiplier);
         }
     }
 }

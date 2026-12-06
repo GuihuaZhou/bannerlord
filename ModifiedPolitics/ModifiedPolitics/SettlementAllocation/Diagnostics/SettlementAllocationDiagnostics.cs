@@ -14,26 +14,58 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         /// <summary>Formats the recorded AI inputs and outcome without querying the campaign models again.</summary>
         private static void LogApplication(SettlementClaimantDecision decision, SettlementClaimEvaluation evaluation)
         {
-            var text = ElectionText(decision, "{=MP_ClaimEvaluation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, influence={INFLUENCE}, calculating={TRAIT}, holdings={HOLDINGS}, reachable={REACHABLE}, travelDays={DAYS}, economicValue={ECONOMY}, culture={CULTURE}, distance={DISTANCE}, clanValue={VALUE}, threshold={THRESHOLD}, decision={DECISION}, tier={TIER}, cost={COST}, reason={REASON}, invalidQuote={INVALID}");
+            var text = ElectionText(decision, "{=MP_ClaimEvaluation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, influence={INFLUENCE}, calculating={TRAIT}, holdings={HOLDINGS}, reachable={REACHABLE}, travelDays={DAYS}, economicValue={ECONOMY}, culture={CULTURE}, distance={DISTANCE}, clanValue={VALUE}, threshold={THRESHOLD}, decision={DECISION}, tier={TIER}, cost={COST}, reason={REASON}, invalidQuote={INVALID}, existing economy={HOLDINGS_ECONOMY}, base threshold={BASE_THRESHOLD}, influence factor={INFLUENCE_FACTOR}, calculating factor={CALCULATING_FACTOR}, holdings factor={HOLDINGS_FACTOR}, threshold before holdings={BEFORE_HOLDINGS}, margin={MARGIN}, investment limit={LIMIT}, nominal tier={NOMINAL_TIER}, quotes={QUOTES}");
             var value = evaluation.Value;
             string unavailable = new TextObject("{=MP_ClaimNotApplicable}Not applicable").ToString();
             text.SetTextVariable("CLAN", evaluation.Clan.Name);
-            text.SetTextVariable("INFLUENCE", evaluation.Influence.ToString("0.##"));
+            text.SetTextVariable("INFLUENCE", evaluation.Influence.ToString("0.####"));
             text.SetTextVariable("TRAIT", evaluation.Calculating);
             text.SetTextVariable("HOLDINGS", value.Holdings);
             text.SetTextVariable("REACHABLE", value.ReachableHoldings);
-            text.SetTextVariable("DAYS", value.TravelDays?.ToString("0.##") ?? unavailable);
-            text.SetTextVariable("ECONOMY", value.EconomicValue.ToString("0.##"));
-            text.SetTextVariable("CULTURE", value.CultureMultiplier.ToString("0.##"));
-            text.SetTextVariable("DISTANCE", value.DistanceMultiplier.ToString("0.##"));
-            text.SetTextVariable("VALUE", value.ClanValue.ToString("0.##"));
-            text.SetTextVariable("THRESHOLD", evaluation.Threshold?.ToString("0.##") ?? unavailable);
+            text.SetTextVariable("DAYS", value.TravelDays?.ToString("0.####") ?? unavailable);
+            text.SetTextVariable("ECONOMY", value.EconomicValue.ToString("0.####"));
+            text.SetTextVariable("CULTURE", value.CultureMultiplier.ToString("0.####"));
+            text.SetTextVariable("DISTANCE", value.DistanceMultiplier.ToString("0.####"));
+            text.SetTextVariable("VALUE", value.ClanValue.ToString("0.####"));
+            text.SetTextVariable("HOLDINGS_ECONOMY", FormatPoliticalValue(value.ExistingHoldingsEconomicValue));
+            text.SetTextVariable("BASE_THRESHOLD", FormatPoliticalValue(evaluation.ThresholdDetails?.Base));
+            text.SetTextVariable("INFLUENCE_FACTOR", FormatPoliticalValue(evaluation.ThresholdDetails?.InfluenceMultiplier));
+            text.SetTextVariable("CALCULATING_FACTOR", FormatPoliticalValue(evaluation.ThresholdDetails?.CalculatingMultiplier));
+            text.SetTextVariable("HOLDINGS_FACTOR", FormatPoliticalValue(evaluation.ThresholdDetails?.HoldingsMultiplier));
+            text.SetTextVariable("BEFORE_HOLDINGS", FormatPoliticalValue(evaluation.ThresholdDetails?.BeforeHoldings));
+            text.SetTextVariable("MARGIN", evaluation.Margin?.ToString("+0.0000;-0.0000;0.0000") ?? unavailable);
+            text.SetTextVariable("LIMIT", FormatPoliticalValue(evaluation.InvestmentLimit));
+            text.SetTextVariable("NOMINAL_TIER", evaluation.NominalWeight);
+            text.SetTextVariable("QUOTES", evaluation.QuoteAttempts.Count == 0 ? new TextObject("{=MP_ElectionNone}None").ToString() : string.Join(", ", evaluation.QuoteAttempts.Select(attempt => $"{attempt.Weight}:{attempt.Cost}:{attempt.Result}")));
+            text.SetTextVariable("THRESHOLD", FormatPoliticalValue(evaluation.Threshold));
             text.SetTextVariable("DECISION", new TextObject(evaluation.ShouldApply ? "{=MP_ClaimApply}Apply" : "{=MP_ClaimDecline}Decline"));
             text.SetTextVariable("TIER", evaluation.Weight);
             text.SetTextVariable("COST", evaluation.Cost);
             text.SetTextVariable("REASON", evaluation.Reason.ToString());
             text.SetTextVariable("INVALID", evaluation.InvalidQuote ? 1 : 0);
             ModLogger.FileDebug(text.ToString());
+        }
+
+        /// <summary>Summarizes the recorded application outcomes once during election preparation.</summary>
+        private static void LogApplicationSummary(SettlementElectionResult result)
+        {
+            var assessments = result.AiClaimEvaluations;
+            var closest = assessments.Where(row => row.Margin.HasValue)
+                .OrderBy(row => Math.Abs(row.Margin.Value)).ThenBy(row => row.Clan.StringId, StringComparer.Ordinal).FirstOrDefault();
+            var summary = ElectionText(result.Decision, "{=MP_ClaimThresholdSummary}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: target economy={ECONOMY}, AI evaluated={COUNT}, landless applicants={LANDLESS}, landed applicants={LANDED}, below threshold={BELOW}, no payable tier={UNPAYABLE}, invalid quotes={INVALID}, player applicant={PLAYER}, applicants={CLAIMANTS}, remaining AI voters={REMAINING}, closest to threshold={CLOSEST} ({MARGIN}).");
+            summary.SetTextVariable("ECONOMY", FormatPoliticalValue(result.Power?.TargetEconomy ?? (double?)assessments.FirstOrDefault()?.Value.EconomicValue));
+            summary.SetTextVariable("COUNT", assessments.Count);
+            summary.SetTextVariable("LANDLESS", assessments.Count(row => row.Reason == SettlementClaimReason.Landless));
+            summary.SetTextVariable("LANDED", assessments.Count(row => row.Reason == SettlementClaimReason.ValueMeetsThreshold));
+            summary.SetTextVariable("BELOW", assessments.Count(row => row.Reason == SettlementClaimReason.ValueBelowThreshold));
+            summary.SetTextVariable("UNPAYABLE", assessments.Count(row => row.Reason == SettlementClaimReason.NoPayablePositiveTier));
+            summary.SetTextVariable("INVALID", assessments.Count(row => row.InvalidQuote));
+            summary.SetTextVariable("PLAYER", new TextObject(result.ClaimantClans.Contains(Clan.PlayerClan) ? "{=MP_ClaimYes}Yes" : "{=MP_ClaimNo}No"));
+            summary.SetTextVariable("CLAIMANTS", result.ClaimantClans.Count);
+            summary.SetTextVariable("REMAINING", result.EligibleVoters.Count(clan => clan != Clan.PlayerClan && !result.ClaimantClans.Contains(clan)));
+            summary.SetTextVariable("CLOSEST", closest?.Clan.Name ?? new TextObject("{=MP_ClaimNotApplicable}Not applicable"));
+            summary.SetTextVariable("MARGIN", closest?.Margin?.ToString("+0.0000;-0.0000;0.0000") ?? FormatPoliticalValue(null));
+            ModLogger.FileInfo(summary.ToString());
         }
 
         /// <summary>Reports the frozen political inputs and each voter's decision-time support.</summary>
@@ -156,9 +188,18 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             foreach (var evaluation in result.AiClaimEvaluations)
                 LogApplication(decision, evaluation);
 
-            LogCooperation(result);
+            LogApplicationSummary(result);
+            if (result.ClaimantClans.Count > 0)
+                LogCooperation(result);
+            else
+            {
+                var summary = ElectionText(decision, "{=MP_NoClaimantsCooperationSummary}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: no applicants for cooperation; recorded AI abstentions={COUNT}, weighted votes={VOTES}.");
+                summary.SetTextVariable("COUNT", result.Votes.Count(vote => vote.VoteWeight == 0));
+                summary.SetTextVariable("VOTES", result.TotalVotes);
+                ModLogger.FileDebug(summary.ToString());
+            }
 
-            foreach (var vote in result.Votes)
+            foreach (var vote in result.Votes.Where(vote => result.ClaimantClans.Count > 0))
             {
                 var text = ElectionText(decision, "{=MP_ElectionVote}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {VOTER} supports {TARGET}. basis={BASIS} influence={INFLUENCE} votes={VOTES}");
                 var basis = new TextObject(vote.Target == null
