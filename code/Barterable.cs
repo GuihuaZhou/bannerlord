@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.Core.ImageIdentifiers;
+using TaleWorlds.Library;
+using TaleWorlds.Localization;
+
+namespace TaleWorlds.CampaignSystem.BarterSystem.Barterables
+{
+	// Token: 0x020004A2 RID: 1186
+	public abstract class Barterable
+	{
+		// Token: 0x06004BFA RID: 19450 RVA: 0x00182C1F File Offset: 0x00180E1F
+		protected Barterable(Hero originalOwner, PartyBase originalParty)
+		{
+			this.OriginalOwner = originalOwner;
+			this.OriginalParty = originalParty;
+			this.CurrentAmount = 1;
+			this._linkedBarterables = new MBList<Barterable>();
+			this.Side = 0;
+		}
+
+		// Token: 0x17000ECE RID: 3790
+		// (get) Token: 0x06004BFB RID: 19451
+		public abstract string StringID { get; }
+
+		// Token: 0x17000ECF RID: 3791
+		// (get) Token: 0x06004BFC RID: 19452 RVA: 0x00182C4E File Offset: 0x00180E4E
+		// (set) Token: 0x06004BFD RID: 19453 RVA: 0x00182C56 File Offset: 0x00180E56
+		public Hero OriginalOwner { get; private set; }
+
+		// Token: 0x17000ED0 RID: 3792
+		// (get) Token: 0x06004BFE RID: 19454 RVA: 0x00182C5F File Offset: 0x00180E5F
+		// (set) Token: 0x06004BFF RID: 19455 RVA: 0x00182C67 File Offset: 0x00180E67
+		public PartyBase OriginalParty { get; private set; }
+
+		// Token: 0x17000ED1 RID: 3793
+		// (get) Token: 0x06004C00 RID: 19456
+		public abstract TextObject Name { get; }
+
+		// Token: 0x06004C01 RID: 19457 RVA: 0x00182C70 File Offset: 0x00180E70
+		public int GetValueForFaction(IFaction faction)
+		{
+			return this.GetUnitValueForFaction(faction) * this.CurrentAmount;
+		}
+
+		// Token: 0x06004C02 RID: 19458 RVA: 0x00182C80 File Offset: 0x00180E80
+		public virtual void CheckBarterLink(Barterable linkedBarterable)
+		{
+		}
+
+		// Token: 0x06004C03 RID: 19459
+		public abstract int GetUnitValueForFaction(IFaction faction);
+
+		// Token: 0x17000ED2 RID: 3794
+		// (get) Token: 0x06004C04 RID: 19460 RVA: 0x00182C82 File Offset: 0x00180E82
+		public virtual int MaxAmount
+		{
+			get
+			{
+				return 1;
+			}
+		}
+
+		// Token: 0x17000ED3 RID: 3795
+		// (get) Token: 0x06004C05 RID: 19461 RVA: 0x00182C85 File Offset: 0x00180E85
+		// (set) Token: 0x06004C06 RID: 19462 RVA: 0x00182C8D File Offset: 0x00180E8D
+		public int CurrentAmount
+		{
+			get
+			{
+				return this._currentAmout;
+			}
+			set
+			{
+				this._currentAmout = value;
+				if (this._currentAmout > this.MaxAmount)
+				{
+					this._currentAmout = this.MaxAmount;
+				}
+			}
+		}
+
+		// Token: 0x17000ED4 RID: 3796
+		// (get) Token: 0x06004C07 RID: 19463 RVA: 0x00182CB0 File Offset: 0x00180EB0
+		// (set) Token: 0x06004C08 RID: 19464 RVA: 0x00182CB8 File Offset: 0x00180EB8
+		public bool IsOffered { get; protected set; }
+
+		// Token: 0x17000ED5 RID: 3797
+		// (get) Token: 0x06004C09 RID: 19465 RVA: 0x00182CC1 File Offset: 0x00180EC1
+		// (set) Token: 0x06004C0A RID: 19466 RVA: 0x00182CC9 File Offset: 0x00180EC9
+		public bool IsContextDependent { get; protected set; }
+
+		// Token: 0x17000ED6 RID: 3798
+		// (get) Token: 0x06004C0B RID: 19467 RVA: 0x00182CD2 File Offset: 0x00180ED2
+		// (set) Token: 0x06004C0C RID: 19468 RVA: 0x00182CDA File Offset: 0x00180EDA
+		public BarterGroup Group { get; protected set; }
+
+		// Token: 0x17000ED7 RID: 3799
+		// (get) Token: 0x06004C0D RID: 19469 RVA: 0x00182CE3 File Offset: 0x00180EE3
+		public MBReadOnlyList<Barterable> LinkedBarterables
+		{
+			get
+			{
+				return this._linkedBarterables;
+			}
+		}
+
+		// Token: 0x17000ED8 RID: 3800
+		// (get) Token: 0x06004C0E RID: 19470 RVA: 0x00182CEB File Offset: 0x00180EEB
+		public Barterable.BarterSide Side { get; }
+
+		// Token: 0x06004C0F RID: 19471 RVA: 0x00182CF4 File Offset: 0x00180EF4
+		public void SetIsOffered(bool value)
+		{
+			if (this.IsOffered != value)
+			{
+				this.IsOffered = value;
+				foreach (Barterable barterable in this._linkedBarterables)
+				{
+					barterable.IsOffered = value;
+				}
+			}
+		}
+
+		// Token: 0x06004C10 RID: 19472 RVA: 0x00182D58 File Offset: 0x00180F58
+		public void AddBarterLink(Barterable barterable)
+		{
+			this._linkedBarterables.Add(barterable);
+		}
+
+		// Token: 0x06004C11 RID: 19473 RVA: 0x00182D66 File Offset: 0x00180F66
+		public void Initialize(BarterGroup barterGroup, bool isContextDependent)
+		{
+			this.Group = barterGroup;
+			this.IsContextDependent = isContextDependent;
+		}
+
+		// Token: 0x06004C12 RID: 19474 RVA: 0x00182D76 File Offset: 0x00180F76
+		public virtual bool IsCompatible(Barterable barterable)
+		{
+			return true;
+		}
+
+		// Token: 0x06004C13 RID: 19475
+		public abstract ImageIdentifier GetVisualIdentifier();
+
+		// Token: 0x06004C14 RID: 19476 RVA: 0x00182D79 File Offset: 0x00180F79
+		public virtual string GetEncyclopediaLink()
+		{
+			return "";
+		}
+
+		// Token: 0x06004C15 RID: 19477
+		public abstract void Apply();
+
+		// Token: 0x06004C16 RID: 19478 RVA: 0x00182D80 File Offset: 0x00180F80
+		protected virtual void AutoGeneratedInstanceCollectObjects(List<object> collectedObjects)
+		{
+		}
+
+		// Token: 0x04001525 RID: 5413
+		private int _currentAmout;
+
+		// Token: 0x04001529 RID: 5417
+		protected MBList<Barterable> _linkedBarterables;
+
+		// Token: 0x020008D8 RID: 2264
+		public enum BarterSide
+		{
+			// Token: 0x04002648 RID: 9800
+			Left,
+			// Token: 0x04002649 RID: 9801
+			Right
+		}
+	}
+}

@@ -9,16 +9,16 @@ using TaleWorlds.Library;
 
 namespace TaleWorlds.CampaignSystem.CampaignBehaviors.BarterBehaviors
 {
-	// Token: 0x02000464 RID: 1124
+	// Token: 0x02000488 RID: 1160
 	public class DiplomaticBartersBehavior : CampaignBehaviorBase
 	{
-		// Token: 0x0600478B RID: 18315 RVA: 0x00166033 File Offset: 0x00164233
+		// Token: 0x06004B10 RID: 19216 RVA: 0x0017AD7B File Offset: 0x00178F7B
 		public override void RegisterEvents()
 		{
 			CampaignEvents.DailyTickClanEvent.AddNonSerializedListener(this, new Action<Clan>(this.DailyTickClan));
 		}
 
-		// Token: 0x0600478C RID: 18316 RVA: 0x0016604C File Offset: 0x0016424C
+		// Token: 0x06004B11 RID: 19217 RVA: 0x0017AD94 File Offset: 0x00178F94
 		private void DailyTickClan(Clan clan)
 		{
 			bool flag = false;
@@ -90,7 +90,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors.BarterBehaviors
 							break;
 						}
 					}
-					if (randomElement2.Kingdom != null && clan.Kingdom != randomElement2.Kingdom && !Campaign.Current.Models.DiplomacyModel.IsAtConstantWar(clan, randomElement2.Kingdom) && !flag && randomElement2.MapFaction.IsKingdomFaction && !randomElement2.IsEliminated && randomElement2 != Clan.PlayerClan && randomElement2.MapFaction.Leader != Hero.MainHero)
+					if (randomElement2.Kingdom != null && clan.Kingdom != randomElement2.Kingdom && !Campaign.Current.Models.DiplomacyModel.IsAtConstantWar(clan, randomElement2.Kingdom) && !flag && randomElement2.MapFaction.IsKingdomFaction && !randomElement2.IsEliminated && randomElement2 != Clan.PlayerClan && randomElement2.MapFaction.Leader != Hero.MainHero && (randomElement2.Kingdom.RulingClan != Clan.PlayerClan || !clan.HasBloodFeudWithPlayer))
 					{
 						if (clan.WarPartyComponents.All((WarPartyComponent x) => x.MobileParty.MapEvent == null))
 						{
@@ -191,7 +191,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors.BarterBehaviors
 			}
 		}
 
-		// Token: 0x0600478D RID: 18317 RVA: 0x001667D0 File Offset: 0x001649D0
+		// Token: 0x06004B12 RID: 19218 RVA: 0x0017B538 File Offset: 0x00179738
 		private void ConsiderClanLeaveKingdom(Clan clan)
 		{
 			LeaveKingdomAsClanBarterable leaveKingdomAsClanBarterable = new LeaveKingdomAsClanBarterable(clan.Leader, null);
@@ -201,7 +201,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors.BarterBehaviors
 			}
 		}
 
-		// Token: 0x0600478E RID: 18318 RVA: 0x001667FC File Offset: 0x001649FC
+		// Token: 0x06004B13 RID: 19219 RVA: 0x0017B564 File Offset: 0x00179764
 		private void ConsiderClanLeaveAsMercenary(Clan clan)
 		{
 			LeaveKingdomAsClanBarterable leaveKingdomAsClanBarterable = new LeaveKingdomAsClanBarterable(clan.Leader, null);
@@ -211,7 +211,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors.BarterBehaviors
 			}
 		}
 
-		// Token: 0x0600478F RID: 18319 RVA: 0x0016682C File Offset: 0x00164A2C
+		// Token: 0x06004B14 RID: 19220 RVA: 0x0017B594 File Offset: 0x00179794
 		private void ConsiderClanJoin(Clan clan, Kingdom kingdom)
 		{
 			JoinKingdomAsClanBarterable joinKingdomAsClanBarterable = new JoinKingdomAsClanBarterable(clan.Leader, kingdom, false);
@@ -221,7 +221,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors.BarterBehaviors
 			}
 		}
 
-		// Token: 0x06004790 RID: 18320 RVA: 0x00166878 File Offset: 0x00164A78
+		// Token: 0x06004B15 RID: 19221 RVA: 0x0017B5E0 File Offset: 0x001797E0
 		private void ConsiderClanJoinAsMercenary(Clan clan, Kingdom kingdom)
 		{
 			MercenaryJoinKingdomBarterable mercenaryJoinKingdomBarterable = new MercenaryJoinKingdomBarterable(clan.Leader, null, kingdom);
@@ -231,7 +231,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors.BarterBehaviors
 			}
 		}
 
-		// Token: 0x06004791 RID: 18321 RVA: 0x001668C4 File Offset: 0x00164AC4
+		// Token: 0x06004B16 RID: 19222 RVA: 0x0017B62C File Offset: 0x0017982C
 		private void ConsiderDefection(Clan clan1, Kingdom kingdom)
 		{
 			JoinKingdomAsClanBarterable joinKingdomAsClanBarterable = new JoinKingdomAsClanBarterable(clan1.Leader, kingdom, true);
@@ -249,7 +249,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors.BarterBehaviors
 			}
 		}
 
-		// Token: 0x06004792 RID: 18322 RVA: 0x00166934 File Offset: 0x00164B34
+		// Token: 0x06004B17 RID: 19223 RVA: 0x0017B69C File Offset: 0x0017989C
 		private void ConsiderPeace(Clan clan1, Clan clan2)
 		{
 			PeaceBarterable peaceBarterable = new PeaceBarterable(clan1.Leader, clan1.MapFaction, clan2.MapFaction, CampaignTime.Years(1f));
@@ -259,7 +259,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors.BarterBehaviors
 			}
 		}
 
-		// Token: 0x06004793 RID: 18323 RVA: 0x00166994 File Offset: 0x00164B94
+		// Token: 0x06004B18 RID: 19224 RVA: 0x0017B6FC File Offset: 0x001798FC
 		private void ConsiderWar(Clan clan, IFaction otherMapFaction)
 		{
 			DeclareWarBarterable declareWarBarterable = new DeclareWarBarterable(clan, otherMapFaction);
@@ -269,30 +269,30 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors.BarterBehaviors
 			}
 		}
 
-		// Token: 0x06004794 RID: 18324 RVA: 0x001669BD File Offset: 0x00164BBD
+		// Token: 0x06004B19 RID: 19225 RVA: 0x0017B725 File Offset: 0x00179925
 		public override void SyncData(IDataStore dataStore)
 		{
 		}
 
-		// Token: 0x040013C2 RID: 5058
+		// Token: 0x040014DE RID: 5342
 		private const int MinimumDaysOfTributeNeededForPeace = 5;
 
-		// Token: 0x040013C3 RID: 5059
+		// Token: 0x040014DF RID: 5343
 		private const float IndependentClanLikelihoodThresholdToMakePeace = 0.5f;
 
-		// Token: 0x040013C4 RID: 5060
+		// Token: 0x040014E0 RID: 5344
 		private const float IndependentClanPeaceConsiderChance = 0.5f;
 
-		// Token: 0x040013C5 RID: 5061
+		// Token: 0x040014E1 RID: 5345
 		private const float IndependentClanConsiderPeaceWithAnotherClanChance = 0.5f;
 
-		// Token: 0x040013C6 RID: 5062
+		// Token: 0x040014E2 RID: 5346
 		private const float ClanLeaveKingdomChance = 0.4f;
 
-		// Token: 0x040013C7 RID: 5063
+		// Token: 0x040014E3 RID: 5347
 		private const float ClanConsideringWarDeclarationChance = 0.7f;
 
-		// Token: 0x040013C8 RID: 5064
+		// Token: 0x040014E4 RID: 5348
 		private const int IndependentClanLeaderMinimumRelationForDeclaringPeaceWithKingdom = -65;
 	}
 }

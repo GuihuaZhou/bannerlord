@@ -8,10 +8,10 @@ using TaleWorlds.CampaignSystem.Settlements;
 
 namespace TaleWorlds.CampaignSystem.Actions
 {
-	// Token: 0x02000499 RID: 1177
+	// Token: 0x020004C3 RID: 1219
 	public static class ChangeKingdomAction
 	{
-		// Token: 0x06004957 RID: 18775 RVA: 0x001711B0 File Offset: 0x0016F3B0
+		// Token: 0x06004D33 RID: 19763 RVA: 0x00186FB0 File Offset: 0x001851B0
 		private static void ApplyInternal(Clan clan, Kingdom newKingdom, ChangeKingdomAction.ChangeKingdomActionDetail detail, CampaignTime shouldStayInKingdomUntil, int awardMultiplier = 0, bool byRebellion = false, bool showNotification = true)
 		{
 			Kingdom kingdom = clan.Kingdom;
@@ -148,62 +148,62 @@ namespace TaleWorlds.CampaignSystem.Actions
 			CampaignEventDispatcher.Instance.OnClanChangedKingdom(clan, kingdom, newKingdom, detail, showNotification);
 		}
 
-		// Token: 0x06004958 RID: 18776 RVA: 0x00171584 File Offset: 0x0016F784
+		// Token: 0x06004D34 RID: 19764 RVA: 0x00187384 File Offset: 0x00185584
 		public static void ApplyByJoinToKingdom(Clan clan, Kingdom newKingdom, CampaignTime shouldStayInKingdomUntil = default(CampaignTime), bool showNotification = true)
 		{
 			ChangeKingdomAction.ApplyInternal(clan, newKingdom, ChangeKingdomAction.ChangeKingdomActionDetail.JoinKingdom, shouldStayInKingdomUntil, 0, false, showNotification);
 		}
 
-		// Token: 0x06004959 RID: 18777 RVA: 0x00171592 File Offset: 0x0016F792
+		// Token: 0x06004D35 RID: 19765 RVA: 0x00187392 File Offset: 0x00185592
 		public static void ApplyByJoinToKingdomByDefection(Clan clan, Kingdom oldKingdom, Kingdom newKingdom, CampaignTime shouldStayInKingdomUntil = default(CampaignTime), bool showNotification = true)
 		{
 			ChangeKingdomAction.ApplyInternal(clan, newKingdom, ChangeKingdomAction.ChangeKingdomActionDetail.JoinKingdomByDefection, shouldStayInKingdomUntil, 0, false, showNotification);
 			CampaignEventDispatcher.Instance.OnClanDefected(clan, oldKingdom, newKingdom);
 		}
 
-		// Token: 0x0600495A RID: 18778 RVA: 0x001715AE File Offset: 0x0016F7AE
+		// Token: 0x06004D36 RID: 19766 RVA: 0x001873AE File Offset: 0x001855AE
 		public static void ApplyByCreateKingdom(Clan clan, Kingdom newKingdom, bool showNotification = true)
 		{
 			ChangeKingdomAction.ApplyInternal(clan, newKingdom, ChangeKingdomAction.ChangeKingdomActionDetail.CreateKingdom, CampaignTime.Zero, 0, false, showNotification);
 		}
 
-		// Token: 0x0600495B RID: 18779 RVA: 0x001715C0 File Offset: 0x0016F7C0
+		// Token: 0x06004D37 RID: 19767 RVA: 0x001873C0 File Offset: 0x001855C0
 		public static void ApplyByLeaveByKingdomDestruction(Clan clan, bool showNotification = true)
 		{
 			ChangeKingdomAction.ApplyInternal(clan, null, ChangeKingdomAction.ChangeKingdomActionDetail.LeaveByKingdomDestruction, CampaignTime.Zero, 0, false, showNotification);
 		}
 
-		// Token: 0x0600495C RID: 18780 RVA: 0x001715D2 File Offset: 0x0016F7D2
+		// Token: 0x06004D38 RID: 19768 RVA: 0x001873D2 File Offset: 0x001855D2
 		public static void ApplyByLeaveKingdom(Clan clan, bool showNotification = true)
 		{
 			ChangeKingdomAction.ApplyInternal(clan, null, ChangeKingdomAction.ChangeKingdomActionDetail.LeaveKingdom, CampaignTime.Zero, 0, false, showNotification);
 		}
 
-		// Token: 0x0600495D RID: 18781 RVA: 0x001715E4 File Offset: 0x0016F7E4
+		// Token: 0x06004D39 RID: 19769 RVA: 0x001873E4 File Offset: 0x001855E4
 		public static void ApplyByLeaveWithRebellionAgainstKingdom(Clan clan, bool showNotification = true)
 		{
 			ChangeKingdomAction.ApplyInternal(clan, null, ChangeKingdomAction.ChangeKingdomActionDetail.LeaveWithRebellion, CampaignTime.Zero, 0, false, showNotification);
 		}
 
-		// Token: 0x0600495E RID: 18782 RVA: 0x001715F6 File Offset: 0x0016F7F6
+		// Token: 0x06004D3A RID: 19770 RVA: 0x001873F6 File Offset: 0x001855F6
 		public static void ApplyByJoinFactionAsMercenary(Clan clan, Kingdom newKingdom, CampaignTime shouldStayInKingdomUntil = default(CampaignTime), int awardMultiplier = 50, bool showNotification = true)
 		{
 			ChangeKingdomAction.ApplyInternal(clan, newKingdom, ChangeKingdomAction.ChangeKingdomActionDetail.JoinAsMercenary, shouldStayInKingdomUntil, awardMultiplier, false, showNotification);
 		}
 
-		// Token: 0x0600495F RID: 18783 RVA: 0x00171605 File Offset: 0x0016F805
+		// Token: 0x06004D3B RID: 19771 RVA: 0x00187405 File Offset: 0x00185605
 		public static void ApplyByLeaveKingdomAsMercenary(Clan mercenaryClan, bool showNotification = true)
 		{
 			ChangeKingdomAction.ApplyInternal(mercenaryClan, null, ChangeKingdomAction.ChangeKingdomActionDetail.LeaveAsMercenary, CampaignTime.Zero, 0, false, showNotification);
 		}
 
-		// Token: 0x06004960 RID: 18784 RVA: 0x00171617 File Offset: 0x0016F817
+		// Token: 0x06004D3C RID: 19772 RVA: 0x00187417 File Offset: 0x00185617
 		public static void ApplyByLeaveKingdomByClanDestruction(Clan clan, bool showNotification = true)
 		{
 			ChangeKingdomAction.ApplyInternal(clan, null, ChangeKingdomAction.ChangeKingdomActionDetail.LeaveByClanDestruction, CampaignTime.Zero, 0, false, showNotification);
 		}
 
-		// Token: 0x06004961 RID: 18785 RVA: 0x0017162C File Offset: 0x0016F82C
+		// Token: 0x06004D3D RID: 19773 RVA: 0x0018742C File Offset: 0x0018562C
 		private static void CheckIfPartyIconIsDirty(Clan clan, Kingdom oldKingdom)
 		{
 			IFaction faction;
@@ -231,41 +231,41 @@ namespace TaleWorlds.CampaignSystem.Actions
 			}
 		}
 
-		// Token: 0x04001436 RID: 5174
+		// Token: 0x04001596 RID: 5526
 		public const float PotentialSettlementsPerNobleEffect = 0.2f;
 
-		// Token: 0x04001437 RID: 5175
+		// Token: 0x04001597 RID: 5527
 		public const float NewGainedFiefsValueForKingdomConstant = 0.1f;
 
-		// Token: 0x04001438 RID: 5176
+		// Token: 0x04001598 RID: 5528
 		public const float LordsUnitStrengthValue = 20f;
 
-		// Token: 0x04001439 RID: 5177
+		// Token: 0x04001599 RID: 5529
 		public const float MercenaryUnitStrengthValue = 5f;
 
-		// Token: 0x0400143A RID: 5178
+		// Token: 0x0400159A RID: 5530
 		public const float MinimumNeededGoldForRecruitingMercenaries = 20000f;
 
-		// Token: 0x02000880 RID: 2176
+		// Token: 0x020008DF RID: 2271
 		public enum ChangeKingdomActionDetail
 		{
-			// Token: 0x040023F4 RID: 9204
+			// Token: 0x04002658 RID: 9816
 			JoinAsMercenary,
-			// Token: 0x040023F5 RID: 9205
+			// Token: 0x04002659 RID: 9817
 			JoinKingdom,
-			// Token: 0x040023F6 RID: 9206
+			// Token: 0x0400265A RID: 9818
 			JoinKingdomByDefection,
-			// Token: 0x040023F7 RID: 9207
+			// Token: 0x0400265B RID: 9819
 			LeaveKingdom,
-			// Token: 0x040023F8 RID: 9208
+			// Token: 0x0400265C RID: 9820
 			LeaveWithRebellion,
-			// Token: 0x040023F9 RID: 9209
+			// Token: 0x0400265D RID: 9821
 			LeaveAsMercenary,
-			// Token: 0x040023FA RID: 9210
+			// Token: 0x0400265E RID: 9822
 			LeaveByClanDestruction,
-			// Token: 0x040023FB RID: 9211
+			// Token: 0x0400265F RID: 9823
 			CreateKingdom,
-			// Token: 0x040023FC RID: 9212
+			// Token: 0x04002660 RID: 9824
 			LeaveByKingdomDestruction
 		}
 	}

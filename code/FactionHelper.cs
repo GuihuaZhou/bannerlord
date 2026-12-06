@@ -15,10 +15,10 @@ using TaleWorlds.Localization;
 
 namespace Helpers
 {
-	// Token: 0x02000016 RID: 22
+	// Token: 0x02000019 RID: 25
 	public static class FactionHelper
 	{
-		// Token: 0x060000BF RID: 191 RVA: 0x0000A3A8 File Offset: 0x000085A8
+		// Token: 0x060000CA RID: 202 RVA: 0x0000B33C File Offset: 0x0000953C
 		public static float FindPotentialStrength(IFaction faction)
 		{
 			float num = 0f;
@@ -44,7 +44,7 @@ namespace Helpers
 			return num * 2f;
 		}
 
-		// Token: 0x060000C0 RID: 192 RVA: 0x0000A494 File Offset: 0x00008694
+		// Token: 0x060000CB RID: 203 RVA: 0x0000B428 File Offset: 0x00009628
 		public static IEnumerable<Kingdom> GetEnemyKingdoms(IFaction faction)
 		{
 			return (from x in faction.FactionsAtWarWith
@@ -52,7 +52,7 @@ namespace Helpers
 			select x).Cast<Kingdom>();
 		}
 
-		// Token: 0x060000C1 RID: 193 RVA: 0x0000A4C8 File Offset: 0x000086C8
+		// Token: 0x060000CC RID: 204 RVA: 0x0000B45C File Offset: 0x0000965C
 		public static IEnumerable<StanceLink> GetStances(IFaction faction)
 		{
 			List<StanceLink> list = new List<StanceLink>();
@@ -81,7 +81,7 @@ namespace Helpers
 			return list;
 		}
 
-		// Token: 0x060000C2 RID: 194 RVA: 0x0000A588 File Offset: 0x00008788
+		// Token: 0x060000CD RID: 205 RVA: 0x0000B51C File Offset: 0x0000971C
 		public static float GetPowerRatioToEnemies(Kingdom kingdom)
 		{
 			float currentTotalStrength = kingdom.CurrentTotalStrength;
@@ -89,13 +89,13 @@ namespace Helpers
 			return currentTotalStrength / (totalEnemyKingdomPower + 0.0001f);
 		}
 
-		// Token: 0x060000C3 RID: 195 RVA: 0x0000A5AC File Offset: 0x000087AC
+		// Token: 0x060000CE RID: 206 RVA: 0x0000B540 File Offset: 0x00009740
 		private static List<TextObject> IsFactionNameApplicable(string name)
 		{
 			List<TextObject> list = new List<TextObject>();
 			if (name == null)
 			{
-				Debug.FailedAssert("Calling IsFactionNameApplicable with null string!", "C:\\BuildAgent\\work\\mb3\\Source\\Bannerlord\\TaleWorlds.CampaignSystem\\Helpers.cs", "IsFactionNameApplicable", 5466);
+				Debug.FailedAssert("Calling IsFactionNameApplicable with null string!", "C:\\BuildAgent\\work\\mb3\\Source\\Bannerlord\\TaleWorlds.CampaignSystem\\Helpers.cs", "IsFactionNameApplicable", 6018);
 				name = string.Empty;
 			}
 			if (name.Length > 50 || name.Length < 1)
@@ -118,7 +118,7 @@ namespace Helpers
 			return list;
 		}
 
-		// Token: 0x060000C4 RID: 196 RVA: 0x0000A68C File Offset: 0x0000888C
+		// Token: 0x060000CF RID: 207 RVA: 0x0000B620 File Offset: 0x00009820
 		public static Tuple<bool, string> IsClanNameApplicable(string name)
 		{
 			string item = string.Empty;
@@ -145,7 +145,7 @@ namespace Helpers
 			return new Tuple<bool, string>(item2, item);
 		}
 
-		// Token: 0x060000C5 RID: 197 RVA: 0x0000A778 File Offset: 0x00008978
+		// Token: 0x060000D0 RID: 208 RVA: 0x0000B70C File Offset: 0x0000990C
 		public static Tuple<bool, string> IsKingdomNameApplicable(string name)
 		{
 			string item = string.Empty;
@@ -172,7 +172,7 @@ namespace Helpers
 			return new Tuple<bool, string>(item2, item);
 		}
 
-		// Token: 0x060000C6 RID: 198 RVA: 0x0000A864 File Offset: 0x00008A64
+		// Token: 0x060000D1 RID: 209 RVA: 0x0000B7F8 File Offset: 0x000099F8
 		public static float GetPowerRatioToTributePayedKingdoms(Kingdom kingdom)
 		{
 			float currentTotalStrength = kingdom.CurrentTotalStrength;
@@ -180,13 +180,13 @@ namespace Helpers
 			return currentTotalStrength / (totalTributePayedKingdomsPower + 0.0001f);
 		}
 
-		// Token: 0x060000C7 RID: 199 RVA: 0x0000A886 File Offset: 0x00008A86
+		// Token: 0x060000D2 RID: 210 RVA: 0x0000B81A File Offset: 0x00009A1A
 		public static bool CanClanBeGrantedFief(Clan clan)
 		{
 			return clan != Clan.PlayerClan && !clan.IsUnderMercenaryService;
 		}
 
-		// Token: 0x060000C8 RID: 200 RVA: 0x0000A89C File Offset: 0x00008A9C
+		// Token: 0x060000D3 RID: 211 RVA: 0x0000B830 File Offset: 0x00009A30
 		public static bool CanPlayerEnterFaction(bool asVassal = false)
 		{
 			float num = (from settlement in Campaign.Current.Settlements
@@ -201,7 +201,7 @@ namespace Helpers
 			return num3 > 150f;
 		}
 
-		// Token: 0x060000C9 RID: 201 RVA: 0x0000A998 File Offset: 0x00008B98
+		// Token: 0x060000D4 RID: 212 RVA: 0x0000B92C File Offset: 0x00009B2C
 		public static float GetTotalEnemyKingdomPower(Kingdom kingdom)
 		{
 			float num = 0f;
@@ -212,7 +212,7 @@ namespace Helpers
 			return num;
 		}
 
-		// Token: 0x060000CA RID: 202 RVA: 0x0000A9F0 File Offset: 0x00008BF0
+		// Token: 0x060000D5 RID: 213 RVA: 0x0000B984 File Offset: 0x00009B84
 		public static float GetTotalTributePayedKingdomsPower(Kingdom kingdom)
 		{
 			float num = 0f;
@@ -232,7 +232,7 @@ namespace Helpers
 			return num;
 		}
 
-		// Token: 0x060000CB RID: 203 RVA: 0x0000AA94 File Offset: 0x00008C94
+		// Token: 0x060000D6 RID: 214 RVA: 0x0000BA28 File Offset: 0x00009C28
 		public static IEnumerable<Army> GetKingdomArmies(IFaction mapFaction)
 		{
 			if (!mapFaction.IsKingdomFaction)
@@ -242,13 +242,13 @@ namespace Helpers
 			return ((Kingdom)mapFaction).Armies;
 		}
 
-		// Token: 0x060000CC RID: 204 RVA: 0x0000AAAF File Offset: 0x00008CAF
+		// Token: 0x060000D7 RID: 215 RVA: 0x0000BA43 File Offset: 0x00009C43
 		public static float SettlementProsperityEffectOnGarrisonSizeConstant(Town town)
 		{
 			return 2.2f * (0.1f + 0.9f * MathF.Sqrt(MathF.Min(town.Prosperity, 5000f) / 5000f));
 		}
 
-		// Token: 0x060000CD RID: 205 RVA: 0x0000AAE0 File Offset: 0x00008CE0
+		// Token: 0x060000D8 RID: 216 RVA: 0x0000BA74 File Offset: 0x00009C74
 		public static float SettlementFoodPotentialEffectOnGarrisonSizeConstant(Settlement settlement)
 		{
 			int num = 0;
@@ -262,7 +262,7 @@ namespace Helpers
 			return 0.5f + 0.5f * (float)MathF.Min(50, num) / 50f;
 		}
 
-		// Token: 0x060000CE RID: 206 RVA: 0x0000AB7C File Offset: 0x00008D7C
+		// Token: 0x060000D9 RID: 217 RVA: 0x0000BB10 File Offset: 0x00009D10
 		public static float OwnerClanEconomyEffectOnGarrisonSizeConstant(Clan clan)
 		{
 			if (clan == null || clan.Leader == null)
@@ -284,7 +284,7 @@ namespace Helpers
 			return 1f;
 		}
 
-		// Token: 0x060000CF RID: 207 RVA: 0x0000AC64 File Offset: 0x00008E64
+		// Token: 0x060000DA RID: 218 RVA: 0x0000BBF8 File Offset: 0x00009DF8
 		public static float FindIdealGarrisonStrengthPerWalledCenter(Kingdom kingdom, Clan clan = null)
 		{
 			if (kingdom == null && clan == null)
@@ -322,7 +322,7 @@ namespace Helpers
 			return 5f + (num10 + num11) / 2f;
 		}
 
-		// Token: 0x060000D0 RID: 208 RVA: 0x0000AD94 File Offset: 0x00008F94
+		// Token: 0x060000DB RID: 219 RVA: 0x0000BD28 File Offset: 0x00009F28
 		public static void FinishAllRelatedHostileActionsOfNobleToFaction(Hero noble, IFaction faction)
 		{
 			if (noble.PartyBelongedTo != null && noble.PartyBelongedTo.MapEvent != null && ((noble.PartyBelongedTo.MapEvent.AttackerSide.LeaderParty == noble.PartyBelongedTo.Party && ((faction.IsKingdomFaction && noble.PartyBelongedTo.MapEvent.DefenderSide.LeaderParty.MapFaction == faction) || (!faction.IsKingdomFaction && noble.PartyBelongedTo.MapEvent.DefenderSide.LeaderParty.Owner != null && noble.PartyBelongedTo.MapEvent.DefenderSide.LeaderParty.Owner.Clan == faction))) || (noble.PartyBelongedTo.MapEvent.DefenderSide.LeaderParty == noble.PartyBelongedTo.Party && ((faction.IsKingdomFaction && noble.PartyBelongedTo.MapEvent.AttackerSide.LeaderParty.MapFaction == faction) || (!faction.IsKingdomFaction && noble.PartyBelongedTo.MapEvent.AttackerSide.LeaderParty.Owner != null && noble.PartyBelongedTo.MapEvent.AttackerSide.LeaderParty.Owner.Clan == faction)))))
@@ -384,7 +384,7 @@ namespace Helpers
 			}
 		}
 
-		// Token: 0x060000D1 RID: 209 RVA: 0x0000B1B8 File Offset: 0x000093B8
+		// Token: 0x060000DC RID: 220 RVA: 0x0000C14C File Offset: 0x0000A34C
 		public static void FinishAllRelatedHostileActionsOfFactionToFaction(IFaction faction1, IFaction faction2)
 		{
 			foreach (Hero noble in faction1.AliveLords)
@@ -393,7 +393,7 @@ namespace Helpers
 			}
 		}
 
-		// Token: 0x060000D2 RID: 210 RVA: 0x0000B20C File Offset: 0x0000940C
+		// Token: 0x060000DD RID: 221 RVA: 0x0000C1A0 File Offset: 0x0000A3A0
 		public static void FinishAllRelatedHostileActions(Clan clan1, Clan clan2)
 		{
 			foreach (Hero noble in clan1.AliveLords)
@@ -406,7 +406,7 @@ namespace Helpers
 			}
 		}
 
-		// Token: 0x060000D3 RID: 211 RVA: 0x0000B2A0 File Offset: 0x000094A0
+		// Token: 0x060000DE RID: 222 RVA: 0x0000C234 File Offset: 0x0000A434
 		public static void FinishAllRelatedHostileActions(Kingdom kingdom1, Kingdom kingdom2)
 		{
 			foreach (Clan faction in kingdom1.Clans)
@@ -419,7 +419,7 @@ namespace Helpers
 			}
 		}
 
-		// Token: 0x060000D4 RID: 212 RVA: 0x0000B334 File Offset: 0x00009534
+		// Token: 0x060000DF RID: 223 RVA: 0x0000C2C8 File Offset: 0x0000A4C8
 		public static void AdjustFactionStancesForClanJoiningKingdom(Clan joiningClan, Kingdom kingdomToJoin)
 		{
 			foreach (StanceLink stanceLink in FactionHelper.GetStances(joiningClan))
@@ -444,7 +444,7 @@ namespace Helpers
 			}
 		}
 
-		// Token: 0x060000D5 RID: 213 RVA: 0x0000B3E4 File Offset: 0x000095E4
+		// Token: 0x060000E0 RID: 224 RVA: 0x0000C378 File Offset: 0x0000A578
 		public static TextObject GetTermUsedByOtherFaction(IFaction faction, IFaction otherFaction, bool pejorative)
 		{
 			if (faction.IsMinorFaction || faction.IsEliminated)
@@ -476,35 +476,25 @@ namespace Helpers
 			return textObject3;
 		}
 
-		// Token: 0x060000D6 RID: 214 RVA: 0x0000B524 File Offset: 0x00009724
+		// Token: 0x060000E1 RID: 225 RVA: 0x0000C4B8 File Offset: 0x0000A6B8
 		public static TextObject GetFormalNameForFactionCulture(CultureObject factionCulture)
 		{
 			return GameTexts.FindText("str_faction_formal_name_for_culture", factionCulture.StringId);
 		}
 
-		// Token: 0x060000D7 RID: 215 RVA: 0x0000B536 File Offset: 0x00009736
+		// Token: 0x060000E2 RID: 226 RVA: 0x0000C4CA File Offset: 0x0000A6CA
 		public static TextObject GetInformalNameForFactionCulture(CultureObject factionCulture)
 		{
 			return GameTexts.FindText("str_faction_informal_name_for_culture", factionCulture.StringId);
 		}
 
-		// Token: 0x060000D8 RID: 216 RVA: 0x0000B548 File Offset: 0x00009748
+		// Token: 0x060000E3 RID: 227 RVA: 0x0000C4DC File Offset: 0x0000A6DC
 		public static TextObject GetAdjectiveForFactionCulture(CultureObject factionCulture)
 		{
 			return GameTexts.FindText("str_adjective_for_culture", factionCulture.StringId);
 		}
 
-		// Token: 0x060000D9 RID: 217 RVA: 0x0000B55A File Offset: 0x0000975A
-		public static TextObject GetAdjectiveForFaction(IFaction faction)
-		{
-			if (faction is Kingdom)
-			{
-				return GameTexts.FindText("str_adjective_for_faction", faction.StringId);
-			}
-			return faction.Name;
-		}
-
-		// Token: 0x060000DA RID: 218 RVA: 0x0000B57C File Offset: 0x0000977C
+		// Token: 0x060000E4 RID: 228 RVA: 0x0000C4F0 File Offset: 0x0000A6F0
 		public static TextObject GenerateClanNameforPlayer()
 		{
 			CultureObject culture = CharacterObject.PlayerCharacter.Culture;
@@ -520,7 +510,7 @@ namespace Helpers
 			return result;
 		}
 
-		// Token: 0x060000DB RID: 219 RVA: 0x0000B5C4 File Offset: 0x000097C4
+		// Token: 0x060000E5 RID: 229 RVA: 0x0000C538 File Offset: 0x0000A738
 		public static float GetDistanceToClosestNonAllyFortificationOfFaction(IFaction faction)
 		{
 			float num = float.MaxValue;
@@ -542,7 +532,7 @@ namespace Helpers
 			return num;
 		}
 
-		// Token: 0x060000DC RID: 220 RVA: 0x0000B64C File Offset: 0x0000984C
+		// Token: 0x060000E6 RID: 230 RVA: 0x0000C5C0 File Offset: 0x0000A7C0
 		public static Settlement GetMidSettlementOfFaction(IFaction faction)
 		{
 			Settlement result = null;
@@ -592,7 +582,7 @@ namespace Helpers
 			return result;
 		}
 
-		// Token: 0x060000DD RID: 221 RVA: 0x0000B794 File Offset: 0x00009994
+		// Token: 0x060000E7 RID: 231 RVA: 0x0000C708 File Offset: 0x0000A908
 		public static List<IFaction> GetPossibleKingdomsToDeclareWar(Kingdom kingdom)
 		{
 			List<IFaction> list = new List<IFaction>();
@@ -606,7 +596,7 @@ namespace Helpers
 			return list;
 		}
 
-		// Token: 0x060000DE RID: 222 RVA: 0x0000B7FC File Offset: 0x000099FC
+		// Token: 0x060000E8 RID: 232 RVA: 0x0000C770 File Offset: 0x0000A970
 		public static List<IFaction> GetPossibleKingdomsToDeclarePeace(Kingdom kingdom)
 		{
 			List<IFaction> list = new List<IFaction>();
@@ -620,13 +610,13 @@ namespace Helpers
 			return list;
 		}
 
-		// Token: 0x060000DF RID: 223 RVA: 0x0000B864 File Offset: 0x00009A64
+		// Token: 0x060000E9 RID: 233 RVA: 0x0000C7D8 File Offset: 0x0000A9D8
 		public static IEnumerable<Clan> GetAllyMinorFactions(CharacterObject otherCharacter)
 		{
 			throw new NotImplementedException();
 		}
 
-		// Token: 0x060000E0 RID: 224 RVA: 0x0000B86C File Offset: 0x00009A6C
+		// Token: 0x060000EA RID: 234 RVA: 0x0000C7E0 File Offset: 0x0000A9E0
 		public static Clan ChooseHeirClanForFiefs(Clan oldClan)
 		{
 			Clan clan = null;
@@ -689,7 +679,7 @@ namespace Helpers
 			return clan;
 		}
 
-		// Token: 0x060000E1 RID: 225 RVA: 0x0000B9C8 File Offset: 0x00009BC8
+		// Token: 0x060000EB RID: 235 RVA: 0x0000C93C File Offset: 0x0000AB3C
 		private static bool IsMainClanMemberAvailableForRelocate(Hero hero, out TextObject explanation)
 		{
 			if (hero.Age < (float)Campaign.Current.Models.AgeModel.HeroComesOfAge)
@@ -753,7 +743,7 @@ namespace Helpers
 			return true;
 		}
 
-		// Token: 0x060000E2 RID: 226 RVA: 0x0000BBA4 File Offset: 0x00009DA4
+		// Token: 0x060000EC RID: 236 RVA: 0x0000CB18 File Offset: 0x0000AD18
 		public static bool CanPlayerOfferMercenaryService(Kingdom offerKingdom, out List<IFaction> playerWars, out List<IFaction> warsOfFactionToJoin)
 		{
 			playerWars = new List<IFaction>();
@@ -776,7 +766,7 @@ namespace Helpers
 			return Clan.PlayerClan.Kingdom == null && !Clan.PlayerClan.IsAtWarWith(offerKingdom) && Clan.PlayerClan.Tier >= Campaign.Current.Models.ClanTierModel.MercenaryEligibleTier && offerKingdom.Leader.GetRelationWithPlayer() >= (float)Campaign.Current.Models.DiplomacyModel.MinimumRelationWithConversationCharacterToJoinKingdom && warsOfFactionToJoin.Intersect(playerWars).Count<IFaction>() == playerWars.Count && Clan.PlayerClan.Settlements.IsEmpty<Settlement>();
 		}
 
-		// Token: 0x060000E3 RID: 227 RVA: 0x0000BD04 File Offset: 0x00009F04
+		// Token: 0x060000ED RID: 237 RVA: 0x0000CC78 File Offset: 0x0000AE78
 		public static bool CanPlayerOfferVassalage(Kingdom offerKingdom, out List<IFaction> playerWars, out List<IFaction> warsOfFactionToJoin)
 		{
 			playerWars = new List<IFaction>();
@@ -799,7 +789,7 @@ namespace Helpers
 			return (Clan.PlayerClan.Kingdom == null || Clan.PlayerClan.IsUnderMercenaryService) && !Clan.PlayerClan.IsAtWarWith(offerKingdom) && Clan.PlayerClan.Tier >= Campaign.Current.Models.ClanTierModel.VassalEligibleTier && !offerKingdom.IsEliminated && offerKingdom.Leader.GetRelationWithPlayer() >= (float)Campaign.Current.Models.DiplomacyModel.MinimumRelationWithConversationCharacterToJoinKingdom && warsOfFactionToJoin.Intersect(playerWars).Count<IFaction>() == playerWars.Count;
 		}
 
-		// Token: 0x060000E4 RID: 228 RVA: 0x0000BE6C File Offset: 0x0000A06C
+		// Token: 0x060000EE RID: 238 RVA: 0x0000CDE0 File Offset: 0x0000AFE0
 		public static bool IsMainClanMemberAvailableForRecall(Hero hero, MobileParty targetParty, out TextObject explanation)
 		{
 			if (hero.PartyBelongedTo != null && hero.PartyBelongedTo.IsMainParty)
@@ -832,7 +822,7 @@ namespace Helpers
 			return FactionHelper.IsMainClanMemberAvailableForRelocate(hero, out explanation);
 		}
 
-		// Token: 0x060000E5 RID: 229 RVA: 0x0000BF54 File Offset: 0x0000A154
+		// Token: 0x060000EF RID: 239 RVA: 0x0000CEC8 File Offset: 0x0000B0C8
 		public static bool IsMainClanMemberAvailableForPartyLeaderChange(Hero hero, bool isSend, MobileParty targetParty, out TextObject explanation)
 		{
 			int partyGoldLowerThreshold = Campaign.Current.Models.ClanFinanceModel.PartyGoldLowerThreshold;
@@ -842,25 +832,28 @@ namespace Helpers
 				explanation.SetCharacterProperties("HERO", hero.CharacterObject, false);
 				return false;
 			}
-			if (targetParty.MemberRoster.Count == 1 && targetParty.LeaderHero != null)
+			if (targetParty != null)
 			{
-				explanation = new TextObject("{=pwuEqegC}Party leader is the only member of the party right now.", null);
-				return false;
-			}
-			if (targetParty.MapEvent != null)
-			{
-				explanation = new TextObject("{=yC52EBCb}Target party is currently in a battle right now.", null);
-				return false;
-			}
-			if (targetParty.Army != null)
-			{
-				explanation = new TextObject("{=2iRg3vpP}Target party is currently in an army right now.", null);
-				return false;
-			}
-			if (targetParty.IsCurrentlyAtSea)
-			{
-				explanation = new TextObject("{=TbD2qPLy}Target party is currently sailing.", null);
-				return false;
+				if (targetParty.MemberRoster.Count == 1 && targetParty.LeaderHero != null)
+				{
+					explanation = new TextObject("{=pwuEqegC}Party leader is the only member of the party right now.", null);
+					return false;
+				}
+				if (targetParty.MapEvent != null)
+				{
+					explanation = new TextObject("{=yC52EBCb}Target party is currently in a battle right now.", null);
+					return false;
+				}
+				if (targetParty.Army != null)
+				{
+					explanation = new TextObject("{=2iRg3vpP}Target party is currently in an army right now.", null);
+					return false;
+				}
+				if (targetParty.IsCurrentlyAtSea)
+				{
+					explanation = new TextObject("{=TbD2qPLy}Target party is currently sailing.", null);
+					return false;
+				}
 			}
 			if (hero.CurrentSettlement != null && (hero.CurrentSettlement.IsUnderSiege || hero.CurrentSettlement.IsUnderRaid))
 			{
@@ -892,15 +885,15 @@ namespace Helpers
 			}
 			explanation = new TextObject("{=NAseSXPl}It would take {HOUR} {?HOUR > 1}hours{?}hour{\\?} for {HERO.NAME} to arrive at your party.", null);
 			explanation.SetCharacterProperties("HERO", hero.CharacterObject, false);
-			float resultNumber = Campaign.Current.Models.DelayedTeleportationModel.GetTeleportationDelayAsHours(hero, targetParty.Party).ResultNumber;
-			explanation.SetTextVariable("HOUR", (int)Math.Ceiling((double)resultNumber));
+			float num = (targetParty != null) ? Campaign.Current.Models.DelayedTeleportationModel.GetTeleportationDelayAsHours(hero, targetParty.Party).ResultNumber : Campaign.Current.Models.DelayedTeleportationModel.MaximumDistanceForDelayAsDays;
+			explanation.SetTextVariable("HOUR", (int)Math.Ceiling((double)num));
 			return true;
 		}
 
-		// Token: 0x060000E6 RID: 230 RVA: 0x0000C15C File Offset: 0x0000A35C
+		// Token: 0x060000F0 RID: 240 RVA: 0x0000D0EC File Offset: 0x0000B2EC
 		public static bool IsMainClanMemberAvailableForSendingSettlement(Hero hero, Settlement targetSettlement, out TextObject explanation)
 		{
-			if (hero.PartyBelongedTo != null && (hero.PartyBelongedTo.IsCurrentlyAtSea || hero.PartyBelongedTo.IsInRaftState))
+			if (hero.PartyBelongedTo != null && (hero.PartyBelongedTo.IsCurrentlyAtSea || hero.PartyBelongedTo.IsInNavalAutoTravel))
 			{
 				explanation = new TextObject("{=1ELK1UbN}{HERO.NAME} is currently sailing.", null);
 				explanation.SetCharacterProperties("HERO", hero.CharacterObject, false);
@@ -934,7 +927,7 @@ namespace Helpers
 			return true;
 		}
 
-		// Token: 0x060000E7 RID: 231 RVA: 0x0000C2A0 File Offset: 0x0000A4A0
+		// Token: 0x060000F1 RID: 241 RVA: 0x0000D230 File Offset: 0x0000B430
 		public static bool IsMainClanMemberAvailableForSendingSettlementAsGovernor(Hero hero, Settlement settlementOfGovernor, out TextObject explanation)
 		{
 			if (hero.PartyBelongedToAsPrisoner != null)
@@ -949,7 +942,7 @@ namespace Helpers
 			}
 			if (hero.PartyBelongedTo != null)
 			{
-				if (hero.PartyBelongedTo.IsCurrentlyAtSea || hero.PartyBelongedTo.IsInRaftState)
+				if (hero.PartyBelongedTo.IsCurrentlyAtSea || hero.PartyBelongedTo.IsInNavalAutoTravel)
 				{
 					explanation = new TextObject("{=1ELK1UbN}{HERO.NAME} is currently sailing.", null);
 					explanation.SetCharacterProperties("HERO", hero.CharacterObject, false);
@@ -983,6 +976,12 @@ namespace Helpers
 			}
 			explanation = null;
 			return true;
+		}
+
+		// Token: 0x060000F2 RID: 242 RVA: 0x0000D333 File Offset: 0x0000B533
+		public static bool IsLooterFaction(IFaction faction)
+		{
+			return faction.IsBanditFaction && !faction.Culture.CanHaveSettlement && !faction.HasNavalNavigationCapability && faction.StringId != "deserters";
 		}
 	}
 }

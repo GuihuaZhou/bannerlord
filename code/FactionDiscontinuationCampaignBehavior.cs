@@ -9,10 +9,10 @@ using TaleWorlds.Library;
 
 namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 {
-	// Token: 0x020003ED RID: 1005
+	// Token: 0x0200040E RID: 1038
 	public class FactionDiscontinuationCampaignBehavior : CampaignBehaviorBase
 	{
-		// Token: 0x06003EAC RID: 16044 RVA: 0x00118FD4 File Offset: 0x001171D4
+		// Token: 0x0600422A RID: 16938 RVA: 0x0012C8A0 File Offset: 0x0012AAA0
 		public override void RegisterEvents()
 		{
 			CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, new Action<Settlement, bool, Hero, Hero, Hero, ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail>(this.OnSettlementOwnerChanged));
@@ -21,7 +21,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			CampaignEvents.OnGameLoadFinishedEvent.AddNonSerializedListener(this, new Action(this.OnGameLoadFinished));
 		}
 
-		// Token: 0x06003EAD RID: 16045 RVA: 0x00119040 File Offset: 0x00117240
+		// Token: 0x0600422B RID: 16939 RVA: 0x0012C90C File Offset: 0x0012AB0C
 		public void OnSettlementOwnerChanged(Settlement settlement, bool openToClaim, Hero newOwner, Hero oldOwner, Hero capturerHero, ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail detail)
 		{
 			if (this._independentClans.ContainsKey(newOwner.Clan))
@@ -39,7 +39,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003EAE RID: 16046 RVA: 0x001190B0 File Offset: 0x001172B0
+		// Token: 0x0600422C RID: 16940 RVA: 0x0012C97C File Offset: 0x0012AB7C
 		public void OnClanChangedKingdom(Clan clan, Kingdom oldKingdom, Kingdom newKingdom, ChangeKingdomAction.ChangeKingdomActionDetail detail, bool showNotification = true)
 		{
 			if (newKingdom == null)
@@ -53,13 +53,13 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			{
 				this._independentClans.Remove(clan);
 			}
-			if (clan == Clan.PlayerClan && oldKingdom != null && this.CanKingdomBeDiscontinued(oldKingdom))
+			if (detail != ChangeKingdomAction.ChangeKingdomActionDetail.LeaveByKingdomDestruction && oldKingdom != null && this.CanKingdomBeDiscontinued(oldKingdom))
 			{
 				this.DiscontinueKingdom(oldKingdom);
 			}
 		}
 
-		// Token: 0x06003EAF RID: 16047 RVA: 0x00119108 File Offset: 0x00117308
+		// Token: 0x0600422D RID: 16941 RVA: 0x0012C9D4 File Offset: 0x0012ABD4
 		private void DailyTickClan(Clan clan)
 		{
 			if (this._independentClans.ContainsKey(clan) && this._independentClans[clan].IsPast)
@@ -68,7 +68,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003EB0 RID: 16048 RVA: 0x00119140 File Offset: 0x00117340
+		// Token: 0x0600422E RID: 16942 RVA: 0x0012CA0C File Offset: 0x0012AC0C
 		private bool CanKingdomBeDiscontinued(Kingdom kingdom)
 		{
 			bool flag = !kingdom.IsEliminated && kingdom != Clan.PlayerClan.Kingdom && kingdom.Settlements.IsEmpty<Settlement>();
@@ -79,7 +79,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			return flag;
 		}
 
-		// Token: 0x06003EB1 RID: 16049 RVA: 0x00119184 File Offset: 0x00117384
+		// Token: 0x0600422F RID: 16943 RVA: 0x0012CA50 File Offset: 0x0012AC50
 		private void DiscontinueKingdom(Kingdom kingdom)
 		{
 			foreach (Clan clan in new List<Clan>(kingdom.Clans))
@@ -91,7 +91,7 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			DestroyKingdomAction.Apply(kingdom);
 		}
 
-		// Token: 0x06003EB2 RID: 16050 RVA: 0x001191F0 File Offset: 0x001173F0
+		// Token: 0x06004230 RID: 16944 RVA: 0x0012CABC File Offset: 0x0012ACBC
 		private void FinalizeMapEvents(Clan clan)
 		{
 			foreach (WarPartyComponent warPartyComponent in clan.WarPartyComponents.ToList<WarPartyComponent>())
@@ -121,20 +121,20 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003EB3 RID: 16051 RVA: 0x00119304 File Offset: 0x00117504
+		// Token: 0x06004231 RID: 16945 RVA: 0x0012CBD0 File Offset: 0x0012ADD0
 		private bool CanClanBeDiscontinued(Clan clan)
 		{
 			return clan.Kingdom == null && !clan.IsRebelClan && !clan.IsBanditFaction && !clan.IsMinorFaction && clan != Clan.PlayerClan && clan.Settlements.IsEmpty<Settlement>();
 		}
 
-		// Token: 0x06003EB4 RID: 16052 RVA: 0x0011933B File Offset: 0x0011753B
+		// Token: 0x06004232 RID: 16946 RVA: 0x0012CC07 File Offset: 0x0012AE07
 		private void DiscontinueClan(Clan clan)
 		{
 			DestroyClanAction.Apply(clan);
 			this._independentClans.Remove(clan);
 		}
 
-		// Token: 0x06003EB5 RID: 16053 RVA: 0x00119350 File Offset: 0x00117550
+		// Token: 0x06004233 RID: 16947 RVA: 0x0012CC1C File Offset: 0x0012AE1C
 		private void AddIndependentClan(Clan clan)
 		{
 			if (!this._independentClans.ContainsKey(clan))
@@ -143,16 +143,16 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x06003EB6 RID: 16054 RVA: 0x00119376 File Offset: 0x00117576
+		// Token: 0x06004234 RID: 16948 RVA: 0x0012CC42 File Offset: 0x0012AE42
 		public override void SyncData(IDataStore dataStore)
 		{
 			dataStore.SyncData<Dictionary<Clan, CampaignTime>>("_independentClans", ref this._independentClans);
 		}
 
-		// Token: 0x06003EB7 RID: 16055 RVA: 0x0011938C File Offset: 0x0011758C
+		// Token: 0x06004235 RID: 16949 RVA: 0x0012CC58 File Offset: 0x0012AE58
 		private void OnGameLoadFinished()
 		{
-			if (MBSaveLoad.LastLoadedGameVersion < ApplicationVersion.FromString("v1.2.2", 0))
+			if (MBSaveLoad.IsUpdatingGameVersion && MBSaveLoad.LastLoadedGameVersion.IsOlderThan(ApplicationVersion.FromString("v1.5.0", 0)))
 			{
 				foreach (Kingdom kingdom in Kingdom.All)
 				{
@@ -164,10 +164,10 @@ namespace TaleWorlds.CampaignSystem.CampaignBehaviors
 			}
 		}
 
-		// Token: 0x040012B1 RID: 4785
+		// Token: 0x040013CF RID: 5071
 		private const float SurvivalDurationForIndependentClanInDays = 28f;
 
-		// Token: 0x040012B2 RID: 4786
+		// Token: 0x040013D0 RID: 5072
 		private Dictionary<Clan, CampaignTime> _independentClans = new Dictionary<Clan, CampaignTime>();
 	}
 }
