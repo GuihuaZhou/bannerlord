@@ -197,20 +197,46 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             if (!IsPlayerKingdom(decision))
                 return;
 
-            var text = ElectionText(decision, "{=MP_ResolutionPlanned}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {RULER} selected {RECIPIENT}. council={COUNCIL} support={RATE}% override cost={COST}");
+            var text = ElectionText(decision, "{=MP_ResolutionPlanned}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {RULER} selected {RECIPIENT}. council={COUNCIL} support={RATE}% override cost={COST}, type={KIND}, candidates={CANDIDATES}, voters={VOTERS}, votes={VOTES}, investment={INVESTMENT}, participation={PARTICIPATION}, ordinary={ORDINARY}, total={TOTAL}, stock={STOCK}");
             text.SetTextVariable("RULER", plan.Ruler.Name);
             text.SetTextVariable("RECIPIENT", plan.Recipient.Name);
             text.SetTextVariable("COUNCIL", plan.Recommended?.Name ?? new TextObject("{=MP_ElectionNone}None"));
             text.SetTextVariable("RATE", plan.Recommended == null ? "0" : plan.Election.GetSupportRate(plan.Recommended).ToString("0.##"));
             text.SetTextVariable("COST", plan.OverrideCost);
+            text.SetTextVariable("KIND", plan.Kind);
+            text.SetTextVariable("CANDIDATES", plan.Evaluations.Count);
+            text.SetTextVariable("VOTERS", plan.Election.EligibleVoters.Count);
+            text.SetTextVariable("VOTES", plan.Election.TotalVotes);
+            text.SetTextVariable("INVESTMENT", plan.Investment.ToString());
+            text.SetTextVariable("PARTICIPATION", FormatPoliticalValue(plan.Investment / (100.0 * plan.Election.EligibleVoters.Count)));
+            text.SetTextVariable("ORDINARY", plan.Selected.OrdinaryCost);
+            text.SetTextVariable("TOTAL", plan.Selected.TotalCost.ToString());
+            text.SetTextVariable("STOCK", FormatPoliticalValue(plan.Selected.Stock));
             ModLogger.FileInfo(text.ToString());
 
-            foreach (var score in plan.Scores)
+            foreach (var row in plan.Evaluations)
             {
-                var detail = ElectionText(decision, "{=MP_ResolutionScore}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {RULER} scored {CLAN} at {SCORE}.");
-                detail.SetTextVariable("RULER", plan.Ruler.Name);
-                detail.SetTextVariable("CLAN", score.Key.Name);
-                detail.SetTextVariable("SCORE", score.Value.ToString("0.##"));
+                var detail = ElectionText(decision, "{=MP_ResolutionCandidate}[Fief ruling] {KINGDOM} / {SETTLEMENT}: {CLAN}, votes={VOTES}, standard investment={INVESTMENT}, current strength={CURRENT}, projected strength={PROJECTED}, ruler strength={RULER_POWER}, relation={RELATION}, loyalty={LOYALTY}, affinity={AFFINITY}, opposition={OPPOSITION}, support={SUPPORT}, threat={THREAT}, benefit={BENEFIT}, raw override={RAW}, override={EXTRA}, ordinary={ORDINARY}, stock={STOCK}, subjective cost={SUBJECTIVE}, net={NET}, restriction={RESTRICTION}");
+                detail.SetTextVariable("CLAN", row.Candidate.Name);
+                detail.SetTextVariable("VOTES", plan.Election.GetVoteCount(row.Candidate));
+                detail.SetTextVariable("INVESTMENT", row.Investment.ToString());
+                detail.SetTextVariable("CURRENT", FormatPoliticalValue(row.Interest?.Current));
+                detail.SetTextVariable("PROJECTED", FormatPoliticalValue(row.Interest?.Projected));
+                detail.SetTextVariable("RULER_POWER", FormatPoliticalValue(row.Interest?.Ruler));
+                detail.SetTextVariable("RELATION", FormatPoliticalValue(row.Interest?.Relation));
+                detail.SetTextVariable("LOYALTY", FormatPoliticalValue(row.Interest?.Loyalty));
+                detail.SetTextVariable("AFFINITY", FormatPoliticalValue(row.Interest?.Affinity));
+                detail.SetTextVariable("OPPOSITION", FormatPoliticalValue(row.Interest?.Opposition));
+                detail.SetTextVariable("SUPPORT", FormatPoliticalValue(row.Interest?.Support));
+                detail.SetTextVariable("THREAT", FormatPoliticalValue(row.Interest?.Threat));
+                detail.SetTextVariable("BENEFIT", FormatPoliticalValue(row.Interest?.Benefit));
+                detail.SetTextVariable("RAW", FormatPoliticalValue(row.Raw));
+                detail.SetTextVariable("EXTRA", row.OverrideCost);
+                detail.SetTextVariable("ORDINARY", row.OrdinaryCost);
+                detail.SetTextVariable("STOCK", FormatPoliticalValue(row.Stock));
+                detail.SetTextVariable("SUBJECTIVE", FormatPoliticalValue(row.Interest != null && row.Blocked == null ? (double?)row.Subjective : null));
+                detail.SetTextVariable("NET", FormatPoliticalValue(row.Interest != null && row.Blocked == null ? (double?)row.Net : null));
+                detail.SetTextVariable("RESTRICTION", row.Blocked ?? "None");
                 ModLogger.FileDebug(detail.ToString());
             }
 
@@ -238,7 +264,13 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             if (!IsPlayerKingdom(plan.Election.Decision))
                 return;
 
-            var text = ElectionText(plan.Election.Decision, "{=MP_ResolutionCompleted}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT}.");
+            var template = plan.Kind switch
+            {
+                "NoApplicantsFallback" => "{=MP_ResolutionFallback}[Fief ruling] {KINGDOM} awarded {SETTLEMENT} to its ruler {RECIPIENT} because nobody applied.",
+                "NoEffectiveVotes" => "{=MP_ResolutionNoVotes}[Fief ruling] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT} without a weighted council vote.",
+                _ => "{=MP_ResolutionCompleted}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT}."
+            };
+            var text = ElectionText(plan.Election.Decision, template);
             text.SetTextVariable("RECIPIENT", plan.Recipient.Name);
             if (plan.Recommended != null && !plan.Election.HighestVoteClans.Contains(plan.Recipient))
             {

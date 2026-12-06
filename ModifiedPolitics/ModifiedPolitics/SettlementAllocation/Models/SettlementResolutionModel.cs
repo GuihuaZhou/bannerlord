@@ -24,62 +24,138 @@ namespace ModifiedPolitics.SettlementAllocation.Models
 
         internal static bool IsReady => SupportSetter != null && WinChanceSetter != null;
 
-        /// <summary>Uses current legal recipients, scores each once, and draws at most one override decision.</summary>
-        internal SettlementResolutionResult Calculate(SettlementElectionResult election, Clan ruler, Clan explicitRecipient = null)
+        /// <summary>Only claimants may receive the fief, with a sole fallback for a legal ruler.</summary>
+        internal static IReadOnlyList<Clan> GetLegalRecipients(SettlementElectionResult election, Clan ruler)
         {
-            var decision = election.Decision;
-            var outcomes = election.EligibleClans.OrderBy(clan => clan.StringId, StringComparer.Ordinal)
-                .ToDictionary(clan => clan, clan => CreateOutcome(election, clan));
-            var votes = election.Votes.Where(vote => vote.VoteWeight > 0 && vote.Target != null).ToArray();
-            foreach (var vote in votes)
-                outcomes[vote.Target].AddSupport(new Supporter(vote.Voter) { SupportWeight = Weight(vote.VoteWeight) });
+            if (ruler == null || !election.EligibleVoters.Contains(ruler))
+                return Array.Empty<Clan>();
 
-            var scores = outcomes.ToDictionary(pair => pair.Key, pair => ScoreRulerSupport(decision, ruler, (SettlementClaimantDecision.ClanAsDecisionOutcome)pair.Value));
-            var ranked = outcomes.Keys.OrderByDescending(clan => scores[clan]).ThenBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
-            var preferred = ranked.First();
-            var recommended = ranked.FirstOrDefault(clan => election.HighestVoteClans.Contains(clan));
-            var recipient = recommended ?? preferred;
-            int overrideCost = 0;
-            if (explicitRecipient != null)
-            {
-                bool overridesCouncil = recommended != null && !election.HighestVoteClans.Contains(explicitRecipient);
-                if (overridesCouncil && !decision.IsKingsVoteAllowed)
-                    return null;
+            if (election.ClaimantClans.Count == 0)
+                return new[] { ruler };
 
-                recipient = explicitRecipient;
-                if (overridesCouncil)
-                    overrideCost = OverrideCost(decision, outcomes[recommended], outcomes[recipient]);
-            }
-            else if (recommended != null && preferred != recommended && decision.IsKingsVoteAllowed)
-            {
-                int cost = OverrideCost(decision, outcomes[recommended], outcomes[preferred]);
-                var rulerVote = votes.FirstOrDefault(vote => vote.Voter == ruler);
-                int ordinary = rulerVote == null ? 0 : GetOrdinaryCost(election, outcomes[rulerVote.Target], rulerVote, preferred);
-                float available = ruler.Influence - ordinary;
-                float difference = Math.Min(scores[preferred] - scores[recommended], available);
-                float threshold = 300f + cost;
-                if (available >= cost && difference > 10f && difference > threshold &&
-                    MBRandom.RandomFloat > threshold / difference)
-                {
-                    recipient = preferred;
-                    overrideCost = cost;
-                }
-            }
-
-            var costs = votes.ToDictionary(vote => vote.Voter,
-                vote => GetOrdinaryCost(election, outcomes[vote.Target], vote, recipient));
-            if (overrideCost > 0)
-            {
-                costs.TryGetValue(ruler, out int ordinary);
-                costs[ruler] = ordinary + overrideCost;
-            }
-
-            var relations = CalculateRelations(election, votes);
-            return new SettlementResolutionResult(election, ruler, recommended, recipient, overrideCost,
-                outcomes.Values.Cast<DecisionOutcome>().ToArray(), outcomes[recipient], scores, costs, relations);
+            return election.ClaimantClans.Where(election.EligibleClans.Contains).Distinct().ToArray();
         }
 
-        /// <summary>Mirrors the native fief merit formula and preserves iteration order.</summary>
+        /// <summary>Returns one batch of current player quotes, including unavailable options for display.</summary>
+        internal IReadOnlyList<SettlementRulingEvaluation> Preview(SettlementElectionResult election, Clan ruler) =>
+            Evaluate(election, ruler, true).Rows;
+
+        /// <summary>Rechecks permission and payment with current ruler stock before execution.</summary>
+        internal static string CheckPayment(SettlementClaimantDecision decision, Clan ruler, SettlementRulingEvaluation row, bool player) =>
+            SettlementOverrideCostModel.Blocked(row.IsOverride, decision.IsKingsVoteAllowed, player,
+                row.OverrideCost, row.OrdinaryCost, SettlementClaimValueModel.NonNegativeFinite(ruler.Influence));
+
+        /// <summary>Chooses a payable outcome and assembles ordinary charges and the one selected override charge.</summary>
+        internal SettlementResolutionResult Calculate(SettlementElectionResult election, Clan ruler, Clan explicitRecipient = null)
+        {
+            bool player = ruler != null && ruler == Clan.PlayerClan;
+            if (election.RequiresPlayerVote || player != (explicitRecipient != null))
+                return null;
+
+            var evaluation = Evaluate(election, ruler, player);
+            var selected = player ? evaluation.Rows.FirstOrDefault(row => row.Candidate == explicitRecipient && row.Blocked == null)
+                : SelectAi(election, evaluation.Rows);
+            if (selected == null)
+                return null;
+
+            var outcomes = evaluation.Outcomes;
+            if (election.ClaimantClans.Count > 0)
+                foreach (var outcome in outcomes.Values.Cast<SettlementClaimantDecision.ClanAsDecisionOutcome>())
+                    outcome.InitialMerit = ScoreCandidateMerit(election.Decision, outcome);
+
+            foreach (var vote in evaluation.Votes)
+                outcomes[vote.Target].AddSupport(new Supporter(vote.Voter) { SupportWeight = Weight(vote.VoteWeight) });
+
+            var costs = evaluation.Votes.ToDictionary(vote => vote.Voter,
+                vote => vote.Voter == ruler ? selected.OrdinaryCost : GetOrdinaryCost(election, outcomes[vote.Target], vote, selected.Candidate));
+            if (selected.OverrideCost > 0)
+            {
+                costs.TryGetValue(ruler, out int ordinary);
+                costs[ruler] = checked(ordinary + selected.OverrideCost);
+            }
+
+            string kind = election.ClaimantClans.Count == 0 ? "NoApplicantsFallback" :
+                evaluation.Recommended == null ? "NoEffectiveVotes" : selected.IsOverride ? "Override" : "CouncilChoice";
+            return new SettlementResolutionResult(election, ruler, evaluation.Recommended, selected.Candidate,
+                selected.OverrideCost, outcomes.Values.ToArray(), outcomes[selected.Candidate], evaluation.Rows, selected,
+                evaluation.TotalInvestment, kind, costs, CalculateRelations(election, evaluation.Votes));
+        }
+
+        /// <summary>Ranks payable choices deterministically by net interest, council status, and votes.</summary>
+        internal static SettlementRulingEvaluation SelectAi(SettlementElectionResult election, IEnumerable<SettlementRulingEvaluation> rows) =>
+            rows.Where(row => row.Blocked == null).OrderByDescending(row => row.Net)
+                .ThenByDescending(row => election.HighestVoteClans.Contains(row.Candidate))
+                .ThenByDescending(row => election.GetVoteCount(row.Candidate))
+                .ThenBy(row => row.Candidate.StringId, StringComparer.Ordinal).FirstOrDefault();
+
+        private static (SettlementRulingEvaluation[] Rows, Dictionary<Clan, DecisionOutcome> Outcomes,
+            ClanVote[] Votes, Clan Recommended, long TotalInvestment) Evaluate(SettlementElectionResult election, Clan ruler, bool player)
+        {
+            var recipients = GetLegalRecipients(election, ruler);
+            var outcomes = recipients.OrderBy(clan => clan.StringId, StringComparer.Ordinal)
+                .ToDictionary(clan => clan, clan => CreateOutcome(election, clan));
+            if (outcomes.Count == 0 || election.RequiresPlayerVote)
+                return (Array.Empty<SettlementRulingEvaluation>(), outcomes, Array.Empty<ClanVote>(), null, 0);
+
+            var investments = recipients.ToDictionary(clan => clan, clan => 0L);
+            var votes = new List<ClanVote>();
+            var voters = new HashSet<Clan>(election.EligibleVoters);
+            var recorded = new HashSet<Clan>();
+            foreach (var vote in election.Votes)
+            {
+                int nominal = SettlementOverrideCostModel.Investment(vote.VoteWeight);
+                if (!voters.Contains(vote.Voter) || !recorded.Add(vote.Voter) ||
+                    (vote.Target != null && !election.ClaimantClans.Contains(vote.Target)) ||
+                    (nominal > 0 && (vote.Target == null || !investments.ContainsKey(vote.Target) || vote.Influence <= 0)) ||
+                    (nominal == 0 && vote.Influence != 0))
+                    throw new InvalidOperationException("Invalid settlement election vote.");
+
+                if (nominal == 0)
+                    continue;
+                investments[vote.Target] += nominal;
+                votes.Add(vote);
+            }
+
+            long total = investments.Values.Sum();
+            var recommended = election.HighestVoteClans.OrderByDescending(clan => investments[clan])
+                .ThenBy(clan => clan.StringId, StringComparer.Ordinal).FirstOrDefault();
+            var decision = election.Decision;
+            bool privilege = total > 0 && decision.Kingdom.ActivePolicies.Contains(DefaultPolicies.RoyalPrivilege);
+            bool allowed = decision.IsKingsVoteAllowed;
+            int? quote = null;
+            var rulerVote = votes.FirstOrDefault(vote => vote.Voter == ruler);
+            double stock = SettlementClaimValueModel.NonNegativeFinite(ruler.Influence);
+            var leader = ruler.Leader;
+            double selfValue = election.AiClaimEvaluations.FirstOrDefault(row => row.Clan == ruler)?.Value.ClanValue ?? 0;
+            bool scorePolitics = !player && election.ClaimantClans.Count != 0;
+            bool authoritarian = scorePolitics && leader.GetTraitLevel(DefaultTraits.Authoritarian) > 0;
+            bool oligarchic = scorePolitics && leader.GetTraitLevel(DefaultTraits.Oligarchic) > 0;
+            bool egalitarian = scorePolitics && leader.GetTraitLevel(DefaultTraits.Egalitarian) > 0;
+            int honor = scorePolitics ? leader.GetTraitLevel(DefaultTraits.Honor) : 0;
+            int valor = scorePolitics ? leader.GetTraitLevel(DefaultTraits.Valor) : 0;
+            int calculating = scorePolitics ? leader.GetTraitLevel(DefaultTraits.Calculating) : 0;
+            var rows = new List<SettlementRulingEvaluation>();
+            foreach (var candidate in outcomes.Keys)
+            {
+                bool overriding = recommended != null && !election.HighestVoteClans.Contains(candidate);
+                double raw = overriding ? SettlementOverrideCostModel.Raw(voters.Count, total, investments[recommended], investments[candidate]) : 0;
+                if (raw > 0 && !quote.HasValue)
+                    quote = decision.GetInfluenceCostOfSupport(ruler, Weight(3));
+                int extra = SettlementOverrideCostModel.Price(raw, quote.GetValueOrDefault(), privilege);
+                int ordinary = rulerVote == null ? 0 : GetOrdinaryCost(election, outcomes[rulerVote.Target], rulerVote, candidate);
+                string blocked = SettlementOverrideCostModel.Blocked(overriding, allowed, player, extra, ordinary, stock);
+                var interest = scorePolitics ? RulerPoliticalInterestModel.Evaluate(election, ruler, candidate, selfValue,
+                    authoritarian, oligarchic, egalitarian, FactionManager.GetRelationBetweenClans) : null;
+                double subjective = !player && blocked == null ?
+                    SettlementOverrideCostModel.SubjectiveCost(extra, stock, honor, valor, calculating) : 0;
+                rows.Add(new SettlementRulingEvaluation(candidate, overriding, investments[candidate], raw,
+                    extra, ordinary, stock, blocked, interest, subjective));
+            }
+
+            return (rows.ToArray(), outcomes, votes.ToArray(), recommended, total);
+        }
+
+        /// <summary>Preserves legacy merit for native outcome consumers. Royal ranking uses political interest.</summary>
         private static float ScoreCandidateMerit(SettlementClaimantDecision decision, SettlementClaimantDecision.ClanAsDecisionOutcome clanAsDecisionOutcome)
         {
             Clan clan = clanAsDecisionOutcome.Clan;
@@ -140,41 +216,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             return ((float)clan.Tier * 30f + num8 / 10f + num9 + num11 + num10 + num13 + num12) / (num + settlementValueForFaction) * num7 * 200000f;
         }
 
-        /// <summary>Mirrors the native chooser support score without creating an election.</summary>
-        private static float ScoreRulerSupport(SettlementClaimantDecision decision, Clan clan, SettlementClaimantDecision.ClanAsDecisionOutcome clanAsDecisionOutcome)
-        {
-            float num = clanAsDecisionOutcome.InitialMerit;
-            int traitLevel = clan.Leader.GetTraitLevel(DefaultTraits.Honor);
-            num *= MathF.Clamp(1f + (float)traitLevel, 0f, 2f);
-            if (clanAsDecisionOutcome.Clan == clan)
-            {
-                float settlementValueForFaction = decision.Settlement.GetSettlementValueForFaction(clan);
-                num += 0.2f * settlementValueForFaction * Campaign.Current.Models.DiplomacyModel.DenarsToInfluence();
-            }
-            else
-            {
-                float num2 = (clanAsDecisionOutcome.Clan != clan) ? ((float)FactionManager.GetRelationBetweenClans(clanAsDecisionOutcome.Clan, clan)) : 100f;
-                int traitLevel2 = clan.Leader.GetTraitLevel(DefaultTraits.Calculating);
-                num *= MathF.Clamp(1f + (float)traitLevel2, 0f, 2f);
-                float num3 = num2 * 0.2f * (float)traitLevel2;
-                num += num3;
-            }
-            int traitLevel3 = clan.Leader.GetTraitLevel(DefaultTraits.Calculating);
-            float num4 = (traitLevel3 > 0) ? (0.4f - (float)MathF.Min(2, traitLevel3) * 0.1f) : (0.4f + (float)MathF.Min(2, MathF.Abs(traitLevel3)) * 0.1f);
-            float num5 = 1f - num4 * 1.5f;
-            num *= num5;
-            float num6 = (clan == clanAsDecisionOutcome.Clan) ? 2f : 1f;
-            return num * num6;
-        }
-
-        private static int OverrideCost(SettlementClaimantDecision decision, DecisionOutcome recommended, DecisionOutcome recipient) =>
-            Math.Max(0, Campaign.Current.Models.ClanPoliticsModel
-                .GetInfluenceRequiredToOverrideKingdomDecision(recommended, recipient, decision));
-
         private static DecisionOutcome CreateOutcome(SettlementElectionResult election, Clan clan)
         {
             var outcome = new SettlementClaimantDecision.ClanAsDecisionOutcome(clan);
-            outcome.InitialMerit = ScoreCandidateMerit(election.Decision, outcome);
             outcome.SetSponsor(clan);
             SupportSetter.Invoke(outcome, new object[] { election.GetVoteCount(clan) / (election.TotalVotes + 0.001f) });
             WinChanceSetter.Invoke(outcome, new object[] { election.GetSupportRate(clan) / 100f });

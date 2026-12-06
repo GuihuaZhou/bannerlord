@@ -11,9 +11,10 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class SettlementElectionResult
     {
         internal SettlementElectionResult(SettlementClaimantDecision decision, Clan[] eligibleClans,
-            Clan[] eligibleVoters, Clan[] claimants, ClanVote[] votes, bool requiresPlayerVote, SettlementClaimEvaluation[] evaluations, ClanPoliticalPowerSnapshot power, SettlementCooperationVote[] cooperation)
+            Clan[] eligibleVoters, Clan[] claimants, ClanVote[] votes, bool requiresPlayerVote, SettlementClaimEvaluation[] evaluations, ClanPoliticalPowerSnapshot power, SettlementCooperationVote[] cooperation, Clan preparedRuler = null)
         {
             Decision = decision;
+            PreparedRuler = preparedRuler ?? decision?.Kingdom?.RulingClan;
             Power = power;
             Cooperation = Array.AsReadOnly(cooperation.ToArray());
             AiClaimEvaluations = Array.AsReadOnly(evaluations.ToArray());
@@ -30,6 +31,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
 
         internal ClanPoliticalPowerSnapshot Power { get; }
         internal IReadOnlyList<SettlementCooperationVote> Cooperation { get; }
+        internal Clan PreparedRuler { get; }
         internal SettlementClaimantDecision Decision { get; }
         internal IReadOnlyList<Clan> EligibleClans { get; }
         internal IReadOnlyList<Clan> EligibleVoters { get; }
@@ -45,7 +47,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         /// <summary>Adds the confirmed player vote to the existing immutable AI tally.</summary>
         internal SettlementElectionResult WithPlayerVote(ClanVote vote) =>
             new SettlementElectionResult(Decision, EligibleClans.ToArray(), EligibleVoters.ToArray(),
-                ClaimantClans.ToArray(), Votes.Concat(new[] { vote }).ToArray(), false, AiClaimEvaluations.ToArray(), Power, Cooperation.ToArray());
+                ClaimantClans.ToArray(), Votes.Concat(new[] { vote }).ToArray(), false, AiClaimEvaluations.ToArray(), Power, Cooperation.ToArray(), PreparedRuler);
 
         /// <summary>Derives the tally directly from the immutable vote records.</summary>
         internal int GetVoteCount(Clan clan) => Votes.Where(vote => vote.Target == clan).Sum(vote => vote.VoteWeight);

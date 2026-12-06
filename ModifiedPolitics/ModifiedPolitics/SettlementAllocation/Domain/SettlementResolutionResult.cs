@@ -1,4 +1,6 @@
 // Runtime settlement plan. Native campaign objects remain authoritative until execution.
+using System;
+using System.Linq;
 using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
@@ -9,7 +11,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     {
         internal SettlementResolutionResult(SettlementElectionResult election, Clan ruler, Clan recommended,
             Clan recipient, int overrideCost, IReadOnlyList<DecisionOutcome> outcomes, DecisionOutcome chosen,
-            IReadOnlyDictionary<Clan, float> scores, IReadOnlyDictionary<Clan, int> costs, IReadOnlyList<(Hero Voter, Hero Candidate, int Delta)> relations)
+            SettlementRulingEvaluation[] evaluations, SettlementRulingEvaluation selected, long investment, string kind, IReadOnlyDictionary<Clan, int> costs, IReadOnlyList<(Hero Voter, Hero Candidate, int Delta)> relations)
         {
             Election = election;
             Ruler = ruler;
@@ -18,7 +20,10 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             OverrideCost = overrideCost;
             Outcomes = outcomes;
             Chosen = chosen;
-            Scores = scores;
+            Evaluations = Array.AsReadOnly(evaluations.ToArray());
+            Selected = selected;
+            Investment = investment;
+            Kind = kind;
             Costs = costs;
             Relations = relations;
         }
@@ -30,7 +35,10 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal int OverrideCost { get; }
         internal IReadOnlyList<DecisionOutcome> Outcomes { get; }
         internal DecisionOutcome Chosen { get; }
-        internal IReadOnlyDictionary<Clan, float> Scores { get; }
+        internal IReadOnlyList<SettlementRulingEvaluation> Evaluations { get; }
+        internal SettlementRulingEvaluation Selected { get; }
+        internal long Investment { get; }
+        internal string Kind { get; }
         internal IReadOnlyDictionary<Clan, int> Costs { get; }
         internal IReadOnlyList<(Hero Voter, Hero Candidate, int Delta)> Relations { get; }
     }

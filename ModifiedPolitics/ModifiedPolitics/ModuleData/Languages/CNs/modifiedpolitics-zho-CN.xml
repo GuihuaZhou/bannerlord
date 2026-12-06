@@ -609,13 +609,18 @@
     <string id="MP_PowerStrong" text="强大" />
     <string id="MP_PowerVeryStrong" text="非常强大" />
     <string id="MP_CooperationEvaluation" text="[封地分配] {KINGDOM} / {SETTLEMENT}：合作顺序={ORDER}/{COUNT}，投票氏族={VOTER}，最佳候选={BEST}，最高威胁氏族={HIGHEST}（{MAX}），预期自身实力={OBSERVER}，预期候选实力={CANDIDATE}，基础威胁={BASE}，氏族关系={RELATION}，关系系数={RELATION_FACTOR}，威权／寡头／平等={TRAITS}，政治倾向系数={IDEOLOGY}，政治威胁={THREAT}，制衡收益={BALANCE}，自身票={SELF}，已有外部支持氏族={SUPPORTERS}，外部票={EXTERNAL}，竞争力={COMPETITION}，合作收益={SCORE}，影响力={INFLUENCE}，慷慨={GENEROSITY}，精于算计={CALCULATING}，性格系数={PERSONALITY}，投入上限={LIMIT}，名义档位={NOMINAL}，实际档位={TIER}，报价={COST}，原因={REASON}，异常报价={INVALID}。" />
-    <string id="MP_ResolutionPlanned" text="[封地分配] {KINGDOM}的{SETTLEMENT}由{RULER}裁决授予{RECIPIENT}。议会推荐={COUNCIL}，推荐支持率={RATE}%，推翻费用={COST}" />
+    <string id="MP_ResolutionPlanned" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{RULER}选择{RECIPIENT}，议会代表={COUNCIL}，支持率={RATE}%，推翻费={COST}，类型={KIND}，候选数={CANDIDATES}，投票氏族数={VOTERS}，有效票数={VOTES}，标准投入={INVESTMENT}，投入率={PARTICIPATION}，普通费用={ORDINARY}，合计={TOTAL}，君主库存={STOCK}。" />
+    <string id="MP_ResolutionCandidate" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{CLAN}，票数={VOTES}，标准投入={INVESTMENT}，当前实力={CURRENT}，获封后实力={PROJECTED}，同情景君主实力={RULER_POWER}，关系={RELATION}，忠诚倾向={LOYALTY}，亲近大贵族={AFFINITY}，敌对大贵族={OPPOSITION}，扶持收益={SUPPORT}，威胁成本={THREAT}，政治收益={BENEFIT}，原始推翻费={RAW}，实际推翻费={EXTRA}，普通费用={ORDINARY}，君主库存={STOCK}，主观成本={SUBJECTIVE}，净收益={NET}，限制={RESTRICTION}。" />
+    <string id="MP_ResolutionFallback" text="[封地裁决] {KINGDOM}无人申请{SETTLEMENT}，由统治氏族{RECIPIENT}接收。" />
+    <string id="MP_ResolutionNoVotes" text="[封地裁决] {KINGDOM}在议会无有效票时将{SETTLEMENT}授予{RECIPIENT}。" />
+    <string id="MP_ElectionRulingQuoteChanged" text="裁决条件已变化，请查看当前选项后重新确认。" />
+    <string id="MP_ElectionOverridesCouncil" text="推翻议会推荐" />
+    <string id="MP_ElectionRulerFallback" text="无人申请，由统治氏族接收" />
     <string id="MP_ResolutionCompleted" text="[封地分配] {KINGDOM}已将{SETTLEMENT}授予{RECIPIENT}。" />
     <string id="MP_ResolutionRejected" text="[封地分配] {KINGDOM}未能完成{SETTLEMENT}分配。原因={REASON}" />
     <string id="MP_ResolutionFailed" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配执行失败。阶段={STAGE}，错误={ERROR}" />
     <string id="MP_ResolutionCost" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{CLAN}支付{COST}影响力。" />
     <string id="MP_ResolutionRelation" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{VOTER}与{CANDIDATE}的预定关系变化为{DELTA}。" />
-    <string id="MP_ResolutionScore" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{RULER}对{CLAN}的支持评分为{SCORE}。" />
     <string id="MP_ResolutionOverride" text="[封地分配] {KINGDOM}推翻议会推荐的{COUNCIL}，将{SETTLEMENT}授予{RECIPIENT}。推翻费用={COST}" />
     <string id="MP_ElectionTitle" text="封地分配" />
     <string id="MP_ElectionSelectRecipient" text="选择获封氏族" />

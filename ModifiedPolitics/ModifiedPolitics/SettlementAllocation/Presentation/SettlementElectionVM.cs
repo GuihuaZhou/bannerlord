@@ -20,8 +20,8 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 {
     public sealed class SettlementElectionVM : ViewModel
     {
-        private readonly Dictionary<Clan, SettlementResolutionResult> _rulingPreviews =
-            new Dictionary<Clan, SettlementResolutionResult>();
+        private readonly Dictionary<Clan, SettlementRulingEvaluation> _rulingPreviews =
+            new Dictionary<Clan, SettlementRulingEvaluation>();
         private SettlementAllocationCoordinator _coordinator;
         private SettlementElectionResult _election;
         private SettlementResolutionResult _result;
@@ -238,10 +238,14 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             Options.Clear();
             _rulingPreviews.Clear();
             _chosenWeights.Clear();
-            foreach (var clan in snapshot.RequiresPlayerVote ? snapshot.ClaimantClans : snapshot.EligibleClans)
+            if (!snapshot.RequiresPlayerVote)
+                foreach (var quote in _coordinator.PreviewPlayerRuling(snapshot))
+                    _rulingPreviews.Add(quote.Candidate, quote);
+
+            var candidates = snapshot.RequiresPlayerVote ? snapshot.ClaimantClans :
+                SettlementResolutionModel.GetLegalRecipients(snapshot, Clan.PlayerClan);
+            foreach (var clan in candidates)
             {
-                if (!snapshot.RequiresPlayerVote)
-                    _rulingPreviews[clan] = _coordinator.PreviewPlayerRuling(snapshot, clan);
                 Options.Add(new SettlementElectionOptionVM(this, snapshot, clan));
             }
             if (snapshot.RequiresPlayerVote)
@@ -261,7 +265,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             }
 
             return clan != null && _rulingPreviews.TryGetValue(clan, out var plan) && plan != null &&
-                (PlayerCost(plan) == 0 || Clan.PlayerClan?.Influence >= PlayerCost(plan));
+                plan.Blocked == null && (plan.TotalCost == 0 || Clan.PlayerClan?.Influence >= plan.TotalCost);
         }
 
         internal string TierLabel(Clan clan, int weight)
@@ -282,7 +286,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             if (clan == null || election.RequiresPlayerVote)
                 return "";
 
-            var status = Label(System.Linq.Enumerable.Contains(election.ClaimantClans, clan)
+            var status = Label(election.ClaimantClans.Count == 0 ? "{=MP_ElectionRulerFallback}Ruler fallback" : System.Linq.Enumerable.Contains(election.ClaimantClans, clan)
                 ? "{=MP_ElectionClaimant}Claimant" : "{=MP_ElectionNonClaimant}Did not claim");
             if (System.Linq.Enumerable.Contains(election.HighestVoteClans, clan))
                 status += " · " + Label("{=MP_ElectionCouncilChoice}Council choice");
@@ -291,7 +295,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 return status;
 
             return _rulingPreviews.TryGetValue(clan, out var plan) && plan != null
-                ? status + "\n" + FormatCost(plan)
+                ? status + (plan.IsOverride ? "\n" + Label("{=MP_ElectionOverridesCouncil}Overrides council") : "") + "\n" + FormatCost(plan)
                 : status + "\n" + Label("{=MP_ElectionIneligible}Unavailable");
         }
 
@@ -332,9 +336,31 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 return;
 
             var decision = _election.Decision;
+            if (!_election.RequiresPlayerVote)
+            {
+                var shown = _rulingPreviews[_selected];
+                var current = System.Linq.Enumerable.FirstOrDefault(_coordinator.PreviewPlayerRuling(_election),
+                    quote => quote.Candidate == _selected);
+                if (current == null || current.Blocked != null || !current.MatchesQuote(shown))
+                {
+                    var selected = _selected;
+                    var updated = _coordinator.OpenElection(decision);
+                    if (updated != null)
+                    {
+                        Bind(updated);
+                        if (CanSelect(selected, 0))
+                            ApplySelection(selected, 0);
+                    }
+                    else
+                        CloseInternal();
+                    ShowMessage(new TextObject("{=MP_ElectionRulingQuoteChanged}Ruling terms have changed. Review the current options and confirm again."));
+                    return;
+                }
+            }
+
             bool accepted = _election.RequiresPlayerVote
                 ? _coordinator.SubmitPlayerVote(_election, _selected, _weight)
-                : _coordinator.SubmitPlayerRuling(_election, _selected);
+                : _coordinator.SubmitPlayerRuling(_election, _rulingPreviews[_selected]);
             if (IsResult)
                 return;
 
@@ -391,13 +417,13 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         private static int PlayerCost(SettlementResolutionResult plan) =>
             Clan.PlayerClan != null && plan.Costs.TryGetValue(Clan.PlayerClan, out var cost) ? cost : 0;
 
-        private static string FormatCost(SettlementResolutionResult plan)
+        private static string FormatCost(SettlementRulingEvaluation plan)
         {
             var text = new TextObject("{=MP_ElectionRulingCost}Vote {VOTE} · Override {OVERRIDE} · Total {TOTAL}");
-            int cost = PlayerCost(plan);
-            text.SetTextVariable("VOTE", cost - plan.OverrideCost);
+            long cost = plan.TotalCost;
+            text.SetTextVariable("VOTE", plan.OrdinaryCost);
             text.SetTextVariable("OVERRIDE", plan.OverrideCost);
-            text.SetTextVariable("TOTAL", cost);
+            text.SetTextVariable("TOTAL", cost.ToString());
             return text.ToString();
         }
 

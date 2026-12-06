@@ -182,7 +182,8 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
 
                     if (TryGetElection(decision, out var existing))
                     {
-                        if (existing.RequiresPlayerVote && !CanOpenElection(decision))
+                        if (existing.PreparedRuler != kingdom.RulingClan ||
+                            (existing.RequiresPlayerVote && !CanOpenElection(decision)))
                             CheckSnapshot(existing);
                         continue;
                     }
@@ -294,10 +295,12 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             if (!CanOpenElection(decision))
                 return null;
 
+            if (_elections.TryGetValue(decision, out var existing))
+                CheckSnapshot(existing);
             PrepareElection(decision, true);
             if (!TryGetElection(decision, out var election))
                 return null;
-            if (election.EligibleClans.Count > 0)
+            if (election.RequiresPlayerVote || SettlementResolutionModel.GetLegalRecipients(election, decision.Kingdom.RulingClan).Count > 0)
                 return election;
 
             _elections.Remove(decision);
@@ -344,36 +347,44 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             return resolved;
         }
 
-        /// <summary>Prices an explicit royal choice without consuming an AI random draw.</summary>
-        internal SettlementResolutionResult PreviewPlayerRuling(SettlementElectionResult election, Clan recipient)
+        /// <summary>Quotes the current cached election without changing votes or executing a ruling.</summary>
+        internal IReadOnlyList<SettlementRulingEvaluation> PreviewPlayerRuling(SettlementElectionResult election)
         {
             if (!CanOpenElection(election.Decision) || election.RequiresPlayerVote ||
                 election.Decision.Kingdom.RulingClan != Clan.PlayerClan ||
-                !election.EligibleClans.Contains(recipient) || !_model.GetEligibleClans(election.Decision).Contains(recipient))
-                return null;
+                !_elections.TryGetValue(election.Decision, out var cached) || !ReferenceEquals(election, cached) ||
+                !SnapshotMatches(election))
+                return Array.Empty<SettlementRulingEvaluation>();
 
-            return _resolutionModel.Calculate(election, Clan.PlayerClan, recipient);
+            return _resolutionModel.Preview(election, Clan.PlayerClan);
         }
 
-        /// <summary>Submits an explicit royal choice through the common resolution path.</summary>
-        internal bool SubmitPlayerRuling(SettlementElectionResult election, Clan recipient) =>
-            recipient != null && TryResolveElection(election, recipient);
+        /// <summary>Submits the displayed quote through the same preflight as an automatic ruling.</summary>
+        internal bool SubmitPlayerRuling(SettlementElectionResult election, SettlementRulingEvaluation shown) =>
+            shown != null && TryResolveElection(election, shown);
+
+        private bool SnapshotMatches(SettlementElectionResult election)
+        {
+            var decision = election.Decision;
+            return election.PreparedRuler == decision.Kingdom.RulingClan &&
+                new HashSet<Clan>(_model.GetEligibleClans(decision)).SetEquals(election.EligibleClans) &&
+                new HashSet<Clan>(_model.GetEligibleVoters(decision)).SetEquals(election.EligibleVoters);
+        }
 
         private bool CheckSnapshot(SettlementElectionResult election)
         {
-            var decision = election.Decision;
-            if (new HashSet<Clan>(_model.GetEligibleClans(decision)).SetEquals(election.EligibleClans) &&
-                new HashSet<Clan>(_model.GetEligibleVoters(decision)).SetEquals(election.EligibleVoters))
+            if (SnapshotMatches(election))
                 return true;
 
+            var decision = election.Decision;
             _elections.Remove(decision);
-            SettlementAllocationDiagnostics.ResolutionRejected(decision, "EligibilityChanged");
+            SettlementAllocationDiagnostics.ResolutionRejected(decision,
+                election.PreparedRuler == decision.Kingdom.RulingClan ? "EligibilityChanged" : "RulerChanged");
             return false;
         }
 
-
         /// <summary>Resolves complete ordinary voting once. Interactive choices remain pending until supplied explicitly.</summary>
-        internal bool TryResolveElection(SettlementElectionResult election, Clan playerRecipient = null)
+        internal bool TryResolveElection(SettlementElectionResult election, SettlementRulingEvaluation shown = null)
         {
             var decision = election.Decision;
             if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
@@ -382,7 +393,8 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 return false;
 
             var ruler = decision.Kingdom.RulingClan;
-            bool playerRuling = playerRecipient != null;
+            var playerRecipient = shown?.Candidate;
+            bool playerRuling = shown != null;
             if ((ruler != null && ruler == Clan.PlayerClan) != playerRuling)
                 return false;
 
@@ -397,15 +409,10 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                     return RejectResolution(decision, "InvalidDecisionOrRuler");
                 }
 
-                if (election.EligibleClans.Count == 0)
-                {
-                    return RejectResolution(decision, "NoEligibleRecipients");
-                }
-
                 if (!CheckSnapshot(election))
                     return false;
 
-                if (playerRuling && (!CanOpenElection(decision) || !election.EligibleClans.Contains(playerRecipient)))
+                if (playerRuling && (!CanOpenElection(decision) || !SettlementResolutionModel.GetLegalRecipients(election, ruler).Contains(playerRecipient)))
                     return false;
 
                 var plan = _resolutionModel.Calculate(election, ruler, playerRecipient);
@@ -414,11 +421,16 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
 
                 if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
                     decision.Kingdom.RulingClan != ruler || GetCancellationReason(decision) != null ||
-                    !_model.GetEligibleClans(decision).Contains(plan.Recipient))
+                    (!_model.GetEligibleVoters(decision).Contains(ruler) || !CheckSnapshot(election) ||
+                    !SettlementResolutionModel.GetLegalRecipients(election, ruler).Contains(plan.Recipient)))
                     return RejectResolution(decision, "PreflightChanged");
 
-                if (playerRuling && plan.Costs.TryGetValue(ruler, out int playerCost) && playerCost > 0 && !(ruler.Influence >= playerCost))
-                    return RejectResolution(decision, "InsufficientInfluence");
+                if (playerRuling && !plan.Selected.MatchesQuote(shown))
+                    return false;
+
+                string paymentProblem = SettlementResolutionModel.CheckPayment(decision, ruler, plan.Selected, playerRuling);
+                if (paymentProblem != null)
+                    return RejectResolution(decision, paymentProblem);
 
                 SettlementAllocationDiagnostics.ResolutionPlanned(plan);
                 if (!_resolutionService.Execute(plan, playerRuling || election.Votes.Any(vote => vote.Voter == Clan.PlayerClan),

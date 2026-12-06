@@ -1,0 +1,155 @@
+# Run with PowerShell 7 after building ModifiedPolitics Debug.
+$ErrorActionPreference = 'Stop'
+$module = Join-Path $PSScriptRoot '../ModifiedPolitics'
+$bin = (Resolve-Path "$module/bin/Debug/netstandard2.0").Path
+foreach ($name in 'TaleWorlds.Library', 'TaleWorlds.ObjectSystem', 'TaleWorlds.CampaignSystem', 'TaleWorlds.Core') {
+    [void][Reflection.Assembly]::LoadFrom("$bin/$name.dll")
+}
+$assets = Get-Content -Raw "$module/obj/project.assets.json" | ConvertFrom-Json
+$harmony = $assets.libraries.PSObject.Properties | Where-Object Name -like 'Lib.Harmony/*'
+$packageRoot = $assets.packageFolders.PSObject.Properties.Name | Where-Object {
+    Test-Path (Join-Path $_ "$($harmony.Value.path)/lib/netstandard2.0/0Harmony.dll")
+} | Select-Object -First 1
+if ($packageRoot) {
+    [void][Reflection.Assembly]::LoadFrom((Join-Path $packageRoot "$($harmony.Value.path)/lib/netstandard2.0/0Harmony.dll"))
+}
+$assembly = [Reflection.Assembly]::LoadFrom("$bin/ModifiedPolitics.dll")
+$static = [Reflection.BindingFlags]'Static, NonPublic'
+$instance = [Reflection.BindingFlags]'Instance, NonPublic'
+
+function Get-Model($name) {
+    $assembly.GetType("ModifiedPolitics.SettlementAllocation.Models.$name", $true)
+}
+function Get-Domain($name) {
+    $assembly.GetType("ModifiedPolitics.SettlementAllocation.Domain.$name", $true)
+}
+function Assert-Equal($actual, $expected) {
+    if ($actual -ne $expected) { throw "Expected '$expected', received '$actual'." }
+}
+function Assert-Near($actual, $expected) {
+    if ([double]::IsNaN($actual) -or [Math]::Abs($actual - $expected) -gt 1e-6) {
+        throw "Expected $expected, received $actual."
+    }
+}
+
+$cost = Get-Model SettlementOverrideCostModel
+$raw = $cost.GetMethod('Raw', $static)
+$price = $cost.GetMethod('Price', $static)
+$investment = $cost.GetMethod('Investment', $static)
+foreach ($weight in 0..3) {
+    Assert-Equal ($investment.Invoke($null,[object[]]@($weight))) @(0,20,60,100)[$weight]
+}
+foreach ($case in @(@(0,0),@(20,40),@(60,120),@(100,200),@(1000,2000))) {
+    $value = $raw.Invoke($null,[object[]]@(10,[long]$case[0],[long]$case[0],[long]0))
+    Assert-Near $value $case[1]
+    Assert-Equal ($price.Invoke($null,[object[]]@([double]$value,100,$false))) $case[1]
+}
+foreach ($case in @(@(100,375),@(200,220),@(300,0))) {
+    $value = $raw.Invoke($null,[object[]]@(10,[long]1000,[long]300,[long]$case[0]))
+    Assert-Equal ($price.Invoke($null,[object[]]@([double]$value,100,$false))) $case[1]
+}
+Assert-Near ($raw.Invoke($null,[object[]]@(10,[long]340,[long]140,[long]200))) 0
+foreach ($case in @(@(4.99,0),@(5,5),@(9.99,5),@(10,10),@(1201,1200))) {
+    Assert-Equal ($price.Invoke($null,[object[]]@([double]$case[0],100,$false))) $case[1]
+}
+Assert-Equal ($price.Invoke($null,[object[]]@([double]128,80,$false))) 100
+Assert-Equal ($price.Invoke($null,[object[]]@([double]128,80,$true))) 80
+'PASS nominal investment, incremental resistance, skill/policy and rounding'
+
+$blocked = $cost.GetMethod('Blocked', $static)
+foreach ($case in @(
+    @($true,$true,$false,1200,100,5000,$null),
+    @($true,$true,$false,1201,0,100000,'AiAbsoluteLimit'),
+    @($true,$true,$false,750,0,3000,'AiRelativeLimit'),
+    @($true,$true,$false,745,100,3000,$null),
+    @($true,$true,$false,1200,0,4800,'AiRelativeLimit'),
+    @($true,$true,$false,0,0,0,$null),
+    @($true,$true,$false,0,1,0,'InsufficientInfluence'),
+    @($true,$true,$true,1500,0,2000,$null),
+    @($true,$true,$true,400,100,500,$null),
+    @($true,$true,$true,400,101,500,'InsufficientInfluence'),
+    @($true,$false,$true,0,0,0,'KingOverrideDisallowed'),
+    @($false,$false,$true,0,0,0,$null)
+)) {
+    Assert-Equal ($blocked.Invoke($null, [object[]]@($case[0],$case[1],$case[2],$case[3],$case[4],[double]$case[5]))) $case[6]
+}
+$subjective = $cost.GetMethod('SubjectiveCost',$static)
+Assert-Near ($subjective.Invoke($null,[object[]]@(0,[double]0,2,-2,2))) 0
+Assert-Near ($subjective.Invoke($null,[object[]]@(100,[double]1000,2,-2,2))) 168
+Assert-Near ($subjective.Invoke($null,[object[]]@(100,[double]1000,-2,2,-2))) 72
+'PASS permissions, AI thresholds, player affordability, and subjective cost'
+
+$politics = Get-Model RulerPoliticalInterestModel
+$signed = $politics.GetMethod('SignedRelation',$static)
+foreach ($case in @(@(-100,-1),@(-60,-0.5),@(-20,0),@(0,0),@(20,0),@(60,0.5),@(100,1))) {
+    Assert-Near ($signed.Invoke($null,[object[]]@([int]$case[0]))) $case[1]
+}
+$loyal = $politics.GetMethod('LoyaltyTrait',$static)
+Assert-Near ($loyal.Invoke($null,[object[]]@($true,$false,$false))) 1
+Assert-Near ($loyal.Invoke($null,[object[]]@($true,$true,$false))) 0.5
+Assert-Near ($loyal.Invoke($null,[object[]]@($false,$true,$true))) -1
+$noble = $politics.GetMethod('NobleWeight',$static)
+Assert-Near ($noble.Invoke($null,[object[]]@([double]1.5))) (1.0 / 3)
+$conc = $politics.GetMethod('Concentration',$static)
+Assert-Near ($conc.Invoke($null,[object[]]@([double]3))) (1.0 / 3)
+$threat = $politics.GetMethod('DirectThreat',$static)
+foreach ($case in @(@(0.5,0),@(0.75,0.125),@(1,0.4),@(1.25,0.675),@(1.5,0.8),@(2,0.8))) {
+    Assert-Near ($threat.Invoke($null,[object[]]@([double]$case[0],[double]1))) $case[1]
+}
+Assert-Near ($threat.Invoke($null,[object[]]@([double]1,[double]0))) 0.8
+Assert-Near ($threat.Invoke($null,[object[]]@([double]0,[double]0))) 0
+$support = $politics.GetMethod('Support',$static)
+Assert-Near ($support.Invoke($null,[object[]]@([double]800,[double]0.5,[double]1,[double]0,[double]1))) 200
+Assert-Near ($support.Invoke($null,[object[]]@([double]800,[double]0.5,[double]1,[double]1,[double]1))) 40
+Assert-Near ($support.Invoke($null,[object[]]@([double]800,[double]1,[double]1,[double]0,[double]1))) 0
+'PASS loyalty, noble weighting, support and projected threat'
+
+$native = [TaleWorlds.CampaignSystem.Clan]
+$ruler = [Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($native)
+$applicant = [Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($native)
+$other = [Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($native)
+$eligible = [TaleWorlds.CampaignSystem.Clan[]]@($applicant,$other)
+$voters = [TaleWorlds.CampaignSystem.Clan[]]@($ruler,$applicant,$other)
+$electionType = Get-Domain SettlementElectionResult
+$electionCtor = $electionType.GetConstructors($instance)[0]
+$voteArray = [Array]::CreateInstance((Get-Domain ClanVote),0)
+$claimArray = [Array]::CreateInstance((Get-Domain SettlementClaimEvaluation),0)
+$cooperationArray = [Array]::CreateInstance((Get-Domain SettlementCooperationVote),0)
+$resolve = Get-Model SettlementResolutionModel
+$legal = $resolve.GetMethod('GetLegalRecipients',$static)
+foreach ($case in @(
+    @([TaleWorlds.CampaignSystem.Clan[]]@(), $ruler),
+    @([TaleWorlds.CampaignSystem.Clan[]]@($applicant), $applicant)
+)) {
+    $election = $electionCtor.Invoke([object[]]@($null,$eligible,$voters,$case[0],$voteArray,$false,$claimArray,$null,$cooperationArray,$ruler))
+    $choices = @($legal.Invoke($null,[object[]]@($election,$ruler)))
+    Assert-Equal $choices.Count 1
+    Assert-Equal ([object]::ReferenceEquals($choices[0],$case[1])) $true
+    Assert-Equal @($legal.Invoke($null,[object[]]@($election,$null))).Count 0
+}
+$evaluationType = Get-Domain SettlementRulingEvaluation
+$rowCtor = $evaluationType.GetConstructors($instance)[0]
+$rows = [Array]::CreateInstance($evaluationType,2)
+$rows[0] = $rowCtor.Invoke([object[]]@($ruler,$true,[long]100,[double]128,120,0,[double]2000,'AiAbsoluteLimit',$null,[double]0))
+$rows[1] = $rowCtor.Invoke([object[]]@($applicant,$false,[long]150,[double]0,0,0,[double]2000,$null,$null,[double]0))
+Assert-Equal ([object]::ReferenceEquals($resolve.GetMethod('SelectAi',$static).Invoke($null,[object[]]@($election,$rows)), $rows[1])) $true
+$changedQuote = $rowCtor.Invoke([object[]]@($applicant,$false,[long]150,[double]0,0,1,[double]2000,$null,$null,[double]0))
+$matches = $evaluationType.GetMethod('MatchesQuote',$instance)
+Assert-Equal ($matches.Invoke($rows[1],[object[]]@($rows[1]))) $true
+Assert-Equal ($matches.Invoke($rows[1],[object[]]@($changedQuote))) $false
+'PASS candidate/fallback eligibility, blocked-option scan, and changed displayed quote'
+
+[xml]$translations = Get-Content -Raw -Encoding utf8 "$module/ModuleData/Languages/CNs/modifiedpolitics-zho-CN.xml"
+$source = (Get-Content -Raw "$module/SettlementAllocation/Diagnostics/SettlementAllocationDiagnostics.cs") +
+    (Get-Content -Raw "$module/SettlementAllocation/Presentation/SettlementElectionVM.cs")
+foreach ($id in 'MP_ResolutionPlanned','MP_ResolutionCandidate','MP_ResolutionFallback','MP_ResolutionNoVotes',
+    'MP_ElectionRulingQuoteChanged','MP_ElectionOverridesCouncil','MP_ElectionRulerFallback') {
+    $nodes = @($translations.SelectNodes("//*[@id='$id']"))
+    $english = [regex]::Match($source, ('\{=' + $id + '\}([^"]*)'))
+    Assert-Equal $nodes.Count 1
+    Assert-Equal $english.Success $true
+    $baseFields = [regex]::Matches($english.Groups[1].Value, '\{[A-Z_]+\}').Value | Sort-Object
+    $translatedFields = [regex]::Matches($nodes[0].text, '\{[A-Z_]+\}').Value | Sort-Object
+    Assert-Equal ($baseFields -join ',') ($translatedFields -join ',')
+}
+'PASS localization keys and placeholder parity'
