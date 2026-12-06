@@ -5,6 +5,7 @@ using ModifiedArmy.ForceManagement.Behaviors;
 using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.ForceManagement.Missions;
 using ModifiedArmy.ForceManagement.Services;
+using ModifiedArmy.Models.Fief;
 using ModifiedArmy.PartyManagement.Bindings;
 using ModifiedArmy.PartyManagement.Diagnostics;
 using ModifiedArmy.PartyManagement.Models;
@@ -31,20 +32,22 @@ namespace ModifiedArmy.PartyManagement.Services
             PartySettlementBindingBehavior bindings = Campaign.Current?.GetCampaignBehavior<PartySettlementBindingBehavior>();
             AiForcePlanningBehavior planning = Campaign.Current?.GetCampaignBehavior<AiForcePlanningBehavior>();
             var evaluations = new List<PartyCreationSiteResult>();
-            var rejectionCounts = new Dictionary<string, int>();
             int requiredNewTroops = Math.Max(0, MinimumPartyMembers -
                 PlannedLordPartySubjectFactory.InitialMemberCount);
-            _sites.FindEligibleBase(
-                leader, leader.Clan, requiredNewTroops, evaluations);
-            PartyCreationSiteResult representative = evaluations
-                .OrderByDescending(item => item.BindingEligible)
-                .ThenByDescending(item => item.EstimatedCombinedRegulars)
-                .ThenBy(item => item.Distance).FirstOrDefault();
-            // Candidate detail output is intentionally disabled.
-                /* Logging optimization: LogSite(leader, representative, attemptId, "Evaluated", representative.RejectionReason); */;
-            if (bindings == null || planning == null)
+            try
             {
-                LogNoCandidate(leader, representative, evaluations, attemptId, "CreationServicesUnavailable");
+                _sites.FindEligibleBase(leader, leader.Clan, requiredNewTroops, evaluations);
+            }
+            catch (Exception exception)
+            {
+                PartyCreationDryRunDiagnostics.Log(leader, null, attemptId,
+                    false, null, null, "FindEligibleBase: " + exception.Message);
+                throw;
+            }
+            if (bindings == null || planning == null ||
+                Campaign.Current?.GetCampaignBehavior<FiefPartyManager>() == null)
+            {
+                PartyCreationDiagnostics.ServiceUnavailable(leader, attemptId);
                 return null;
             }
 
@@ -60,14 +63,12 @@ namespace ModifiedArmy.PartyManagement.Services
                 if (!bindings.TryReserveForCreation(leader, leader.Clan,
                         candidate.Settlement, out PendingPartyCreation token))
                 {
-                    CountRejection(rejectionCounts, "ReservationRejected");
                     continue;
                 }
                 InitialMobilizationPreview preview = RunSingleDryRun(
                     leader, candidate.Settlement, token, attemptId);
                 if (preview?.Approved != true)
                 {
-                    CountRejection(rejectionCounts, preview?.RejectReason ?? "PreviewFailed");
                     bindings.CancelCreationReservation(token);
                     continue;
                 }
@@ -81,37 +82,43 @@ namespace ModifiedArmy.PartyManagement.Services
                 }
                 else bindings.CancelCreationReservation(token);
             }
-            if (selectedPreview == null)
-            {
-                LogNoCandidate(leader, representative, evaluations, attemptId, "NoApprovedCreationBase", rejectionCounts);
-                return null;
-            }
+            if (selectedPreview == null) return null;
 
-            PartyCreationDiagnostics.Prepared(leader, selectedSite.Settlement,
-                attemptId, selectedPreview.ApprovedFiefCount, selectedPreview.ApprovedGarrisonCount);
             MobileParty party = null;
             bool bindingCommitted = false;
             bool liveRecruitmentStarted = false;
+            string failureReason = null;
+            string stage = "RemoveGovernor";
             try
             {
                 if (leader.GovernorOf != null) ChangeGovernorAction.RemoveGovernorOf(leader);
+                stage = "SpawnLordParty";
                 using (PartyCreationScope.Begin(leader))
                     party = MobilePartyHelper.SpawnLordParty(leader, selectedSite.Settlement);
                 if (party == null)
+                {
+                    failureReason = "SpawnReturnedNull";
                     return Fail(bindings, planning, leader, party, selectedToken,
-                        selectedSite, selectedPreview, attemptId, "SpawnReturnedNull", false);
+                        attemptId, failureReason, ref stage);
+                }
 
+                stage = "CommitBinding";
                 if (!bindings.TryCommitCreation(selectedToken, party))
+                {
+                    failureReason = "BindingCommitRejected";
                     return Fail(bindings, planning, leader, party, selectedToken,
-                        selectedSite, selectedPreview, attemptId, "BindingCommitRejected", false);
+                        attemptId, failureReason, ref stage);
+                }
                 bindingCommitted = true;
 
+                stage = "EnterSettlement";
                 using (PartyCreationInitializationScope.Begin(party))
                     EnterSettlementAction.ApplyForParty(party, selectedSite.Settlement);
                 liveRecruitmentStarted = true;
+                stage = "InitialRecruitment";
                 InitialMobilizationCommitResult result =
                     new InitialPartyMobilizationCommitter().Commit(party, selectedPreview);
-                LogCommit(leader, party, selectedSite, selectedPreview, result, attemptId);
+                PartyCreationDiagnostics.Commit(leader, party, selectedPreview, result);
                 // A live shortfall is ordinary replenishment work. Once the
                 // party is validly spawned and bound, keep it regardless of
                 // how much the current sources can provide.
@@ -121,19 +128,42 @@ namespace ModifiedArmy.PartyManagement.Services
             {
                 string reason = "CreationTransactionException:" + exception.GetType().Name;
                 bool retain = liveRecruitmentStarted;
-                LogException(leader, party, selectedSite, selectedPreview, attemptId, reason, retain);
+                PartyCreationDiagnostics.Exception(leader, party, attemptId, stage, exception, retain, failureReason);
+                failureReason = failureReason ?? reason;
                 if (retain) return party;
                 if (party?.IsActive == true)
                 {
-                    planning.CancelTask(party, reason);
-                    if (bindingCommitted) bindings.ReleasePartyBindings(party, reason);
-                    DestroyPartyAction.Apply(null, party);
+                    try
+                    {
+                        stage = "CancelTask";
+                        planning.CancelTask(party, reason);
+                        stage = "ReleaseBindings";
+                        if (bindingCommitted) bindings.ReleasePartyBindings(party, reason);
+                        stage = "DestroyParty";
+                        DestroyPartyAction.Apply(null, party);
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        PartyCreationDiagnostics.Exception(leader, party, attemptId,
+                            stage, cleanupException, false, failureReason);
+                        throw;
+                    }
                 }
                 return null;
             }
             finally
             {
-                if (!bindingCommitted) bindings.CancelCreationReservation(selectedToken);
+                if (!bindingCommitted)
+                {
+                    try { bindings.CancelCreationReservation(selectedToken); }
+                    catch (Exception cleanupException)
+                    {
+                        PartyCreationDiagnostics.Exception(leader, party, attemptId,
+                            "CancelReservation", cleanupException, false,
+                            failureReason ?? "CreationBindingNotCommitted");
+                        throw;
+                    }
+                }
             }
         }
 
@@ -165,11 +195,20 @@ namespace ModifiedArmy.PartyManagement.Services
             catch (Exception exception)
             {
                 failure = stage + ":" + exception.ToString().Replace('\r', ' ').Replace('\n', ' ');
-                after = PartyCreationDryRunDiagnostics.Capture(leader, settlement);
-                noMutation = before?.SameAs(after) == true;
+                try
+                {
+                    after = PartyCreationDryRunDiagnostics.Capture(leader, settlement);
+                    noMutation = before?.SameAs(after) == true;
+                }
+                catch (Exception snapshotException)
+                {
+                    PartyCreationDryRunDiagnostics.Log(leader, settlement, attemptId,
+                        false, before, null, failure + " | CaptureAfter: " + snapshotException.Message);
+                    throw;
+                }
             }
             PartyCreationDryRunDiagnostics.Log(leader, settlement, attemptId,
-                first, null, noMutation, before, after, failure);
+                noMutation, before, after, failure);
             return noMutation && string.IsNullOrEmpty(failure) ? first : null;
         }
 
@@ -185,119 +224,22 @@ namespace ModifiedArmy.PartyManagement.Services
 
         private static MobileParty Fail(PartySettlementBindingBehavior bindings,
             AiForcePlanningBehavior planning, Hero leader, MobileParty party,
-            PendingPartyCreation token, PartyCreationSiteResult site,
-            InitialMobilizationPreview preview, string attemptId, string reason,
-            bool bindingCommitted, string diagnosticDetails = null)
+            PendingPartyCreation token, string attemptId, string reason, ref string stage)
         {
-            PartyCreationDiagnostics.Log(leader, party, site.Settlement.StringId,
-                "Failed", reason, preview.ApprovedGarrisonCount,
-                preview.ApprovedFiefCount, preview.ApprovedTotal,
-                attemptId: attemptId,
-                requiredNewTroops: preview.RequiredNewTroops,
-                minimumPartyMembers: preview.MinimumPartyMembers,
-                initialMemberCount: preview.InitialMemberCount,
-                bindingEligible: true,
-                actualRecruited: party?.MemberRoster.TotalRegulars ?? 0,
-                finalRegulars: party?.MemberRoster.TotalRegulars ?? 0,
-                finalTotalMembers: party?.Party.NumberOfAllMembers ?? 0,
-                finalState: "RolledBack",
-                diagnosticDetails: diagnosticDetails);
+            PartyCreationDiagnostics.Failed(leader, attemptId, reason);
             if (party?.IsActive == true)
             {
+                stage = "CancelTask";
                 planning.CancelTask(party, reason);
-                if (bindingCommitted) bindings.ReleasePartyBindings(party, reason);
+                stage = "DestroyParty";
                 DestroyPartyAction.Apply(null, party);
             }
-            else bindings.CancelCreationReservation(token);
+            else
+            {
+                stage = "CancelReservation";
+                bindings.CancelCreationReservation(token);
+            }
             return null;
-        }
-
-        private static void LogCommit(Hero leader, MobileParty party,
-            PartyCreationSiteResult site, InitialMobilizationPreview preview,
-            InitialMobilizationCommitResult result, string attemptId)
-        {
-            string phase = result.Status == InitialMobilizationCommitStatus.Committed
-                ? "Completed" : "Failed";
-            PartyCreationDiagnostics.Log(leader, party, site.Settlement.StringId,
-                phase, result.ReasonCode, preview.ApprovedGarrisonCount,
-                preview.ApprovedFiefCount, preview.ApprovedTotal,
-                attemptId: attemptId,
-                requiredNewTroops: preview.RequiredNewTroops,
-                minimumPartyMembers: preview.MinimumPartyMembers,
-                initialMemberCount: preview.InitialMemberCount,
-                bindingEligible: true,
-                actualRecruited: result.CommittedFiefCount +
-                    result.CommittedGarrisonCount +
-                    result.CommittedMercenaryCount,
-                actualFief: result.CommittedFiefCount,
-                actualProfessional: result.CommittedGarrisonCount,
-                finalRegulars: party?.MemberRoster.TotalRegulars ?? 0,
-                finalTotalMembers: party?.Party.NumberOfAllMembers ?? 0,
-                finalState: result.Status.ToString(),
-                diagnosticDetails: string.Format(
-                    "[PartyCreationCommit] approvedFief={0} approvedGarrison={1} " +
-                    "committedFief={2} committedGarrison={3} " +
-                    "committedMercenary={4} status={5}",
-                    preview.ApprovedFiefCount, preview.ApprovedGarrisonCount,
-                    result.CommittedFiefCount, result.CommittedGarrisonCount,
-                    result.CommittedMercenaryCount, result.Status));
-        }
-
-        private static void LogException(Hero leader, MobileParty party,
-            PartyCreationSiteResult site, InitialMobilizationPreview preview,
-            string attemptId, string reason, bool retained) =>
-            PartyCreationDiagnostics.Log(leader, party, site.Settlement.StringId,
-                retained ? "Completed" : "Failed", reason,
-                preview.ApprovedGarrisonCount, preview.ApprovedFiefCount,
-                preview.ApprovedTotal, attemptId: attemptId,
-                requiredNewTroops: preview.RequiredNewTroops,
-                minimumPartyMembers: preview.MinimumPartyMembers,
-                initialMemberCount: preview.InitialMemberCount,
-                bindingEligible: true,
-                finalRegulars: party?.MemberRoster.TotalRegulars ?? 0,
-                finalTotalMembers: party?.Party.NumberOfAllMembers ?? 0,
-                finalState: retained
-                    ? "RetainedAfterRecruitmentException"
-                    : "Failed",
-                diagnosticDetails: "[PartyCreationCommit] exception=true");
-
-        private static void LogSite(Hero leader, PartyCreationSiteResult site,
-            string attemptId, string phase, string reason) =>
-            PartyCreationDiagnostics.Log(leader, null, site.Settlement?.StringId,
-                phase, reason, site.EstimatedGarrisonRegulars,
-                site.EstimatedFiefRegulars, site.EstimatedCombinedRegulars,
-                site.PreferredInitialSource.ToString(), attemptId,
-                requiredNewTroops: site.MinimumRequired,
-                minimumFiefBatch: site.MinimumFiefBatch,
-                bindingEligible: site.BindingEligible);
-
-        /// <summary>Accumulates observed candidate outcomes within this attempt only.</summary>
-        private static void CountRejection(Dictionary<string, int> counts, string reason) =>
-            counts[reason] = counts.TryGetValue(reason, out int old) ? old + 1 : 1;
-
-        private static void LogNoCandidate(Hero leader,
-            PartyCreationSiteResult representative,
-            IReadOnlyCollection<PartyCreationSiteResult> evaluations,
-            string attemptId, string reason, Dictionary<string, int> rejectionCounts = null)
-        {
-            if (!ModifiedArmy.Tool.ModLogger.IsEnabled(ModifiedArmy.Tool.LogLevel.Debug)) return;
-            PartyCreationDiagnostics.Log(leader, null, null, "Rejected", reason,
-                representative?.EstimatedGarrisonRegulars ?? 0,
-                representative?.EstimatedFiefRegulars ?? 0,
-                representative?.EstimatedCombinedRegulars ?? 0,
-                representative?.PreferredInitialSource.ToString() ?? "None",
-                attemptId: attemptId,
-                requiredNewTroops: representative?.MinimumRequired ??
-                    Math.Max(0, MinimumPartyMembers -
-                        PlannedLordPartySubjectFactory.InitialMemberCount),
-                minimumFiefBatch: representative?.MinimumFiefBatch ?? 0,
-                bindingEligible: representative?.BindingEligible ?? false,
-                diagnosticDetails: string.Format(
-                    "evaluatedSiteCount={0} rejectionReasonCounts=\"{1}\"",
-                    evaluations.Count, string.Join(",", evaluations
-                        .GroupBy(item => item.RejectionReason ?? "Unknown")
-                        .Select(group => group.Key + ":" + group.Count())) +
-                    " previewOrReservation=" + string.Join(",", (rejectionCounts ?? new Dictionary<string, int>()).Select(pair => pair.Key + ":" + pair.Value))));
         }
     }
 }

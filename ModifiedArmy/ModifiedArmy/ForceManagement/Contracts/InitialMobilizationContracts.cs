@@ -46,6 +46,13 @@ namespace ModifiedArmy.ForceManagement.Contracts
         Committed
     }
 
+    internal sealed class InitialMobilizationObservation
+    {
+        public PartyForceCandidate Candidate { get; set; }
+        public bool Attempted { get; set; }
+        public PartyExchangeExecutionResult Result { get; set; }
+    }
+
     public sealed class InitialMobilizationCommitResult
     {
         public InitialMobilizationCommitStatus Status { get; set; }
@@ -53,5 +60,8 @@ namespace ModifiedArmy.ForceManagement.Contracts
         public int CommittedFiefCount { get; set; }
         public int CommittedGarrisonCount { get; set; }
         public int CommittedMercenaryCount { get; set; }
+        internal PartyForceTargetResult LiveTarget { get; set; }
+        internal IReadOnlyList<InitialMobilizationObservation> Observations { get; set; } =
+            Array.Empty<InitialMobilizationObservation>();
     }
 }

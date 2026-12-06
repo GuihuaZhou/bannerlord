@@ -110,71 +110,40 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
             Hero leader,
             Settlement settlement,
             string attemptId,
-            InitialMobilizationPreview preview,
-            bool? deterministic,
+
             bool noMutation,
             ResourceSnapshot before,
             ResourceSnapshot after,
             string failure = null)
         {
-            /* Routine dry-run diagnostic output intentionally commented:
-
-            string text = string.Format(
-                "[PartyCreationDryRun] Leader={0} LeaderId={1} Clan={2} " +
-                "ClanId={3} Site={4} SiteId={5} AttemptId={6} " +
-                "Approved={7} RejectReason={8} AssumedLimit={9} " +
-                "TargetCount={10} PaymentLimit={11} PreviewFief={12} " +
-                "PreviewGarrison={13} ApprovedNewTroops={14} " +
-                "MinimumPartyMembers={15} InitialMemberCount={16} " +
-                "RequiredNewTroops={17} ProjectedTotalMembers={18} " +
-                "Deterministic={19} NoMutation={20} BudgetBefore={21}/{22} " +
-                "BudgetAfter={23}/{24} Failure={25} PlanFingerprint=\"{26}\"",
-                leader?.Name?.ToString() ?? "unknown",
-                leader?.StringId ?? "none",
-                leader?.Clan?.Name?.ToString() ?? "unknown",
-                leader?.Clan?.StringId ?? "none",
-                settlement?.Name?.ToString() ?? "unknown",
-                settlement?.StringId ?? "none",
-                attemptId ?? "none",
-                preview?.Approved == true,
-                preview?.RejectReason ?? "none",
-                preview?.AssumedPartyLimit ?? 0,
-                preview?.TargetCount ?? 0,
-                preview?.PaymentLimit ?? 0,
-                preview?.ApprovedFiefCount ?? 0,
-                preview?.ApprovedGarrisonCount ?? 0,
-                preview?.ApprovedTotal ?? 0,
-                preview?.MinimumPartyMembers ?? 0,
-                preview?.InitialMemberCount ?? 0,
-                preview?.RequiredNewTroops ?? 0,
-                (preview?.InitialMemberCount ?? 0) +
-                    (preview?.ApprovedTotal ?? 0),
-                deterministic.HasValue
-                    ? deterministic.Value.ToString()
-                    : "NotChecked",
-                noMutation,
-                before?.PurchaseBudget ?? 0f,
-                before?.CommitmentBudget ?? 0f,
-                after?.PurchaseBudget ?? 0f,
-                after?.CommitmentBudget ?? 0f,
-                failure ?? "none",
-                GetPlanFingerprint(preview));
-            if (!noMutation || !string.IsNullOrEmpty(failure))
-                ModLogger.Error(text);
-            else
-                ModLogger.Info(text);
-
-            */
-            // Keep resource snapshots and the live DryRun invocation unchanged.
-            /* Routine PartyCreationDryRun output intentionally disabled, including plan fingerprints. */
-            if (noMutation && string.IsNullOrEmpty(failure)) return;
-            var text = new TaleWorlds.Localization.TextObject("{=MA_LogDryRunFailure}[Party creation] {LEADER} at {SITE}: preview consistency check failed. AttemptId={ATTEMPT_ID}, NoMutation={NO_MUTATION}, Failure={FAILURE}.");
-            text.SetTextVariable("LEADER", leader?.Name ?? TaleWorlds.Localization.TextObject.GetEmpty());
-            text.SetTextVariable("SITE", settlement?.Name ?? TaleWorlds.Localization.TextObject.GetEmpty());
-            text.SetTextVariable("ATTEMPT_ID", attemptId);
-            text.SetTextVariable("NO_MUTATION", noMutation.ToString());
-            text.SetTextVariable("FAILURE", failure ?? "ResourceSnapshotMismatch");
-            ModLogger.Error(text.ToString());
+            if (!PartyCreationDiagnostics.ShouldLog(leader) ||
+                (noMutation && string.IsNullOrEmpty(failure))) return;
+            var text = new TaleWorlds.Localization.TextObject(failure == null
+                ? "{=MA_CreatePreviewMutation}[Party creation] {LEADER} of {CLAN} at {SITE}: preview changed the resource snapshot. {CHANGES} Attempt: {ATTEMPT}."
+                : "{=MA_CreatePreviewException}[Party creation] {LEADER} of {CLAN} at {SITE}: preflight or preview raised an exception. {FAILURE} {CHANGES} Attempt: {ATTEMPT}.");
+            var unknown = new TaleWorlds.Localization.TextObject("{=MA_CreateUnknown}unknown");
+            text.SetTextVariable("LEADER", leader?.Name ?? unknown);
+            text.SetTextVariable("CLAN", leader?.Clan?.Name ?? unknown);
+            text.SetTextVariable("SITE", settlement?.Name ?? unknown);
+            text.SetTextVariable("ATTEMPT", attemptId);
+            text.SetTextVariable("FAILURE", failure ?? string.Empty);
+            var changes = new TaleWorlds.Localization.TextObject(before != null && after != null
+                ? "{=MA_CreatePreviewSnapshot}Clan gold: from {CLAN_BEFORE} to {CLAN_AFTER}. Leader gold: from {LEADER_BEFORE} to {LEADER_AFTER}. Purchase budget: from {PURCHASE_BEFORE} to {PURCHASE_AFTER}. Commitment budget: from {COMMIT_BEFORE} to {COMMIT_AFTER}."
+                : "{=MA_CreatePreviewSnapshotMissing}Resource comparison unavailable.");
+            if (before != null && after != null)
+            {
+                changes.SetTextVariable("CLAN_BEFORE", before.ClanGold);
+                changes.SetTextVariable("CLAN_AFTER", after.ClanGold);
+                changes.SetTextVariable("LEADER_BEFORE", before.LeaderGold);
+                changes.SetTextVariable("LEADER_AFTER", after.LeaderGold);
+                changes.SetTextVariable("PURCHASE_BEFORE", before.PurchaseBudget.ToString());
+                changes.SetTextVariable("PURCHASE_AFTER", after.PurchaseBudget.ToString());
+                changes.SetTextVariable("COMMIT_BEFORE", before.CommitmentBudget.ToString());
+                changes.SetTextVariable("COMMIT_AFTER", after.CommitmentBudget.ToString());
+            }
+            text.SetTextVariable("CHANGES", changes);
+            ModLogger.Error(text.ToString().Replace('=', '：').Replace(';', '，')
+                .Replace("->", " to ").Replace('\r', ' ').Replace('\n', ' '));
         }
 
         private static void AppendRoster(

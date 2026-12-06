@@ -20,10 +20,12 @@ namespace ModifiedArmy.PartyManagement.Services
             MobileParty party,
             InitialMobilizationPreview preview)
         {
-            if (party == null || preview?.Approved != true ||
-                party.ActualClan != preview.Clan ||
-                party.CurrentSettlement != preview.BaseSettlement)
-                return Reject("PartyInitializationMismatch");
+            if (party == null || preview?.Approved != true)
+                return Reject("InitializationPreviewMismatch");
+            if (party.ActualClan != preview.Clan)
+                return Reject("InitializationClanMismatch");
+            if (party.CurrentSettlement != preview.BaseSettlement)
+                return Reject("InitializationSiteMismatch");
 
             PartyForcePlanningContext context =
                 new PartyForceCandidateService().BuildContext(
@@ -39,11 +41,15 @@ namespace ModifiedArmy.PartyManagement.Services
             int professional = 0;
             int mercenary = 0;
             int sequence = 0;
-            foreach (PartyForceCandidate source in sources)
+            var observations = sources.Select(source =>
+                new InitialMobilizationObservation { Candidate = source }).ToList();
+            foreach (InitialMobilizationObservation observation in observations)
             {
                 if (party.Party.NumberOfAllMembers >=
                     party.Party.PartySizeLimit)
                     break;
+                PartyForceCandidate source = observation.Candidate;
+                observation.Attempted = true;
                 PartyExchangeExecutionResult result = executor.Execute(
                     party,
                     preview.BaseSettlement,
@@ -51,6 +57,7 @@ namespace ModifiedArmy.PartyManagement.Services
                     "party-create:" + preview.AttemptId + ":live:" +
                         sequence++,
                     attemptId: preview.AttemptId);
+                observation.Result = result;
                 int moved = Math.Max(0, result?.TransferredCount ?? 0);
                 switch (source.SourceKind)
                 {
@@ -74,7 +81,9 @@ namespace ModifiedArmy.PartyManagement.Services
                     : "CompletedFromLiveSources",
                 CommittedFiefCount = fief,
                 CommittedGarrisonCount = professional,
-                CommittedMercenaryCount = mercenary
+                CommittedMercenaryCount = mercenary,
+                LiveTarget = context?.ForceTarget,
+                Observations = observations
             };
         }
 

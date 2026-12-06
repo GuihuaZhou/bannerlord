@@ -481,10 +481,6 @@
     <string id="MA_LogSiegeRejected" text="[军团资格] {KINGDOM}的{LEADER}不满足军团创建条件，可召集部队{CANDIDATES}支，预计围城总战力{STRENGTH}，最低要求{THRESHOLD}。追踪编号={TRACE_ID}。" />
     <string id="MA_LogArmyCreated" text="[军团创建] {LEADER}创建了军团，当前已有{PARTIES}支部队。" />
     <string id="MA_LogArmyAttempt" text="[军团决策] {LEADER}正在尝试创建军团，目标={SITE}，类型={TYPE}。" />
-    <string id="MA_LogDryRunFailure" text="[部队创建] {LEADER}在{SITE}的预演一致性检查失败。尝试编号={ATTEMPT_ID}，未变更资源={NO_MUTATION}，异常={FAILURE}。" />
-    <string id="MA_LogPartyCreated" text="[部队创建] {LEADER}在{SITE}创建了部队，征召封邑兵{FIEF}人、职业驻军{PROFESSIONAL}人、雇佣兵{MERCENARY}人，部队共{TOTAL}人。尝试编号={ATTEMPT_ID}。" />
-    <string id="MA_LogPartyCreationError" text="[部队创建] {LEADER}在{SITE}创建部队失败；原因={REASON}，最终状态={STATE}，人数={TOTAL}。尝试编号={ATTEMPT_ID}。" />
-    <string id="MA_LogPartyCreationRejected" text="[部队创建] {LEADER}创建部队被拒绝，最低需要新增{MINIMUM}人，预估封邑兵{FIEF}人、职业兵{PROFESSIONAL}人，合计{TOTAL}人。原因={REASON}。尝试编号={ATTEMPT_ID}。{DETAILS}" />
     <string id="MA_LogProductionDaily" text="[兵源结算] {SITE}：职业训练能力{TRAINING}，计划{PLANNED}人，实际招募{ACTUAL}人；封邑兵计划{FIEF_PLANNED}人，实际生产{FIEF_ACTUAL}人；俘虏入伍{PRISONERS}人，驻军现有{GARRISON}人。" />
     <string id="MA_LogFeudalWeekly" text="[封建供养] {SITE}本周供养快照：额度{QUOTA}，实际占用{OCCUPIED}，登记封邑兵{TOTAL}人，在役{SERVING}人，可征召{READY}人。" />
 
@@ -501,6 +497,36 @@
     <string id="MA_LogExchangeDone" text="[统一调兵] {PARTY}在{SITE}完成调兵：类型={OPERATION}，请求{REQUESTED}人、审批{APPROVED}人、实际调拨{ACTUAL}人。状态={STATUS}，原因={REASON}，事务编号={OPERATION_ID}。" />
     <string id="MA_LogExchangeRejected" text="[统一调兵] {PARTY}在{SITE}未完成调兵：类型={OPERATION}，请求{REQUESTED}人、审批{APPROVED}人，状态={STATUS}，原因={REASON}。事务编号={OPERATION_ID}。" />
     <string id="ModifiedArmy_ForceDiagDaily" text="[兵力规划] {PARTY_NAME}当前{CURRENT}人，目标{TARGET}人，缺额{GAP}人，需求评分{SCORE}，来源={SOURCE}，原因={REASON}。追踪编号={TRACE_ID}。" />
-    <string id="MA_LogPartyPrepared" text="[部队创建] {LEADER}准备在{SITE}创建部队，预估封邑兵{FIEF}人、职业兵{PROFESSIONAL}人。尝试编号={ATTEMPT_ID}。" />
+    <string id="MA_CreateCreated" text="{CLAN}的{LEADER}在{SITE}创建部队，征召封邑兵{FIEF}人、职业兵{PRO}人、雇佣兵{MERC}人，部队共{TOTAL}人。尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateShort" text="{CLAN}的{LEADER}在{SITE}创建部队后初始征兵后兵力不足。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateNoSources" text="{CLAN}的{LEADER}在{SITE}创建部队后没有合格的实时兵源。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateNoTransfers" text="{CLAN}的{LEADER}在{SITE}创建部队后尝试征兵后未获得士兵。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateCapacity" text="{CLAN}的{LEADER}在{SITE}创建部队后实际部队容量不足。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateTarget" text="{CLAN}的{LEADER}在{SITE}创建部队后实际目标兵力不足。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateNotExecuted" text="{CLAN}的{LEADER}在{SITE}创建部队后未执行初始征兵。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateBinding" text="{CLAN}的{LEADER}：正式绑定提交失败。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateSite" text="{CLAN}的{LEADER}：初始化所在定居点不匹配。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateClan" text="{CLAN}的{LEADER}：初始化氏族不匹配。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreatePreview" text="{CLAN}的{LEADER}：初始化预演状态不匹配。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateServices" text="{CLAN}的{LEADER}：缺少创建服务。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateNull" text="{CLAN}的{LEADER}：本体未返回部队。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateBefore" text="{CLAN}的{LEADER}：取得部队前发生异常。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateInit" text="{CLAN}的{LEADER}：部队初始化异常。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateLive" text="{CLAN}的{LEADER}：初始征兵异常。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateCleanup" text="{CLAN}的{LEADER}：创建清理异常。{DETAILS}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateNumbers" text="地点：{SITE}。预演容量{LIMIT}人、目标{TARGET}人，获批封邑兵{FIEF}人、职业兵{PRO}人。实时容量{LIVE_LIMIT}、目标{LIVE_TARGET}。{SOURCES}" />
+    <string id="MA_CreateUnknown" text="未取得" />
+    <string id="MA_CreateFief" text="封邑兵" />
+    <string id="MA_CreateProfessional" text="职业兵" />
+    <string id="MA_CreateMercenary" text="雇佣兵" />
+    <string id="MA_CreateNoCandidate" text="{SOURCE}无候选，具体拒绝原因未取得。" />
+    <string id="MA_CreateSkipped" text="{SOURCE}候选{COUNT}人，部队已达到容量，未执行。" />
+    <string id="MA_CreateMissing" text="{SOURCE}候选{COUNT}人，执行结果未取得。" />
+    <string id="MA_CreateTransfer" text="{SOURCE}候选{COUNT}人，申请：{REQUESTED}，审批：{APPROVED}，实际转移{MOVED}人。状态：{STATUS}。原因：{REASON}。" />
+    <string id="MA_CreateCategory" text="[部队创建]" />
+    <string id="MA_CreatePreviewMutation" text="[部队创建] {CLAN}的{LEADER}在{SITE}预演后资源快照发生变化。{CHANGES}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreatePreviewException" text="[部队创建] {CLAN}的{LEADER}在{SITE}执行前置检查或预演时发生异常。{FAILURE}。{CHANGES}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreatePreviewSnapshot" text="氏族金钱由{CLAN_BEFORE}变为{CLAN_AFTER}，领队金钱由{LEADER_BEFORE}变为{LEADER_AFTER}，采购预算由{PURCHASE_BEFORE}变为{PURCHASE_AFTER}，承诺预算由{COMMIT_BEFORE}变为{COMMIT_AFTER}。" />
+    <string id="MA_CreatePreviewSnapshotMissing" text="未取得完整资源快照，无法比较。" />
 </strings>
 </base>
