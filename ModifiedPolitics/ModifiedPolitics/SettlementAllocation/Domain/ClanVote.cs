@@ -5,14 +5,13 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
 {
     internal sealed class ClanVote
     {
-        internal ClanVote(Clan voter, Clan target, int influence, int voteWeight, float? cooperationScore = null, float? claimBudget = null)
+        internal ClanVote(Clan voter, Clan target, int influence, int voteWeight, float? cooperationScore = null)
         {
             Voter = voter;
             Target = target;
             Influence = influence;
             VoteWeight = voteWeight;
             CooperationScore = cooperationScore;
-            ClaimBudget = claimBudget;
         }
 
         internal Clan Voter { get; }
@@ -20,6 +19,5 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal int Influence { get; }
         internal int VoteWeight { get; }
         internal float? CooperationScore { get; }
-        internal float? ClaimBudget { get; }
     }
 }

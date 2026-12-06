@@ -19,29 +19,34 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         private const int FullInfluence = 100;
         private readonly ClanCooperationModel _cooperation = new ClanCooperationModel();
 
+        private readonly SettlementClaimValueModel _claimValue = new SettlementClaimValueModel();
+        private readonly SettlementClaimApplicationModel _applications = new SettlementClaimApplicationModel();
+
         /// <summary>Includes the ruling clan and any excluded former owner who can still vote.</summary>
         internal IEnumerable<Clan> GetEligibleVoters(SettlementClaimantDecision decision) =>
             decision.Kingdom.Clans.Where(clan => clan.Kingdom == decision.Kingdom &&
                 !clan.IsUnderMercenaryService && !clan.IsEliminated && clan.Leader?.IsDead == false);
 
-        /// <summary>Computes the upper bound without reserving or spending native influence.</summary>
-        internal float CalculateClaimBudget(Clan clan, Settlement settlement) =>
-            Math.Max(0f, clan.Influence) * 0.1f;
-
-        /// <summary>Draws once per eligible AI clan and records exactly one vote per eligible AI voter.</summary>
+        /// <summary>Evaluates each eligible AI clan once before assigning cooperation votes.</summary>
         internal SettlementElectionResult CalculateElection(SettlementClaimantDecision decision, PlayerClaimState? playerClaim, bool interactive)
         {
             var eligible = GetEligibleClans(decision).Distinct().ToArray();
             var voters = GetEligibleVoters(decision).Distinct().ToArray();
             var player = Clan.PlayerClan;
+            float economicValue = _claimValue.CalculateSettlementEconomicValue(decision.Settlement);
+            var evaluations = eligible.Where(clan => clan != player).ToDictionary(clan => clan,
+                clan => _applications.Evaluate(decision, clan,
+                    _claimValue.CalculateSettlementValueForClan(decision.Settlement, clan, economicValue)));
             var claimants = eligible.Where(clan => clan == player
                 ? playerClaim == PlayerClaimState.Claim
-                : WantsSettlement(clan, decision.Settlement)).ToArray();
+                : evaluations[clan].ShouldApply).ToArray();
             var claimantSet = new HashSet<Clan>(claimants);
             var votes = voters.Where(clan => clan != player).Select(clan => claimantSet.Contains(clan)
-                ? MatchTier(decision, clan, clan, CalculateClaimBudget(clan, decision.Settlement))
+                ? evaluations[clan].ToSelfVote()
                 : DetermineSupport(decision, clan, claimants)).ToArray();
-            return new SettlementElectionResult(decision, eligible, voters, claimants, votes, interactive && player != decision.Kingdom.RulingClan && claimants.Length != 0 && voters.Contains(player));
+            return new SettlementElectionResult(decision, eligible, voters, claimants, votes,
+                interactive && player != decision.Kingdom.RulingClan && claimants.Length != 0 && voters.Contains(player),
+                eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray());
         }
 
         /// <summary>Chooses the strongest positive relation with ordinal clan IDs breaking ties.</summary>
@@ -69,16 +74,15 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Matches willingness and available influence to the highest payable tier.</summary>
         private static ClanVote MatchTier(SettlementClaimantDecision decision, Clan voter, Clan target, float budget, float? score = null)
         {
-            float? claimBudget = score.HasValue ? (float?)null : budget;
             int desired = budget >= FullInfluence ? 3 : budget >= StrongInfluence ? 2 : budget >= LightInfluence ? 1 : 0;
             for (int weight = desired; weight > 0; weight--)
             {
                 int cost = decision.GetInfluenceCostOfSupport(voter, SettlementResolutionModel.Weight(weight));
                 if (voter.Influence >= cost)
-                    return new ClanVote(voter, target, cost, weight, score, claimBudget);
+                    return new ClanVote(voter, target, cost, weight, score);
             }
 
-            return new ClanVote(voter, score.HasValue ? null : target, 0, 0, score, claimBudget);
+            return new ClanVote(voter, null, 0, 0, score);
         }
 
 
@@ -116,11 +120,5 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Draws the formal election date when the claim stage ends or is skipped.</summary>
         internal CampaignTime GetElectionTime() =>
             CampaignTime.DaysFromNow(MBRandom.RandomFloatRanged(1f, ElectionMaxDelayDays));
-
-        /// <summary>Draw once per eligible AI clan when preparing a formal election.</summary>
-        internal bool WantsSettlement(Clan clan, Settlement settlement)
-        {
-            return clan != Clan.PlayerClan && MBRandom.RandomFloat < 0.5f;
-        }
     }
 }

@@ -10,9 +10,10 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class SettlementElectionResult
     {
         internal SettlementElectionResult(SettlementClaimantDecision decision, Clan[] eligibleClans,
-            Clan[] eligibleVoters, Clan[] claimants, ClanVote[] votes, bool requiresPlayerVote)
+            Clan[] eligibleVoters, Clan[] claimants, ClanVote[] votes, bool requiresPlayerVote, SettlementClaimEvaluation[] evaluations)
         {
             Decision = decision;
+            AiClaimEvaluations = Array.AsReadOnly(evaluations.ToArray());
             EligibleClans = Array.AsReadOnly(eligibleClans);
             EligibleVoters = Array.AsReadOnly(eligibleVoters);
             ClaimantClans = Array.AsReadOnly(claimants);
@@ -29,6 +30,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal IReadOnlyList<Clan> EligibleVoters { get; }
         internal IReadOnlyList<Clan> ClaimantClans { get; }
         internal IReadOnlyList<Clan> NonClaimantClans { get; }
+        internal IReadOnlyList<SettlementClaimEvaluation> AiClaimEvaluations { get; }
         internal IReadOnlyList<ClanVote> Votes { get; }
         internal bool RequiresPlayerVote { get; }
         internal int TotalVotes { get; }
@@ -38,7 +40,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         /// <summary>Adds the confirmed player vote to the existing immutable AI tally.</summary>
         internal SettlementElectionResult WithPlayerVote(ClanVote vote) =>
             new SettlementElectionResult(Decision, EligibleClans.ToArray(), EligibleVoters.ToArray(),
-                ClaimantClans.ToArray(), Votes.Concat(new[] { vote }).ToArray(), false);
+                ClaimantClans.ToArray(), Votes.Concat(new[] { vote }).ToArray(), false, AiClaimEvaluations.ToArray());
 
         /// <summary>Derives the tally directly from the immutable vote records.</summary>
         internal int GetVoteCount(Clan clan) => Votes.Where(vote => vote.Target == clan).Sum(vote => vote.VoteWeight);
