@@ -10,5 +10,21 @@
             text="附庸国和傀儡国不能签订同盟条约。" />
     <string id="MP_KingdomNegotiationValidationUnavailable"
             text="当前战役的外交规则不允许提交这项提案。" />
+      <string id="ModifiedDiplomacy_ExiledClanProtected" text="[流亡氏族] 氏族免于流亡到期清理。" />
+    <string id="ModifiedDiplomacy_ExiledClanDeadlineRemoved" text="[流亡氏族] 已移除本体清理期限。" />
+    <string id="ModifiedDiplomacy_ExiledClanLoadSummary" text="[流亡氏族] 已扫描存档中的流亡氏族。" />
+    <string id="ModifiedDiplomacy_ExiledClanEntered" text="[流亡氏族] 进入流亡。" />
+    <string id="ModifiedDiplomacy_ExiledClanExited" text="[流亡氏族] 结束流亡。" />
+    <string id="ModifiedDiplomacy_ExiledClanPeaceBlocked" text="[流亡氏族] 暂缓议和。" />
+    <string id="ModifiedDiplomacy_ExiledClanPeaceBegin" text="[流亡氏族] 开始议和。" />
+    <string id="ModifiedDiplomacy_ExiledClanPeaceFailed" text="[流亡氏族] 议和失败。" />
+    <string id="ModifiedDiplomacy_ExiledClanPeaceSucceeded" text="[流亡氏族] 已达成和平。" />
+    <string id="ModifiedDiplomacy_ExiledClanTargetRejected" text="[流亡氏族] 候选王国不符合条件。" />
+    <string id="ModifiedDiplomacy_ExiledClanTargetScore" text="[流亡氏族] 候选王国评分。" />
+    <string id="ModifiedDiplomacy_ExiledClanJoinBegin" text="[流亡氏族] 开始归附。" />
+    <string id="ModifiedDiplomacy_ExiledClanJoined" text="[流亡氏族] 已完成归附。" />
+    <string id="ModifiedDiplomacy_ExiledClanJoinFailed" text="[流亡氏族] 归附失败。" />
+    <string id="ModifiedDiplomacy_ExiledClanJoinInconsistent" text="[流亡氏族] 归附后的成员状态不一致。" />
+    <string id="ModifiedDiplomacy_ExiledClanNoTarget" text="[流亡氏族] 暂无合法归附目标。" />
   </strings>
 </base>

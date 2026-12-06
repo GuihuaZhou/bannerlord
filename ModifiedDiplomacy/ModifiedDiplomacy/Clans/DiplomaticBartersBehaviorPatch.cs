@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using ModifiedDiplomacy.Clans;
 using ModifiedPolitics.Tool;
 using System;
@@ -106,7 +106,16 @@ namespace ModifiedDiplomacy.Clans
         /// <summary>
         /// Prefix 补丁，在原方法执行前运行。
         /// </summary>
-        public static void Prefix(Clan clan)
+        public static bool Prefix(Clan clan)
+        {
+            if (ExiledClanPolicy.IsExiledClan(clan))
+                return false;
+
+            LegacyPrefixCore(clan);
+            return true;
+        }
+
+        private static void LegacyPrefixCore(Clan clan)
         {
             bool flag = false;
             using (List<WarPartyComponent>.Enumerator enumerator = clan.WarPartyComponents.GetEnumerator())
@@ -200,8 +209,7 @@ namespace ModifiedDiplomacy.Clans
             }
             //else if (MBRandom.RandomFloat < ((clan.MapFaction.Leader == Hero.MainHero) ? 0.2f : 0.4f))
             // 提高独立clan加入新kingdom的概率
-            else if (!ExiledClanPolicy.IsEligibleExiledClan(clan) &&
-                     MBRandom.RandomFloat <
+            else if (MBRandom.RandomFloat <
                      ((clan.MapFaction.Leader == Hero.MainHero) ? 0.2f : 0.8f))
             {
                 // === 第一步：分组收集候选王国 ===

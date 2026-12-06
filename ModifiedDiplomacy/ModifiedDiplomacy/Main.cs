@@ -47,7 +47,6 @@ namespace ModifiedDiplomacy
                 // The diplomacy manager owns all subject, treaty, proposal and
                 // execution state. New campaigns now create it in this module.
                 campaignStarter.AddBehavior(new KingdomDiplomacyManager());
-                campaignStarter.AddModel(new ExiledClanDiplomacyModel());
                 campaignStarter.AddBehavior(
                     new ExiledClanRealignmentBehavior());
 

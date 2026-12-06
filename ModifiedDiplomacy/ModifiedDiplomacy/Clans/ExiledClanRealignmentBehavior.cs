@@ -1,251 +1,123 @@
-using ModifiedPolitics.Tool;
+// Schedules exile work outside native callbacks. All queues belong to this campaign.
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem;
-using TaleWorlds.CampaignSystem.BarterSystem.Barterables;
-using TaleWorlds.Core;
-using TaleWorlds.Library;
-using TaleWorlds.Localization;
+using TaleWorlds.CampaignSystem.Actions;
+using TaleWorlds.CampaignSystem.Settlements;
 
 namespace ModifiedDiplomacy.Clans
 {
-    /// <summary>
-    /// Gives exiled noble clans a daily opportunity to seek a new liege. The
-    /// target is selected by cultural-territory weight, then the native barter
-    /// system evaluates the clan and kingdom scores and executes the agreement.
-    /// </summary>
     public sealed class ExiledClanRealignmentBehavior : CampaignBehaviorBase
     {
-        private const float DailyAttemptChance = 0.35f;
-        private const float BaseWeight = 1f;
-        private const float SameKingdomCultureWeight = 2f;
-        private const float SameCultureTownWeight = 3f;
-        private const float SameCultureCastleWeight = 1f;
+        private readonly HashSet<Clan> _peace = new HashSet<Clan>();
+        private readonly HashSet<Clan> _join = new HashSet<Clan>();
+        private readonly HashSet<Clan> _known = new HashSet<Clan>();
+        private readonly HashSet<Clan> _noTarget = new HashSet<Clan>();
+        private readonly HashSet<Clan> _joinedToday = new HashSet<Clan>();
+        private readonly HashSet<(Clan, Kingdom)> _peaceToday = new HashSet<(Clan, Kingdom)>();
+        private int _day = -1;
 
+        /// <summary>Queues work after native event dispatch, independent of listener order.</summary>
         public override void RegisterEvents()
         {
-            CampaignEvents.DailyTickClanEvent.AddNonSerializedListener(
-                this,
-                OnDailyTickClan);
+            CampaignEvents.DailyTickClanEvent.AddNonSerializedListener(this, Daily);
+            CampaignEvents.TickEvent.AddNonSerializedListener(this, Tick);
+            CampaignEvents.OnGameLoadFinishedEvent.AddNonSerializedListener(this, Load);
+            CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, KingdomChanged);
+            CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OwnerChanged);
+            CampaignEvents.WarDeclared.AddNonSerializedListener(this, WarDeclared);
         }
 
-        public override void SyncData(IDataStore dataStore)
+        public override void SyncData(IDataStore dataStore) { }
+
+        private void Load()
         {
+            _peace.Clear();
+            _join.Clear();
+            _known.Clear();
+            _noTarget.Clear();
+            _joinedToday.Clear();
+            _peaceToday.Clear();
+            _day = -1;
+            foreach (Clan clan in Clan.All.Where(ExiledClanPolicy.IsExiledClan))
+            {
+                _known.Add(clan);
+                _peace.Add(clan);
+            }
+            ExiledClanDiagnostics.Info("LoadSummary", null, details: $"queued={_peace.Count}");
         }
 
-        private static void OnDailyTickClan(Clan clan)
+        private void Track(Clan clan, string trigger)
         {
-            if (!ExiledClanPolicy.IsEligibleExiledClan(clan))
-            {
+            if (clan == null)
                 return;
-            }
-
-            // Do not change allegiance while the clan is committed to a
-            // kingdom or while one of its war parties is in a map event.
-            if (!clan.ShouldStayInKingdomUntil.IsPast ||
-                clan.WarPartyComponents.Any(component =>
-                    component?.MobileParty?.MapEvent != null))
+            if (ExiledClanPolicy.IsExiledClan(clan))
             {
-                LogTemporarilyBlocked(clan);
-                return;
-            }
-
-            if (MBRandom.RandomFloat >= DailyAttemptChance)
-            {
-                LogSkipped(clan);
-                return;
-            }
-
-            List<KingdomCandidate> candidates = Kingdom.All
-                .Where(kingdom => IsValidTarget(clan, kingdom))
-                .Select(kingdom => new KingdomCandidate(
-                    kingdom,
-                    CalculateWeight(clan, kingdom)))
-                .Where(candidate => candidate.Weight > 0f)
-                .ToList();
-            KingdomCandidate selected = SelectWeightedCandidate(candidates);
-            if (selected == null)
-            {
-                LogNoTarget(clan);
-                return;
-            }
-
-            JoinKingdomAsClanBarterable agreement =
-                new JoinKingdomAsClanBarterable(
-                    clan.Leader,
-                    selected.Kingdom,
-                    false);
-            int clanScore = agreement.GetValueForFaction(clan);
-            int kingdomScore = agreement.GetValueForFaction(
-                selected.Kingdom);
-            int combinedScore = clanScore + kingdomScore;
-            LogCandidate(
-                clan,
-                selected,
-                clanScore,
-                kingdomScore,
-                combinedScore);
-
-            if (combinedScore <= 0)
-            {
-                return;
-            }
-
-            Kingdom target = selected.Kingdom;
-            Campaign.Current.BarterManager.ExecuteAiBarter(
-                clan,
-                target,
-                clan.Leader,
-                target.Leader,
-                agreement);
-
-            if (clan.Kingdom == target)
-            {
-                LogJoined(clan, target);
+                if (_known.Add(clan))
+                    ExiledClanDiagnostics.Info("Entered", clan, details: $"trigger={trigger}");
+                _peace.Add(clan);
             }
             else
             {
-                LogBarterFailed(clan, target);
+                _peace.Remove(clan);
+                _join.Remove(clan);
+                _noTarget.Remove(clan);
+                if (_known.Remove(clan))
+                    ExiledClanDiagnostics.Info("Exited", clan, clan.Kingdom, $"trigger={trigger}");
             }
         }
 
-        private static bool IsValidTarget(Clan clan, Kingdom kingdom)
+        private void Daily(Clan clan)
         {
-            return kingdom != null &&
-                   !kingdom.IsEliminated &&
-                   kingdom.RulingClan != null &&
-                   kingdom.Leader != null &&
-                   clan.MapFaction != kingdom &&
-                   !clan.IsAtWarWith(kingdom) &&
-                   !Campaign.Current.Models.DiplomacyModel
-                       .IsAtConstantWar(clan, kingdom);
+            Track(clan, "Daily");
+            if (ExiledClanPolicy.IsExiledClan(clan))
+                _join.Add(clan);
         }
 
-        /// <summary>
-        /// A kingdom is more likely to be considered when it controls more of
-        /// the clan culture's towns and castles.
-        /// </summary>
-        private static float CalculateWeight(Clan clan, Kingdom kingdom)
-        {
-            int towns = kingdom.Settlements.Count(settlement =>
-                settlement.IsTown && settlement.Culture == clan.Culture);
-            int castles = kingdom.Settlements.Count(settlement =>
-                settlement.IsCastle && settlement.Culture == clan.Culture);
+        private void KingdomChanged(Clan clan, Kingdom previous, Kingdom next,
+            ChangeKingdomAction.ChangeKingdomActionDetail detail, bool notification) =>
+            Track(clan, detail.ToString());
 
-            return BaseWeight +
-                   (kingdom.Culture == clan.Culture
-                       ? SameKingdomCultureWeight
-                       : 0f) +
-                   towns * SameCultureTownWeight +
-                   castles * SameCultureCastleWeight;
+        private void OwnerChanged(Settlement settlement, bool openToClaim, Hero owner, Hero previous,
+            Hero capturer, ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail detail)
+        {
+            Track(owner?.Clan, detail.ToString());
+            Track(previous?.Clan, detail.ToString());
         }
 
-        private static KingdomCandidate SelectWeightedCandidate(
-            IReadOnlyList<KingdomCandidate> candidates)
+        private void WarDeclared(IFaction first, IFaction second, DeclareWarAction.DeclareWarDetail detail)
         {
-            if (candidates == null || candidates.Count == 0)
+            if (first is Clan attacking && second is Kingdom)
+                Track(attacking, "WarDeclared");
+            if (second is Clan defending && first is Kingdom)
+                Track(defending, "WarDeclared");
+        }
+
+        private void Tick(float elapsed)
+        {
+            if (_peace.Count == 0 && _join.Count == 0)
+                return;
+
+            int day = (int)CampaignTime.Now.ToDays;
+            if (day != _day)
             {
-                return null;
+                _day = day;
+                _joinedToday.Clear();
+                _peaceToday.Clear();
             }
 
-            float totalWeight = candidates.Sum(candidate => candidate.Weight);
-            float roll = MBRandom.RandomFloat * totalWeight;
-            foreach (KingdomCandidate candidate in candidates)
+            Clan[] peace = _peace.ToArray();
+            Clan[] join = _join.ToArray();
+            _peace.Clear();
+            _join.Clear();
+            foreach (Clan clan in peace)
+                ExiledClanActions.MakePeace(clan, _peaceToday);
+            foreach (Clan clan in join)
             {
-                roll -= candidate.Weight;
-                if (roll <= 0f)
-                {
-                    return candidate;
-                }
+                if (ExiledClanPolicy.CanAttemptRealignment(clan) && _joinedToday.Add(clan))
+                    ExiledClanActions.Join(clan, _noTarget);
             }
-
-            return candidates[candidates.Count - 1];
-        }
-
-        private static void LogSkipped(Clan clan)
-        {
-            TextObject message = new TextObject(
-                "{=ModifiedPolitics_ExiledClanAttemptSkipped}" +
-                "[Clan Realignment] {CLAN_NAME} did not seek a new kingdom " +
-                "today.");
-            message.SetTextVariable("CLAN_NAME", clan.Name);
-            ModLogger.Debug(message.ToString());
-        }
-
-        private static void LogTemporarilyBlocked(Clan clan)
-        {
-            TextObject message = new TextObject(
-                "{=ModifiedPolitics_ExiledClanTemporarilyBlocked}" +
-                "[Clan Realignment] {CLAN_NAME} cannot seek a new kingdom " +
-                "while committed to a faction or involved in battle.");
-            message.SetTextVariable("CLAN_NAME", clan.Name);
-            ModLogger.Debug(message.ToString());
-        }
-
-        private static void LogNoTarget(Clan clan)
-        {
-            TextObject message = new TextObject(
-                "{=ModifiedPolitics_ExiledClanNoTarget}" +
-                "[Clan Realignment] {CLAN_NAME} currently has no valid " +
-                "kingdom to join.");
-            message.SetTextVariable("CLAN_NAME", clan.Name);
-            ModLogger.Info(message.ToString());
-        }
-
-        private static void LogCandidate(
-            Clan clan,
-            KingdomCandidate candidate,
-            int clanScore,
-            int kingdomScore,
-            int combinedScore)
-        {
-            TextObject message = new TextObject(
-                "{=ModifiedPolitics_ExiledClanCandidate}" +
-                "[Clan Realignment] {CLAN_NAME} is negotiating with " +
-                "{KINGDOM_NAME}. Target weight is {WEIGHT}, clan willingness " +
-                "is {CLAN_SCORE}, kingdom acceptance is {KINGDOM_SCORE}, and " +
-                "the combined score is {TOTAL_SCORE}.");
-            message.SetTextVariable("CLAN_NAME", clan.Name);
-            message.SetTextVariable("KINGDOM_NAME", candidate.Kingdom.Name);
-            message.SetTextVariable("WEIGHT", candidate.Weight.ToString("F0"));
-            message.SetTextVariable("CLAN_SCORE", clanScore);
-            message.SetTextVariable("KINGDOM_SCORE", kingdomScore);
-            message.SetTextVariable("TOTAL_SCORE", combinedScore);
-            ModLogger.Info(message.ToString());
-        }
-
-        private static void LogJoined(Clan clan, Kingdom kingdom)
-        {
-            TextObject message = new TextObject(
-                "{=ModifiedPolitics_ExiledClanJoined}" +
-                "[Clan Realignment] {CLAN_NAME} has joined {KINGDOM_NAME}.");
-            message.SetTextVariable("CLAN_NAME", clan.Name);
-            message.SetTextVariable("KINGDOM_NAME", kingdom.Name);
-            ModLogger.Notice(message.ToString());
-        }
-
-        private static void LogBarterFailed(Clan clan, Kingdom kingdom)
-        {
-            TextObject message = new TextObject(
-                "{=ModifiedPolitics_ExiledClanBarterFailed}" +
-                "[Clan Realignment] Negotiations between {CLAN_NAME} and " +
-                "{KINGDOM_NAME} ended without an agreement.");
-            message.SetTextVariable("CLAN_NAME", clan.Name);
-            message.SetTextVariable("KINGDOM_NAME", kingdom.Name);
-            ModLogger.Info(message.ToString());
-        }
-
-        private sealed class KingdomCandidate
-        {
-            public KingdomCandidate(Kingdom kingdom, float weight)
-            {
-                Kingdom = kingdom;
-                Weight = weight;
-            }
-
-            public Kingdom Kingdom { get; }
-
-            public float Weight { get; }
         }
     }
 }

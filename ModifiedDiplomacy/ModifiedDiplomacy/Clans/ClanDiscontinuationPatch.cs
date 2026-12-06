@@ -1,37 +1,50 @@
+// Guards the native exile expiry dictionary without introducing save state.
+using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
-using ModifiedPolitics.Tool;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
-using TaleWorlds.Core;
-using TaleWorlds.Localization;
 
 namespace ModifiedDiplomacy.Clans
 {
-    /// <summary>
-    /// Prevents a normal noble clan from being deleted merely because it has
-    /// remained landless and independent for 28 days. A clan that has only
-    /// children left is not protected. Native rebel-clan rules are untouched.
-    /// </summary>
-    [HarmonyPatch(
-        typeof(FactionDiscontinuationCampaignBehavior),
-        "CanClanBeDiscontinued")]
-    public static class ClanDiscontinuationPatch
+    [HarmonyPatch(typeof(FactionDiscontinuationCampaignBehavior), "CanClanBeDiscontinued")]
+    internal static class ClanDiscontinuationPatch
     {
         private static void Postfix(Clan clan, ref bool __result)
         {
-            if (!__result || !ExiledClanPolicy.IsProtectedNobleClan(clan))
+            if (__result && ExiledClanPolicy.IsExiledClan(clan))
             {
-                return;
+                __result = false;
+                ExiledClanDiagnostics.Info("Protected", clan);
             }
+        }
+    }
 
-            __result = false;
+    [HarmonyPatch(typeof(FactionDiscontinuationCampaignBehavior), "DiscontinueClan")]
+    internal static class ClanExpiryPatch
+    {
+        private static bool Prefix(Clan clan, Dictionary<Clan, CampaignTime> ____independentClans)
+        {
+            if (!ExiledClanPolicy.IsExiledClan(clan))
+                return true;
 
-            TextObject message = new TextObject(
-                "{=ModifiedPolitics_ExiledClanPreserved}" +
-                "[Clan Survival] {CLAN_NAME} still has an adult member and " +
-                "will not disappear because of prolonged exile.");
-            message.SetTextVariable("CLAN_NAME", clan.Name);
-            ModLogger.Info(message.ToString());
+            if (____independentClans.Remove(clan))
+                ExiledClanDiagnostics.Info("DeadlineRemoved", clan, details: "trigger=Expiry");
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(FactionDiscontinuationCampaignBehavior), "OnGameLoadFinished")]
+    internal static class ClanExpiryLoadPatch
+    {
+        private static void Postfix(Dictionary<Clan, CampaignTime> ____independentClans)
+        {
+            foreach (Clan clan in ____independentClans.Keys.Where(ExiledClanPolicy.IsExiledClan).ToArray())
+            {
+                bool expired = ____independentClans[clan].IsPast;
+                ____independentClans.Remove(clan);
+                ExiledClanDiagnostics.Info("DeadlineRemoved", clan, details: $"trigger=Load expired={expired}");
+            }
         }
     }
 }
