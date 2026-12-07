@@ -26,18 +26,14 @@ namespace ModifiedArmy.PartyManagement.Services
             Clan clan,
             Settlement settlement,
             PendingPartyCreation reservation,
-            string attemptId,
-            int requestedMinimumPartyMembers)
+            string attemptId)
         {
-            int minimumPartyMembers = Math.Max(
-                1, requestedMinimumPartyMembers);
             var result = new InitialMobilizationPreview
             {
                 AttemptId = attemptId,
                 Leader = leader,
                 Clan = clan,
                 BaseSettlement = settlement,
-                MinimumPartyMembers = minimumPartyMembers,
                 FiefByVillage = Array.Empty<PlannedVillageWithdrawal>(),
                 GarrisonManifest = new TroopExchangeManifest()
             };
@@ -55,10 +51,8 @@ namespace ModifiedArmy.PartyManagement.Services
             result.AssumedPartyLimit = subject.PartySizeLimit;
             result.TargetCount = subject.TargetCount;
             result.PaymentLimit = subject.PaymentLimit;
-            if (subject.PartySizeLimit < minimumPartyMembers)
+            if (subject.PartySizeLimit < subject.CurrentMemberCount)
                 return Reject(result, "PartyLimitBelowMinimum");
-            if (subject.TargetCount < minimumPartyMembers)
-                return Reject(result, "TargetBelowMinimum");
 
             FiefPartyData fief = Campaign.Current?
                 .GetCampaignBehavior<FiefPartyManager>()?
@@ -91,11 +85,6 @@ namespace ModifiedArmy.PartyManagement.Services
             }
             result.ApprovedGarrisonCount =
                 result.GarrisonManifest.TotalCount;
-            if (result.ApprovedTotal < result.RequiredNewTroops)
-                return Reject(result, result.ApprovedTotal == 0 &&
-                    !string.IsNullOrEmpty(fiefReason)
-                    ? fiefReason
-                    : "InsufficientApprovedRegulars");
             return result;
         }
 

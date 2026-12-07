@@ -85,8 +85,7 @@ namespace ModifiedArmy.ForceManagement.Services
 
         public int GetSafeFieldSurplus(MobileParty party)
         {
-            PartyForceTargetResult target = GetPartyTarget(party);
-            return Math.Max(0, target.CurrentCount - target.TargetCount);
+            return GarrisonTransferPolicyModel.GetOperationalSurplus(party);
         }
 
         /// <summary>

@@ -23,7 +23,6 @@ namespace ModifiedArmy.PartyManagement.Models
         public string ReasonCode { get; set; }
         public float Distance { get; set; }
         public bool BindingEligible { get; set; }
-        public int MinimumRequired { get; set; }
         public int MinimumFiefBatch { get; set; }
         public string RejectionReason { get; set; }
     }
@@ -32,7 +31,7 @@ namespace ModifiedArmy.PartyManagement.Models
     public sealed class PartyCreationSettlementModel
     {
         public PartyCreationSiteResult FindEligibleBase(
-            Hero leader, Clan clan, int requiredNewTroops,
+            Hero leader, Clan clan,
             ICollection<PartyCreationSiteResult> evaluations = null)
         {
             if (leader == null || clan == null || leader.Clan != clan)
@@ -50,14 +49,13 @@ namespace ModifiedArmy.PartyManagement.Models
 
             List<PartyCreationSiteResult> candidates = clan.Settlements
                 .Select(settlement => Evaluate(settlement, fiefs, bindings,
-                    leader, clan, origin, requiredNewTroops, minimumFiefBatch))
+                    leader, clan, origin, minimumFiefBatch))
                 .ToList();
             if (evaluations != null)
                 foreach (PartyCreationSiteResult result in candidates)
                     evaluations.Add(result);
             return candidates.Where(result => result != null &&
-                    result.BindingEligible &&
-                    result.EstimatedCombinedRegulars >= requiredNewTroops)
+                    result.BindingEligible)
                 .OrderByDescending(result => result.EstimatedCombinedRegulars)
                 .ThenBy(result => result.Distance)
                 .ThenBy(result => result.Settlement.StringId, StringComparer.Ordinal)
@@ -70,7 +68,7 @@ namespace ModifiedArmy.PartyManagement.Models
             PartySettlementBindingBehavior bindings,
             Hero leader,
             Clan clan,
-            Settlement origin, int minimum, int minimumFiefBatch)
+            Settlement origin, int minimumFiefBatch)
         {
             string bindingRejection = bindings.GetCreationBaseRejection(leader, clan, settlement);
             bool bindingEligible = bindingRejection == null;
@@ -91,16 +89,13 @@ namespace ModifiedArmy.PartyManagement.Models
                 EstimatedFiefRegulars = usableFief,
                 EstimatedCombinedRegulars = combined,
                 PreferredInitialSource = first,
-                ReasonCode = "EstimatedSupplyThresholdMet",
+                ReasonCode = "BaseEvaluated",
                 Distance = GetDistance(origin, settlement),
                 BindingEligible = bindingEligible,
-                MinimumRequired = minimum,
                 MinimumFiefBatch = minimumFiefBatch,
                 RejectionReason = !bindingEligible
                     ? bindingRejection
-                    : combined < minimum
-                        ? "InsufficientCombinedTroops"
-                        : "Eligible"
+                    : "Eligible"
             };
         }
 

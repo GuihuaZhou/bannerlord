@@ -21,8 +21,6 @@ namespace ModifiedArmy.Garrison.Models
         private static readonly HashSet<string> ReportedMultipleParties =
             new HashSet<string>();
 
-        public const int DefaultInteriorUpperPercentage = 75;
-        public const int DefaultBorderUpperPercentage = 85;
         public const int MinimumResidentGarrisonCount = 75;
 
         public static void ResetRuntimeDiagnostics()
@@ -207,21 +205,7 @@ namespace ModifiedArmy.Garrison.Models
 
         public static int GetUpperTarget(
             Settlement settlement,
-            int hardLimit)
-        {
-            ForceManagementConfig config = MilitaryConfigManager.Instance
-                .GetActiveConfig()?.AiRecruitment.ForceManagement;
-            bool isBorder = GarrisonTransferPolicyModel
-                .IsEnemyBorderFortification(settlement);
-            float ratio = isBorder
-                ? config?.BorderGarrisonUpperRatio ??
-                    DefaultBorderUpperPercentage / 100f
-                : config?.InteriorGarrisonUpperRatio ??
-                    DefaultInteriorUpperPercentage / 100f;
-            return Math.Max(
-                0,
-                (int)Math.Floor(Math.Max(0, hardLimit) * ratio));
-        }
+            int hardLimit) => Math.Max(0, hardLimit);
 
         public static int GetLowerTarget(
             Settlement settlement,

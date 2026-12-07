@@ -132,10 +132,6 @@
         <AggressiveWarDispositionThreshold value="-50"/>
         <!-- OwnFiefDefenseTargetRatio：赶赴防守自有被围封邑时的目标编制比例。 -->
         <OwnFiefDefenseTargetRatio value="1.00"/>
-        <!-- InteriorGarrisonUpperRatio：内陆驻军自动接收兵员时允许达到的编制上限比例。 -->
-        <InteriorGarrisonUpperRatio value="0.75"/>
-        <!-- BorderGarrisonUpperRatio：边境驻军自动接收兵员时允许达到的编制上限比例。 -->
-        <BorderGarrisonUpperRatio value="0.85"/>
         <!-- InteriorGarrisonLowerRatio：内陆驻军跨城外援需求与来源保护的警戒比例。 -->
         <InteriorGarrisonLowerRatio value="0.50"/>
         <!-- BorderGarrisonLowerRatio：边境驻军跨城外援需求与来源保护的警戒比例。 -->
@@ -155,7 +151,7 @@
         <!-- 和平复员配置；复员政策与主动路线分别设有独立开关。 -->
         <Demobilization>
           <!-- EnableAutomaticDemobilization：是否允许和平期自动计算并执行复员。 -->
-          <EnableAutomaticDemobilization value="true"/>
+          <EnableAutomaticDemobilization value="false"/>
           <!-- EnableDemobilizationRouting：是否允许为了复员主动下达前往返乡定居点的路线。 -->
           <EnableDemobilizationRouting value="true"/>
           <!-- PeaceStabilityDays：连续和平达到该天数后才允许启动自动复员。 -->

@@ -293,9 +293,7 @@ namespace ModifiedArmy.ForceManagement.Behaviors
         private static int CurrentDay() => (int)CampaignTime.Now.ToDays;
 
         /// <summary>Reports whether the safely-defaulted feature is active.</summary>
-        private static bool IsEnabled() => MilitaryConfigManager.Instance
-            .GetActiveConfig()?.AiRecruitment.ForceManagement.Demobilization
-            .EnableAutomaticDemobilization == true;
+        private static bool IsEnabled() => false;
 
         /// <summary>
         /// Keeps no-op evaluations in the low-priority file log and selects a

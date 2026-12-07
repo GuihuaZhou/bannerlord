@@ -81,9 +81,7 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
                 .Append("|reason=").Append(preview.RejectReason ?? "none")
                 .Append("|limit=").Append(preview.AssumedPartyLimit)
                 .Append("|target=").Append(preview.TargetCount)
-                .Append("|minimumMembers=").Append(preview.MinimumPartyMembers)
                 .Append("|initialMembers=").Append(preview.InitialMemberCount)
-                .Append("|requiredNew=").Append(preview.RequiredNewTroops)
                 .Append("|payment=").Append(preview.PaymentLimit)
                 .Append("|fief=");
             foreach (PlannedVillageWithdrawal item in

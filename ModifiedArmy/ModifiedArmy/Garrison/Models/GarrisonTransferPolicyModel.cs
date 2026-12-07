@@ -81,6 +81,15 @@ namespace ModifiedArmy.Garrison.Models
                 return 0;
             }
 
+            return Math.Min(requestedCount, GetOperationalSurplus(party));
+        }
+
+        /// <summary>Returns regulars available for routine donation after operational needs.</summary>
+        internal static int GetOperationalSurplus(MobileParty party)
+        {
+            if (party == null)
+                return 0;
+
             int sizeLimit = party.Party.PartySizeLimit;
             int wageLimit = MathF.Round(
                 party.PaymentLimit / Campaign.Current.AverageWage);
@@ -93,14 +102,9 @@ namespace ModifiedArmy.Garrison.Models
             int reasonableTarget = Math.Max(
                 30,
                 Math.Min(sizeLimit, Math.Min(wageLimit, foodLimit)));
-            int operationalSurplus = Math.Max(
+            return Math.Max(
                 0,
                 party.Party.NumberOfRegularMembers - reasonableTarget);
-            int forceTargetSurplus = ForceManagementFacade.Current
-                .GetSafeFieldSurplus(party);
-            return Math.Min(
-                requestedCount,
-                Math.Min(operationalSurplus, forceTargetSurplus));
         }
 
         /// <summary>

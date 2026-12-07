@@ -19,7 +19,7 @@ namespace ModifiedArmy.ForceManagement.Models
             {
                 MilitarySafeFloor = Math.Max(
                     1,
-                    context?.ForceTarget?.TargetCount ?? 0),
+                    context?.ForceTarget?.WarRestSafeFloor ?? 0),
                 DestinationOptions = context?.DestinationOptions ??
                     Array.Empty<PartyForceCandidate>()
             };
@@ -102,7 +102,7 @@ namespace ModifiedArmy.ForceManagement.Models
                 context.Party.ShortTermTargetParty != null)
                 return "HigherPriorityMilitaryTask";
             if (context.ForceTarget == null ||
-                context.ForceTarget.TargetCount <= 0)
+                context.ForceTarget.WarRestSafeFloor <= 0)
                 return "MissingMilitarySafeFloor";
             if (context.Finance == null)
                 return "MissingFinanceSnapshot";

@@ -17,7 +17,6 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
         private const string NoSourcesText = "{=MA_CreateNoSources}{LEADER} of {CLAN} created a party at {SITE} and found no eligible live sources. Retained {TOTAL} members of the required {MINIMUM}. {DETAILS} Attempt: {ATTEMPT}.";
         private const string NoTransfersText = "{=MA_CreateNoTransfers}{LEADER} of {CLAN} created a party at {SITE} and recruited no troops from the attempted sources. Retained {TOTAL} members of the required {MINIMUM}. {DETAILS} Attempt: {ATTEMPT}.";
         private const string CapacityText = "{=MA_CreateCapacity}{LEADER} of {CLAN} created a party at {SITE} and had insufficient live capacity. Retained {TOTAL} members of the required {MINIMUM}. {DETAILS} Attempt: {ATTEMPT}.";
-        private const string TargetText = "{=MA_CreateTarget}{LEADER} of {CLAN} created a party at {SITE} and had an insufficient live target. Retained {TOTAL} members of the required {MINIMUM}. {DETAILS} Attempt: {ATTEMPT}.";
         private const string NotExecutedText = "{=MA_CreateNotExecuted}{LEADER} of {CLAN} created a party at {SITE} and did not execute initial recruitment. Retained {TOTAL} members of the required {MINIMUM}. {DETAILS} Attempt: {ATTEMPT}.";
         private const string BindingText = "{=MA_CreateBinding}{LEADER} of {CLAN}: Binding commit rejected. {DETAILS} Attempt: {ATTEMPT}.";
         private const string SiteText = "{=MA_CreateSite}{LEADER} of {CLAN}: Initialization settlement mismatch. {DETAILS} Attempt: {ATTEMPT}.";
@@ -48,7 +47,7 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
             ModLogger.IsFileEnabled(level) && RecruitmentLogFilter.ShouldLog(clan);
 
         /// <summary>Reports one failed evaluation with counts from the original checks.</summary>
-        internal static void NoApprovedBase(Hero leader, string attempt, int minimum,
+        internal static void NoApprovedBase(Hero leader, string attempt,
             System.Collections.Generic.IReadOnlyCollection<Models.PartyCreationSiteResult> sites,
             System.Collections.Generic.IEnumerable<string> reasons)
         {
@@ -59,8 +58,6 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
                 ? "{=MA_CreateNoFiefs}[Party creation] {LEADER} of {CLAN} in {KINGDOM} has no clan fief to reserve. Attempt: {ATTEMPT}."
                 : eligible.Count == 0
                     ? "{=MA_CreateNoBindableBase}[Party creation] {LEADER} of {CLAN} in {KINGDOM} found no bindable base among {SITES} fiefs. Reasons: {REASONS}. Attempt: {ATTEMPT}."
-                    : outcomes.Count == 0
-                        ? "{=MA_CreateNoEstimatedSupply}[Party creation] {LEADER} of {CLAN} in {KINGDOM} found insufficient estimated supply at {ELIGIBLE} bindable fiefs. Required reinforcements: {MINIMUM}. Maximum estimate: {MAXIMUM}. Attempt: {ATTEMPT}."
                         : outcomes.All(reason => reason == "ReservationRejected")
                             ? "{=MA_CreateNoReservation}[Party creation] {LEADER} of {CLAN} in {KINGDOM} could not reserve any of {OUTCOMES} attempted fiefs. Attempt: {ATTEMPT}."
                             : "{=MA_CreateNoPreview}[Party creation] {LEADER} of {CLAN} in {KINGDOM} found no approved preview among {SITES} evaluated fiefs. Outcomes: {REASONS}. Attempt: {ATTEMPT}.";
@@ -68,7 +65,6 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
             text.SetTextVariable("KINGDOM", leader.Clan.Kingdom.Name);
             text.SetTextVariable("SITES", bases.Count);
             text.SetTextVariable("ELIGIBLE", eligible.Count);
-            text.SetTextVariable("MINIMUM", minimum);
             text.SetTextVariable("MAXIMUM", eligible.Select(site => site.EstimatedCombinedRegulars).DefaultIfEmpty().Max());
             text.SetTextVariable("OUTCOMES", outcomes.Count);
             text.SetTextVariable("REASONS", string.Join(", ", outcomes
@@ -81,7 +77,7 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
         internal static void Site(Hero leader, string attempt, Models.PartyCreationSiteResult site)
         {
             var text = Create(leader, attempt,
-                "{=MA_CreateSiteTrace}[Creation base] {LEADER} of {CLAN} in {KINGDOM} evaluated {SITE}, owned by {OWNER}. Reason: {REASON}. Eligible feudal stock: {STOCK}. Minimum batch: {BATCH}. Estimated feudal: {FIEF}. Safe garrison estimate: {PRO}. Required reinforcements: {MINIMUM}. Attempt: {ATTEMPT}.");
+                "{=MA_CreateSiteTrace}[Creation base] {LEADER} of {CLAN} in {KINGDOM} evaluated {SITE}, owned by {OWNER}. Reason: {REASON}. Eligible feudal stock: {STOCK}. Minimum batch: {BATCH}. Estimated feudal: {FIEF}. Safe garrison estimate: {PRO}. Attempt: {ATTEMPT}.");
             text.SetTextVariable("KINGDOM", leader.Clan.Kingdom.Name);
             text.SetTextVariable("SITE", site.Settlement.Name);
             text.SetTextVariable("OWNER", site.Settlement.OwnerClan?.Name ?? new TextObject(UnknownText));
@@ -90,7 +86,6 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
             text.SetTextVariable("BATCH", site.MinimumFiefBatch);
             text.SetTextVariable("FIEF", site.EstimatedFiefRegulars);
             text.SetTextVariable("PRO", site.EstimatedGarrisonRegulars);
-            text.SetTextVariable("MINIMUM", site.MinimumRequired);
             ModLogger.FileDebug(text.ToString());
         }
 
@@ -101,25 +96,13 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
                 "{=MA_CreatePreviewTrace}[Creation preview] {LEADER} of {CLAN} in {KINGDOM} could not pass preview at {SITE}. Reason: {REASON}. {DETAILS} Attempt: {ATTEMPT}.");
             text.SetTextVariable("KINGDOM", leader.Clan.Kingdom.Name);
             text.SetTextVariable("SITE", preview.BaseSettlement.Name);
-            text.SetTextVariable("REASON", preview.RejectReason ?? "InsufficientApprovedRegulars");
+            text.SetTextVariable("REASON", preview.RejectReason ?? "PreviewRejected");
             string details = string.Empty;
             if (preview.InitialMemberCount > 0)
             {
-                bool capacityRejected = preview.RejectReason == "PartyLimitBelowMinimum";
-                bool targetRejected = preview.RejectReason == "TargetBelowMinimum";
-                var values = new TextObject(capacityRejected
-                    ? "{=MA_CreatePreviewCapacity}Estimated capacity: {LIMIT}. Required members: {MINIMUM}."
-                    : targetRejected
-                        ? "{=MA_CreatePreviewTarget}Estimated capacity: {LIMIT}. Target: {TARGET}. War disposition: {DISPOSITION}. Required members: {MINIMUM}."
-                        : "{=MA_CreatePreviewSources}Required reinforcements: {MINIMUM}. Counted feudal: {FIEF}. Counted professional: {PRO}. Feudal preview reason: {FIEF_REASON}.");
+                var values = new TextObject("{=MA_CreatePreviewCapacity}Estimated capacity: {LIMIT}. Required members: {MINIMUM}.");
                 values.SetTextVariable("LIMIT", preview.AssumedPartyLimit);
-                values.SetTextVariable("TARGET", preview.TargetCount);
-                values.SetTextVariable("MINIMUM", capacityRejected || targetRejected
-                    ? preview.MinimumPartyMembers : preview.RequiredNewTroops);
-                values.SetTextVariable("FIEF", preview.ApprovedFiefCount);
-                values.SetTextVariable("PRO", preview.ApprovedGarrisonCount);
-                values.SetTextVariable("DISPOSITION", preview.ObservedTarget?.WarDisposition.ToString("0.##") ?? new TextObject(UnknownText).ToString());
-                values.SetTextVariable("FIEF_REASON", preview.ObservedFiefReason ?? new TextObject(UnknownText).ToString());
+                values.SetTextVariable("MINIMUM", preview.InitialMemberCount);
                 details = values.ToString();
             }
             text.SetTextVariable("DETAILS", details);
@@ -239,10 +222,9 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
                 item.Result?.Status == TransferCommitStatus.RecoveryRequired ||
                 item.Result?.ReasonCode?.StartsWith("MercenaryPurchaseStopped:", StringComparison.Ordinal) == true);
             var level = recovery ? LogLevel.Error :
-                total >= preview.MinimumPartyMembers ? LogLevel.Info : LogLevel.Warn;
+                total >= preview.InitialMemberCount ? LogLevel.Info : LogLevel.Warn;
             string template = recovery ? LiveText : level == LogLevel.Info ? CreatedText :
-                result.LiveTarget?.PartyLimit < preview.MinimumPartyMembers ? CapacityText :
-                result.LiveTarget?.TargetCount < preview.MinimumPartyMembers ? TargetText :
+                result.LiveTarget?.PartyLimit < preview.InitialMemberCount ? CapacityText :
                 result.Observations.Count == 0 ? NoSourcesText :
                 !result.Observations.Any(item => item.Attempted) ? NotExecutedText :
                 result.CommittedFiefCount + result.CommittedGarrisonCount + result.CommittedMercenaryCount == 0
@@ -250,7 +232,7 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
             TextObject message = Create(leader, preview.AttemptId, template);
             message.SetTextVariable("SITE", preview.BaseSettlement.Name);
             message.SetTextVariable("TOTAL", total);
-            message.SetTextVariable("MINIMUM", preview.MinimumPartyMembers);
+            message.SetTextVariable("MINIMUM", preview.InitialMemberCount);
             message.SetTextVariable("FIEF", result.CommittedFiefCount);
             message.SetTextVariable("PRO", result.CommittedGarrisonCount);
             message.SetTextVariable("MERC", result.CommittedMercenaryCount);

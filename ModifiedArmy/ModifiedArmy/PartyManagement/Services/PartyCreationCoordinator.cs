@@ -22,7 +22,6 @@ namespace ModifiedArmy.PartyManagement.Services
     /// <summary>Selects by read-only approval, then synchronously mobilizes once.</summary>
     public sealed class PartyCreationCoordinator
     {
-        private const int MinimumPartyMembers = 50;
         private readonly PartyCreationSettlementModel _sites = new PartyCreationSettlementModel();
 
         public MobileParty TryCreateManagedLordParty(Hero leader, bool isNewGame)
@@ -32,11 +31,9 @@ namespace ModifiedArmy.PartyManagement.Services
             PartySettlementBindingBehavior bindings = Campaign.Current?.GetCampaignBehavior<PartySettlementBindingBehavior>();
             AiForcePlanningBehavior planning = Campaign.Current?.GetCampaignBehavior<AiForcePlanningBehavior>();
             var evaluations = new List<PartyCreationSiteResult>();
-            int requiredNewTroops = Math.Max(0, MinimumPartyMembers -
-                PlannedLordPartySubjectFactory.InitialMemberCount);
             try
             {
-                _sites.FindEligibleBase(leader, leader.Clan, requiredNewTroops, evaluations);
+                _sites.FindEligibleBase(leader, leader.Clan, evaluations);
             }
             catch (Exception exception)
             {
@@ -95,7 +92,7 @@ namespace ModifiedArmy.PartyManagement.Services
             if (selectedPreview == null)
             {
                 if (rejectionReasons != null)
-                    PartyCreationDiagnostics.NoApprovedBase(leader, attemptId, requiredNewTroops,
+                    PartyCreationDiagnostics.NoApprovedBase(leader, attemptId,
                         evaluations, rejectionReasons);
                 return null;
             }
@@ -203,7 +200,7 @@ namespace ModifiedArmy.PartyManagement.Services
                 var planner = new InitialPartyMobilizationPlanner();
                 stage = "DryRun";
                 first = planner.DryRun(leader, leader.Clan, settlement, token,
-                    attemptId, MinimumPartyMembers);
+                    attemptId);
                 stage = "CaptureAfter";
                 after = PartyCreationDryRunDiagnostics.Capture(leader, settlement);
                 noMutation = before.SameAs(after);

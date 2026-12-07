@@ -531,11 +531,9 @@
     <string id="MA_CreateBlockedLimit" text="[创建检查] {KINGDOM}的{CLAN}等级{TIER}，拥有{FIEFS}座封邑，现有部队{COUNT}支，已达到实际部队上限{LIMIT}支。新游戏初始化：{INITIAL}。" />
     <string id="MA_CreateOpenLimit" text="[创建检查] {KINGDOM}的{CLAN}等级{TIER}，拥有{FIEFS}座封邑，现有部队{COUNT}支，实际部队上限{LIMIT}支，空缺{SLOTS}支。新游戏初始化：{INITIAL}。" />
     <string id="MA_CreateNoCommander" text="[创建检查] {KINGDOM}的{CLAN}本轮没有可用领队。" />
-    <string id="MA_CreateSiteTrace" text="[创建基地] {KINGDOM}的{CLAN}成员{LEADER}评估{SITE}，所属氏族：{OWNER}。结果：{REASON}。符合模板的封邑兵{STOCK}人，最低批次{BATCH}人，批次后估算{FIEF}人，职业兵安全调拨估算{PRO}人，最低需要{MINIMUM}名新兵。尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateSiteTrace" text="[创建基地] {KINGDOM}的{CLAN}成员{LEADER}评估{SITE}，所属氏族：{OWNER}。结果：{REASON}。符合模板的封邑兵{STOCK}人，最低批次{BATCH}人，批次后估算{FIEF}人，职业兵安全调拨估算{PRO}人。尝试编号：{ATTEMPT}。" />
     <string id="MA_CreatePreviewTrace" text="[创建预演] {KINGDOM}的{CLAN}成员{LEADER}在{SITE}未通过预演。原因：{REASON}。{DETAILS}尝试编号：{ATTEMPT}。" />
     <string id="MA_CreatePreviewCapacity" text="预估容量{LIMIT}人，最低要求{MINIMUM}人。" />
-    <string id="MA_CreatePreviewTarget" text="预估容量{LIMIT}人，目标{TARGET}人，战争倾向：{DISPOSITION}，最低要求{MINIMUM}人。" />
-    <string id="MA_CreatePreviewSources" text="最低需要{MINIMUM}名新兵，预演计入封邑兵{FIEF}人、职业兵{PRO}人。封邑兵预演原因：{FIEF_REASON}。" />
     <string id="MA_CreateScorePass" text="[创建检查] {KINGDOM}的{CLAN}综合评分{SCORE}，超过100分，通过创建评分检查。" />
     <string id="MA_CreateScoreFail" text="[创建检查] {KINGDOM}的{CLAN}综合评分{SCORE}，未超过100分，未通过创建评分检查。" />
     <string id="MA_CreateLifecycleDestroyed" text="[部队销毁] {KINGDOM}的{CLAN}所属{PARTY}收到销毁事件，事件发生时{MEMBERS}人。销毁方：{DESTROYER}。部队ID：{ID}。" />
@@ -543,7 +541,6 @@
     <string id="MA_CreateRecruitmentBlock" text="[兵力规划] {KINGDOM}的{PARTY}当前{CURRENT}人，目标{TARGET}人，缺额{GAP}人。补员需求评分：{SCORE}。门槛：{THRESHOLD}。结果：{REASON}。部队ID：{ID}。" />
     <string id="MA_CreateNoFiefs" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}没有可预留的氏族封邑。尝试编号：{ATTEMPT}。" />
     <string id="MA_CreateNoBindableBase" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}检查了{SITES}座封邑，没有可绑定基地。原因：{REASONS}。尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateNoEstimatedSupply" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}检查的{ELIGIBLE}座可绑定封邑估算兵力不足。最低需要{MINIMUM}名新兵，最高估算{MAXIMUM}人。尝试编号：{ATTEMPT}。" />
     <string id="MA_CreateNoReservation" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}尝试预留{OUTCOMES}座封邑，均未成功。尝试编号：{ATTEMPT}。" />
     <string id="MA_CreateNoPreview" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}检查了{SITES}座封邑，没有基地通过预演。结果：{REASONS}。尝试编号：{ATTEMPT}。" />
 </strings>

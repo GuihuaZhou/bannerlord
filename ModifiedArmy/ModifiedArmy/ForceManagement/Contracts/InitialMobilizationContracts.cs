@@ -28,18 +28,14 @@ namespace ModifiedArmy.ForceManagement.Contracts
         public int PaymentLimit { get; set; }
         internal PartyForceTargetResult ObservedTarget { get; set; }
         internal string ObservedFiefReason { get; set; }
-        public int MinimumPartyMembers { get; set; }
         public int InitialMemberCount { get; set; }
-        public int RequiredNewTroops => Math.Max(
-            0, MinimumPartyMembers - InitialMemberCount);
         public int ApprovedFiefCount { get; set; }
         public int ApprovedGarrisonCount { get; set; }
         public int ApprovedTotal => ApprovedFiefCount + ApprovedGarrisonCount;
         public IReadOnlyList<PlannedVillageWithdrawal> FiefByVillage { get; set; }
         public TroopExchangeManifest GarrisonManifest { get; set; }
         public string RejectReason { get; set; }
-        public bool Approved => string.IsNullOrEmpty(RejectReason) &&
-            ApprovedTotal >= RequiredNewTroops;
+        public bool Approved => string.IsNullOrEmpty(RejectReason);
     }
 
     public enum InitialMobilizationCommitStatus

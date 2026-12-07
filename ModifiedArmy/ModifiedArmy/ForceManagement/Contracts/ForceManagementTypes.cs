@@ -100,6 +100,7 @@ namespace ModifiedArmy.ForceManagement.Contracts
         public ForceScenario Scenario { get; set; }
         public bool IsAggressiveWarClan { get; set; }
         public float WarDisposition { get; set; }
+        internal int WarRestSafeFloor { get; set; }
         public int PartyLimit { get; set; }
         public int CurrentCount { get; set; }
         public int TargetCount { get; set; }

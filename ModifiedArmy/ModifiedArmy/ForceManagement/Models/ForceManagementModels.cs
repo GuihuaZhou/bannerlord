@@ -100,13 +100,14 @@ namespace ModifiedArmy.ForceManagement.Models
                 ratio = config.PeaceTargetRatio;
             }
 
+            // The old force target is retained solely as the wartime rest safety floor.
             int target = (int)Math.Ceiling(limit * ratio);
             if (scenario == ForceScenario.Peace)
             {
                 target = Math.Max(config.PeaceMinimumCount, target);
             }
             target = Math.Min(limit, Math.Max(0, target));
-            int gap = Math.Max(0, target - current);
+            int gap = Math.Max(0, limit - current);
             bool canVisit = gap > 0 && input?.IsActive == true &&
                 !input.IsInMapEvent && !input.IsStarving &&
                 scenario != ForceScenario.OwnFiefDefense &&
@@ -119,7 +120,8 @@ namespace ModifiedArmy.ForceManagement.Models
                 WarDisposition = disposition,
                 PartyLimit = limit,
                 CurrentCount = current,
-                TargetCount = target,
+                TargetCount = limit,
+                WarRestSafeFloor = target,
                 GapCount = gap,
                 CanStartRecruitmentVisit = canVisit,
                 ReasonCode = gap > 0 ? "BelowTarget" : "TargetReached"
