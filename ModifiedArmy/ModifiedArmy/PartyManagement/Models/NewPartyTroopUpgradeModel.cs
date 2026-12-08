@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using ModifiedArmy.PartyManagement.Finance.Services;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
@@ -19,6 +20,16 @@ namespace ModifiedArmy.Models
             CharacterObject characterObject,
             CharacterObject upgradeTarget)
         {
+            // This model is the authoritative execution-time gate used by
+            // native AI upgrade selection. An unreachable XP price preserves
+            // native ownership while preventing additional paid growth above
+            // the unified 90% wage-pressure boundary.
+            if (ClanFinancialEvaluationService.IsRecruitmentBlocked(
+                party?.MobileParty))
+            {
+                return 100000000;
+            }
+
             if (characterObject == null || upgradeTarget == null)
             {
                 return 100000000;

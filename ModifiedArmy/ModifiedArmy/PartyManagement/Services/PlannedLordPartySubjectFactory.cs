@@ -26,7 +26,8 @@ namespace ModifiedArmy.PartyManagement.Services
 
         /// <summary>Exposes the original force target for diagnostics without recalculating it.</summary>
         internal RecruitmentSubject Create(Hero leader, Clan clan, Settlement site,
-            out PartyForceTargetResult target)
+            out PartyForceTargetResult target, int approvedPaymentLimit =
+                ClanMilitaryManagementModel.NewPartyInitialWageLimit)
         {
             target = null;
             if (leader == null || clan == null || site == null ||
@@ -60,10 +61,7 @@ namespace ModifiedArmy.PartyManagement.Services
                 IsAtFormalWar = atWar,
                 PartySizeLimit = assumedLimit,
                 TargetCount = target.TargetCount,
-                PaymentLimit = MobilePartyWageLimitCalculator.Calculate(
-                    clan,
-                    leader,
-                    atWar),
+                PaymentLimit = Math.Max(0, approvedPaymentLimit),
                 CurrentMemberCount = InitialMemberCount,
                 CurrentRegularCount = 0
             };

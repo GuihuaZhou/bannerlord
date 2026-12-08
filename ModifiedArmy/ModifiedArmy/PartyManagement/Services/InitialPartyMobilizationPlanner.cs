@@ -26,7 +26,8 @@ namespace ModifiedArmy.PartyManagement.Services
             Clan clan,
             Settlement settlement,
             PendingPartyCreation reservation,
-            string attemptId)
+            string attemptId,
+            int approvedPaymentLimit)
         {
             var result = new InitialMobilizationPreview
             {
@@ -43,7 +44,8 @@ namespace ModifiedArmy.PartyManagement.Services
                     reservation, leader, clan, settlement) != true)
                 return Reject(result, "NoCreationBinding");
             RecruitmentSubject subject = _subjects.Create(
-                leader, clan, settlement, out PartyForceTargetResult target);
+                leader, clan, settlement, out PartyForceTargetResult target,
+                approvedPaymentLimit);
             if (subject == null)
                 return Reject(result, "InvalidPlannedParty");
             result.ObservedTarget = target;

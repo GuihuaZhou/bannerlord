@@ -187,10 +187,6 @@ namespace ModifiedArmy.common
     public sealed class ForceManagementConfig
     {
         public bool EnableUnifiedAiForcePlanning { get; internal set; }
-        public float PeaceTargetRatio { get; internal set; } = 0.35f;
-        public int PeaceMinimumCount { get; internal set; } = 50;
-        public float AggressiveWarDispositionThreshold { get; internal set; } = -50f;
-        public float OwnFiefDefenseTargetRatio { get; internal set; } = 1f;
         public float InteriorGarrisonLowerRatio { get; internal set; } = 0.50f;
         public float BorderGarrisonLowerRatio { get; internal set; } = 0.75f;
         public int MinimumOwnSurplusDelivery { get; internal set; } = 20;
@@ -200,7 +196,6 @@ namespace ModifiedArmy.common
         public bool EnableAutomaticReinforcement { get; internal set; }
         public DemobilizationConfig Demobilization { get; } =
             new DemobilizationConfig();
-        public WarRestConfig WarRest { get; } = new WarRestConfig();
     }
 
     public sealed class DemobilizationConfig
@@ -210,16 +205,6 @@ namespace ModifiedArmy.common
         public int PeaceStabilityDays { get; internal set; } = 3;
         public float MaxDailyDemobilizationRatio { get; internal set; } = 0.20f;
         public int MaxDailyDemobilizationCount { get; internal set; } = 30;
-    }
-
-    public sealed class WarRestConfig
-    {
-        public bool Enabled { get; internal set; }
-        public int MaximumDailyCount { get; internal set; } = 30;
-        public float MinimumUrgencyScore { get; internal set; } = 0.75f;
-        public float DispositionWeight { get; internal set; } = 0.30f;
-        public float FinanceWeight { get; internal set; } = 0.30f;
-        public float ServiceWeight { get; internal set; } = 0.40f;
     }
 
     /// <summary>Runtime-only global policy for weekly AI feudal surplus.</summary>
@@ -301,19 +286,10 @@ namespace ModifiedArmy.common
             ForceManagementConfig force = AiRecruitment.ForceManagement;
             TextObject forceMessage = GameTexts.FindText(
                 "str_modifiedarmy_force_feature_config_loaded");
-            forceMessage.SetTextVariable("DEMOB_ENABLED",
-                force.Demobilization.EnableAutomaticDemobilization
-                    .ToString());
-            forceMessage.SetTextVariable("ROUTING_ENABLED",
-                force.Demobilization.EnableDemobilizationRouting
-                    .ToString());
-            forceMessage.SetTextVariable("WAR_REST_ENABLED",
-                force.WarRest.Enabled.ToString());
-            forceMessage.SetTextVariable("WAR_REST_MAX",
-                force.WarRest.MaximumDailyCount);
-            forceMessage.SetTextVariable("WAR_REST_THRESHOLD",
-                force.WarRest.MinimumUrgencyScore.ToString(
-                    "0.00", CultureInfo.InvariantCulture));
+            forceMessage.SetTextVariable("UNIFIED_ENABLED",
+                force.EnableUnifiedAiForcePlanning.ToString());
+            forceMessage.SetTextVariable("REINFORCEMENT_ENABLED",
+                force.EnableAutomaticReinforcement.ToString());
             ModLogger.Info(forceMessage.ToString());
         }
 
@@ -397,22 +373,6 @@ namespace ModifiedArmy.common
             value.EnableUnifiedAiForcePlanning = BooleanValue(
                 node, "EnableUnifiedAiForcePlanning", false);
 
-            value.PeaceTargetRatio = RatioValue(
-                node, "PeaceTargetRatio", value.PeaceTargetRatio);
-            value.PeaceMinimumCount = NonNegativeValue(
-                node, "PeaceMinimumCount", value.PeaceMinimumCount);
-            // 战争倾向本身允许为负数，不能复用只接受非负数的
-            // OptionalValue，否则 -50 这类合法配置会在读档时抛出异常。
-            value.AggressiveWarDispositionThreshold = BoundedFloatValue(
-                node,
-                "AggressiveWarDispositionThreshold",
-                value.AggressiveWarDispositionThreshold,
-                -60f,
-                60f);
-            value.OwnFiefDefenseTargetRatio = RatioValue(
-                node,
-                "OwnFiefDefenseTargetRatio",
-                value.OwnFiefDefenseTargetRatio);
             value.InteriorGarrisonLowerRatio = RatioValue(
                 node,
                 "InteriorGarrisonLowerRatio",
@@ -465,31 +425,6 @@ namespace ModifiedArmy.common
                         demobilization,
                         "MaxDailyDemobilizationCount",
                         value.Demobilization.MaxDailyDemobilizationCount);
-            }
-            XmlNode rest = node.SelectSingleNode("WarRest");
-            if (rest != null)
-            {
-                WarRestConfig warRest = value.WarRest;
-                warRest.Enabled = BooleanValue(rest, "Enabled", false);
-                warRest.MaximumDailyCount = NonNegativeValue(
-                    rest, "MaximumDailyCount", warRest.MaximumDailyCount);
-                warRest.MinimumUrgencyScore = BoundedFloatValue(
-                    rest, "MinimumUrgencyScore", warRest.MinimumUrgencyScore,
-                    0f, 1f);
-                warRest.DispositionWeight = BoundedFloatValue(
-                    rest, "DispositionWeight", warRest.DispositionWeight,
-                    0f, 1f);
-                warRest.FinanceWeight = BoundedFloatValue(
-                    rest, "FinanceWeight", warRest.FinanceWeight, 0f, 1f);
-                warRest.ServiceWeight = BoundedFloatValue(
-                    rest, "ServiceWeight", warRest.ServiceWeight, 0f, 1f);
-                if (warRest.Enabled && (warRest.MaximumDailyCount <= 0 ||
-                    warRest.DispositionWeight + warRest.FinanceWeight +
-                        warRest.ServiceWeight <= 0f))
-                {
-                    throw new InvalidOperationException(
-                        "Invalid enabled WarRest configuration.");
-                }
             }
         }
 

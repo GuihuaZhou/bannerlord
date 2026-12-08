@@ -2,6 +2,7 @@ using HarmonyLib;
 using ModifiedArmy.PartyManagement.Finance.Services;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
+using ModifiedArmy.PartyManagement.Finance.Contracts;
 
 namespace ModifiedArmy.PartyManagement.Finance.Patches
 {
@@ -20,7 +21,10 @@ namespace ModifiedArmy.PartyManagement.Finance.Patches
         /// </summary>
         private static bool Prefix(Clan clan)
         {
-            ClanFinancialEvaluationService.EvaluateWarPartyWageLimits(clan);
+            if (!ClanFinancialEvaluationService.IsManagedClan(clan))
+                return true;
+            ClanFinancialEvaluationService.EvaluateClan(clan,
+                MilitaryEvaluationReason.Daily, true, true);
             return false;
         }
     }

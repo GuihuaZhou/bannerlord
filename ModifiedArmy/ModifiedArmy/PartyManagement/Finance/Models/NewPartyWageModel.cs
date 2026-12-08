@@ -85,6 +85,23 @@ namespace ModifiedArmy.Models
             return result;
         }
 
+        /// <summary>
+        /// Evaluates a virtual roster against an explicit fief-exemption map.
+        /// This is read-only and is shared by seven-day forecasting and
+        /// optimization; it never changes service days or the live roster.
+        /// </summary>
+        public ExplainedNumber GetTotalWageWithExplicitExemptions(
+            MobileParty mobileParty,
+            TroopRoster troopRoster,
+            IReadOnlyDictionary<CharacterObject, int> exemptByTroop,
+            bool includeDescriptions = false)
+        {
+            ExplainedNumber result = CalculateBaseWageWithExplicitExemptions(
+                mobileParty, troopRoster, exemptByTroop, includeDescriptions);
+            ApplyWarWageMultiplier(mobileParty, ref result);
+            return result;
+        }
+
         public static float GetWarWageMultiplier(
             MobileParty mobileParty)
         {
@@ -98,16 +115,27 @@ namespace ModifiedArmy.Models
             TroopRoster troopRoster,
             bool includeDescriptions)
         {
-            ExplainedNumber fullWage = base.GetTotalWage(
-                mobileParty,
-                troopRoster,
-                includeDescriptions);
             FiefPartyManager manager = Campaign.Current?
                 .GetCampaignBehavior<FiefPartyManager>();
             Dictionary<CharacterObject, int> exemptByTroop =
                 manager?.GetExemptTroopCounts(mobileParty) ?? new();
 
-            if (exemptByTroop.Values.Sum() <= 0)
+            return CalculateBaseWageWithExplicitExemptions(mobileParty,
+                troopRoster, exemptByTroop, includeDescriptions);
+        }
+
+        private ExplainedNumber CalculateBaseWageWithExplicitExemptions(
+            MobileParty mobileParty,
+            TroopRoster troopRoster,
+            IReadOnlyDictionary<CharacterObject, int> exemptByTroop,
+            bool includeDescriptions)
+        {
+            ExplainedNumber fullWage = base.GetTotalWage(
+                mobileParty,
+                troopRoster,
+                includeDescriptions);
+
+            if (exemptByTroop == null || exemptByTroop.Values.Sum() <= 0)
             {
                 return fullWage;
             }

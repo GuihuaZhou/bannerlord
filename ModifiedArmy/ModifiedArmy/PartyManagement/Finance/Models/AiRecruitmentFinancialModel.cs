@@ -26,22 +26,9 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
                 return 0f;
             }
 
-            float currentLongTermWage = GetLongTermDailyWage(party);
-            float reserveDays = Math.Max(
-                1f,
-                MilitaryConfigManager.Instance
-                    .GetActiveConfig()
-                    .AiNeedEconomicWeeks);
-            float operatingFunds =
-                RecruitmentBudget.GetOperatingFunds(party);
-            float cashSupportedWage = operatingFunds / reserveDays;
-            float sustainableWage = Math.Min(
-                party.PaymentLimit,
-                cashSupportedWage);
-
-            return Math.Max(
-                0f,
-                sustainableWage - currentLongTermWage);
+            float usableLimit = Math.Max(0f,
+                party.PaymentLimit * RecruitmentBudget.WageLimitUsageRatio);
+            return Math.Max(0f, usableLimit - Math.Max(0f, party.TotalWage));
         }
 
         /// <summary>

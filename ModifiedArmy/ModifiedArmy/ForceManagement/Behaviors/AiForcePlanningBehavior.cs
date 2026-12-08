@@ -6,6 +6,7 @@ using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.ForceManagement.Missions;
 using ModifiedArmy.ForceManagement.Transport;
 using ModifiedArmy.PartyManagement.Bindings;
+using ModifiedArmy.PartyManagement.Finance.Diagnostics;
 using ModifiedArmy.Garrison.Behaviors;
 using ModifiedArmy.Recruitment.Diagnostics;
 using ModifiedArmy.Tool;
@@ -29,6 +30,8 @@ namespace ModifiedArmy.ForceManagement.Behaviors
     {
         private List<PartyForceTask> _tasks = new List<PartyForceTask>();
         private Dictionary<string, int> _savedTaskRecords = new();
+        // Legacy save key retained for load compatibility only. Financial
+        // optimization has no fixed daily return quota.
         private Dictionary<string, int> _warRestDailyActual = new();
         private readonly PartyForceCandidateService _candidates =
             new PartyForceCandidateService();
@@ -126,12 +129,17 @@ namespace ModifiedArmy.ForceManagement.Behaviors
                 party, task, true);
             if (context.IsProtectedByHigherPriorityOrder) return false;
             if (task.Intent == PartyForceIntent.WarRest)
-                return context.IsAtFormalWar &&
-                    context.WarRest?.IsApproved == true &&
-                    context.WarRest.CandidateFiefBatches.Any(item =>
-                        item.ApprovedCount > 0 &&
-                        item.BatchId == task.SourceBatchId &&
-                        item.SourceFief == task.TargetSettlement);
+                return context.WarRest?.IsApproved == true &&
+                    context.WarRest.DestinationOptions.Any(item =>
+                        item?.IsSafe == true &&
+                        item.Settlement == task.TargetSettlement &&
+                        (task.SourceKind == PartyForceSourceKind.Professional ||
+                         item.SourceBatchId == task.SourceBatchId)) &&
+                    (task.SourceKind == PartyForceSourceKind.Professional
+                        ? context.WarRest.ApprovedRegularDonationCount > 0
+                        : context.WarRest.CandidateFiefBatches.Any(item =>
+                            item.ApprovedCount > 0 &&
+                            item.BatchId == task.SourceBatchId));
             return !context.IsAtFormalWar &&
                 context.PeaceDemobilization?.CanDemobilize == true &&
                 context.PeaceDestinations.Any(item =>
@@ -328,13 +336,18 @@ namespace ModifiedArmy.ForceManagement.Behaviors
                             false);
                     WarRestDecision decision = ForceManagementFacade.Current
                         .WarRest.Evaluate(rest);
-                    valid = rest.Settings.Enabled &&
-                        ForceManagementFacade.IsAtFormalWar(
-                            party.ActualClan) && decision.IsApproved &&
-                        decision.CandidateFiefBatches.Any(batch =>
+                    bool destinationValid = decision.DestinationOptions.Any(
+                        item => item?.IsSafe == true &&
+                            item.Settlement == task.TargetSettlement &&
+                            (task.SourceKind == PartyForceSourceKind.Professional ||
+                             item.SourceBatchId == task.SourceBatchId));
+                    bool actionValid = task.SourceKind ==
+                            PartyForceSourceKind.Professional
+                        ? decision.ApprovedRegularDonationCount > 0
+                        : decision.CandidateFiefBatches.Any(batch =>
                             batch.ApprovedCount > 0 &&
-                            batch.BatchId == task.SourceBatchId &&
-                            batch.SourceFief == task.TargetSettlement);
+                            batch.BatchId == task.SourceBatchId);
+                    valid = decision.IsApproved && destinationValid && actionValid;
                 }
                 if (valid && task.Intent ==
                     PartyForceIntent.PeaceDemobilize)
@@ -408,32 +421,6 @@ namespace ModifiedArmy.ForceManagement.Behaviors
             _savedTaskRecords ??= new Dictionary<string, int>();
             _tasks ??= new List<PartyForceTask>();
             _warRestDailyActual ??= new Dictionary<string, int>();
-        }
-
-        internal int GetWarRestCompletedToday(MobileParty party, int today)
-        {
-            if (party == null || string.IsNullOrEmpty(party.StringId)) return 0;
-            string key = party.StringId + "|" + today;
-            return _warRestDailyActual.TryGetValue(key, out int count)
-                ? Math.Max(0, count)
-                : 0;
-        }
-
-        internal void RecordWarRestCompleted(
-            MobileParty party,
-            int today,
-            int actualCount)
-        {
-            if (party == null || actualCount <= 0 ||
-                string.IsNullOrEmpty(party.StringId)) return;
-            string key = party.StringId + "|" + today;
-            _warRestDailyActual.TryGetValue(key, out int oldCount);
-            _warRestDailyActual[key] = checked(oldCount + actualCount);
-            string suffix = "|" + (today - 7);
-            foreach (string stale in _warRestDailyActual.Keys
-                .Where(item => item.EndsWith(suffix,
-                    StringComparison.Ordinal)).ToList())
-                _warRestDailyActual.Remove(stale);
         }
 
         /// <summary>Parses one versioned primitive task record defensively.</summary>
@@ -567,6 +554,8 @@ namespace ModifiedArmy.ForceManagement.Behaviors
             PartyForcePlanningContext context)
         {
             ForceRecruitmentDiagnostics.LogDailyPlan(party, context, plan);
+            ClanMilitaryFinanceDiagnostics.LogOptimizationPlan(
+                party, context, plan);
             if (!RecruitmentLogFilter.ShouldLog(party)) return;
             string reason = plan?.ReasonCode;
             bool lifecycle = reason == "RecruitmentTaskPlanned" || reason == "WarRestTaskPlanned" ||

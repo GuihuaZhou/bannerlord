@@ -1,4 +1,9 @@
+// Financial fief-return policy. The historical WarRest contract is retained
+// for save compatibility, but approval is now driven only by unified wage
+// pressure and real service batches, never war disposition or a daily quota.
 using ModifiedArmy.ForceManagement.Contracts;
+using ModifiedArmy.PartyManagement.Finance.Models;
+using ModifiedArmy.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,147 +11,95 @@ using TaleWorlds.CampaignSystem;
 
 namespace ModifiedArmy.ForceManagement.Models
 {
-    /// <summary>
-    /// Pure wartime rest policy. It ranks real fief batches but never routes
-    /// or transfers soldiers, and remains conservatively disabled by default.
-    /// </summary>
     public sealed class WarRestPolicyModel : IWarRestPolicyModel
     {
-        /// <summary>Evaluates hard gates, urgency, safe floor, and daily quota.</summary>
         public WarRestDecision Evaluate(WarRestContext context)
         {
-            WarRestDecision result = new WarRestDecision
+            var result = new WarRestDecision
             {
-                MilitarySafeFloor = Math.Max(
-                    1,
-                    context?.ForceTarget?.WarRestSafeFloor ?? 0),
                 DestinationOptions = context?.DestinationOptions ??
                     Array.Empty<PartyForceCandidate>()
             };
-            string hardRejection = GetHardRejection(context);
-            if (hardRejection != null)
+            string rejection = GetRejection(context);
+            if (rejection != null)
             {
-                result.ReasonCode = hardRejection;
+                result.ReasonCode = rejection;
                 return result;
             }
 
-            WarRestPolicySettings settings = context.Settings;
-            result.UrgencyScore = CalculateUrgency(context, settings);
-            if (!settings.Enabled)
-            {
-                result.ReasonCode = "AutomaticWarRestDisabled";
-                return result;
-            }
-            if (result.UrgencyScore < settings.MinimumUrgencyScore)
-            {
-                result.ReasonCode = "WarRestUrgencyBelowThreshold";
-                return result;
-            }
-
-            int militarySurplus = Math.Max(
-                0,
-                context.ForceTarget.CurrentCount - result.MilitarySafeFloor);
-            int quota = Math.Max(
-                0,
-                settings.MaximumDailyCount - context.CompletedToday);
-            int remaining = Math.Min(militarySurplus, quota);
-            if (remaining <= 0)
-            {
-                result.ReasonCode = militarySurplus <= 0
-                    ? "NoWartimeSafeSurplus"
-                    : "WarRestDailyQuotaReached";
-                return result;
-            }
-
+            int actualNeed = Math.Max(0,
+                (int)(context.Finance?.RequiredActualSaving ?? 0));
+            int forecastNeed = Math.Max(0,
+                (int)(context.Finance?.RequiredForecastSaving ?? 0));
             var approvals = new List<FiefBatchTransferApproval>();
             foreach (WarRestFiefBatchCandidate batch in context.FiefBatches
                 .Where(item => item?.IsSafe == true &&
-                    item.AvailableCount > 0 && item.SourceFief != null)
-                .OrderByDescending(item =>
-                    item.ServiceDays >= item.FreeWageDays)
+                    item.AvailableCount > 0 && item.SourceFief != null &&
+                    item.ServiceDays + 7 >= item.FreeWageDays)
+                .OrderByDescending(item => item.ServiceDays >= item.FreeWageDays)
                 .ThenByDescending(item => item.ServiceDays)
                 .ThenBy(item => item.Distance)
-                .ThenBy(item => item.SourceFief.StringId,
-                    StringComparer.Ordinal)
                 .ThenBy(item => item.BatchId, StringComparer.Ordinal))
             {
-                int approved = Math.Min(remaining, batch.AvailableCount);
-                FiefBatchTransferApproval item = BuildApproval(batch, approved);
-                if (item.ApprovedCount <= 0) continue;
-                approvals.Add(item);
-                remaining -= item.ApprovedCount;
-                if (remaining <= 0) break;
+                bool chargedNow = batch.ServiceDays >= batch.FreeWageDays;
+                FiefBatchTransferApproval approval = BuildApproval(batch,
+                    actualNeed, forecastNeed, chargedNow, context.Party);
+                if (approval.ApprovedCount <= 0) continue;
+                approvals.Add(approval);
+                int approximate = ApproximateWage(approval.Troops.Troops,
+                    context.Party);
+                if (chargedNow) actualNeed = Math.Max(0, actualNeed - approximate);
+                forecastNeed = Math.Max(0, forecastNeed - approximate);
+                if (actualNeed <= 0 && forecastNeed <= 0) break;
             }
             result.CandidateFiefBatches = approvals;
-            result.ApprovedReturnCount = approvals.Sum(item =>
-                item.ApprovedCount);
+            result.ApprovedReturnCount = approvals.Sum(item => item.ApprovedCount);
+            if (actualNeed > 0 && context.IsAtFormalWar)
+            {
+                PartyForceCandidate destination = result.DestinationOptions
+                    .Where(item => item?.IsSafe == true &&
+                        item.SourceKind == PartyForceSourceKind.Professional &&
+                        item.AvailableCount > 0)
+                    .OrderByDescending(item => item.Score).FirstOrDefault();
+                int regulars = context.Party.MemberRoster.TotalRegulars;
+                float average = regulars <= 0 ? 0f :
+                    context.Party.TotalWage / (float)regulars;
+                float multiplier = NewPartyWageModel
+                    .GetWarWageMultiplier(context.Party);
+                float savingPerTroop = multiplier <= 1f ? 0f :
+                    average * (multiplier - 1f) / multiplier;
+                if (destination != null && savingPerTroop > 0f)
+                    result.ApprovedRegularDonationCount = Math.Min(
+                        destination.AvailableCount,
+                        Math.Max(1, (int)Math.Ceiling(
+                            actualNeed / savingPerTroop)));
+            }
             result.IsApproved = result.ApprovedReturnCount > 0;
+            result.IsApproved = result.IsApproved ||
+                result.ApprovedRegularDonationCount > 0;
             result.ReasonCode = result.IsApproved
-                ? "WarRestApproved"
-                : "NoSafeFiefReturnBatch";
+                ? "FinancialFiefReturnApproved"
+                : "NoEligibleFinancialFiefReturn";
             return result;
         }
 
-        /// <summary>Rejects unsafe or non-wartime contexts before scoring.</summary>
-        private static string GetHardRejection(WarRestContext context)
+        private static string GetRejection(WarRestContext context)
         {
-            if (context?.Party == null || !context.Party.IsActive)
-                return "InvalidParty";
-            if (!context.IsAtFormalWar)
-                return "WarRestRequiresFormalWar";
+            if (context?.Party?.IsActive != true) return "InvalidParty";
             if (!context.IsOwnerValid || context.Party.ActualClan == null)
                 return "InvalidOwner";
             if (context.IsMilitaryPriority || context.Party.Army != null ||
-                context.Party.MapEvent != null ||
-                context.Party.TargetParty != null ||
+                context.Party.MapEvent != null || context.Party.TargetParty != null ||
                 context.Party.ShortTermTargetParty != null)
                 return "HigherPriorityMilitaryTask";
-            if (context.ForceTarget == null ||
-                context.ForceTarget.WarRestSafeFloor <= 0)
-                return "MissingMilitarySafeFloor";
-            if (context.Finance == null)
-                return "MissingFinanceSnapshot";
-            if (context.FiefBatches == null || context.FiefBatches.Count == 0)
-                return "NoServingFiefBatch";
-            if (context.Settings == null)
-                return "MissingWarRestSettings";
+            if (context.Finance?.RequiresOptimization != true)
+                return "NoUnifiedWagePressure";
             return null;
         }
 
-        /// <summary>Combines disposition, finance, and real service pressure.</summary>
-        private static float CalculateUrgency(
-            WarRestContext context,
-            WarRestPolicySettings settings)
-        {
-            float dispositionPressure = context.ForceTarget
-                    .IsAggressiveWarClan
-                ? 0f
-                : Math.Max(0f, Math.Min(1f,
-                    (100f - context.ForceTarget.WarDisposition) / 200f));
-            float wage = Math.Max(0f, context.Finance.CurrentDailyWage);
-            float funds = Math.Max(0f, context.Finance.OperatingFunds);
-            float financePressure = wage <= 0f
-                ? 0f
-                : 1f - Math.Min(1f, funds / (wage * 30f));
-            float servicePressure = context.FiefBatches.Max(batch =>
-            {
-                if (batch == null) return 0f;
-                int free = Math.Max(1, batch.FreeWageDays);
-                return Math.Min(1f, (float)batch.ServiceDays / free);
-            });
-            float totalWeight = Math.Max(
-                0.0001f,
-                settings.DispositionWeight + settings.FinanceWeight +
-                    settings.ServiceWeight);
-            return (dispositionPressure * settings.DispositionWeight +
-                financePressure * settings.FinanceWeight +
-                servicePressure * settings.ServiceWeight) / totalWeight;
-        }
-
-        /// <summary>Creates an exact manifest bounded to one source batch.</summary>
         private static FiefBatchTransferApproval BuildApproval(
-            WarRestFiefBatchCandidate batch,
-            int maximumCount)
+            WarRestFiefBatchCandidate batch, int actualNeed, int forecastNeed,
+            bool chargedNow, TaleWorlds.CampaignSystem.Party.MobileParty party)
         {
             var result = new FiefBatchTransferApproval
             {
@@ -154,26 +107,40 @@ namespace ModifiedArmy.ForceManagement.Models
                 SourceVillage = batch.SourceVillage,
                 BatchId = batch.BatchId
             };
-            int remaining = Math.Max(0, maximumCount);
-            IEnumerable<KeyValuePair<CharacterObject, int>> troops =
-                batch.Troops == null
-                    ? Enumerable.Empty<KeyValuePair<CharacterObject, int>>()
-                    : batch.Troops;
-            foreach (var pair in troops
-                .OrderBy(item => item.Key?.StringId, StringComparer.Ordinal))
+            int remainingNeed = Math.Max(forecastNeed,
+                chargedNow ? actualNeed : 0);
+            foreach (var pair in (batch.Troops ??
+                new Dictionary<CharacterObject, int>())
+                .Where(item => item.Key != null && item.Value > 0)
+                .OrderBy(item => FieldTroopQualityModel.GetTierScore(item.Key) /
+                    Math.Max(1f, GetUnitWage(item.Key, party)))
+                .ThenBy(item => item.Key.StringId, StringComparer.Ordinal))
             {
-                int count = Math.Min(remaining, Math.Max(0, pair.Value));
-                if (pair.Key == null || count <= 0) continue;
+                float unit = Math.Max(1f, GetUnitWage(pair.Key, party));
+                int wanted = remainingNeed <= 0 ? 0 : Math.Min(pair.Value,
+                    Math.Max(1, (int)Math.Ceiling(remainingNeed / unit)));
+                if (wanted <= 0) continue;
                 result.Troops.Troops[pair.Key] = new TroopExchangeAmount
                 {
-                    Count = count,
+                    Count = wanted,
                     WoundedCount = 0
                 };
-                remaining -= count;
-                if (remaining <= 0) break;
+                remainingNeed -= (int)Math.Ceiling(unit * wanted);
+                if (remainingNeed <= 0) break;
             }
             result.ApprovedCount = result.Troops.TotalCount;
             return result;
         }
+
+        private static int ApproximateWage(
+            IReadOnlyDictionary<CharacterObject, TroopExchangeAmount> troops,
+            TaleWorlds.CampaignSystem.Party.MobileParty party) => troops.Sum(pair =>
+                (int)Math.Ceiling(GetUnitWage(pair.Key, party) *
+                    Math.Max(0, pair.Value?.Count ?? 0)));
+
+        private static float GetUnitWage(CharacterObject troop,
+            TaleWorlds.CampaignSystem.Party.MobileParty party) =>
+            Campaign.Current.Models.PartyWageModel.GetCharacterWage(troop) *
+            NewPartyWageModel.GetWarWageMultiplier(party);
     }
 }

@@ -3,6 +3,7 @@ using ModifiedArmy.ForceManagement.Models;
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Models;
 using ModifiedArmy.Recruitment.Finance;
+using ModifiedArmy.PartyManagement.Finance.Services;
 using ModifiedArmy.Tool;
 using System;
 using System.Collections.Generic;
@@ -32,6 +33,7 @@ namespace ModifiedArmy.ForceManagement.Services
                         GarrisonRecruitmentCapacity.ResetRuntimeDiagnostics();
                         NewSettlementFoodModel.ResetRuntimeState();
                         ClanRecruitmentBudgetManager.ResetRuntimeState();
+                        ClanFinancialEvaluationService.ResetRuntimeState();
                         _current = new ForceManagementFacade();
                     }
                     return _current;

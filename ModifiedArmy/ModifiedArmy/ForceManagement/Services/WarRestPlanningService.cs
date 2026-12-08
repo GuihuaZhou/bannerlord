@@ -3,6 +3,10 @@ using ModifiedArmy.ForceManagement.Behaviors;
 using ModifiedArmy.ForceManagement.Transport;
 using ModifiedArmy.Models.Fief;
 using ModifiedArmy.PartyManagement.Finance.Models;
+using ModifiedArmy.PartyManagement.Finance.Services;
+using ModifiedArmy.PartyManagement.Finance.Contracts;
+using ModifiedArmy.PartyManagement.Bindings;
+using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Recruitment.Models;
 using ModifiedArmy.common;
 using System;
@@ -10,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
 
 namespace ModifiedArmy.ForceManagement.Services
 {
@@ -28,8 +33,34 @@ namespace ModifiedArmy.ForceManagement.Services
             int today = CurrentDay();
             FiefPartyManager manager = Campaign.Current?
                 .GetCampaignBehavior<FiefPartyManager>();
-            WarRestConfig configured = MilitaryConfigManager.Instance
-                .RequireActiveConfig().AiRecruitment.ForceManagement.WarRest;
+            ClanMilitaryManagementPlan military =
+                ClanFinancialEvaluationService.GetCurrentPlan(party?.ActualClan);
+            WageLimitAllocation partyAllocation = military?.Allocations?
+                .FirstOrDefault(item => item.Input?.Party == party);
+            bool hasLocalPressure = military?.LocalPressureParties?
+                .Any(item => item.Party == party) == true;
+            bool ownsGlobalOptimization =
+                military?.RequiresGlobalOptimization == true &&
+                IsGlobalOptimizationOwner(party, manager);
+            int localSafe = Math.Max(0,
+                (partyAllocation?.ApprovedLimit ?? 0) * 9 / 10);
+            int requiredActual = ownsGlobalOptimization
+                ? military.RequiredActualSaving
+                : hasLocalPressure
+                    ? Math.Max(0, (party?.TotalWage ?? 0) - localSafe)
+                    : 0;
+            int partyForecast = partyAllocation?.Input?.ForecastWage7 ??
+                (party?.TotalWage ?? 0);
+            int requiredForecast = ownsGlobalOptimization
+                ? military.RequiredForecastSaving
+                : hasLocalPressure
+                    ? Math.Max(0, partyForecast - localSafe)
+                    : 0;
+            Settlement binding = Campaign.Current?
+                .GetCampaignBehavior<PartySettlementBindingBehavior>()?
+                .GetBoundSettlements(party)
+                .FirstOrDefault(item => item?.IsFortification == true &&
+                    item.OwnerClan == party?.ActualClan && !item.IsUnderSiege);
             List<WarRestFiefBatchCandidate> batches = manager == null
                 ? new List<WarRestFiefBatchCandidate>()
                 : manager.GetServingDetachments(party)
@@ -50,30 +81,42 @@ namespace ModifiedArmy.ForceManagement.Services
                 {
                     Clan = party?.ActualClan,
                     OperatingFunds = RecruitmentBudget.GetOperatingFunds(party),
-                    CurrentDailyWage = party == null
-                        ? 0f
-                        : AiRecruitmentFinancialModel
-                            .GetLongTermDailyWage(party),
+                    CurrentDailyWage = party?.TotalWage ?? 0f,
                     AvailableRecruitmentBudget = party == null
                         ? 0f
                         : AiRecruitmentFinancialModel
-                            .GetAvailableAdditionalDailyWage(party)
-                },
-                Settings = new WarRestPolicySettings
-                {
-                    Enabled = configured.Enabled,
-                    MaximumDailyCount = configured.MaximumDailyCount,
-                    MinimumUrgencyScore = configured.MinimumUrgencyScore,
-                    DispositionWeight = configured.DispositionWeight,
-                    FinanceWeight = configured.FinanceWeight,
-                    ServiceWeight = configured.ServiceWeight
+                            .GetAvailableAdditionalDailyWage(party),
+                    WageBudget = military?.Budget ?? 0,
+                    ForecastDailyWage7 = military?.ForecastWage7 ?? 0,
+                    RequiredActualSaving = requiredActual,
+                    RequiredForecastSaving = requiredForecast,
+                    RequiresOptimization = ownsGlobalOptimization ||
+                        hasLocalPressure
                 },
                 FiefBatches = batches,
-                DestinationOptions = batches
-                    .Where(item => item.IsSafe)
+                DestinationOptions = (binding == null
+                    ? Enumerable.Empty<PartyForceCandidate>()
+                    : new[]
+                    {
+                        new PartyForceCandidate
+                        {
+                            Settlement = binding,
+                            SourceKind = PartyForceSourceKind.Professional,
+                            AvailableCount = GarrisonRecruitmentCapacity
+                                .GetHardFreeSlots(binding),
+                            GapCovered = GarrisonRecruitmentCapacity
+                                .GetHardFreeSlots(binding),
+                            Distance = party == null ? float.MaxValue :
+                                party.Position.Distance(binding.GatePosition),
+                            IsSafe = !binding.IsUnderSiege,
+                            ReasonCode = "FinancialGarrisonTransfer",
+                            Score = 1000f
+                        }
+                    }).Concat(batches
+                    .Where(item => item.IsSafe && binding != null)
                     .Select(item => new PartyForceCandidate
                     {
-                        Settlement = item.SourceFief,
+                        Settlement = binding,
                         SourceKind = PartyForceSourceKind.Fief,
                         SourceBatchId = item.BatchId,
                         AvailableCount = item.AvailableCount,
@@ -82,32 +125,23 @@ namespace ModifiedArmy.ForceManagement.Services
                         IsSafe = true,
                         ReasonCode = "RealFiefBatchSource",
                         Score = GetBatchDestinationScore(item)
-                    })
+                    }))
                     .ToList(),
-                CompletedToday = GetCompletedToday(party, today),
+                CompletedToday = 0,
                 Today = today
             };
         }
 
-        /// <summary>Records only soldiers successfully returned by the executor.</summary>
-        public void RecordCompleted(MobileParty party, int actualCount)
-        {
-            if (party == null || actualCount <= 0) return;
-            Campaign.Current?.GetCampaignBehavior<AiForcePlanningBehavior>()?
-                .RecordWarRestCompleted(party, CurrentDay(), actualCount);
-        }
-
-        public int GetRemainingDailyQuota(MobileParty party)
-        {
-            WarRestContext context = BuildContext(party,
-                ForceManagementFacade.Current.GetPartyTarget(party), false);
-            return Math.Max(0, (context.Settings?.MaximumDailyCount ?? 0) -
-                context.CompletedToday);
-        }
-
         /// <summary>Reports whether a successful return blocks same-day recruitment.</summary>
-        public bool ShouldSuppressRecruitment(MobileParty party) =>
-            GetCompletedToday(party, CurrentDay()) > 0;
+        public bool ShouldSuppressRecruitment(MobileParty party)
+        {
+            PartyForceTask task = Campaign.Current?
+                .GetCampaignBehavior<AiForcePlanningBehavior>()?
+                .GetTaskForDiagnostics(party);
+            return task?.Intent == PartyForceIntent.WarRest &&
+                task.Status != PartyForceTaskStatus.Completed &&
+                task.Status != PartyForceTaskStatus.Cancelled;
+        }
 
         /// <summary>
         /// Cancels route intent only. Completed daily work remains recorded so
@@ -126,8 +160,12 @@ namespace ModifiedArmy.ForceManagement.Services
             string operationId)
         {
             if (party == null || decision?.IsApproved != true ||
-                approval?.SourceFief == null ||
-                party.CurrentSettlement != approval.SourceFief)
+                approval?.SourceFief == null)
+                return null;
+            Settlement interaction = decision.DestinationOptions?
+                .FirstOrDefault(item => item?.SourceBatchId ==
+                    approval.BatchId && item.IsSafe)?.Settlement;
+            if (interaction == null || party.CurrentSettlement != interaction)
                 return null;
             FiefPartyManager manager = Campaign.Current?
                 .GetCampaignBehavior<FiefPartyManager>();
@@ -136,7 +174,7 @@ namespace ModifiedArmy.ForceManagement.Services
             {
                 Kind = PartyTroopSourceKind.Mobile,
                 Party = party,
-                Settlement = approval.SourceFief,
+                Settlement = interaction,
                 BatchId = approval.BatchId,
                 Roster = party.MemberRoster
             };
@@ -154,10 +192,10 @@ namespace ModifiedArmy.ForceManagement.Services
                 Initiator = party,
                 Operation = PartyExchangeOperation.FiefReturn,
                 Intent = PartyForceIntent.WarRest,
-                Purpose = PartyExchangePurpose.WarRest,
+                Purpose = PartyExchangePurpose.FinancialOptimization,
                 Source = source,
                 Destination = destination,
-                TargetSettlement = approval.SourceFief,
+                TargetSettlement = interaction,
                 SourceSnapshot = runner.CaptureSnapshot(source),
                 DestinationSnapshot = runner.CaptureSnapshot(destination),
                 RequestedCount = approval.ApprovedCount,
@@ -215,12 +253,60 @@ namespace ModifiedArmy.ForceManagement.Services
             return overdue + item.ServiceDays - item.Distance * 0.05f;
         }
 
-        /// <summary>Reads today's actual completed count.</summary>
-        private int GetCompletedToday(MobileParty party, int today)
+        /// <summary>
+        /// Selects one stable field party to own the clan-wide saving target.
+        /// Local over-limit parties remain independently eligible, but the
+        /// global deficit must not be charged in full to every party.
+        /// </summary>
+        private static bool IsGlobalOptimizationOwner(
+            MobileParty party,
+            FiefPartyManager manager)
         {
-            return Campaign.Current?
-                .GetCampaignBehavior<AiForcePlanningBehavior>()?
-                .GetWarRestCompletedToday(party, today) ?? 0;
+            Clan clan = party?.ActualClan;
+            if (clan == null) return false;
+            PartySettlementBindingBehavior bindingBehavior = Campaign.Current?
+                .GetCampaignBehavior<PartySettlementBindingBehavior>();
+            MobileParty owner = clan.WarPartyComponents
+                .Select(component => component?.MobileParty)
+                .Where(candidate => candidate != null &&
+                    ManagedPartyPolicy.IsModManagedAiParty(candidate) &&
+                    HasFinancialOptimizationAction(
+                        candidate,
+                        manager,
+                        bindingBehavior))
+                .OrderBy(candidate => candidate.StringId,
+                    StringComparer.Ordinal)
+                .FirstOrDefault();
+            return owner == party;
+        }
+
+        /// <summary>
+        /// Checks only authoritative, executable return/transfer sources so a
+        /// clan-wide target is not assigned to a party that cannot act on it.
+        /// </summary>
+        private static bool HasFinancialOptimizationAction(
+            MobileParty party,
+            FiefPartyManager manager,
+            PartySettlementBindingBehavior bindingBehavior)
+        {
+            if (party?.Army != null || party.MapEvent != null)
+                return false;
+            bool hasReturnableBatch = manager != null &&
+                manager.GetServingDetachments(party).Any(item =>
+                    item.Detachment != null &&
+                    !item.Detachment.IsEmpty() &&
+                    item.SourceFief?.OwnerClan == party.ActualClan &&
+                    !item.SourceFief.IsUnderSiege);
+            if (hasReturnableBatch) return true;
+            if (!ForceManagementFacade.IsAtFormalWar(party.ActualClan))
+                return false;
+            Settlement binding = bindingBehavior?
+                .GetBoundSettlements(party)
+                .FirstOrDefault(item => item?.IsFortification == true &&
+                    item.OwnerClan == party.ActualClan &&
+                    !item.IsUnderSiege);
+            return binding != null &&
+                GarrisonRecruitmentCapacity.GetHardFreeSlots(binding) > 0;
         }
 
         /// <summary>Returns the current campaign day.</summary>

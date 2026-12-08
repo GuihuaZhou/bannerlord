@@ -45,8 +45,7 @@ namespace ModifiedArmy.Recruitment.Models
                 return result;
             }
 
-            result.CurrentLongTermWage =
-                AiRecruitmentFinancialModel.GetLongTermDailyWage(party);
+            result.CurrentLongTermWage = Math.Max(0f, party.TotalWage);
             result.UsableWageLimit = Math.Max(
                 0f,
                 party.PaymentLimit * WageLimitUsageRatio);

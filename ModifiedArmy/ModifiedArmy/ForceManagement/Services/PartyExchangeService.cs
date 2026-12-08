@@ -376,6 +376,7 @@ namespace ModifiedArmy.ForceManagement.Services
                 return Result(false, "InvalidFiefReturnPlan", 0);
             Settlement interaction = plan.Destination?.Settlement;
             if (plan.Purpose != PartyExchangePurpose.PartyDisbandment &&
+                plan.Purpose != PartyExchangePurpose.FinancialOptimization &&
                 (source.CurrentSettlement != interaction ||
                  interaction != approval.SourceFief &&
                  interaction != approval.SourceVillage))
@@ -387,11 +388,6 @@ namespace ModifiedArmy.ForceManagement.Services
                 approval.BatchId,
                 approval.ApprovedCount,
                 plan.Purpose);
-            if (returned.ActualReturnedCount > 0 &&
-                plan.Purpose == PartyExchangePurpose.WarRest)
-                ForceManagementFacade.Current.WarRestPlanning.RecordCompleted(
-                    source,
-                    returned.ActualReturnedCount);
             if (returned.ActualReturnedCount <= 0)
                 return Result(
                     false,

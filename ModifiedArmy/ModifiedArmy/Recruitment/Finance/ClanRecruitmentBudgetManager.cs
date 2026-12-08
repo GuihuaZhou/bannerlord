@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using ModifiedArmy.Recruitment.Models;
+using ModifiedArmy.PartyManagement.Finance.Contracts;
+using ModifiedArmy.PartyManagement.Finance.Models;
 
 namespace ModifiedArmy.Recruitment.Finance
 {
@@ -40,8 +42,7 @@ namespace ModifiedArmy.Recruitment.Finance
         /// </summary>
         public static void BeginCampaignDay()
         {
-            Snapshots.Clear();
-            _cachedCampaignDay = GetCampaignDay();
+            ResetCacheWhenDayChanges(GetCampaignDay());
         }
 
         /// <summary>
@@ -85,42 +86,15 @@ namespace ModifiedArmy.Recruitment.Finance
                 return snapshot;
             }
 
-            float dailyNetIncome = Campaign.Current.Models.ClanFinanceModel
-                .CalculateClanGoldChange(clan, false, false, true)
-                .ResultNumber;
-            float dailyExpenses = Math.Abs(
-                Campaign.Current.Models.ClanFinanceModel
-                    .CalculateClanExpenses(clan, false, false, true)
-                    .ResultNumber);
-            // Reserve at least two weeks of all current expenses. Wealthier
-            // clans also retain a percentage of their existing treasury, so
-            // temporary prosperity does not immediately become recruitment.
-            float expectedReserve = Math.Max(
-                MinimumReserve,
-                Math.Max(
-                    dailyExpenses * ReserveDays,
-                    clan.Gold * WealthReserveRatio));
-
-            // Positive income is uncertain and therefore contributes only a
-            // small seven-day allowance. Losses are more dangerous: project
-            // them for the full horizon and amplify them by fifty percent.
-            float forecastIncomeAdjustment = dailyNetIncome > 0f
-                ? dailyNetIncome
-                    * PositiveIncomeRecognitionRatio
-                    * PositiveIncomeForecastDays
-                : dailyNetIncome
-                    * NegativeIncomeRiskMultiplier
-                    * ForecastDays;
-            float safeCapacity = Math.Max(
-                0f,
-                clan.Gold
-                    + forecastIncomeAdjustment
-                    - expectedReserve);
-            float totalCommitmentBudget =
-                safeCapacity * DailyCommitmentRatio;
-            float totalPurchaseBudget = Math.Min(
-                totalCommitmentBudget,
-                Math.Max(0f, clan.Gold - expectedReserve));
+            ClanFiscalSnapshot fiscal = ClanFiscalModel.TryEvaluate(
+                clan, 0, 0);
+            float dailyNetIncome = fiscal.NetDailyIncome;
+            float expectedReserve = fiscal.IsValid ? fiscal.Reserve :
+                MinimumReserve;
+            float totalCommitmentBudget = fiscal.IsValid ?
+                fiscal.RecruitmentTotalCommitment : 0f;
+            float totalPurchaseBudget = fiscal.IsValid ?
+                fiscal.RecruitmentTotalPurchase : 0f;
 
             snapshot = new ClanRecruitmentBudgetSnapshot(
                 campaignDay,
@@ -170,12 +144,7 @@ namespace ModifiedArmy.Recruitment.Finance
             float commitment = purchaseCost
                 + Math.Max(0f, unitDailyWage) * ForecastDays * count;
 
-            snapshot.RemainingPurchaseBudget = Math.Max(
-                0f,
-                snapshot.RemainingPurchaseBudget - purchaseCost);
-            snapshot.RemainingCommitmentBudget = Math.Max(
-                0f,
-                snapshot.RemainingCommitmentBudget - commitment);
+            snapshot.Consume(purchaseCost, commitment);
         }
 
         /// <summary>
@@ -189,12 +158,26 @@ namespace ModifiedArmy.Recruitment.Finance
             float commitmentBudget)
         {
             if (snapshot == null) return;
-            snapshot.RemainingPurchaseBudget = Math.Max(
-                0f,
-                Math.Min(snapshot.TotalPurchaseBudget, purchaseBudget));
-            snapshot.RemainingCommitmentBudget = Math.Max(
-                0f,
+            snapshot.RestoreRaw(
+                Math.Min(snapshot.TotalPurchaseBudget, purchaseBudget),
                 Math.Min(snapshot.TotalCommitmentBudget, commitmentBudget));
+        }
+
+        /// <summary>
+        /// Refreshes today's totals without erasing consumption and applies
+        /// the clan military-wage gate to the effective, not raw, balance.
+        /// </summary>
+        public static ClanRecruitmentBudgetSnapshot ApplyFiscalSnapshot(
+            Clan clan, ClanFiscalSnapshot fiscal, int currentActualWage)
+        {
+            ClanRecruitmentBudgetSnapshot snapshot = GetSnapshot(clan);
+            if (fiscal?.IsValid != true) return snapshot;
+            snapshot.SetTotals(fiscal.RecruitmentTotalCommitment,
+                fiscal.RecruitmentTotalPurchase);
+            snapshot.ClosedByWageGate =
+                5L * Math.Max(0, currentActualWage) >
+                4L * Math.Max(0, fiscal.MilitaryWageBudget);
+            return snapshot;
         }
 
         private static int GetCampaignDay()

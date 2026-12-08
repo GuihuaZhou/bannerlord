@@ -9,6 +9,8 @@ using ModifiedArmy.Models.Fief;
 using ModifiedArmy.PartyManagement.Bindings;
 using ModifiedArmy.PartyManagement.Diagnostics;
 using ModifiedArmy.PartyManagement.Models;
+using ModifiedArmy.PartyManagement.Finance.Models;
+using ModifiedArmy.PartyManagement.Finance.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,6 +32,16 @@ namespace ModifiedArmy.PartyManagement.Services
             string attemptId = Guid.NewGuid().ToString("N");
             PartySettlementBindingBehavior bindings = Campaign.Current?.GetCampaignBehavior<PartySettlementBindingBehavior>();
             AiForcePlanningBehavior planning = Campaign.Current?.GetCampaignBehavior<AiForcePlanningBehavior>();
+            if (!MilitaryWageAllocationService.TryReserveCreation(
+                    leader.Clan, attemptId,
+                    out MilitaryWageReservation wageReservation,
+                    out int availableWageAllocation))
+            {
+                PartyCreationDiagnostics.Failed(leader, attemptId,
+                    "InsufficientClanWageAllocation:" +
+                    availableWageAllocation);
+                return null;
+            }
             var evaluations = new List<PartyCreationSiteResult>();
             try
             {
@@ -37,6 +49,7 @@ namespace ModifiedArmy.PartyManagement.Services
             }
             catch (Exception exception)
             {
+                MilitaryWageAllocationService.ReleaseCreation(wageReservation);
                 PartyCreationDryRunDiagnostics.Log(leader, null, attemptId,
                     false, null, null, "FindEligibleBase: " + exception.Message);
                 throw;
@@ -44,6 +57,7 @@ namespace ModifiedArmy.PartyManagement.Services
             if (bindings == null || planning == null ||
                 Campaign.Current?.GetCampaignBehavior<FiefPartyManager>() == null)
             {
+                MilitaryWageAllocationService.ReleaseCreation(wageReservation);
                 PartyCreationDiagnostics.ServiceUnavailable(leader, attemptId);
                 return null;
             }
@@ -70,7 +84,8 @@ namespace ModifiedArmy.PartyManagement.Services
                     continue;
                 }
                 InitialMobilizationPreview preview = RunSingleDryRun(
-                    leader, candidate.Settlement, token, attemptId);
+                    leader, candidate.Settlement, token, attemptId,
+                    wageReservation.Amount);
                 if (preview?.Approved != true)
                 {
                     rejectionReasons?.Add(preview?.RejectReason ?? "PreviewUnavailable");
@@ -94,6 +109,7 @@ namespace ModifiedArmy.PartyManagement.Services
                 if (rejectionReasons != null)
                     PartyCreationDiagnostics.NoApprovedBase(leader, attemptId,
                         evaluations, rejectionReasons);
+                MilitaryWageAllocationService.ReleaseCreation(wageReservation);
                 return null;
             }
 
@@ -123,6 +139,15 @@ namespace ModifiedArmy.PartyManagement.Services
                         attemptId, failureReason, ref stage);
                 }
                 bindingCommitted = true;
+
+                stage = "CommitWageAllocation";
+                if (!MilitaryWageAllocationService.ConvertCreation(
+                        wageReservation, party))
+                {
+                    failureReason = "WageAllocationCommitRejected";
+                    return Fail(bindings, planning, leader, party,
+                        selectedToken, attemptId, failureReason, ref stage);
+                }
 
                 stage = "EnterSettlement";
                 using (PartyCreationInitializationScope.Begin(party))
@@ -177,6 +202,9 @@ namespace ModifiedArmy.PartyManagement.Services
                         throw;
                     }
                 }
+                MilitaryWageAllocationService.ReleaseCreation(
+                    wageReservation,
+                    true);
             }
         }
 
@@ -186,7 +214,8 @@ namespace ModifiedArmy.PartyManagement.Services
         /// tests and is deliberately not inferred from a single invocation.
         /// </summary>
         private static InitialMobilizationPreview RunSingleDryRun(Hero leader,
-            Settlement settlement, PendingPartyCreation token, string attemptId)
+            Settlement settlement, PendingPartyCreation token, string attemptId,
+            int approvedPaymentLimit)
         {
             PartyCreationDryRunDiagnostics.ResourceSnapshot before = null;
             PartyCreationDryRunDiagnostics.ResourceSnapshot after = null;
@@ -200,7 +229,7 @@ namespace ModifiedArmy.PartyManagement.Services
                 var planner = new InitialPartyMobilizationPlanner();
                 stage = "DryRun";
                 first = planner.DryRun(leader, leader.Clan, settlement, token,
-                    attemptId);
+                    attemptId, approvedPaymentLimit);
                 stage = "CaptureAfter";
                 after = PartyCreationDryRunDiagnostics.Capture(leader, settlement);
                 noMutation = before.SameAs(after);

@@ -14,11 +14,10 @@ namespace ModifiedArmy.ForceManagement.Models
 {
     public sealed class PartyForceTargetModel : IPartyForceTargetModel
     {
-        private readonly IWarDispositionProvider _warDisposition;
-
         public PartyForceTargetModel(IWarDispositionProvider warDisposition)
         {
-            _warDisposition = warDisposition;
+            // Retained for binary/source compatibility with the integration
+            // constructor. Recruitment targets no longer use disposition.
         }
 
         public PartyForceTargetResult Evaluate(PartyForceContext context)
@@ -46,8 +45,6 @@ namespace ModifiedArmy.ForceManagement.Models
         {
             int limit = Math.Max(0, input?.PartyLimit ?? 0);
             int current = Math.Max(0, input?.CurrentCount ?? 0);
-            ForceManagementConfig config = MilitaryConfigManager.Instance
-                .RequireActiveConfig().AiRecruitment.ForceManagement;
             Clan clan = input?.Clan;
 
             // Minor factions are intentionally outside the unified force
@@ -72,105 +69,28 @@ namespace ModifiedArmy.ForceManagement.Models
                 };
             }
 
-            bool atWar = IsAtFormalWar(clan);
-            float disposition = 0f;
-            bool bridgeWar;
-            _warDisposition?.TryGet(clan, out disposition, out bridgeWar);
-            disposition = Math.Max(-100f, Math.Min(100f, disposition));
-            bool aggressive = atWar &&
-                disposition >= config.AggressiveWarDispositionThreshold;
-            ForceScenario scenario;
-            float ratio;
-
-            if (input?.IsOwnFiefDefense == true)
-            {
-                scenario = ForceScenario.OwnFiefDefense;
-                ratio = config.OwnFiefDefenseTargetRatio;
-            }
-            else if (atWar)
-            {
-                scenario = ForceScenario.WarRoutine;
-                ratio = GetWarTargetRatio(
-                    disposition,
-                    config.AggressiveWarDispositionThreshold);
-            }
-            else
-            {
-                scenario = ForceScenario.Peace;
-                ratio = config.PeaceTargetRatio;
-            }
-
-            // The old force target is retained solely as the wartime rest safety floor.
-            int target = (int)Math.Ceiling(limit * ratio);
-            if (scenario == ForceScenario.Peace)
-            {
-                target = Math.Max(config.PeaceMinimumCount, target);
-            }
-            target = Math.Min(limit, Math.Max(0, target));
             int gap = Math.Max(0, limit - current);
             bool canVisit = gap > 0 && input?.IsActive == true &&
                 !input.IsInMapEvent && !input.IsStarving &&
-                scenario != ForceScenario.OwnFiefDefense &&
+                input.IsOwnFiefDefense != true &&
                 !input.IsInArmy;
 
             return new PartyForceTargetResult
             {
-                Scenario = scenario,
-                IsAggressiveWarClan = aggressive,
-                WarDisposition = disposition,
+                Scenario = input?.IsOwnFiefDefense == true
+                    ? ForceScenario.OwnFiefDefense
+                    : ForceScenario.WarRoutine,
+                IsAggressiveWarClan = false,
+                WarDisposition = 0f,
                 PartyLimit = limit,
                 CurrentCount = current,
                 TargetCount = limit,
-                WarRestSafeFloor = target,
                 GapCount = gap,
                 CanStartRecruitmentVisit = canVisit,
                 ReasonCode = gap > 0 ? "BelowTarget" : "TargetReached"
             };
         }
 
-        /// <summary>
-        /// Converts wartime disposition into a force target ratio. Values at or
-        /// below -80 retain a 30% floor. The pre-threshold shoulder reaches a 50%
-        /// plateau, while reaching the configured threshold immediately enters the
-        /// aggressive 61%-95% segment. This deliberate step keeps the target above
-        /// the vanilla army participation ratio once aggressive behavior begins.
-        /// </summary>
-        public static float GetWarTargetRatio(float disposition, float threshold)
-        {
-            float value = Math.Max(-100f, Math.Min(100f, disposition));
-            // Reject invalid programmatic values here even though XML parsing also
-            // clamps configuration input. This keeps the public model deterministic
-            // when called by tests or another mod.
-            if (float.IsNaN(threshold) || float.IsInfinity(threshold) ||
-                threshold < -60f || threshold > 60f)
-                throw new ArgumentOutOfRangeException(nameof(threshold));
-            if (value <= -80f) return 0.30f;
-            if (value < threshold - 10f)
-                return 0.30f + 0.20f * (value + 80f) / (threshold + 70f);
-            if (value < threshold) return 0.50f;
-            if (value < 80f)
-                return 0.61f + 0.34f * (value - threshold) / (80f - threshold);
-            return 0.95f;
-        }
-
-        private static bool IsAtFormalWar(Clan clan)
-        {
-            IFaction faction = clan?.MapFaction;
-            if (faction == null)
-            {
-                return false;
-            }
-
-            foreach (Kingdom kingdom in Kingdom.All)
-            {
-                if (kingdom != faction && !kingdom.IsEliminated &&
-                    FactionManager.IsAtWarAgainstFaction(faction, kingdom))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
     }
 
     public sealed class RecruitmentAdmissionModel

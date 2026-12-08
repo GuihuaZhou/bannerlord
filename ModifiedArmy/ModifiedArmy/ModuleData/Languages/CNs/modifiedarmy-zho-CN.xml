@@ -66,7 +66,7 @@
     <string id="ModifiedArmy_ForceReasonDemobilizePlanned" text="部队存在可安全复员的和平期超额兵力" />
     <string id="ModifiedArmy_ForceReasonDemobilizeCancelledWar" text="战争已经重新开始，原和平复员路线已取消" />
     <string id="ModifiedArmy_ForceIntentPeaceDemobilize" text="和平复员" />
-    <string id="ModifiedArmy_ForceFeatureConfigLoaded" text="[兵力配置] 和平复员={DEMOB_ENABLED}，主动路线={ROUTING_ENABLED}，战时休整={WAR_REST_ENABLED}，战时日上限={WAR_REST_MAX}，休整阈值={WAR_REST_THRESHOLD}。" />
+    <string id="ModifiedArmy_ForceFeatureConfigLoaded" text="[兵力配置] 统一规划={UNIFIED_ENABLED}，自动增援={REINFORCEMENT_ENABLED}。" />
     <string id="ModifiedArmy_ForcePlanMaintain" text="[兵力规划] {PARTY_NAME}今天不需要调整兵力，因为{REASON}。" />
     <string id="ModifiedArmy_ForcePlanSuspended" text="[兵力规划] {PARTY_NAME}今天暂不安排新的兵力任务，因为{REASON}。" />
     <string id="ModifiedArmy_ForceReasonTargetSatisfied" text="当前兵力已经达到目标" />
@@ -533,7 +533,7 @@
     <string id="MA_CreateNoCommander" text="[创建检查] {KINGDOM}的{CLAN}本轮没有可用领队。" />
     <string id="MA_CreateSiteTrace" text="[创建基地] {KINGDOM}的{CLAN}成员{LEADER}评估{SITE}，所属氏族：{OWNER}。结果：{REASON}。符合模板的封邑兵{STOCK}人，最低批次{BATCH}人，批次后估算{FIEF}人，职业兵安全调拨估算{PRO}人。尝试编号：{ATTEMPT}。" />
     <string id="MA_CreatePreviewTrace" text="[创建预演] {KINGDOM}的{CLAN}成员{LEADER}在{SITE}未通过预演。原因：{REASON}。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreatePreviewCapacity" text="预估容量{LIMIT}人，最低要求{MINIMUM}人。" />
+    <string id="MA_CreatePreviewCapacity" text="预估容量{LIMIT}人，初始成员{STARTING}人。" />
     <string id="MA_CreateScorePass" text="[创建检查] {KINGDOM}的{CLAN}综合评分{SCORE}，超过100分，通过创建评分检查。" />
     <string id="MA_CreateScoreFail" text="[创建检查] {KINGDOM}的{CLAN}综合评分{SCORE}，未超过100分，未通过创建评分检查。" />
     <string id="MA_CreateLifecycleDestroyed" text="[部队销毁] {KINGDOM}的{CLAN}所属{PARTY}收到销毁事件，事件发生时{MEMBERS}人。销毁方：{DESTROYER}。部队ID：{ID}。" />
@@ -543,5 +543,20 @@
     <string id="MA_CreateNoBindableBase" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}检查了{SITES}座封邑，没有可绑定基地。原因：{REASONS}。尝试编号：{ATTEMPT}。" />
     <string id="MA_CreateNoReservation" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}尝试预留{OUTCOMES}座封邑，均未成功。尝试编号：{ATTEMPT}。" />
     <string id="MA_CreateNoPreview" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}检查了{SITES}座封邑，没有基地通过预演。结果：{REASONS}。尝试编号：{ATTEMPT}。" />
+    <string id="MA_MilitaryBudgetClosed" text="[军费] {CLAN_NAME}已关闭付薪招募：实际工资{ACTUAL_WAGE}，氏族工资上限{WAGE_BUDGET}，有效招募余额{REMAINING_BUDGET}。" />
+    <string id="MA_MilitaryBudgetReopened" text="[军费] {CLAN_NAME}已恢复付薪招募：实际工资{ACTUAL_WAGE}，氏族工资上限{WAGE_BUDGET}，有效招募余额{REMAINING_BUDGET}。" />
+    <string id="MA_MilitaryOptimizationTriggered" text="[兵力规划] {CLAN_NAME}触发{SCOPE}工资优化：实际/预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，上限{WAGE_BUDGET}，实际/预测目标{ACTUAL_TARGET}/{FORECAST_TARGET}。" />
+    <string id="MA_FiscalSnapshotInvalid" text="[军费] {CLAN_NAME}的财政快照无效，已跳过破坏性军事操作。原因：{REASON}。" />
+    <string id="MA_FiscalDailySummary" text="[军事财政] {CLAN_NAME}每日摘要：金币{GOLD}，净收入{NET_INCOME}，支出{EXPENSES}，储备金{RESERVE}，每日释放储备{RESERVE_DAILY}，收入修正{INCOME_ADJUSTMENT}；工资预算{WAGE_BUDGET}，实际/七日预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，待处理建军预留{RESERVED}；剩余采购/承诺预算{PURCHASE_REMAINING}/{COMMITMENT_REMAINING}；野战部队{FIELD_COUNT}支，驻军{GARRISON_COUNT}支；评估原因={REASON}。" />
+    <string id="MA_WageAllocationSummary" text="[工资分配] {CLAN_NAME}有{CHANGE_COUNT}项工资上限发生变化：{DETAILS}。另省略{OMITTED}项。" />
+    <string id="MA_WageAllocationFieldEntry" text="野战部队{NAME}：上限{PREVIOUS}-&gt;{APPROVED}，实际/预测工资{ACTUAL}/{FORECAST}，每日增长={GROWTH}" />
+    <string id="MA_WageAllocationGarrisonEntry" text="{NAME}驻军：上限{PREVIOUS}-&gt;{APPROVED}，实际/预测工资{ACTUAL}/{FORECAST}，每日增长={GROWTH}" />
+    <string id="MA_MilitaryOptimizationRecovered" text="[财政优化] {CLAN_NAME}已解除工资压力：实际/预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，预算{WAGE_BUDGET}，实际/预测目标{ACTUAL_TARGET}/{FORECAST_TARGET}。" />
+    <string id="MA_CreationWageReserved" text="[建军预留] {CLAN_NAME}为新部队预留工资上限{AMOUNT}；预留前可用额度{AVAILABLE}；尝试编号={ATTEMPT_ID}。" />
+    <string id="MA_CreationWageRejected" text="[建军预留] {CLAN_NAME}无法为{PARTY_NAME}预留或转换工资额度：申请{AMOUNT}，可用{AVAILABLE}，原因={REASON}，尝试编号={ATTEMPT_ID}。" />
+    <string id="MA_CreationWageConverted" text="[建军预留] {CLAN_NAME}已将工资预留{AMOUNT}转换为{PARTY_NAME}的实际工资上限；尝试编号={ATTEMPT_ID}。" />
+    <string id="MA_CreationWageReleased" text="[建军预留] {CLAN_NAME}已释放工资预留{AMOUNT}；状态={REASON}，尝试编号={ATTEMPT_ID}。" />
+    <string id="MA_FinancialOptimizationPlan" text="[财政优化] {PARTY_NAME}已建立前往{SETTLEMENT_NAME}的优化任务：来源代码={SOURCE}，要求节省实际/预测工资{REQUIRED_ACTUAL}/{REQUIRED_FORECAST}，批准返还封邑兵/转入驻军{APPROVED_RETURN}/{APPROVED_TRANSFER}人，可用封邑批次{BATCH_COUNT}个，任务={TASK_ID}。" />
+    <string id="MA_FinancialOptimizationExecution" text="[财政优化] {PARTY_NAME}在{SETTLEMENT_NAME}执行优化事务：常规士兵{BEFORE}-&gt;{AFTER}，申请/批准/实际转移{REQUESTED}/{APPROVED}/{TRANSFERRED}人，状态={STATUS}，原因={REASON}，任务={TASK_ID}，操作={OPERATION_ID}。" />
 </strings>
 </base>

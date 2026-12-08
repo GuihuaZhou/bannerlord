@@ -14,6 +14,7 @@ using ModifiedArmy.Logistics.Patches;
 using ModifiedArmy.Models;
 using ModifiedArmy.Models.Fief;
 using ModifiedArmy.PartyManagement.Behaviors;
+using ModifiedArmy.PartyManagement.Finance.Behaviors;
 using ModifiedArmy.PartyManagement.Bindings;
 using ModifiedArmy.Recruitment.Models;
 using ModifiedArmy.Recruitment.Pools.Behaviors;
@@ -162,7 +163,8 @@ namespace ModifiedArmy
                 MBObjectManager.Instance.LoadXML("MercenaryTemplates", true);
 
                 campaignStarter.AddBehavior(new CampaignReadyBehavior());
-                campaignStarter.AddBehavior(new GarrisonWageLimitBehavior());
+                campaignStarter.AddBehavior(
+                    new ClanMilitaryManagementBehavior());
                 campaignStarter.AddBehavior(new GarrisonGranaryMenuBehavior());
                 campaignStarter.AddBehavior(
                     new GarrisonInspectionMenuBehavior());

@@ -100,9 +100,9 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
             string details = string.Empty;
             if (preview.InitialMemberCount > 0)
             {
-                var values = new TextObject("{=MA_CreatePreviewCapacity}Estimated capacity: {LIMIT}. Required members: {MINIMUM}.");
+                var values = new TextObject("{=MA_CreatePreviewCapacity}Estimated capacity: {LIMIT}. Starting members: {STARTING}.");
                 values.SetTextVariable("LIMIT", preview.AssumedPartyLimit);
-                values.SetTextVariable("MINIMUM", preview.InitialMemberCount);
+                values.SetTextVariable("STARTING", preview.InitialMemberCount);
                 details = values.ToString();
             }
             text.SetTextVariable("DETAILS", details);

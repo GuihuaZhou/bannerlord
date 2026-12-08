@@ -67,7 +67,8 @@ namespace ModifiedArmy.ForceManagement.Contracts
         NewlyCapturedSettlement,
         PeaceDemobilization,
         WarRest,
-        PartyDisbandment
+        PartyDisbandment,
+        FinancialOptimization
     }
 
     /// <summary>Executor selected by a pure exchange plan.</summary>
@@ -87,6 +88,11 @@ namespace ModifiedArmy.ForceManagement.Contracts
         public float OperatingFunds { get; set; }
         public float CurrentDailyWage { get; set; }
         public float AvailableRecruitmentBudget { get; set; }
+        public int WageBudget { get; set; }
+        public int ForecastDailyWage7 { get; set; }
+        public int RequiredActualSaving { get; set; }
+        public int RequiredForecastSaving { get; set; }
+        public bool RequiresOptimization { get; set; }
     }
 
     /// <summary>Culture preference weights preserved without normalization loss.</summary>
@@ -198,24 +204,12 @@ namespace ModifiedArmy.ForceManagement.Contracts
         public bool IsOwnerValid { get; set; }
         public bool IsMilitaryPriority { get; set; }
         public ClanFinanceSnapshot Finance { get; set; }
-        public WarRestPolicySettings Settings { get; set; }
         public IReadOnlyList<WarRestFiefBatchCandidate> FiefBatches
             { get; set; } = Array.Empty<WarRestFiefBatchCandidate>();
         public IReadOnlyList<PartyForceCandidate> DestinationOptions
             { get; set; } = Array.Empty<PartyForceCandidate>();
         public int CompletedToday { get; set; }
         public int Today { get; set; }
-    }
-
-    /// <summary>Explicit settings; automatic war rest remains disabled by default.</summary>
-    public sealed class WarRestPolicySettings
-    {
-        public bool Enabled { get; set; }
-        public int MaximumDailyCount { get; set; } = 30;
-        public float MinimumUrgencyScore { get; set; } = 0.75f;
-        public float DispositionWeight { get; set; } = 0.30f;
-        public float FinanceWeight { get; set; } = 0.30f;
-        public float ServiceWeight { get; set; } = 0.40f;
     }
 
     /// <summary>One real service batch and its only legal return destination.</summary>

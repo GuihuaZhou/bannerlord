@@ -16,9 +16,6 @@ namespace ModifiedArmy.ForceManagement.Models
         {
             if (context?.Party == null || !context.Party.IsActive)
                 return PartyForcePlan.NoPlan("InvalidParty");
-            if (context.CurrentTask?.Intent == PartyForceIntent.WarRest &&
-                !context.IsAtFormalWar)
-                return BuildMaintainPlan(context, "WarRestCancelledByPeace");
             if (context.CurrentTask?.Intent ==
                     PartyForceIntent.PeaceDemobilize &&
                 context.IsAtFormalWar)
@@ -26,7 +23,7 @@ namespace ModifiedArmy.ForceManagement.Models
                     context, "PeaceDemobilizationCancelledByWar");
             if (context.IsProtectedByHigherPriorityOrder)
                 return PreserveOrSuspend(context, "HigherPriorityOrder");
-            if (context.IsAtFormalWar && context.WarRest?.IsApproved == true)
+            if (context.WarRest?.IsApproved == true)
                 return BuildWarRestPlan(context);
             if (!context.IsAtFormalWar &&
                 context.PeaceDemobilization?.CanDemobilize == true &&
@@ -99,11 +96,37 @@ namespace ModifiedArmy.ForceManagement.Models
                     Destination = (context.WarRest.DestinationOptions ??
                         Array.Empty<PartyForceCandidate>()).FirstOrDefault(
                         candidate => candidate?.IsSafe == true &&
-                            candidate.Settlement == item.SourceFief &&
                             candidate.SourceBatchId == item.BatchId)
                 })
                 .Where(item => item.Destination != null)
                 .ToList();
+            if (allowed.Count == 0 &&
+                context.WarRest.ApprovedRegularDonationCount > 0)
+            {
+                PartyForceCandidate transfer = (context.WarRest
+                    .DestinationOptions ?? Array.Empty<PartyForceCandidate>())
+                    .Where(item => item?.IsSafe == true &&
+                        item.SourceKind == PartyForceSourceKind.Professional &&
+                        item.AvailableCount > 0)
+                    .OrderByDescending(item => item.Score).FirstOrDefault();
+                if (transfer != null)
+                {
+                    PartyForceTask transferTask = CreateTask(context,
+                        PartyForceIntent.WarRest,
+                        PartyForceSourceKind.Professional,
+                        transfer.Settlement,
+                        "FinancialGarrisonTransferPlanned");
+                    transferTask.Progress = context.WarRest
+                        .ApprovedRegularDonationCount;
+                    return new PartyForcePlan
+                    {
+                        Task = transferTask,
+                        RankedCandidates = new[] { transfer },
+                        ShouldReplaceCurrentTask = context.CurrentTask != null,
+                        ReasonCode = "FinancialGarrisonTransferPlanned"
+                    };
+                }
+            }
             if (allowed.Count == 0)
                 return PreserveOrSuspend(context, "NoWarRestDestination");
 

@@ -1,4 +1,5 @@
 using ModifiedArmy.PartyManagement.Finance.Models;
+using ModifiedArmy.PartyManagement.Finance.Services;
 using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.Garrison.Models;
@@ -140,6 +141,15 @@ namespace ModifiedArmy.Recruitment.Models
             if (troop == null || troop.IsHero || availableCount <= 0)
             {
                 result.PrimaryLimit = RecruitmentLimitReason.InvalidTroop;
+                return result;
+            }
+
+            if (subject.Kind == RecruitmentSubjectKind.ExistingParty &&
+                ClanFinancialEvaluationService.IsRecruitmentBlocked(
+                    subject.LiveParty))
+            {
+                result.AllowedByWageLimit = 0;
+                result.PrimaryLimit = RecruitmentLimitReason.WageLimit;
                 return result;
             }
 

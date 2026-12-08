@@ -3,6 +3,7 @@ using ModifiedArmy.ForceManagement.Behaviors;
 using ModifiedArmy.ForceManagement.Diagnostics;
 using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.PartyManagement.Bindings;
+using ModifiedArmy.PartyManagement.Finance.Diagnostics;
 using ModifiedArmy.Garrison.Behaviors;
 using ModifiedArmy.Models.Fief;
 using System;
@@ -89,6 +90,9 @@ namespace ModifiedArmy.ForceManagement.Missions
             };
             ApplyResult(task, result);
             ForceRecruitmentDiagnostics.LogExecution(
+                party, settlement, task, result, before,
+                party?.MemberRoster?.TotalRegulars ?? 0);
+            ClanMilitaryFinanceDiagnostics.LogOptimizationExecution(
                 party, settlement, task, result, before,
                 party?.MemberRoster?.TotalRegulars ?? 0);
             return result;
@@ -221,6 +225,17 @@ namespace ModifiedArmy.ForceManagement.Missions
             PartyForceTask task,
             string operationId)
         {
+            if (task.SourceKind == PartyForceSourceKind.Professional &&
+                task.TargetSettlement?.Town?.GarrisonParty != null)
+            {
+                int requested = Math.Max(0, task.Progress);
+                task.Progress = 0;
+                return ExecuteRosterPlan(party, task.TargetSettlement,
+                    task.TargetSettlement.Town.GarrisonParty,
+                    requested,
+                    PartyExchangePurpose.FinancialOptimization,
+                    operationId);
+            }
             PartyForceTargetResult target = ForceManagementFacade.Current
                 .GetPartyTarget(party);
             WarRestDecision decision = ForceManagementFacade.Current.WarRest

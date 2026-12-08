@@ -719,13 +719,16 @@ namespace ModifiedArmy.ForceManagement.Models
                 return Reject(context, "InvalidFiefReturn");
             }
             bool forced = context.Purpose == PartyExchangePurpose.PartyDisbandment;
+            bool financial = context.Purpose ==
+                PartyExchangePurpose.FinancialOptimization;
             FiefOperationScope scope = null;
-            if (!forced && !manager.TryResolveOperationScope(
+            if (!forced && !financial && !manager.TryResolveOperationScope(
                 interaction, source, true, out scope))
                 return Reject(context, "InvalidFiefReturnScope");
             ServingDetachmentRef selected = manager.GetServingDetachments(source)
-                .FirstOrDefault(item => (forced || item.SourceFief == scope.SourceFief) &&
-                    (forced || scope.VillageFilter == null ||
+                .FirstOrDefault(item => (forced || financial ||
+                        item.SourceFief == scope.SourceFief) &&
+                    (forced || financial || scope.VillageFilter == null ||
                         item.SourceVillage == scope.VillageFilter) &&
                     item.Detachment?.BatchId == batchId);
             if (selected.Detachment == null)
