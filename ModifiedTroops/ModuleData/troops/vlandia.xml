@@ -848,6 +848,75 @@
 					slot="Cape"
 					id="Item.mail_shoulders" />
 			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.large_franziskaa_axe_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.flat_heater_shield" />
+				<equipment
+					slot="Body"
+					id="Item.mail_shirt" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Head"
+					id="Item.nasal_helmet_over_mail" />
+				<equipment
+					slot="Gloves"
+					id="Item.padded_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.nord_battle_axe_4_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.bracketed_heater_shield" />
+				<equipment
+					slot="Body"
+					id="Item.mail_shirt" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Head"
+					id="Item.guards_kettle_over_mail_coif" />
+				<equipment
+					slot="Gloves"
+					id="Item.padded_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.battle_axe_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.flat_heater_shield" />
+				<equipment
+					slot="Body"
+					id="Item.mail_shirt" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Head"
+					id="Item.segmented_skullcap_over_mail_coif" />
+				<equipment
+					slot="Gloves"
+					id="Item.padded_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
 			<EquipmentSet
 				id="vlandia_troop_civilian_template_t2"
 				civilian="true" />
@@ -900,7 +969,7 @@
 				<!-- Original shield retained for rollback:
 				<equipment
 					slot="Item1"
-					id="Item.heavy_heater_shield" />
+					id="Item.tall_heater_shield" />
 				-->
 				<equipment
 					slot="Item1"
@@ -911,7 +980,7 @@
 				<!-- Original body armor retained for rollback:
 				<equipment
 					slot="Body"
-					id="Item.white_coat_over_mail" />
+					id="Item.TV_vlandia_armor_c" />
 				-->
 				<!-- External item from Open Source Armory (OpenSourceArmory). -->
 				<equipment
@@ -923,7 +992,7 @@
 				<!-- Original helmet retained for rollback:
 				<equipment
 					slot="Head"
-					id="Item.visored_helmet_over_laced_coif" />
+					id="Item.TV_vlandia_helmet_q" />
 				-->
 				<!-- External item from Open Source Armory (OpenSourceArmory). -->
 				<equipment
@@ -949,7 +1018,7 @@
 				<!-- Original body armor retained for rollback:
 				<equipment
 					slot="Body"
-					id="Item.white_coat_over_mail" />
+					id="Item.AR_vlandia_armor_c" />
 				-->
 				<!-- External item from Open Source Armory (OpenSourceArmory). -->
 				<equipment
@@ -961,7 +1030,7 @@
 				<!-- Original helmet retained for rollback:
 				<equipment
 					slot="Head"
-					id="Item.visored_helmet_over_padded_cloth" />
+					id="Item.TV_vlandia_helmet_p" />
 				-->
 				<!-- External item from Open Source Armory (OpenSourceArmory). -->
 				<equipment
@@ -981,7 +1050,7 @@
 				<!-- Original shield retained for rollback:
 				<equipment
 					slot="Item1"
-					id="Item.heavy_heater_shield" />
+					id="Item.tall_heater_shield" />
 				-->
 				<equipment
 					slot="Item1"
@@ -992,7 +1061,7 @@
 				<!-- Original body armor retained for rollback:
 				<equipment
 					slot="Body"
-					id="Item.white_coat_over_mail" />
+					id="Item.LE_vlandia_armor_a" />
 				-->
 				<!-- External item from Open Source Armory (OpenSourceArmory). -->
 				<equipment
@@ -1004,7 +1073,7 @@
 				<!-- Original helmet retained for rollback:
 				<equipment
 					slot="Head"
-					id="Item.visored_helmet_over_padded_coif" />
+					id="Item.TV_vlandia_helmet_q2" />
 				-->
 				<!-- External item from Open Source Armory (OpenSourceArmory). -->
 				<equipment
@@ -1017,11 +1086,10 @@
 					slot="Cape"
 					id="Item.scale_shoulder_armor" />
 			</EquipmentRoster>
-			<!-- Additional equipment roster based on vlandian_sergeant roster 1. -->
 			<EquipmentRoster>
 				<equipment
 					slot="Item0"
-					id="Item.vlandia_mace_2_t4" />
+					id="Item.large_franziskaa_axe_t3" />
 				<equipment
 					slot="Item1"
 					id="Item.tall_heater_shield" />
@@ -1031,7 +1099,7 @@
 				<!-- Source body armor retained for rollback:
 				<equipment
 					slot="Body"
-					id="Item.TV_vlandia_armor_c" />
+					id="Item.TV_vlandia_armor_f" />
 				-->
 				<!-- External item from Open Source Armory (OpenSourceArmory). -->
 				<equipment
@@ -1043,7 +1111,7 @@
 				<!-- Source helmet retained for rollback:
 				<equipment
 					slot="Head"
-					id="Item.visored_helmet_over_laced_coif" />
+					id="Item.tv_vlandia_lord_helmet_l" />
 				-->
 				<!-- Previous active helmet retained for rollback:
 				<equipment
@@ -1061,11 +1129,10 @@
 					slot="Cape"
 					id="Item.scale_shoulder_armor" />
 			</EquipmentRoster>
-			<!-- Additional equipment roster based on vlandian_sergeant roster 1. -->
 			<EquipmentRoster>
 				<equipment
 					slot="Item0"
-					id="Item.vlandia_mace_2_t4" />
+					id="Item.nord_battle_axe_4_t3" />
 				<equipment
 					slot="Item1"
 					id="Item.tall_heater_shield" />
@@ -1081,7 +1148,7 @@
 				<!-- Source helmet retained for rollback:
 				<equipment
 					slot="Head"
-					id="Item.TV_vlandia_helmet_q" />
+					id="Item.tv_vlandia_helmet_b5" />
 				-->
 				<!-- External item from Open Source Armory (OpenSourceArmory). -->
 				<equipment
@@ -1094,11 +1161,10 @@
 					slot="Cape"
 					id="Item.scale_shoulder_armor" />
 			</EquipmentRoster>
-			<!-- Additional equipment roster based on vlandian_sergeant roster 2. -->
 			<EquipmentRoster>
 				<equipment
 					slot="Item0"
-					id="Item.vlandia_sword_4_t4" />
+					id="Item.battle_axe_t4" />
 				<equipment
 					slot="Item1"
 					id="Item.tall_heater_shield" />
@@ -1114,7 +1180,7 @@
 				<!-- Source helmet retained for rollback:
 				<equipment
 					slot="Head"
-					id="Item.TV_vlandia_helmet_p" />
+					id="Item.TV_vlandia_helmet_p2" />
 				-->
 				<!-- External item from Open Source Armory (OpenSourceArmory). -->
 				<equipment
@@ -1210,6 +1276,29 @@
 					id="Item.flat_heater_shield" />
 				<equipment
 					slot="Body"
+					id="Item.hauberk" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Head"
+					id="Item.segmented_skullcap_over_mail_coif" />
+				<equipment
+					slot="Gloves"
+					id="Item.padded_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_axe_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.bracketed_heater_shield" />
+				<equipment
+					slot="Body"
 					id="Item.mail_shirt" />
 				<equipment
 					slot="Leg"
@@ -1227,10 +1316,56 @@
 			<EquipmentRoster>
 				<equipment
 					slot="Item0"
-					id="Item.vlandia_axe_2_t4" />
+					id="Item.large_franziskaa_axe_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.flat_heater_shield" />
+				<equipment
+					slot="Body"
+					id="Item.hauberk" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Head"
+					id="Item.segmented_skullcap_over_mail_coif" />
+				<equipment
+					slot="Gloves"
+					id="Item.padded_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.nord_battle_axe_4_t3" />
 				<equipment
 					slot="Item1"
 					id="Item.bracketed_heater_shield" />
+				<equipment
+					slot="Body"
+					id="Item.mail_shirt" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Head"
+					id="Item.nasal_helmet_over_mail" />
+				<equipment
+					slot="Gloves"
+					id="Item.padded_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.battle_axe_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.flat_heater_shield" />
 				<equipment
 					slot="Body"
 					id="Item.hauberk" />
@@ -1298,7 +1433,7 @@
 				<!-- Original shield retained for rollback:
 				<equipment
 					slot="Item1"
-					id="Item.heavy_heater_shield" />
+					id="Item.tall_heater_shield" />
 				-->
 				<equipment
 					slot="Item1"
@@ -1355,7 +1490,7 @@
 				<!-- Original shield retained for rollback:
 				<equipment
 					slot="Item1"
-					id="Item.heavy_heater_shield" />
+					id="Item.tall_heater_shield" />
 				-->
 				<equipment
 					slot="Item1"
@@ -1379,11 +1514,10 @@
 					slot="Cape"
 					id="Item.mail_shoulders" />
 			</EquipmentRoster>
-			<!-- Additional equipment roster based on vlandian_veteran_feudal_infantry roster 1. -->
 			<EquipmentRoster>
 				<equipment
 					slot="Item0"
-					id="Item.vlandia_mace_2_t4" />
+					id="Item.large_franziskaa_axe_t3" />
 				<equipment
 					slot="Item1"
 					id="Item.tall_heater_shield" />
@@ -1399,6 +1533,63 @@
 				<equipment
 					slot="Head"
 					id="Item.visored_helmet_over_padded_coif" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.nord_battle_axe_4_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_scale_c" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_padded_cloth" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_mail_mitten" />
+				<equipment
+					slot="Cape"
+					id="Item.mail_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.battle_axe_t4" />
+				<!-- Original shield retained for rollback:
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				-->
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Body"
+					id="Item.red_coat_over_mail" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Head"
+					id="Item.visored_helmet_over_laced_coif" />
 				<equipment
 					slot="Gloves"
 					id="Item.reinforced_mail_mitten" />

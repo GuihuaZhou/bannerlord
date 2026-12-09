@@ -119,5 +119,15 @@
     <string id="osa_tv_khuzait_armor_p" text="东方双色札甲背心"/>
     <string id="osa_tv_khuzait_armor_n" text="东方双色复合札甲背心"/>
     <string id="osa_tv_khuzait_armor_f" text="东方缝合式复合皮甲背心"/>
+    <string id="osa_ar_vlandia_scale_b" text="西方粗制复合鳞甲"/>
+    <string id="osa_ar_vlandia_scale_e" text="复合皮鳞甲"/>
+    <string id="osa_tv_vlandia_armor_h" text="西方棉衬双层锁甲"/>
+    <string id="osa_tv_vlandia_armor_l" text="西方锁子甲"/>
+    <string id="osa_ar_vlandia_armor_f" text="西方长身锁甲"/>
+    <string id="osa_ar_vlandia_armor_e" text="西方板片锁甲"/>
+    <string id="osa_mercenary_mail_armor" text="西方佣兵锁甲"/>
+    <string id="osa_tv_vlandia_armor_h2" text="西方双层锁甲"/>
+    <string id="osa_ar_vlandia_armor_d" text="西方锁甲衫"/>
+    <string id="osa_ar_vlandia_armor_d2" text="西方锁子甲衫"/>
   </strings>
 </base>

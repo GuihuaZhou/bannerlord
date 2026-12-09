@@ -2337,7 +2337,7 @@
 		</Equipments>
 	</NPCCharacter>
 
-	<!-- 雇佣剑士 -->
+	<!-- 东方雇佣剑士 -->
 	<NPCCharacter
 		id="eastern_mercenary"
 		default_group="Infantry"
@@ -2712,6 +2712,441 @@
 			<EquipmentSet
 				id="khuzait_troop_civilian_template_t2"
 				civilian="true" />
+		</Equipments>
+	</NPCCharacter>
+
+	<!-- 西方雇佣步兵 -->
+	<NPCCharacter
+		id="western_mercenary_t4"
+		default_group="Infantry"
+		level="21"
+		name="{=n89z19Dv}Mercenary Infantry"
+		occupation="Mercenary"
+		culture="Culture.neutral_culture">
+		<face>
+			<face_key_template
+				value="BodyProperty.fighter_vlandia" />
+		</face>
+		<skills>
+			<skill
+				id="Athletics"
+				value="110" />
+			<skill
+				id="Riding"
+				value="60" />
+			<skill
+				id="OneHanded"
+				value="100" />
+			<skill
+				id="TwoHanded"
+				value="40" />
+			<skill
+				id="Polearm"
+				value="80" />
+			<skill
+				id="Bow"
+				value="15" />
+			<skill
+				id="Crossbow"
+				value="45" />
+			<skill
+				id="Throwing"
+				value="45" />
+		</skills>
+		<upgrade_targets>
+			<upgrade_target
+				id="NPCCharacter.western_mercenary_t5" />
+		</upgrade_targets>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_sword_3_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.bracketed_heater_shield" />
+				<equipment
+					slot="Head"
+					id="Item.kettle_helmet_over_padded_cap" />
+				<equipment
+					slot="Body"
+					id="Item.mercenary_mail_armor" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.green_hood" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_mace_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.flat_heater_shield" />
+				<equipment
+					slot="Head"
+					id="Item.kettle_hat_over_padded_cloth" />
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_h2" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.leather_gloves" />
+				<equipment
+					slot="Cape"
+					id="Item.padded_leather_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_axe_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.bracketed_heater_shield" />
+				<equipment
+					slot="Head"
+					id="Item.kettle_hat_over_mail_coif" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_d" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_leather_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.padded_vambrace" />
+				<equipment
+					slot="Cape"
+					id="Item.hood" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.large_franziskaa_axe_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.flat_heater_shield" />
+				<equipment
+					slot="Head"
+					id="Item.kettle_helmet_over_mail" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_d2" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.green_hood" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.nord_battle_axe_4_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.bracketed_heater_shield" />
+				<equipment
+					slot="Head"
+					id="Item.peaked_helmet_over_laced_coif" />
+				<equipment
+					slot="Body"
+					id="Item.nordic_sloven_over_mail" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.leather_gloves" />
+				<equipment
+					slot="Cape"
+					id="Item.padded_leather_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.battle_axe_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.flat_heater_shield" />
+				<equipment
+					slot="Head"
+					id="Item.kettle_helmet_over_laced_coif" />
+				<equipment
+					slot="Body"
+					id="Item.mercenary_mail_armor" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_leather_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.padded_vambrace" />
+				<equipment
+					slot="Cape"
+					id="Item.hood" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_sword_3_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.bracketed_heater_shield" />
+				<equipment
+					slot="Head"
+					id="Item.peaked_helmet_over_mail_coif" />
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_h2" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.green_hood" />
+			</EquipmentRoster>
+			<EquipmentSet
+				id="vlandia_troop_civilian_template_t2"
+				equipmentType="Civilian" />
+		</Equipments>
+	</NPCCharacter>
+	<NPCCharacter
+		id="western_mercenary_t5"
+		default_group="Infantry"
+		level="26"
+		name="{=7WV17e5Q}Mercenary Sergeant"
+		occupation="Mercenary"
+		culture="Culture.neutral_culture">
+		<face>
+			<face_key_template
+				value="BodyProperty.fighter_vlandia" />
+		</face>
+		<skills>
+			<skill
+				id="Athletics"
+				value="130" />
+			<skill
+				id="Riding"
+				value="60" />
+			<skill
+				id="OneHanded"
+				value="130" />
+			<skill
+				id="TwoHanded"
+				value="60" />
+			<skill
+				id="Polearm"
+				value="130" />
+			<skill
+				id="Bow"
+				value="20" />
+			<skill
+				id="Crossbow"
+				value="60" />
+			<skill
+				id="Throwing"
+				value="80" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_sword_4_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Head"
+					id="Item.kettle_helmet_over_padded_cap" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_scale_b" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.padded_leather_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_mace_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Head"
+					id="Item.kettle_hat_over_padded_cloth" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_scale_e" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.desert_leather_shoulderpad" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_axe_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Head"
+					id="Item.kettle_hat_over_mail_coif" />
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_h" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_leather_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.hood" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.large_franziskaa_axe_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Head"
+					id="Item.kettle_helmet_over_mail" />
+				<equipment
+					slot="Body"
+					id="Item.TV_vlandia_armor_l" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.padded_leather_shoulders" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.nord_battle_axe_4_t3" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Head"
+					id="Item.kettle_helmet_over_laced_coif" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_f" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.desert_leather_shoulderpad" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.battle_axe_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Head"
+					id="Item.peaked_helmet_over_laced_coif" />
+				<equipment
+					slot="Body"
+					id="Item.AR_vlandia_armor_e" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_leather_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.hood" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.vlandia_sword_4_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.tall_heater_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.western_spear_4_t4" />
+				<equipment
+					slot="Head"
+					id="Item.peaked_helmet_over_mail_coif" />
+				<equipment
+					slot="Body"
+					id="Item.nordic_sloven_over_mail" />
+				<equipment
+					slot="Leg"
+					id="Item.strapped_mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.reinforced_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.padded_leather_shoulders" />
+			</EquipmentRoster>
+			<EquipmentSet
+				id="vlandia_troop_civilian_template_t2"
+				equipmentType="Civilian" />
 		</Equipments>
 	</NPCCharacter>
 
