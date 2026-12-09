@@ -107,9 +107,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             return results;
         }
 
-        /// <summary>Applies only the voter's personality to the resource term of the nominal ceiling.</summary>
+        /// <summary>Scales the nominal investment ceiling with political benefit and available influence, applying personality to the resource term.</summary>
         internal static double InvestmentLimit(double influence, double score, double personality) =>
-            Math.Min(100, Math.Min(score, influence * Math.Min(0.15, score / 500) * personality));
+            Math.Min(100, influence * Math.Min(0.15, score / 250) * personality);
 
         /// <summary>Checks discounted native quotes without considering tiers above the nominal ceiling.</summary>
         internal static (int Weight, int Cost, bool Invalid) PayableTier(int desired, double influence, Func<int, int> quote)

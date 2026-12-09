@@ -71,8 +71,22 @@ Assert-Near ($ideology.Invoke($null, [object[]]@($false,1,1,1))) 1.2
 $model = $assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementCooperationVoteModel', $true)
 $run = $model.GetMethods($static).Where({ $_.Name -eq 'Run' -and $_.GetParameters().Count -eq 4 })[0]
 $investment = $model.GetMethod('InvestmentLimit', $static)
-foreach ($case in @(@(100,150,1,15),@(100,150,1.4,21),@(100,150,0.6,9),@(500,100,1,75),@(1000,19.999,1,19.999),@(1000,60,1,60))) {
+foreach ($case in @(@(100,150,1,15),@(100,150,1.4,21),@(100,150,0.6,9),@(500,100,1,75),@(1000,19.999,1,79.996),@(1000,60,1,100))) {
     Assert-Near ($investment.Invoke($null, [object[]]@([double]$case[0],[double]$case[1],[double]$case[2]))) $case[3]
+}
+$boundaryCases = @(
+    @(10000,0,1,0,0), @(0,40,1,0,0), @(493.6032,0.1064,0.8,0.168062017536,0),
+    @(200,30,1,24,1), @(1000,4.999,1,19.996,0), @(1000,5,1,20,1),
+    @(1000,14.999,1,59.996,1), @(1000,15,1,60,2), @(1000,24.999,1,99.996,2),
+    @(1000,25,1,100,3), @(500,37.5,1,75,2), @(500,100,1,75,2),
+    @(5000,5,1,100,3), @(10000,100,1.4,100,3)
+)
+$nogorasCases = @(@(3339.7534,7.3836,1.1), @(7725.3765,4.0814,0.9), @(5264.0566,6.2812,0.9))
+foreach ($case in $boundaryCases) {
+    Assert-Near ($investment.Invoke($null, [object[]]@([double]$case[0],[double]$case[1],[double]$case[2]))) $case[3]
+}
+foreach ($case in $nogorasCases) {
+    Assert-Near ($investment.Invoke($null, [object[]]@([double]$case[0],[double]$case[1],[double]$case[2]))) 100
 }
 $payable = $model.GetMethod('PayableTier', $static)
 $discount = [Func[int,int]]{ param($weight) @(0,16,48,50)[$weight] }
@@ -81,6 +95,12 @@ if ($checked.Item1 -ne 2 -or $checked.Item2 -ne 48) { throw 'Discount changed th
 $irregular = [Func[int,int]]{ param($weight) @(0,16,0,101)[$weight] }
 $checked = $payable.Invoke($null, [object[]]@(3,[double]100,$irregular))
 if ($checked.Item1 -ne 1 -or $checked.Item2 -ne 16 -or !$checked.Item3) { throw 'Invalid quote was not recorded during downgrade.' }
+$checked = $payable.Invoke($null, [object[]]@(3,[double]60,[Func[int,int]]{ param($weight) @(0,16,48,80)[$weight] }))
+if ($checked.Item1 -ne 2 -or $checked.Item2 -ne 48 -or $checked.Item3) { throw 'Affordable lower quote was skipped.' }
+$checked = $payable.Invoke($null, [object[]]@(0,[double]100,[Func[int,int]]{ throw 'Zero tier requested a quote.' }))
+if ($checked.Item1 -ne 0 -or $checked.Item2 -ne 0 -or $checked.Item3) { throw 'Unexpected zero-tier quote.' }
+$checked = $payable.Invoke($null, [object[]]@(3,[double]10,$irregular))
+if ($checked.Item1 -ne 0 -or $checked.Item2 -ne 0 -or !$checked.Item3) { throw 'Unpayable quotes did not produce an abstention.' }
 'PASS investment limits and native quote contract'
 
 $voterCtor = (Get-DomainType CooperationVoter).GetConstructors($instance)[0]
@@ -101,7 +121,7 @@ $voterProvider = [System.Management.Automation.LanguagePrimitives]::ConvertTo({
     $voterCtor.Invoke([object[]]@([double]$available, 0, 0, 0, 0, 0, $threatProvider, $quote))
 }, $run.GetParameters()[3].ParameterType)
 
-function Assert-Sequence($expectedWeights, $expectedPrior, $expectedTotal) {
+function Assert-Sequence($expectedWeights, $expectedPriorWeight, $expectedPriorCount, $expectedTotal) {
     $votes = [Activator]::CreateInstance($listType)
     $votes.Add($voteCtor.Invoke([object[]]@($b, $b, 100, 3, $null)))
     $votes.Add($voteCtor.Invoke([object[]]@($target, $target, 0, 0, $null)))
@@ -111,16 +131,67 @@ function Assert-Sequence($expectedWeights, $expectedPrior, $expectedTotal) {
     $prior = @($results | ForEach-Object { Read-Property $_ PriorWeight })
     $counts = @($results | ForEach-Object { Read-Property $_ PriorCount })
     $total = ($votes | ForEach-Object { Read-Property $_ VoteWeight } | Measure-Object -Sum).Sum
-    if (($weights -join ',') -ne $expectedWeights -or ($prior -join ',') -ne $expectedPrior -or
-        ($counts -join ',') -ne $expectedPrior -or $total -ne $expectedTotal -or $votes.Count -ne 5) {
+    if (($weights -join ',') -ne $expectedWeights -or ($prior -join ',') -ne $expectedPriorWeight -or
+        ($counts -join ',') -ne $expectedPriorCount -or $total -ne $expectedTotal -or $votes.Count -ne 5) {
         throw "Unexpected sequence. Weights=$weights prior=$prior counts=$counts total=$total."
     }
     "PASS single pass, weights=$weights prior=$prior total=$total"
 }
 $script:secondVoterAbstains = $false
-Assert-Sequence '1,1,2' '0,1,2' 7
+Assert-Sequence '3,3,3' '0,3,6' '0,1,2' 12
 $script:secondVoterAbstains = $true
-Assert-Sequence '1,0,1' '0,1,1' 5
+Assert-Sequence '3,0,3' '0,3,3' '0,1,1' 9
+
+$fixtureThreat = [System.Management.Automation.LanguagePrimitives]::ConvertTo({
+    param($candidate)
+    $relative = if ([object]::ReferenceEquals($candidate, $b)) { 5.0 } else { 1.0 }
+    $threatCtor.Invoke([object[]]@([double]1, [double]$relative, 0, [double]$script:fixtureIdeology))
+}, $voterCtor.GetParameters()[6].ParameterType)
+$fixtureVoter = [System.Management.Automation.LanguagePrimitives]::ConvertTo({
+    param($voter)
+    $case = if ($script:replayNogoras) {
+        if ([object]::ReferenceEquals($voter, $x)) { $nogorasCases[0] }
+        elseif ([object]::ReferenceEquals($voter, $y)) { $nogorasCases[1] }
+        else { $nogorasCases[2] }
+    } else { $script:boundary }
+    $script:fixtureIdeology = $case[1] / 80
+    if ($script:replayNogoras) { $script:fixtureIdeology /= 0.8 }
+    $generosity = [int][Math]::Round(10 * ($case[2] - 1))
+    $voterCtor.Invoke([object[]]@([double]$case[0], $generosity, 0, 0, 0, 0, $fixtureThreat, $fixtureQuote))
+}, $run.GetParameters()[3].ParameterType)
+# Discounted native prices allow the fixture to observe every nominal tier.
+$fixtureQuote = [Func[int,int]]{ param($weight) @(0,16,48,80)[$weight] }
+$fixtureCandidates = [TaleWorlds.CampaignSystem.Clan[]]@($b,$target)
+$script:replayNogoras = $false
+foreach ($case in $boundaryCases) {
+    $script:boundary = $case
+    if ($case[0] -eq 1000 -and $case[1] -eq 5) { $script:boundary = @(250,20,1) }
+    if ($case[0] -eq 1000 -and $case[1] -eq 15) { $script:boundary = @(500,30,1) }
+    $votes = [Activator]::CreateInstance($listType)
+    $votes.Add($voteCtor.Invoke([object[]]@($target,$target,100,3,$null)))
+    $result = $run.Invoke($null, [object[]]@([TaleWorlds.CampaignSystem.Clan[]]@($x),$fixtureCandidates,$votes,$fixtureVoter))[0]
+    $vote = Read-Property $result Vote
+    $expectedTarget = if ($case[4] -gt 0) { $target } else { $null }
+    if ((Read-Property $result NominalWeight) -ne $case[4] -or (Read-Property $vote VoteWeight) -ne $case[4] -or
+        ![object]::ReferenceEquals((Read-Property $vote Target), $expectedTarget) -or
+        (Read-Property $vote Influence) -ne $fixtureQuote.Invoke($case[4])) {
+        throw "Unexpected commitment for I=$($case[0]), S=$($case[1]), M=$($case[2])."
+    }
+}
+$script:replayNogoras = $true
+$votes = [Activator]::CreateInstance($listType)
+$votes.Add($voteCtor.Invoke([object[]]@($b,$b,60,2,$null)))
+$votes.Add($voteCtor.Invoke([object[]]@($target,$target,20,1,$null)))
+$results = $run.Invoke($null, [object[]]@([TaleWorlds.CampaignSystem.Clan[]]@($x,$y,$z),$fixtureCandidates,$votes,$fixtureVoter))
+for ($i = 0; $i -lt 3; $i++) {
+    $result = $results[$i]
+    $vote = Read-Property $result Vote
+    if ((Read-Property $vote VoteWeight) -ne 3 -or ![object]::ReferenceEquals((Read-Property $vote Target), $target) -or
+        (Read-Property $result PriorCount) -ne $i -or (Read-Property $result PriorWeight) -ne (3 * $i)) {
+        throw "Unexpected Nogoras vote at index $i."
+    }
+}
+'PASS nominal boundaries and Nogoras equivalent replay'
 
 $shuffle = $model.GetMethod('Shuffle', $static)
 $script:bounds = [Collections.Generic.List[int]]::new()
