@@ -5,6 +5,7 @@ using TaleWorlds.CampaignSystem.Party;
 using ModifiedArmy.Recruitment.Models;
 using ModifiedArmy.PartyManagement.Finance.Contracts;
 using ModifiedArmy.PartyManagement.Finance.Models;
+using ModifiedArmy.PartyManagement.Finance.Services;
 
 namespace ModifiedArmy.Recruitment.Finance
 {
@@ -86,14 +87,15 @@ namespace ModifiedArmy.Recruitment.Finance
                 return snapshot;
             }
 
-            ClanFiscalSnapshot fiscal = ClanFiscalModel.TryEvaluate(
-                clan, 0, 0);
-            float dailyNetIncome = fiscal.NetDailyIncome;
-            float expectedReserve = fiscal.IsValid ? fiscal.Reserve :
+            ClanFiscalSnapshot fiscal =
+                ClanFinancialEvaluationService.TryReadFiscal(clan);
+            float dailyNetIncome = fiscal?.IsValid == true ?
+                fiscal.NetDailyIncome : 0f;
+            float expectedReserve = fiscal?.IsValid == true ? fiscal.Reserve :
                 MinimumReserve;
-            float totalCommitmentBudget = fiscal.IsValid ?
+            float totalCommitmentBudget = fiscal?.IsValid == true ?
                 fiscal.RecruitmentTotalCommitment : 0f;
-            float totalPurchaseBudget = fiscal.IsValid ?
+            float totalPurchaseBudget = fiscal?.IsValid == true ?
                 fiscal.RecruitmentTotalPurchase : 0f;
 
             snapshot = new ClanRecruitmentBudgetSnapshot(

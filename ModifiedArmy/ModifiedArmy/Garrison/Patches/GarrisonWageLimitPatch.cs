@@ -19,8 +19,9 @@ namespace ModifiedArmy.Garrison.Patches
         private static bool Prefix(Clan clan)
         {
             if (!ClanFinancialEvaluationService.IsManagedClan(clan)) return true;
-            ClanFinancialEvaluationService.EvaluateClan(clan,
-                MilitaryEvaluationReason.Daily, false, false);
+            // The preceding native MakeClanFinancialEvaluation call is the
+            // authoritative daily coordinator entry. Suppress only the native
+            // garrison overwrite here; do not evaluate or grow a second time.
             return false;
         }
     }

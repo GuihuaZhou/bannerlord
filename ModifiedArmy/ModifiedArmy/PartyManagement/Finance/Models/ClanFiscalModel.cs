@@ -8,19 +8,28 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
 {
     public static class ClanFiscalModel
     {
+        public sealed class RawFiscalInputs
+        {
+            public float Gold { get; internal set; }
+            public float NetDailyIncome { get; internal set; }
+            public float DailyExpenses { get; internal set; }
+        }
+
         public const float MinimumReserve = 30000f;
         public const float WealthReserveRatio = 0.40f;
         public const int ExpenseReserveDays = 14;
         public const int AvailableReserveDays = 30;
 
-        public static ClanFiscalSnapshot TryEvaluate(Clan clan,
-            int actualMilitaryWage, int revision)
+        public static bool TryReadRaw(Clan clan, out RawFiscalInputs inputs,
+            out string reason)
         {
-            int day = Campaign.Current == null ? 0 :
-                (int)Math.Floor(CampaignTime.Now.ToDays);
+            inputs = null;
+            reason = null;
             if (clan == null || Campaign.Current?.Models?.ClanFinanceModel == null)
-                return ClanFiscalSnapshot.Invalid(clan, day,
-                    "MissingClanOrFinanceModel");
+            {
+                reason = "MissingClanOrFinanceModel";
+                return false;
+            }
 
             try
             {
@@ -32,50 +41,80 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
                     .CalculateClanExpenses(clan, false, false, true)
                     .ResultNumber);
                 if (!IsFinite(gold) || !IsFinite(net) || !IsFinite(expenses))
-                    return ClanFiscalSnapshot.Invalid(clan, day,
-                        "NonFiniteFiscalInput");
+                {
+                    reason = "NonFiniteFiscalInput";
+                    return false;
+                }
+                inputs = new RawFiscalInputs
+                {
+                    Gold = gold,
+                    NetDailyIncome = net,
+                    DailyExpenses = expenses
+                };
+                return true;
+            }
+            catch (Exception exception)
+            {
+                reason = "FinanceModelException:" + exception.GetType().Name;
+                return false;
+            }
+        }
 
-                float reserve = Math.Max(MinimumReserve,
-                    Math.Max(WealthReserveRatio * gold,
-                        ExpenseReserveDays * expenses));
-                float reserveDaily = Math.Max(0f, gold - reserve) /
+        public static ClanFiscalSnapshot Evaluate(Clan clan,
+            RawFiscalInputs raw, float smoothedIncome, float smoothedExpenses,
+            int sampleDay, int actualMilitaryWage, int revision)
+        {
+            int day = Campaign.Current == null ? 0 :
+                (int)Math.Floor(CampaignTime.Now.ToDays);
+            if (clan == null || raw == null || !IsFinite(raw.Gold) ||
+                !IsFinite(raw.NetDailyIncome) ||
+                !IsFinite(raw.DailyExpenses) || !IsFinite(smoothedIncome) ||
+                !IsFinite(smoothedExpenses) || smoothedExpenses < 0f)
+                return ClanFiscalSnapshot.Invalid(clan, day,
+                    "InvalidSmoothedFiscalInput");
+
+            double gold = raw.Gold;
+            double net = smoothedIncome;
+            double expenses = smoothedExpenses;
+            double reserve = Math.Max(MinimumReserve,
+                Math.Max(WealthReserveRatio * gold,
+                    ExpenseReserveDays * expenses));
+            double reserveDaily = Math.Max(0d, gold - reserve) /
                     AvailableReserveDays;
-                float incomeAdjustment = net >= 0f ? 0.70f * net : 1.50f * net;
-                float wageRaw = Math.Max(0f,
+            double incomeAdjustment = net >= 0d ? 0.70d * net : 1.50d * net;
+            double wageRaw = Math.Max(0d,
                     actualMilitaryWage + reserveDaily + incomeAdjustment);
-                float forecast = net >= 0f ? net * 0.10f * 7f :
-                    net * 1.50f * 30f;
-                float commitment = 0.10f * Math.Max(0f,
+            double forecast = net >= 0d ? net * 0.10d * 7d :
+                    net * 1.50d * 30d;
+            double commitment = 0.10d * Math.Max(0d,
                     gold + forecast - reserve);
-                float purchase = Math.Min(commitment,
-                    Math.Max(0f, gold - reserve));
+            double purchase = Math.Min(commitment,
+                    Math.Max(0d, gold - reserve));
 
-                return new ClanFiscalSnapshot
+            return new ClanFiscalSnapshot
                 {
                     Clan = clan,
                     CampaignDay = day,
                     Revision = revision,
                     IsValid = true,
-                    Gold = gold,
-                    NetDailyIncome = net,
-                    DailyExpenses = expenses,
+                    Gold = (float)gold,
+                    RawNetDailyIncome = raw.NetDailyIncome,
+                    RawDailyExpenses = raw.DailyExpenses,
+                    NetDailyIncome = smoothedIncome,
+                    DailyExpenses = smoothedExpenses,
+                    LastFiscalSampleDay = sampleDay,
                     ActualMilitaryWageAtEvaluation =
                         Math.Max(0, actualMilitaryWage),
-                    Reserve = reserve,
-                    AvailableReserveDaily = reserveDaily,
-                    NetIncomeAdjustment = incomeAdjustment,
-                    MilitaryWageBudgetRaw = wageRaw,
-                    MilitaryWageBudget = Math.Max(0, (int)Math.Floor(wageRaw)),
-                    RecruitmentTotalCommitment = commitment,
-                    RecruitmentTotalPurchase = purchase,
+                    Reserve = (float)reserve,
+                    AvailableReserveDaily = (float)reserveDaily,
+                    NetIncomeAdjustment = (float)incomeAdjustment,
+                    MilitaryWageBudgetRaw = (float)Math.Min(float.MaxValue, wageRaw),
+                    MilitaryWageBudget = wageRaw >= int.MaxValue ? int.MaxValue :
+                        Math.Max(0, (int)Math.Floor(wageRaw)),
+                    RecruitmentTotalCommitment = (float)Math.Min(float.MaxValue, commitment),
+                    RecruitmentTotalPurchase = (float)Math.Min(float.MaxValue, purchase),
                     ReasonCode = "Valid"
                 };
-            }
-            catch (Exception exception)
-            {
-                return ClanFiscalSnapshot.Invalid(clan, day,
-                    "FinanceModelException:" + exception.GetType().Name);
-            }
         }
 
         private static bool IsFinite(float value) =>

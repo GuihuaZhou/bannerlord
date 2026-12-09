@@ -116,7 +116,7 @@ namespace ModifiedArmy.ForceManagement.Models
                         PartyForceSourceKind.Professional,
                         transfer.Settlement,
                         "FinancialGarrisonTransferPlanned");
-                    transferTask.Progress = context.WarRest
+                    transferTask.RequestedCount = context.WarRest
                         .ApprovedRegularDonationCount;
                     return new PartyForcePlan
                     {

@@ -8,7 +8,10 @@ using TaleWorlds.CampaignSystem.Settlements;
 
 namespace ModifiedArmy.ForceManagement.Missions
 {
-    /// <summary>Maps runtime tasks to the unchanged primitive save format.</summary>
+    /// <summary>
+    /// Maps runtime tasks to the existing primitive save dictionary. Optional fields are appended so legacy
+    /// nine- and twelve-field records retain their serialized identity and migrate in place.
+    /// </summary>
     public sealed class PartyForceTaskPersistence
     {
         public void Capture(
@@ -37,7 +40,8 @@ namespace ModifiedArmy.ForceManagement.Missions
                     task.Progress.ToString(CultureInfo.InvariantCulture),
                     task.TaskId ?? string.Empty,
                     task.CreationAttemptId ?? string.Empty,
-                    task.UsesLegacyOperationId ? "1" : "0"
+                    task.UsesLegacyOperationId ? "1" : "0",
+                    task.RequestedCount.ToString(CultureInfo.InvariantCulture)
                 });
                 records[record] = 1;
             }
@@ -57,13 +61,21 @@ namespace ModifiedArmy.ForceManagement.Missions
                         out int createdDay, out PartyForceTaskStatus status,
                         out int progress, out string taskId,
                         out string creationAttemptId,
-                        out bool usesLegacyOperationId))
+                        out bool usesLegacyOperationId,
+                        out int requestedCount))
                     continue;
                 MobileParty party = MobileParty.All.FirstOrDefault(item =>
                     item?.StringId == partyId);
                 Settlement target = Settlement.All.FirstOrDefault(item =>
                     item?.StringId == targetId);
                 if (party == null || target == null) continue;
+                if (requestedCount == 0 && progress > 0 &&
+                    intent == PartyForceIntent.WarRest &&
+                    sourceKind == PartyForceSourceKind.Professional)
+                {
+                    requestedCount = progress;
+                    progress = 0;
+                }
                 tasks.Add(new PartyForceTask
                 {
                     Party = party,
@@ -82,6 +94,7 @@ namespace ModifiedArmy.ForceManagement.Missions
                     LastValidatedDay = createdDay,
                     Status = status,
                     Progress = progress,
+                    RequestedCount = requestedCount,
                     OwnsMovementOrder = false
                 });
             }
@@ -94,7 +107,8 @@ namespace ModifiedArmy.ForceManagement.Missions
             out PartyForceSourceKind sourceKind, out int version,
             out int createdDay, out PartyForceTaskStatus status,
             out int progress, out string taskId,
-            out string creationAttemptId, out bool usesLegacyOperationId)
+            out string creationAttemptId, out bool usesLegacyOperationId,
+            out int requestedCount)
         {
             string[] parts = (record ?? string.Empty).Split('\u001f');
             partyId = parts.Length > 0 ? parts[0] : null;
@@ -103,11 +117,11 @@ namespace ModifiedArmy.ForceManagement.Missions
             intent = PartyForceIntent.Suspended;
             sourceKind = PartyForceSourceKind.None;
             status = PartyForceTaskStatus.Suspended;
-            version = createdDay = progress = 0;
+            version = createdDay = progress = requestedCount = 0;
             taskId = null;
             creationAttemptId = null;
             usesLegacyOperationId = false;
-            if (parts.Length != 9 && parts.Length != 12)
+            if (parts.Length != 9 && parts.Length != 12 && parts.Length != 13)
                 return false;
             if (string.IsNullOrEmpty(partyId) ||
                 string.IsNullOrEmpty(targetId) ||
@@ -124,12 +138,14 @@ namespace ModifiedArmy.ForceManagement.Missions
             intent = (PartyForceIntent)intentValue;
             sourceKind = (PartyForceSourceKind)sourceValue;
             status = (PartyForceTaskStatus)statusValue;
-            if (parts.Length == 12)
+            if (parts.Length >= 12)
             {
                 taskId = parts[9];
                 creationAttemptId = parts[10];
                 usesLegacyOperationId = parts[11] == "1";
                 if (string.IsNullOrWhiteSpace(taskId)) return false;
+                if (parts.Length == 13 &&
+                    !int.TryParse(parts[12], out requestedCount)) return false;
             }
             else
             {

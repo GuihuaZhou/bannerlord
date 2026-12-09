@@ -547,7 +547,7 @@
     <string id="MA_MilitaryBudgetReopened" text="[军费] {CLAN_NAME}已恢复付薪招募：实际工资{ACTUAL_WAGE}，氏族工资上限{WAGE_BUDGET}，有效招募余额{REMAINING_BUDGET}。" />
     <string id="MA_MilitaryOptimizationTriggered" text="[兵力规划] {CLAN_NAME}触发{SCOPE}工资优化：实际/预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，上限{WAGE_BUDGET}，实际/预测目标{ACTUAL_TARGET}/{FORECAST_TARGET}。" />
     <string id="MA_FiscalSnapshotInvalid" text="[军费] {CLAN_NAME}的财政快照无效，已跳过破坏性军事操作。原因：{REASON}。" />
-    <string id="MA_FiscalDailySummary" text="[军事财政] {CLAN_NAME}每日摘要：金币{GOLD}，净收入{NET_INCOME}，支出{EXPENSES}，储备金{RESERVE}，每日释放储备{RESERVE_DAILY}，收入修正{INCOME_ADJUSTMENT}；工资预算{WAGE_BUDGET}，实际/七日预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，待处理建军预留{RESERVED}；剩余采购/承诺预算{PURCHASE_REMAINING}/{COMMITMENT_REMAINING}；野战部队{FIELD_COUNT}支，驻军{GARRISON_COUNT}支；评估原因={REASON}。" />
+    <string id="MA_FiscalDailySummary" text="[军事财政] {CLAN_NAME}每日摘要：金币{GOLD}，平滑/原始净收入{NET_INCOME}/{RAW_NET_INCOME}，平滑/原始支出{EXPENSES}/{RAW_EXPENSES}，采样日{SAMPLE_DAY}，储备金{RESERVE}，每日释放储备{RESERVE_DAILY}，收入修正{INCOME_ADJUSTMENT}；工资预算{WAGE_BUDGET}，实际/七日预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，待处理建军预留{RESERVED}；剩余采购/承诺预算{PURCHASE_REMAINING}/{COMMITMENT_REMAINING}；野战部队{FIELD_COUNT}支，驻军{GARRISON_COUNT}支；评估原因={REASON}。" />
     <string id="MA_WageAllocationSummary" text="[工资分配] {CLAN_NAME}有{CHANGE_COUNT}项工资上限发生变化：{DETAILS}。另省略{OMITTED}项。" />
     <string id="MA_WageAllocationFieldEntry" text="野战部队{NAME}：上限{PREVIOUS}-&gt;{APPROVED}，实际/预测工资{ACTUAL}/{FORECAST}，每日增长={GROWTH}" />
     <string id="MA_WageAllocationGarrisonEntry" text="{NAME}驻军：上限{PREVIOUS}-&gt;{APPROVED}，实际/预测工资{ACTUAL}/{FORECAST}，每日增长={GROWTH}" />
@@ -558,5 +558,6 @@
     <string id="MA_CreationWageReleased" text="[建军预留] {CLAN_NAME}已释放工资预留{AMOUNT}；状态={REASON}，尝试编号={ATTEMPT_ID}。" />
     <string id="MA_FinancialOptimizationPlan" text="[财政优化] {PARTY_NAME}已建立前往{SETTLEMENT_NAME}的优化任务：来源代码={SOURCE}，要求节省实际/预测工资{REQUIRED_ACTUAL}/{REQUIRED_FORECAST}，批准返还封邑兵/转入驻军{APPROVED_RETURN}/{APPROVED_TRANSFER}人，可用封邑批次{BATCH_COUNT}个，任务={TASK_ID}。" />
     <string id="MA_FinancialOptimizationExecution" text="[财政优化] {PARTY_NAME}在{SETTLEMENT_NAME}执行优化事务：常规士兵{BEFORE}-&gt;{AFTER}，申请/批准/实际转移{REQUESTED}/{APPROVED}/{TRANSFERRED}人，状态={STATUS}，原因={REASON}，任务={TASK_ID}，操作={OPERATION_ID}。" />
+    <string id="MA_FinancialImmediateExecution" text="[财政优化] {PARTY_NAME}完成即时优化：裁减普通士兵{REMOVED}人，工资{WAGE_BEFORE}-&gt;{WAGE_AFTER}，尚缺实际/预测节省{UNRESOLVED_ACTUAL}/{UNRESOLVED_FORECAST}，结果={REASON}。" />
 </strings>
 </base>

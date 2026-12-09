@@ -4,6 +4,7 @@ using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Models.Fief;
 using ModifiedArmy.PartyManagement.Bindings;
+using ModifiedArmy.PartyManagement.Finance.Models;
 using ModifiedArmy.Recruitment;
 using ModifiedArmy.Recruitment.Diagnostics;
 using ModifiedArmy.Recruitment.Models;
@@ -89,14 +90,19 @@ namespace ModifiedArmy.ForceManagement.Models
             int safeGarrisonTransferOut = 0;
             if (fieldToGarrison)
             {
-                safeFieldSurplus = context.Purpose ==
+                bool financial = context.Purpose ==
+                    PartyExchangePurpose.FinancialOptimization;
+                safeFieldSurplus = financial
+                    ? GetUnprotectedRegularCount(source)
+                    : context.Purpose ==
                         PartyExchangePurpose.NewlyCapturedSettlement
                     ? GarrisonTransferPolicyModel
                         .GetAllowedCaptureContributionCount(
                             source, context.RequestedCount)
                     : ForceManagementFacade.Current.GetSafeFieldSurplus(source);
-                garrisonFreeSlots = GarrisonRecruitmentCapacity
-                    .GetTransferFreeSlots(destination);
+                garrisonFreeSlots = financial
+                    ? GarrisonRecruitmentCapacity.GetHardFreeSlots(settlement)
+                    : GarrisonRecruitmentCapacity.GetTransferFreeSlots(destination);
                 allowed = Math.Min(allowed, safeFieldSurplus);
                 allowed = Math.Min(allowed, garrisonFreeSlots);
             }
@@ -175,7 +181,41 @@ namespace ModifiedArmy.ForceManagement.Models
                     allowed,
                     protectedCounts);
             }
+            if (fieldToGarrison && context.Purpose ==
+                    PartyExchangePurpose.FinancialOptimization &&
+                GetProjectedWage(destination,
+                    result.SourceToDestination) >
+                    ClanMilitaryManagementModel.GarrisonHardWageLimit)
+                return Reject(context, "GarrisonHardWageExceeded");
             return Finish(context, result);
+        }
+
+        private static int GetProjectedWage(MobileParty destination,
+            TroopExchangeManifest incoming)
+        {
+            if (destination?.MemberRoster == null) return int.MaxValue;
+            TroopRoster roster = TroopRoster.CreateDummyTroopRoster();
+            roster.Add(destination.MemberRoster);
+            foreach (var pair in incoming.Troops)
+                roster.AddToCounts(pair.Key, pair.Value.Count, false,
+                    pair.Value.WoundedCount, 0, true, -1);
+            return Campaign.Current.Models.PartyWageModel
+                .GetTotalWage(destination, roster).RoundedResultNumber;
+        }
+
+        private static int GetUnprotectedRegularCount(MobileParty party)
+        {
+            if (party?.MemberRoster == null) return 0;
+            FiefPartyManager manager = Campaign.Current?
+                .GetCampaignBehavior<FiefPartyManager>();
+            Dictionary<CharacterObject, int> protectedCounts = manager?
+                .GetServingTroopCounts(party) ??
+                new Dictionary<CharacterObject, int>();
+            return party.MemberRoster.GetTroopRoster()
+                .Where(item => item.Character?.IsHero != true)
+                .Sum(item => Math.Max(0, item.Number -
+                    (protectedCounts.TryGetValue(item.Character,
+                        out int protectedCount) ? protectedCount : 0)));
         }
 
         /// <summary>

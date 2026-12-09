@@ -11,8 +11,11 @@ namespace ModifiedArmy.PartyManagement.Finance.Contracts
         public int Revision { get; internal set; }
         public bool IsValid { get; internal set; }
         public float Gold { get; internal set; }
+        public float RawNetDailyIncome { get; internal set; }
+        public float RawDailyExpenses { get; internal set; }
         public float NetDailyIncome { get; internal set; }
         public float DailyExpenses { get; internal set; }
+        public int LastFiscalSampleDay { get; internal set; }
         public int ActualMilitaryWageAtEvaluation { get; internal set; }
         public float Reserve { get; internal set; }
         public float AvailableReserveDaily { get; internal set; }

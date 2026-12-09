@@ -1,6 +1,9 @@
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Models;
 using ModifiedArmy.Tool;
+using ModifiedArmy.ForceManagement.Behaviors;
+using ModifiedArmy.ForceManagement.Contracts;
+using System;
 using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -20,7 +23,9 @@ namespace ModifiedArmy.ForceManagement.Services
             if (party?.IsLordParty != true || party.IsMainParty ||
                 party.ActualClan == null) return true;
 
-            HandlePrisoners(party, settlement);
+            bool financial = IsFinancialDisband(party);
+            HandlePrisoners(party, settlement, financial);
+            if (financial) TransferFoodCargo(party, settlement);
             if (party.MemberRoster.TotalManCount <= 0) return false;
 
             DisbandSettlementResult result = new DisbandSettlementService()
@@ -70,7 +75,7 @@ namespace ModifiedArmy.ForceManagement.Services
         }
 
         private static void HandlePrisoners(
-            MobileParty party, Settlement settlement)
+            MobileParty party, Settlement settlement, bool financial)
         {
             if (party.PrisonRoster.TotalHeroes > 0)
             {
@@ -95,9 +100,62 @@ namespace ModifiedArmy.ForceManagement.Services
                         .OnPrisonerDonatedToSettlement(party,
                             donated.ToFlattenedRoster(), settlement);
             }
+            if (financial && party.PrisonRoster.TotalManCount > 0)
+                TransferRegularPrisoners(party, settlement);
             if (party.PrisonRoster.TotalManCount > 0)
                 SellPrisonersAction.ApplyForAllPrisoners(
                     party.Party, settlement.Party);
+        }
+
+        private static void TransferRegularPrisoners(
+            MobileParty party, Settlement settlement)
+        {
+            if (party?.PrisonRoster == null || settlement?.Party == null)
+                return;
+            int capacity = Math.Max(0, settlement.Party.PrisonerSizeLimit -
+                settlement.Party.PrisonRoster.TotalManCount);
+            foreach (TroopRosterElement element in new List<TroopRosterElement>(
+                party.PrisonRoster.GetTroopRoster()))
+            {
+                if (capacity <= 0) break;
+                if (element.Character?.IsHero == true || element.Number <= 0)
+                    continue;
+                int count = Math.Min(capacity, element.Number);
+                int wounded = Math.Min(count, element.WoundedNumber);
+                party.PrisonRoster.AddToCounts(element.Character, -count,
+                    false, -wounded, 0, true, -1);
+                settlement.Party.PrisonRoster.AddToCounts(element.Character,
+                    count, false, wounded, 0, true, -1);
+                capacity -= count;
+            }
+        }
+
+        private static void TransferFoodCargo(
+            MobileParty party, Settlement settlement)
+        {
+            if (party?.ItemRoster == null || settlement?.IsFortification != true ||
+                settlement.OwnerClan != party.ActualClan) return;
+            if (settlement.Town.GarrisonParty == null)
+                settlement.AddGarrisonParty();
+            MobileParty garrison = settlement.Town.GarrisonParty;
+            if (garrison?.ItemRoster == null) return;
+            for (int index = party.ItemRoster.Count - 1; index >= 0; index--)
+            {
+                ItemRosterElement element = party.ItemRoster[index];
+                if (element.EquipmentElement.Item?.IsFood != true ||
+                    element.Amount <= 0) continue;
+                party.ItemRoster.AddToCounts(element.EquipmentElement,
+                    -element.Amount);
+                garrison.ItemRoster.AddToCounts(element.EquipmentElement,
+                    element.Amount);
+            }
+        }
+
+        private static bool IsFinancialDisband(MobileParty party)
+        {
+            return Campaign.Current?
+                .GetCampaignBehavior<FinancialDisbandBehavior>()?
+                .IsApproved(party) == true;
         }
 
         private static void TransferHeroes(

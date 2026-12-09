@@ -491,6 +491,11 @@ namespace ModifiedArmy.ForceManagement.Behaviors
             MobileParty party,
             bool randomGateOpen)
         {
+            FinancialDismissalResult dismissal =
+                FinancialOptimizationExecutionService
+                    .TryDismissOrdinary(party);
+            ClanMilitaryFinanceDiagnostics.LogImmediateOptimization(
+                party, dismissal);
             return Coordinator.EvaluateParty(party, randomGateOpen);
         }
 

@@ -215,6 +215,7 @@ namespace ModifiedArmy
                     new PartySettlementBindingBehavior());
                 campaignStarter.AddBehavior(new AiForcePlanningBehavior());
                 campaignStarter.AddBehavior(new ForceManagementBehavior());
+                campaignStarter.AddBehavior(new FinancialDisbandBehavior());
                 campaignStarter.AddBehavior(new DemobilizationBehavior());
                 campaignStarter.AddBehavior(
                     new PartyExchangeBehavior());

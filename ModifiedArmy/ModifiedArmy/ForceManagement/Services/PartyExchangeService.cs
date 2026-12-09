@@ -5,6 +5,7 @@ using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.ForceManagement.Behaviors;
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Models.Fief;
+using ModifiedArmy.PartyManagement.Finance.Models;
 using ModifiedArmy.Recruitment.Diagnostics;
 using ModifiedArmy.Tool;
 using System;
@@ -167,7 +168,11 @@ namespace ModifiedArmy.ForceManagement.Services
             int count = plan.SourceToDestination.TotalCount;
             if (plan.Operation == PartyExchangeOperation.FieldToGarrison)
             {
-                int safeFieldContribution = plan.Purpose ==
+                bool financial = plan.Purpose ==
+                    PartyExchangePurpose.FinancialOptimization;
+                int safeFieldContribution = financial
+                    ? GetUnprotectedRegularCount(source)
+                    : plan.Purpose ==
                         PartyExchangePurpose.NewlyCapturedSettlement
                     ? GarrisonTransferPolicyModel
                         .GetAllowedCaptureContributionCount(source, count)
@@ -175,9 +180,15 @@ namespace ModifiedArmy.ForceManagement.Services
                         .GetSafeFieldSurplus(source);
                 if (destination != garrison ||
                     safeFieldContribution < count ||
-                    GarrisonRecruitmentCapacity
-                        .GetTransferFreeSlots(destination) < count)
+                    (financial
+                        ? GarrisonRecruitmentCapacity.GetHardFreeSlots(settlement)
+                        : GarrisonRecruitmentCapacity
+                            .GetTransferFreeSlots(destination)) < count)
                     return "CapacityChanged";
+                if (financial && GetProjectedWage(destination,
+                        plan.SourceToDestination) >
+                        ClanMilitaryManagementModel.GarrisonHardWageLimit)
+                    return "GarrisonHardWageExceeded";
             }
             else if (plan.Operation == PartyExchangeOperation.GarrisonToField)
             {
@@ -218,7 +229,10 @@ namespace ModifiedArmy.ForceManagement.Services
                 .GetServingTroopCounts(source) ?? new Dictionary<CharacterObject, int>();
             int capacity = plan.Operation ==
                     PartyExchangeOperation.FieldToGarrison
-                ? GarrisonRecruitmentCapacity.GetTransferFreeSlots(destination)
+                ? plan.Purpose == PartyExchangePurpose.FinancialOptimization
+                    ? GarrisonRecruitmentCapacity.GetHardFreeSlots(
+                        plan.TargetSettlement)
+                    : GarrisonRecruitmentCapacity.GetTransferFreeSlots(destination)
                 : Math.Max(0, destination.Party.PartySizeLimit -
                     destination.Party.NumberOfAllMembers);
             int moved = 0;
@@ -593,6 +607,34 @@ namespace ModifiedArmy.ForceManagement.Services
                     item.SetTextVariable("COUNT", pair.Value?.Count ?? 0);
                     return item.ToString();
                 }));
+        }
+
+        private static int GetUnprotectedRegularCount(MobileParty party)
+        {
+            if (party?.MemberRoster == null) return 0;
+            FiefPartyManager manager = Campaign.Current?
+                .GetCampaignBehavior<FiefPartyManager>();
+            Dictionary<CharacterObject, int> protectedCounts = manager?
+                .GetServingTroopCounts(party) ??
+                new Dictionary<CharacterObject, int>();
+            return party.MemberRoster.GetTroopRoster()
+                .Where(item => item.Character?.IsHero != true)
+                .Sum(item => Math.Max(0, item.Number -
+                    (protectedCounts.TryGetValue(item.Character,
+                        out int protectedCount) ? protectedCount : 0)));
+        }
+
+        private static int GetProjectedWage(MobileParty destination,
+            TroopExchangeManifest incoming)
+        {
+            if (destination?.MemberRoster == null) return int.MaxValue;
+            TroopRoster roster = TroopRoster.CreateDummyTroopRoster();
+            roster.Add(destination.MemberRoster);
+            foreach (var pair in incoming.Troops)
+                roster.AddToCounts(pair.Key, pair.Value.Count, false,
+                    pair.Value.WoundedCount, 0, true, -1);
+            return Campaign.Current.Models.PartyWageModel
+                .GetTotalWage(destination, roster).RoundedResultNumber;
         }
 
     }

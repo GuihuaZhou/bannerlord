@@ -4,6 +4,8 @@ using ModifiedArmy.ForceManagement.Diagnostics;
 using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.PartyManagement.Bindings;
 using ModifiedArmy.PartyManagement.Finance.Diagnostics;
+using ModifiedArmy.PartyManagement.Finance.Services;
+using ModifiedArmy.PartyManagement.Finance.Contracts;
 using ModifiedArmy.Garrison.Behaviors;
 using ModifiedArmy.Models.Fief;
 using System;
@@ -89,6 +91,10 @@ namespace ModifiedArmy.ForceManagement.Missions
                     { ReasonCode = "TaskHasNoArrivalOperation" }
             };
             ApplyResult(task, result);
+            if (result.HasCommittedChanges)
+                ClanFinancialEvaluationService.RequestMilitaryEvaluation(
+                    party.ActualClan,
+                    MilitaryEvaluationReason.TaskCommitted, false);
             ForceRecruitmentDiagnostics.LogExecution(
                 party, settlement, task, result, before,
                 party?.MemberRoster?.TotalRegulars ?? 0);
@@ -228,8 +234,8 @@ namespace ModifiedArmy.ForceManagement.Missions
             if (task.SourceKind == PartyForceSourceKind.Professional &&
                 task.TargetSettlement?.Town?.GarrisonParty != null)
             {
-                int requested = Math.Max(0, task.Progress);
-                task.Progress = 0;
+                int requested = Math.Max(0,
+                    task.RequestedCount - task.Progress);
                 return ExecuteRosterPlan(party, task.TargetSettlement,
                     task.TargetSettlement.Town.GarrisonParty,
                     requested,
@@ -242,8 +248,7 @@ namespace ModifiedArmy.ForceManagement.Missions
                 .Evaluate(ForceManagementFacade.Current.WarRestPlanning
                     .BuildContext(party, target, false));
             FiefBatchTransferApproval approval = decision.CandidateFiefBatches
-                .FirstOrDefault(item => item.BatchId == task.SourceBatchId &&
-                    item.SourceFief == task.TargetSettlement);
+                .FirstOrDefault(item => item.BatchId == task.SourceBatchId);
             PartyExchangeContext context = ForceManagementFacade.Current
                 .WarRestPlanning.BuildReturnExchangeContext(
                     party, decision, approval, operationId);
@@ -272,8 +277,13 @@ namespace ModifiedArmy.ForceManagement.Missions
             switch (result.Status)
             {
                 case TransferCommitStatus.Committed:
-                case TransferCommitStatus.PartiallyCommitted:
                     task.Status = PartyForceTaskStatus.Completed;
+                    break;
+                case TransferCommitStatus.PartiallyCommitted:
+                    task.Status = task.RequestedCount > 0 &&
+                        task.Progress < task.RequestedCount
+                            ? PartyForceTaskStatus.Planned
+                            : PartyForceTaskStatus.Completed;
                     break;
                 case TransferCommitStatus.RecoveryRequired:
                     task.Status = PartyForceTaskStatus.Suspended;

@@ -41,18 +41,20 @@ namespace ModifiedArmy.ForceManagement.Services
                 .Any(item => item.Party == party) == true;
             bool ownsGlobalOptimization =
                 military?.RequiresGlobalOptimization == true &&
-                IsGlobalOptimizationOwner(party, manager);
+                partyAllocation != null;
             int localSafe = Math.Max(0,
                 (partyAllocation?.ApprovedLimit ?? 0) * 9 / 10);
             int requiredActual = ownsGlobalOptimization
-                ? military.RequiredActualSaving
+                ? AllocateClanDeficit(party, military,
+                    military.RequiredActualSaving, false)
                 : hasLocalPressure
                     ? Math.Max(0, (party?.TotalWage ?? 0) - localSafe)
                     : 0;
             int partyForecast = partyAllocation?.Input?.ForecastWage7 ??
                 (party?.TotalWage ?? 0);
             int requiredForecast = ownsGlobalOptimization
-                ? military.RequiredForecastSaving
+                ? AllocateClanDeficit(party, military,
+                    military.RequiredForecastSaving, true)
                 : hasLocalPressure
                     ? Math.Max(0, partyForecast - localSafe)
                     : 0;
@@ -254,59 +256,46 @@ namespace ModifiedArmy.ForceManagement.Services
         }
 
         /// <summary>
-        /// Selects one stable field party to own the clan-wide saving target.
-        /// Local over-limit parties remain independently eligible, but the
-        /// global deficit must not be charged in full to every party.
+        /// Splits one frozen clan deficit across all field parties by their
+        /// exact current/forecast wage. Stable largest-remainder assignment
+        /// guarantees that the clan deficit is consumed once, not once per
+        /// party, while each party retains its own executable manifests.
         /// </summary>
-        private static bool IsGlobalOptimizationOwner(
-            MobileParty party,
-            FiefPartyManager manager)
+        private static int AllocateClanDeficit(MobileParty party,
+            ClanMilitaryManagementPlan plan, int deficit, bool forecast)
         {
-            Clan clan = party?.ActualClan;
-            if (clan == null) return false;
-            PartySettlementBindingBehavior bindingBehavior = Campaign.Current?
-                .GetCampaignBehavior<PartySettlementBindingBehavior>();
-            MobileParty owner = clan.WarPartyComponents
-                .Select(component => component?.MobileParty)
-                .Where(candidate => candidate != null &&
-                    ManagedPartyPolicy.IsModManagedAiParty(candidate) &&
-                    HasFinancialOptimizationAction(
-                        candidate,
-                        manager,
-                        bindingBehavior))
-                .OrderBy(candidate => candidate.StringId,
-                    StringComparer.Ordinal)
-                .FirstOrDefault();
-            return owner == party;
-        }
-
-        /// <summary>
-        /// Checks only authoritative, executable return/transfer sources so a
-        /// clan-wide target is not assigned to a party that cannot act on it.
-        /// </summary>
-        private static bool HasFinancialOptimizationAction(
-            MobileParty party,
-            FiefPartyManager manager,
-            PartySettlementBindingBehavior bindingBehavior)
-        {
-            if (party?.Army != null || party.MapEvent != null)
-                return false;
-            bool hasReturnableBatch = manager != null &&
-                manager.GetServingDetachments(party).Any(item =>
-                    item.Detachment != null &&
-                    !item.Detachment.IsEmpty() &&
-                    item.SourceFief?.OwnerClan == party.ActualClan &&
-                    !item.SourceFief.IsUnderSiege);
-            if (hasReturnableBatch) return true;
-            if (!ForceManagementFacade.IsAtFormalWar(party.ActualClan))
-                return false;
-            Settlement binding = bindingBehavior?
-                .GetBoundSettlements(party)
-                .FirstOrDefault(item => item?.IsFortification == true &&
-                    item.OwnerClan == party.ActualClan &&
-                    !item.IsUnderSiege);
-            return binding != null &&
-                GarrisonRecruitmentCapacity.GetHardFreeSlots(binding) > 0;
+            if (party == null || plan?.Allocations == null || deficit <= 0)
+                return 0;
+            var fields = plan.Allocations
+                .Where(item => item.Input?.Party != null &&
+                    !item.Input.IsGarrison &&
+                    ManagedPartyPolicy.IsModManagedAiParty(item.Input.Party))
+                .Select(item => new
+                {
+                    Party = item.Input.Party,
+                    Wage = Math.Max(0, forecast
+                        ? item.Input.ForecastWage7
+                        : item.Input.ActualWage)
+                }).Where(item => item.Wage > 0)
+                .OrderBy(item => item.Party.StringId, StringComparer.Ordinal)
+                .ToList();
+            long total = fields.Sum(item => (long)item.Wage);
+            if (total <= 0) return 0;
+            int assigned = 0;
+            foreach (var item in fields)
+            {
+                int share = (int)((long)deficit * item.Wage / total);
+                if (item.Party == party) assigned = share;
+            }
+            int remainder = deficit - fields.Sum(item =>
+                (int)((long)deficit * item.Wage / total));
+            foreach (var item in fields
+                .OrderByDescending(item =>
+                    ((long)deficit * item.Wage) % total)
+                .ThenBy(item => item.Party.StringId, StringComparer.Ordinal)
+                .Take(remainder))
+                if (item.Party == party) assigned++;
+            return assigned;
         }
 
         /// <summary>Returns the current campaign day.</summary>

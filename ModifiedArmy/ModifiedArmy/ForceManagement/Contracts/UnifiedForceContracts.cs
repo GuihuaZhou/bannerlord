@@ -146,6 +146,7 @@ namespace ModifiedArmy.ForceManagement.Contracts
         public int LastValidatedDay { get; set; }
         public PartyForceTaskStatus Status { get; set; }
         public int Progress { get; set; }
+        public int RequestedCount { get; set; }
         public bool OwnsMovementOrder { get; set; }
     }
 

@@ -86,3 +86,5 @@ if (-not $go) {
 
 if ($RequireGo -and -not $go) { exit 2 }
 
+exit 0
+

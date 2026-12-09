@@ -146,7 +146,8 @@ namespace ModifiedArmy.Recruitment.Models
 
             if (subject.Kind == RecruitmentSubjectKind.ExistingParty &&
                 ClanFinancialEvaluationService.IsRecruitmentBlocked(
-                    subject.LiveParty))
+                    subject.LiveParty,
+                    source != RecruitmentSource.Fief))
             {
                 result.AllowedByWageLimit = 0;
                 result.PrimaryLimit = RecruitmentLimitReason.WageLimit;

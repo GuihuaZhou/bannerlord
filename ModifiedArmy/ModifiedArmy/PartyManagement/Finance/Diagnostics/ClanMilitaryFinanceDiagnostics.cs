@@ -2,6 +2,7 @@
 // reservations and optimization transactions. They never calculate policy or
 // mutate campaign resources; all routine detail is routed to the module log.
 using ModifiedArmy.ForceManagement.Contracts;
+using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.PartyManagement.Finance.Contracts;
 using ModifiedArmy.Recruitment.Diagnostics;
 using ModifiedArmy.Recruitment.Finance;
@@ -41,8 +42,14 @@ namespace ModifiedArmy.PartyManagement.Finance.Diagnostics
             text.SetTextVariable("GOLD", fiscal.Gold.ToString("F0"));
             text.SetTextVariable("NET_INCOME",
                 fiscal.NetDailyIncome.ToString("F0"));
+            text.SetTextVariable("RAW_NET_INCOME",
+                fiscal.RawNetDailyIncome.ToString("F0"));
             text.SetTextVariable("EXPENSES",
                 fiscal.DailyExpenses.ToString("F0"));
+            text.SetTextVariable("RAW_EXPENSES",
+                fiscal.RawDailyExpenses.ToString("F0"));
+            text.SetTextVariable("SAMPLE_DAY",
+                fiscal.LastFiscalSampleDay);
             text.SetTextVariable("RESERVE", fiscal.Reserve.ToString("F0"));
             text.SetTextVariable("RESERVE_DAILY",
                 fiscal.AvailableReserveDaily.ToString("F0"));
@@ -132,7 +139,9 @@ namespace ModifiedArmy.PartyManagement.Finance.Diagnostics
         {
             PartyForceTask task = plan?.Task;
             if (!CanWrite(party?.ActualClan) ||
-                plan?.ReasonCode != "WarRestTaskPlanned" || task == null)
+                (plan?.ReasonCode != "WarRestTaskPlanned" &&
+                 plan?.ReasonCode != "FinancialGarrisonTransferPlanned") ||
+                task == null)
                 return;
             string key = task.TaskId ?? string.Format(
                 "{0}:{1}:{2}", party?.StringId, task.CreatedDay,
@@ -191,6 +200,37 @@ namespace ModifiedArmy.PartyManagement.Finance.Diagnostics
                 ModLogger.FileInfo(text.ToString());
             else
                 ModLogger.FileWarn(text.ToString());
+        }
+
+        internal static void LogImmediateOptimization(MobileParty party,
+            FinancialDismissalResult result)
+        {
+            if (!CanWrite(party?.ActualClan) || result == null ||
+                result.ReasonCode == "NotRequired") return;
+            string state = string.Format("{0}:{1}:{2}:{3}",
+                result.ReasonCode, result.WageAfter,
+                result.UnresolvedActual, result.UnresolvedForecast);
+            if (!DiagnosticState.Changed(
+                "financial-immediate:" + party.StringId, state, false))
+                return;
+            TextObject text = GameTexts.FindText(
+                "str_modifiedarmy_financial_immediate_execution");
+            text.SetTextVariable("PARTY_NAME",
+                PartyLogFormatter.GetDisplayName(party));
+            text.SetTextVariable("REMOVED", result.Removed);
+            text.SetTextVariable("WAGE_BEFORE", result.WageBefore);
+            text.SetTextVariable("WAGE_AFTER", result.WageAfter);
+            text.SetTextVariable("UNRESOLVED_ACTUAL",
+                result.UnresolvedActual);
+            text.SetTextVariable("UNRESOLVED_FORECAST",
+                result.UnresolvedForecast);
+            text.SetTextVariable("REASON", result.ReasonCode);
+            if (result.ReasonCode == "FormalDisbandStarted")
+                ModLogger.Notice(text.ToString());
+            else if (result.UnresolvedActual > 0 ||
+                result.UnresolvedForecast > 0)
+                ModLogger.FileWarn(text.ToString());
+            else ModLogger.FileInfo(text.ToString());
         }
 
         private static string BuildAllocationEntry(

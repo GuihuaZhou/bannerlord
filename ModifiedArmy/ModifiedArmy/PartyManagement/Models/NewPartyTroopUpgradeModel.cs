@@ -15,21 +15,27 @@ namespace ModifiedArmy.Models
     {
         private const int MinimumUpgradeXp = 100;
 
+        /// <summary>
+        /// Applies the military-finance gate at the native execution
+        /// eligibility boundary. Read-only XP quotation remains truthful and
+        /// player parties remain outside the managed AI scope.
+        /// </summary>
+        public override bool CanPartyUpgradeTroopToTarget(
+            PartyBase upgradingParty,
+            CharacterObject upgradeableCharacter,
+            CharacterObject upgradeTarget)
+        {
+            if (ClanFinancialEvaluationService.IsRecruitmentBlocked(
+                upgradingParty?.MobileParty, false)) return false;
+            return base.CanPartyUpgradeTroopToTarget(upgradingParty,
+                upgradeableCharacter, upgradeTarget);
+        }
+
         public override int GetXpCostForUpgrade(
             PartyBase party,
             CharacterObject characterObject,
             CharacterObject upgradeTarget)
         {
-            // This model is the authoritative execution-time gate used by
-            // native AI upgrade selection. An unreachable XP price preserves
-            // native ownership while preventing additional paid growth above
-            // the unified 90% wage-pressure boundary.
-            if (ClanFinancialEvaluationService.IsRecruitmentBlocked(
-                party?.MobileParty))
-            {
-                return 100000000;
-            }
-
             if (characterObject == null || upgradeTarget == null)
             {
                 return 100000000;

@@ -87,6 +87,33 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
 
             // Resolve current/forecast local mismatches from genuinely
             // unallocated capacity before permitting ordinary daily growth.
+            foreach (WageLimitAllocation receiver in allocations
+                .OrderBy(PriorityOrder).ThenBy(item => item.Input.StableId,
+                    StringComparer.Ordinal))
+            {
+                int receiverNeed = Math.Max(receiver.Input.ActualWage,
+                    receiver.Input.ForecastWage7) - receiver.ApprovedLimit;
+                receiverNeed = Math.Min(Math.Max(0, receiverNeed),
+                    receiver.Input.HardWageLimit - receiver.ApprovedLimit);
+                if (receiverNeed <= 0) continue;
+                foreach (WageLimitAllocation donor in allocations
+                    .Where(item => item != receiver)
+                    .OrderBy(ReclaimOrder)
+                    .ThenBy(item => item.Input.StableId,
+                        StringComparer.Ordinal))
+                {
+                    int donorFloor = Math.Max(donor.Input.ActualWage,
+                        donor.Input.ForecastWage7);
+                    int transferable = Math.Max(0,
+                        donor.ApprovedLimit - donorFloor);
+                    int moved = Math.Min(receiverNeed, transferable);
+                    if (moved <= 0) continue;
+                    donor.ApprovedLimit -= moved;
+                    receiver.ApprovedLimit += moved;
+                    receiverNeed -= moved;
+                    if (receiverNeed <= 0) break;
+                }
+            }
             int remaining = Math.Max(0, distributable - allocated);
             foreach (WageLimitAllocation item in allocations
                 .OrderBy(PriorityOrder).ThenBy(item => item.Input.StableId,
@@ -102,29 +129,42 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
 
             if (allowDailyGrowth && remaining > 0)
             {
-                foreach (WageLimitAllocation item in allocations
+                var demands = allocations
                     .Where(item => !item.Input.IsFull &&
                         !item.Input.IsDisbanding &&
                         !(partiesAlreadyGrownToday?.Contains(
                             item.Input.StableId) ?? false))
-                    .OrderBy(PriorityOrder).ThenBy(item => item.Input.StableId,
-                        StringComparer.Ordinal))
+                    .Select(item => new GrowthDemand
+                    {
+                        Allocation = item,
+                        Demand = GetGrowthDemand(item),
+                        Weight = item.Input.IsLeaderParty ||
+                            item.Input.IsGarrison && item.Input.IsBorder ? 3 : 2
+                    }).Where(item => item.Demand > 0)
+                    .OrderBy(item => PriorityOrder(item.Allocation))
+                    .ThenBy(item => item.Allocation.Input.StableId,
+                        StringComparer.Ordinal).ToList();
+                while (remaining > 0 && demands.Any(item => item.Demand > 0))
                 {
-                    bool startup = item.ApprovedLimit == 0 &&
-                        item.Input.ActualWage == 0;
-                    bool pressure = 5L * item.Input.ActualWage >
-                        4L * item.ApprovedLimit;
-                    if (!startup && !pressure) continue;
-                    int target = startup ? ZeroLimitStartup :
-                        CeilTenPercent(item.ApprovedLimit);
-                    target = Math.Min(item.Input.HardWageLimit, target);
-                    int grant = Math.Min(remaining,
-                        Math.Max(0, target - item.ApprovedLimit));
-                    if (grant <= 0) continue;
-                    item.ApprovedLimit += grant;
-                    item.UsedDailyGrowth = true;
-                    remaining -= grant;
-                    if (remaining <= 0) break;
+                    int totalWeight = demands.Where(item => item.Demand > 0)
+                        .Sum(item => item.Weight);
+                    bool progressed = false;
+                    foreach (GrowthDemand demand in demands.Where(item =>
+                        item.Demand > 0))
+                    {
+                        int share = Math.Max(1,
+                            remaining * demand.Weight / totalWeight);
+                        int grant = Math.Min(demand.Demand,
+                            Math.Min(remaining, share));
+                        if (grant <= 0) continue;
+                        demand.Allocation.ApprovedLimit += grant;
+                        demand.Allocation.UsedDailyGrowth = true;
+                        demand.Demand -= grant;
+                        remaining -= grant;
+                        progressed = true;
+                        if (remaining <= 0) break;
+                    }
+                    if (!progressed) break;
                 }
             }
 
@@ -158,5 +198,25 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
         private static int ReclaimOrder(WageLimitAllocation item) =>
             item.Input.IsFull ? 0 :
             item.Input.IsLeaderParty || item.Input.IsGarrison ? 2 : 1;
+
+        private sealed class GrowthDemand
+        {
+            public WageLimitAllocation Allocation { get; set; }
+            public int Demand { get; set; }
+            public int Weight { get; set; }
+        }
+
+        private static int GetGrowthDemand(WageLimitAllocation item)
+        {
+            bool startup = item.ApprovedLimit == 0 &&
+                item.Input.ActualWage == 0;
+            bool pressure = 5L * item.Input.ActualWage >
+                4L * item.ApprovedLimit;
+            if (!startup && !pressure) return 0;
+            int target = startup ? ZeroLimitStartup :
+                CeilTenPercent(item.ApprovedLimit);
+            target = Math.Min(item.Input.HardWageLimit, target);
+            return Math.Max(0, target - item.ApprovedLimit);
+        }
     }
 }
