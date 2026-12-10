@@ -1,4 +1,5 @@
-// Observes native clan spawn limits and delegates managed spawns to the creation coordinator.
+// Lord-party creation adapters: the coordinator owns creation/reservations;
+// this patch preserves native scoring and gates only at an empty loop-entry stack.
 using HarmonyLib;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,6 +9,8 @@ using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.PartyManagement.Services;
 using ModifiedArmy.PartyManagement.Diagnostics;
+using ModifiedArmy.PartyManagement.Finance.Services;
+using ModifiedArmy.PartyManagement.Finance.Models;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
@@ -35,9 +38,19 @@ namespace ModifiedArmy.Recruitment.Patches
     [HarmonyPatch(typeof(HeroSpawnCampaignBehavior), "ConsiderSpawningLordParties")]
     internal static class ClanPartySpawnLimitTracePatch
     {
-        /// <summary>Reads the original limit local and count stack value after their native evaluation.</summary>
+        /// <summary>Skips managed clan work before commander discovery; direct spawns still reserve formally.</summary>
+        [HarmonyPrefix]
+        private static bool HasCreationAllocation(Clan clan) => CanSpawn(clan);
+
+        /// <summary>Pure read shared by the entry gate and each native loop iteration.</summary>
+        internal static bool CanSpawn(Clan clan) =>
+            !ClanFinancialEvaluationService.IsManagedClan(clan) || clan.IsRebelClan ||
+            ClanFinancialEvaluationService.GetUnallocatedWageBudget(clan)
+                >= ClanMilitaryManagementModel.NewPartyInitialWageLimit;
+
+        /// <summary>Checks the native call shape before injecting a stack-balanced loop gate and read-only observations.</summary>
         [HarmonyTranspiler]
-        private static IEnumerable<CodeInstruction> Observe(IEnumerable<CodeInstruction> instructions)
+        private static IEnumerable<CodeInstruction> Observe(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
         {
             var code = instructions.ToList();
             var limit = AccessTools.Method(typeof(ClanTierModel), nameof(ClanTierModel.GetPartyLimitForTier));
@@ -52,6 +65,19 @@ namespace ModifiedArmy.Recruitment.Patches
             int limitIndex = code.IndexOf(limitCalls[0]);
             int countIndex = code.IndexOf(partyCalls[0]) + 1;
             int commanderIndex = code.IndexOf(commanderCalls[0]);
+            // Current DLL uses an instance call: ldarg.0, ldarg.1, call.
+            // The gate must precede BOTH loads. Branching to ret after loading
+            // this leaves a receiver on the evaluation stack and invalidates IL.
+            int receiverLoads = commander.IsStatic ? 1 : 2;
+            int loopHeader = commanderIndex - receiverLoads;
+            int last = code.Count - 1;
+            if (loopHeader < 0 || code[commanderIndex - 1].opcode != OpCodes.Ldarg_1 ||
+                (!commander.IsStatic && code[loopHeader].opcode != OpCodes.Ldarg_0) ||
+                commander.GetParameters().Length != 1 ||
+                commander.GetParameters()[0].ParameterType != typeof(Clan) ||
+                code[loopHeader].labels.Count == 0 ||
+                code[last].opcode != OpCodes.Ret || code.Any(op => op.blocks.Count > 0))
+                return Fallback(code);
             if (limitIndex + 1 >= countIndex || countIndex >= commanderIndex ||
                 !code[limitIndex + 1].IsStloc() ||
                 !(code[countIndex].operand is System.Reflection.MethodInfo count) ||
@@ -98,12 +124,24 @@ namespace ModifiedArmy.Recruitment.Patches
                 new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(PartyCreationDiagnostics),
                     nameof(PartyCreationDiagnostics.ClanCheck)))
             });
+            int header = code.FindIndex(op => op.Calls(commander)) - receiverLoads;
+            Label exit = generator.DefineLabel();
+            code[code.Count - 1].labels.Add(exit);
+            var gate = new CodeInstruction(OpCodes.Ldarg_1);
+            gate.labels.AddRange(code[header].labels);
+            code[header].labels.Clear();
+            code.InsertRange(header, new[]
+            {
+                gate,
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(ClanPartySpawnLimitTracePatch), nameof(CanSpawn))),
+                new CodeInstruction(OpCodes.Brfalse, exit)
+            });
             return code;
         }
 
         private static IEnumerable<CodeInstruction> Fallback(List<CodeInstruction> code)
         {
-            ModLogger.FileError("[Party creation] Native spawn diagnostic IL did not match. Native checks remain active.");
+            ModLogger.FileError("[Party creation] HeroSpawnCampaignBehavior.ConsiderSpawningLordParties loop wage gate/diagnostic IL did not match. Entry gate and formal reservation remain active; loop gate is unavailable.");
             return code;
         }
     }

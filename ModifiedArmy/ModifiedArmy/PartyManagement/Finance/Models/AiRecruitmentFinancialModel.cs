@@ -45,18 +45,18 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
                 return 0;
             }
 
-            float unitWage = EstimateUnitDailyWage(party, troop);
-
-            if (unitWage <= 0f)
+            var state = RecruitmentSimulationState.Create(party);
+            float fallback = EstimateUnitDailyWage(troop,
+                NewPartyWageModel.IsFormalWarLordParty(party));
+            int low = 0, high = requestedCount;
+            while (low < high)
             {
-                return requestedCount;
+                int count = low + (high - low + 1) / 2;
+                if (state.MeasureAddedWage(troop, count, fallback)
+                    <= GetAvailableAdditionalDailyWage(party)) low = count;
+                else high = count - 1;
             }
-
-            return Math.Min(
-                requestedCount,
-                (int)Math.Floor(
-                    GetAvailableAdditionalDailyWage(party)
-                    / unitWage));
+            return low;
         }
 
         /// <summary>
@@ -67,9 +67,11 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
             MobileParty party,
             CharacterObject troop)
         {
-            return EstimateUnitDailyWage(
-                troop,
-                NewPartyWageModel.IsFormalWarLordParty(party));
+            if (party == null || troop == null) return 0f;
+            if (party.ActualClan == Clan.PlayerClan || party.CurrentSettlement?.OwnerClan == Clan.PlayerClan && party.IsGarrison)
+                return EstimateUnitDailyWage(troop, NewPartyWageModel.IsFormalWarLordParty(party));
+            return RecruitmentSimulationState.Create(party).MeasureAddedWage(
+                troop, 1, EstimateUnitDailyWage(troop, NewPartyWageModel.IsFormalWarLordParty(party)));
         }
 
         /// <summary>Estimates unit wage for a live or planned lord party.</summary>

@@ -29,6 +29,7 @@ namespace ModifiedArmy.Recruitment.Models
         public int UnitRecruitmentCost { get; set; }
 
         public float UnitDailyWage { get; set; }
+        public string WageEstimateReason { get; set; }
 
         public int SustainableDays { get; set; }
 

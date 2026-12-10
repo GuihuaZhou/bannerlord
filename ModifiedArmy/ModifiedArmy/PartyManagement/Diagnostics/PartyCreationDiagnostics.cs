@@ -19,6 +19,7 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
         private const string CapacityText = "{=MA_CreateCapacity}{LEADER} of {CLAN} created a party at {SITE} and had insufficient live capacity. Retained {TOTAL} members of the required {MINIMUM}. {DETAILS} Attempt: {ATTEMPT}.";
         private const string NotExecutedText = "{=MA_CreateNotExecuted}{LEADER} of {CLAN} created a party at {SITE} and did not execute initial recruitment. Retained {TOTAL} members of the required {MINIMUM}. {DETAILS} Attempt: {ATTEMPT}.";
         private const string BindingText = "{=MA_CreateBinding}{LEADER} of {CLAN}: Binding commit rejected. {DETAILS} Attempt: {ATTEMPT}.";
+        private const string WageText = "{=MA_CreateWageCommit}{LEADER} of {CLAN}: Wage allocation commit rejected. {DETAILS} Attempt: {ATTEMPT}.";
         private const string SiteText = "{=MA_CreateSite}{LEADER} of {CLAN}: Initialization settlement mismatch. {DETAILS} Attempt: {ATTEMPT}.";
         private const string ClanText = "{=MA_CreateClan}{LEADER} of {CLAN}: Initialization clan mismatch. {DETAILS} Attempt: {ATTEMPT}.";
         private const string PreviewText = "{=MA_CreatePreview}{LEADER} of {CLAN}: Initialization preview mismatch. {DETAILS} Attempt: {ATTEMPT}.";
@@ -186,9 +187,13 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
         internal static void ServiceUnavailable(Hero leader, string attempt) =>
             Report(leader, attempt, LogLevel.Error, ServicesText);
 
-        internal static void Failed(Hero leader, string attempt, string reason) =>
+        internal static void Failed(Hero leader, string attempt, string reason)
+        {
+            if (reason?.StartsWith("InsufficientClanWageAllocation", StringComparison.Ordinal) == true) return;
             Report(leader, attempt, reason == "SpawnReturnedNull" ? LogLevel.Error : LogLevel.Warn,
-                reason == "SpawnReturnedNull" ? NullText : BindingText);
+                reason == "SpawnReturnedNull" ? NullText :
+                reason == "WageAllocationCommitRejected" ? WageText : BindingText, reason);
+        }
 
         internal static void Exception(Hero leader, MobileParty party, string attempt,
             string stage, Exception exception, bool retained, string originalReason = null)

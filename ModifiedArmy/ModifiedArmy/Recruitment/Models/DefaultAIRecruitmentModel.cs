@@ -1,3 +1,5 @@
+// Recruitment admission owns detached projections; execution services own real
+// roster and budget commits. Live-party wage decisions use native context.
 using ModifiedArmy.PartyManagement.Finance.Models;
 using ModifiedArmy.PartyManagement.Finance.Services;
 using ModifiedArmy.ForceManagement.Contracts;
@@ -226,6 +228,8 @@ namespace ModifiedArmy.Recruitment.Models
             }
 
             result.UnitDailyWage = unitWage;
+            result.WageEstimateReason = subject.Kind == RecruitmentSubjectKind.PlannedLordParty
+                ? "PlannedWageEstimate" : "NativePartyRosterMarginalWage";
             result.UnitRecruitmentCost = Math.Max(0, unitCost);
             result.Priority = GetPriority(
                 subject,
@@ -238,7 +242,9 @@ namespace ModifiedArmy.Recruitment.Models
             bool isFinanceExempt = source == RecruitmentSource.Fief;
             result.AllowedByWageLimit = isFinanceExempt
                 ? int.MaxValue
-                : GetAllowedByWageLimit(state, unitWage);
+                : AffordableBatch(result.AllowedByPartySize, count =>
+                    state.ProjectedDailyWage + state.MeasureAddedWage(troop, count, unitWage)
+                        <= state.Budget.UsableWageLimit);
             bool isExistingTroopTransfer =
                 source == RecruitmentSource.Transfer;
             result.AllowedByRecruitmentCost =
@@ -250,10 +256,10 @@ namespace ModifiedArmy.Recruitment.Models
             result.AllowedByMaintenance =
                 isExistingTroopTransfer || isFinanceExempt
                 ? int.MaxValue
-                : GetAllowedByMaintenance(
-                    state,
-                    unitWage,
-                    result.UnitRecruitmentCost);
+                : AffordableBatch(result.AllowedByPartySize, count =>
+                    state.CommittedRecruitmentCost + (double)count * result.UnitRecruitmentCost
+                    + (state.CommittedRecruitmentDailyWage + state.MeasureAddedWage(troop, count, unitWage))
+                        * state.Budget.MaintenanceDays <= state.Budget.SpendableFunds);
 
             result.RecruitableCount = Minimum(
                 result.RequestedCount,
@@ -262,15 +268,34 @@ namespace ModifiedArmy.Recruitment.Models
                 result.AllowedByRecruitmentCost,
                 result.AllowedByMaintenance);
             result.PrimaryLimit = FindPrimaryLimit(result);
+            if (result.RecruitableCount > 0 && !isFinanceExempt)
+                result.UnitDailyWage = state.MeasureAddedWage(troop,
+                    result.RecruitableCount, unitWage) / result.RecruitableCount;
             result.SustainableDays =
                 isExistingTroopTransfer || isFinanceExempt
                 ? int.MaxValue
                 : GetSustainableDays(
                     state,
                     result.RecruitableCount,
-                    unitWage,
+                    result.UnitDailyWage,
                     result.UnitRecruitmentCost);
             return result;
+        }
+
+        /// <summary>Finds a legal whole batch, including zero rounded marginal wages, then checks the actual result.</summary>
+        private static int AffordableBatch(int maximum, Func<int, bool> permits)
+        {
+            int low = 0, high = Math.Max(0, maximum);
+            while (low < high)
+            {
+                int middle = low + (high - low + 1) / 2;
+                if (permits(middle)) low = middle;
+                else high = middle - 1;
+            }
+            // Native integer/perk boundaries may be discontinuous. This is a
+            // conservative legal quantity, never an unchecked approximation.
+            while (low > 0 && !permits(low)) low--;
+            return low;
         }
 
         /// <summary>

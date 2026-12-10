@@ -152,7 +152,8 @@
     <string id="str_modifiedarmy_exchange_reason_capacity" text="{=ModifiedArmy_ExchangeReasonCapacity}部队或驻军已经没有足够容量" />
     <string id="str_modifiedarmy_exchange_reason_unavailable" text="{=ModifiedArmy_ExchangeReasonUnavailable}原计划中的士兵已经无法调出" />
     <string id="str_modifiedarmy_exchange_reason_missing_plan" text="{=ModifiedArmy_ExchangeReasonMissingPlan}没有形成有效的调兵方案" />
-    <string id="str_modifiedarmy_exchange_reason_other" text="{=ModifiedArmy_ExchangeReasonOther}调兵审批未通过（{REASON_CODE}）" />
+    <string id="str_modifiedarmy_exchange_reason_other" text="{=ModifiedArmy_ExchangeReasonOther}Reason code: {REASON_CODE}" />
+    <string id="str_modifiedarmy_exchange_reason_executed" text="{=ModifiedArmy_ExchangeReasonExecuted}Transfer completed" />
     <string id="str_modifiedarmy_exchange_manifest_none" text="{=ModifiedArmy_ExchangeManifestNone}无" />
     <string id="str_modifiedarmy_exchange_manifest_item" text="{=ModifiedArmy_ExchangeManifestItem}{COUNT}名{TROOP_NAME}" />
     <string id="str_modifiedarmy_unified_mercenary_recruited" text="{=ModifiedArmy_UnifiedMercenaryRecruited}[统一招兵] {PARTY_NAME}在{SETTLEMENT_NAME}招募了{COUNT}名{TROOP_NAME}，本次花费{COST}第纳尔。" />

@@ -1,4 +1,9 @@
+// Capture supply lifecycle owns permits and stable operation steps. Native Army
+// identity survives load through its existing save type; rosters/items stay authoritative.
 using ModifiedArmy.Garrison.Models;
+using ModifiedArmy.ForceManagement.Contracts;
+using ModifiedArmy.Models.Fief;
+using ModifiedArmy.PartyManagement.Finance.Services;
 using ModifiedArmy.ForceManagement.Missions;
 using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.Recruitment.Diagnostics;
@@ -36,6 +41,11 @@ namespace ModifiedArmy.Garrison.Behaviors
             new Dictionary<Settlement, MobileParty>();
         private readonly Dictionary<Settlement, string>
             _lastCaptureDiagnosticStates = new();
+        private readonly Dictionary<Settlement, TaleWorlds.CampaignSystem.Army> _captureArmies = new();
+        private Dictionary<string, string> _captureIds = new();
+        private Dictionary<string, int> _captureSteps = new();
+        private Dictionary<string, string> _captureAttemptStates = new();
+        private Dictionary<string, string> _captureOwnerIds = new();
 
         public override void RegisterEvents()
         {
@@ -48,6 +58,7 @@ namespace ModifiedArmy.Garrison.Behaviors
             CampaignEvents.HourlyTickPartyEvent.AddNonSerializedListener(
                 this,
                 OnHourlyPartyTick);
+            CampaignEvents.ArmyDispersed.AddNonSerializedListener(this, OnArmyDispersed);
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -55,6 +66,20 @@ namespace ModifiedArmy.Garrison.Behaviors
             dataStore.SyncData("_modifiedArmyPendingCaptureDonations",
                 ref _pendingCaptures);
             _pendingCaptures ??= new Dictionary<Settlement, MobileParty>();
+            dataStore.SyncData("modifiedarmy_capture_ids_v1", ref _captureIds);
+            dataStore.SyncData("modifiedarmy_capture_steps_v1", ref _captureSteps);
+            dataStore.SyncData("modifiedarmy_capture_attempt_states_v1", ref _captureAttemptStates);
+            dataStore.SyncData("modifiedarmy_capture_owner_ids_v1", ref _captureOwnerIds);
+            _captureIds ??= new(); _captureSteps ??= new(); _captureAttemptStates ??= new();
+            _captureOwnerIds ??= new();
+            // Persist native Army objects individually: no new serialized
+            // container type or SaveableTypeDefiner ID is introduced.
+            foreach (Settlement site in _pendingCaptures.Keys)
+            {
+                _captureArmies.TryGetValue(site, out var army);
+                dataStore.SyncData("modifiedarmy_capture_army_v1_" + site.StringId, ref army);
+                if (army != null) _captureArmies[site] = army;
+            }
         }
 
         private void OnAfterSiegeCompleted(
@@ -73,8 +98,15 @@ namespace ModifiedArmy.Garrison.Behaviors
             }
 
             MobileParty leader = attackerParty.Army.LeaderParty;
-            _pendingCaptures[settlement] = leader;
-            LogCaptureDiagnostic(leader, settlement, "Registered", 0, 0);
+            if (!IsCaptureStillValid(leader, settlement))
+            {
+                EndCapture(settlement);
+                _pendingCaptures[settlement] = leader;
+                _captureArmies[settlement] = attackerParty.Army;
+                _captureIds[settlement.StringId] = Guid.NewGuid().ToString("N");
+                _captureOwnerIds[settlement.StringId] = settlement.OwnerClan?.StringId;
+                LogCaptureDiagnostic(leader, settlement, "Registered", 0, 0);
+            }
             int food = DonateArmyFood(attackerParty, settlement);
             int troops = TryDonateArmyTroops(leader, settlement);
             LogCaptureDiagnostic(leader, settlement, "AfterSiegeCompleted",
@@ -118,8 +150,7 @@ namespace ModifiedArmy.Garrison.Behaviors
                 {
                     LogCaptureDiagnostic(party, settlement,
                         "CaptureNoLongerValid", 0, 0);
-                    _pendingCaptures.Remove(settlement);
-                    _lastCaptureDiagnosticStates.Remove(settlement);
+                    EndCapture(settlement);
                     continue;
                 }
                 if (!CanRetryCaptureDonation(party, settlement))
@@ -157,6 +188,7 @@ namespace ModifiedArmy.Garrison.Behaviors
             if (!party.IsActive || !party.IsLordParty ||
                 !settlement.IsFortification ||
                 !IsSameKingdom(party, settlement) ||
+                !IsCaptureStillValid(party, settlement) ||
                 !IsCapturingArmyLeader(party, capturingArmyLeader))
             {
                 return false;
@@ -166,9 +198,8 @@ namespace ModifiedArmy.Garrison.Behaviors
         }
 
         /// <summary>
-        /// Consumes the capture permit immediately before the unified exchange
-        /// path attempts the donation. A failed approval still consumes it so
-        /// repeated settlement events cannot create a second transfer.
+        /// Compatibility admission query. Independent troop/food needs keep
+        /// the capture alive; state signatures and journal steps prevent replay.
         /// </summary>
         public bool TryConsumeTroopDonationPermit(
             MobileParty party,
@@ -179,7 +210,9 @@ namespace ModifiedArmy.Garrison.Behaviors
                 return false;
             }
 
-            return _pendingCaptures.Remove(settlement);
+            // Queries and individual runner calls cannot consume the whole
+            // two-resource lifecycle. Stable journal operations own commits.
+            return true;
         }
 
         private static bool IsCapturingArmyLeader(
@@ -292,6 +325,7 @@ namespace ModifiedArmy.Garrison.Behaviors
                 ? InitialTownGarrison : InitialCastleGarrison;
             int remaining = Math.Max(0,
                 target - garrison.MemberRoster.TotalRegulars);
+            if (remaining <= 0) return 0;
             int transferred = 0;
             var donors = leader.Army.Parties
                 .Where(x => x?.IsActive == true && x.IsLordParty &&
@@ -313,25 +347,78 @@ namespace ModifiedArmy.Garrison.Behaviors
                 int planned = allocation.TryGetValue(donor.StringId,
                     out int value) ? value : 0;
                 if (planned <= 0) continue;
-                int moved = _captureTransfers.ExecuteCaptureContribution(
-                    donor, settlement, Math.Min(remaining, planned))
-                    .TransferredCount;
+                var result = ExecuteAuthorizedContribution(donor, settlement, Math.Min(remaining, planned));
+                int moved = Math.Max(0, result.TransferredCount);
                 transferred += moved;
                 remaining -= moved;
             }
             return transferred;
         }
 
-        private static bool CanRetryCaptureDonation(MobileParty leader,
+        /// <summary>Reuses one capture/donor step on retry; a committed step advances only after journal observation.</summary>
+        internal PartyExchangeExecutionResult ExecuteAuthorizedContribution(MobileParty donor, Settlement settlement, int requested)
+        {
+            MobileParty leader = donor?.Army?.LeaderParty;
+            MobileParty garrison = settlement?.Town?.GarrisonParty;
+            if (!CanRetryCaptureDonation(leader, settlement) || garrison == null || requested <= 0 ||
+                !_captureIds.TryGetValue(settlement.StringId, out string captureId))
+                return new PartyExchangeExecutionResult { ReasonCode = "CapturePermitUnavailable" };
+            string key = captureId + ":" + donor.StringId;
+            var runner = ForceManagementFacade.Current.PartyExchangeRunner;
+            string state = string.Join("|",
+                runner.CaptureSnapshot(new PartyTroopSource { Party = donor })?.Fingerprint,
+                runner.CaptureSnapshot(new PartyTroopSource { Party = garrison })?.Fingerprint,
+                garrison.PaymentLimit, garrison.TotalWage,
+                ClanFinancialEvaluationService.IsRecruitmentBlocked(garrison),
+                string.Join(",", (Campaign.Current.GetCampaignBehavior<FiefPartyManager>()?.GetServingTroopCounts(donor)
+                    ?? new Dictionary<CharacterObject, int>()).OrderBy(pair => pair.Key.StringId).Select(pair => pair.Key.StringId + ":" + pair.Value)),
+                GarrisonRecruitmentCapacity.GetTransferFreeSlots(garrison),
+                GarrisonTransferPolicyModel.GetAllowedCaptureContributionCount(donor, int.MaxValue));
+            if (_captureAttemptStates.TryGetValue(key, out string previous) && previous == state)
+                return new PartyExchangeExecutionResult { ReasonCode = "CaptureStateUnchanged" };
+            _captureAttemptStates[key] = state;
+            int step = _captureSteps.TryGetValue(key, out int oldStep) ? oldStep : 0;
+            var result = _captureTransfers.ExecuteCaptureContribution(donor, settlement, requested,
+                "capture-army:" + key + ":" + step);
+            if (result.HasCommittedChanges) _captureSteps[key] = step + 1;
+            return result;
+        }
+
+        private bool CanRetryCaptureDonation(MobileParty leader,
             Settlement settlement) => IsCaptureStillValid(leader, settlement) &&
             settlement.Town?.GarrisonParty != null &&
             !settlement.IsUnderSiege;
 
-        private static bool IsCaptureStillValid(MobileParty leader,
+        private bool IsCaptureStillValid(MobileParty leader,
             Settlement settlement) => leader?.IsActive == true &&
             leader.Army?.LeaderParty == leader &&
             settlement?.IsFortification == true &&
+            _captureArmies.TryGetValue(settlement, out var originalArmy) &&
+            originalArmy == leader.Army &&
+            _captureOwnerIds.TryGetValue(settlement.StringId, out string owner) &&
+            owner == settlement.OwnerClan?.StringId &&
             IsSameKingdom(leader, settlement);
+
+        private void OnArmyDispersed(TaleWorlds.CampaignSystem.Army army,
+            TaleWorlds.CampaignSystem.Army.ArmyDispersionReason reason, bool isPlayersArmy)
+        {
+            foreach (Settlement site in _captureArmies.Where(pair => pair.Value == army).Select(pair => pair.Key).ToList())
+                EndCapture(site);
+        }
+
+        /// <summary>Ends only this capture's permit, steps and diagnostics; no resource mutation occurs.</summary>
+        private void EndCapture(Settlement settlement)
+        {
+            _pendingCaptures.Remove(settlement);
+            _captureArmies.Remove(settlement);
+            _lastCaptureDiagnosticStates.Remove(settlement);
+            if (_captureIds.TryGetValue(settlement.StringId, out string id))
+                foreach (string key in _captureSteps.Keys.Concat(_captureAttemptStates.Keys)
+                    .Where(key => key.StartsWith(id + ":", StringComparison.Ordinal)).Distinct().ToList())
+                { _captureSteps.Remove(key); _captureAttemptStates.Remove(key); }
+            _captureIds.Remove(settlement.StringId);
+            _captureOwnerIds.Remove(settlement.StringId);
+        }
 
         private void CompletePendingCaptureIfEstablished(Settlement settlement)
         {
@@ -343,8 +430,7 @@ namespace ModifiedArmy.Garrison.Behaviors
             if (garrison.MemberRoster.TotalRegulars >= target &&
                 garrison.ItemRoster.TotalFood >= targetFood)
             {
-                _pendingCaptures.Remove(settlement);
-                _lastCaptureDiagnosticStates.Remove(settlement);
+                EndCapture(settlement);
             }
         }
 
@@ -402,7 +488,8 @@ namespace ModifiedArmy.Garrison.Behaviors
             message.SetTextVariable("CAPACITY", capacity);
             message.SetTextVariable("TROOPS", Math.Max(0, troops));
             message.SetTextVariable("FOOD", Math.Max(0, food));
-            ModLogger.Info(message.ToString());
+            if (phase == "Registered" || phase == "CaptureNoLongerValid") ModLogger.FileInfo(message.ToString());
+            else if (ModLogger.DetailedDiagnosticsEnabled && ModLogger.IsEnabled(LogLevel.Debug)) ModLogger.FileDebug(message.ToString());
         }
 
         private static string ResolveCaptureDiagnosticReason(

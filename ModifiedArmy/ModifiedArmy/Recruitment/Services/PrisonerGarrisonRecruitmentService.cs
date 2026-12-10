@@ -96,7 +96,14 @@ namespace ModifiedArmy.Recruitment.Services
             RecruitmentEvaluationResult evaluation, int requested,
             out int committed,
             out PrisonerRecruitmentCommit commit)
+            => TryCommit(settlement, garrison, evaluation, requested, out committed, out commit, out _);
+
+        /// <summary>Reports the actual source rejection separately from observed roster commits.</summary>
+        internal static bool TryCommit(Settlement settlement, MobileParty garrison,
+            RecruitmentEvaluationResult evaluation, int requested, out int committed,
+            out PrisonerRecruitmentCommit commit, out string reason)
         {
+            reason = "InvalidPrisonerOffer";
             committed = 0;
             commit = null;
             if (settlement == null || garrison == null || evaluation?.Troop == null ||
@@ -105,7 +112,7 @@ namespace ModifiedArmy.Recruitment.Services
             TroopRoster prison = settlement.Party.PrisonRoster;
             committed = Math.Min(requested,
                 prison.GetTroopCount(evaluation.Troop));
-            if (committed <= 0) return false;
+            if (committed <= 0) { reason = "PrisonerSourceEmpty"; return false; }
             int wounded = GetWoundedCount(prison, evaluation.Troop, committed);
             int garrisonCountBefore = garrison.MemberRoster.GetElementNumber(
                 evaluation.Troop);
@@ -125,6 +132,7 @@ namespace ModifiedArmy.Recruitment.Services
                     ConformitySpent = offer.ConformityCost * committed,
                     GarrisonCountBefore = garrisonCountBefore
                 };
+                reason = "Committed";
                 return true;
             }
             catch (Exception exception)

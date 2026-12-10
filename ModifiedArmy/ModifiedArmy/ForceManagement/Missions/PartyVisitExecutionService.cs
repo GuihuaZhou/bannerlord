@@ -136,10 +136,7 @@ namespace ModifiedArmy.ForceManagement.Missions
             if (garrison == null || requested <= 0)
                 return new PartyExchangeExecutionResult
                     { ReasonCode = "NoSafeDonationSurplus" };
-            return ExecuteRosterPlan(party, settlement, garrison, requested,
-                PartyExchangePurpose.NewlyCapturedSettlement,
-                string.Format("capture:{0}:{1}:{2}", party.StringId,
-                    settlement.StringId, (int)CampaignTime.Now.ToDays));
+            return capture.ExecuteAuthorizedContribution(party, settlement, requested);
         }
 
         /// <summary>
@@ -150,7 +147,8 @@ namespace ModifiedArmy.ForceManagement.Missions
         public PartyExchangeExecutionResult ExecuteCaptureContribution(
             MobileParty party,
             Settlement settlement,
-            int requested)
+            int requested,
+            string operationId = null)
         {
             MobileParty garrison = settlement?.Town?.GarrisonParty;
             bool eligibleCaptureDonor = party?.IsActive == true &&
@@ -164,7 +162,7 @@ namespace ModifiedArmy.ForceManagement.Missions
                     { ReasonCode = "NoSafeDonationSurplus" };
             return ExecuteRosterPlan(party, settlement, garrison, requested,
                 PartyExchangePurpose.NewlyCapturedSettlement,
-                string.Format("capture-army:{0}:{1}:{2}", party.StringId,
+                operationId ?? string.Format("capture-army:{0}:{1}:{2}", party.StringId,
                     settlement.StringId, (int)CampaignTime.Now.ToDays));
         }
 

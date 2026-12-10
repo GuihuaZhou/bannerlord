@@ -53,6 +53,9 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
             string operation,
             string reason)
         {
+            if (!RecruitmentLogFilter.ShouldLog(party)) return;
+            if (!DiagnosticState.Changed("binding-rejection:" + party?.StringId + ":" + operation,
+                settlement?.StringId + ":" + reason)) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_party_binding_rejected");
             message.SetTextVariable(
@@ -64,8 +67,9 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
             message.SetTextVariable("SETTLEMENT_NAME", settlement?.Name ?? TextObject.GetEmpty());
             message.SetTextVariable("OPERATION", operation ?? "Unknown");
             message.SetTextVariable("REASON", reason ?? "Unspecified");
-            bool conflict = reason == "SourceBoundToOtherParty" || reason == "SourceHasConflictingServingParties" ||
-                reason == "InvalidTokenPartyOrClan" || operation == "LegacySecondaryQuarantine";
+            bool conflict = reason?.StartsWith("SourceBoundToOtherParty", StringComparison.Ordinal) == true ||
+                reason?.StartsWith("DuplicateBindingSlot", StringComparison.Ordinal) == true ||
+                reason == "SourceHasConflictingServingParties" || reason == "InvalidTokenPartyOrClan";
             if (conflict) ModLogger.Warn(message.ToString());
             else if (RecruitmentLogFilter.ShouldLog(party)) ModLogger.Debug(message.ToString());
         }
@@ -106,14 +110,17 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
             int unbound,
             int conflicts)
         {
+            if (!DiagnosticState.Changed("binding-recovery",
+                string.Join(":", records, bound, unbound, conflicts))) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_party_binding_recovery");
             message.SetTextVariable("RECORDS", records);
             message.SetTextVariable("BOUND", bound);
             message.SetTextVariable("UNBOUND", unbound);
             message.SetTextVariable("CONFLICTS", conflicts);
-            if (conflicts > 0) ModLogger.Warn(message.ToString());
-            else ModLogger.Info(message.ToString());
+            // Named, kingdom-filtered warnings above carry the actionable
+            // conflict; this lifecycle aggregate is routine system context.
+            ModLogger.FileInfo(message.ToString());
         }
 
         internal static void LogCreationProbe(

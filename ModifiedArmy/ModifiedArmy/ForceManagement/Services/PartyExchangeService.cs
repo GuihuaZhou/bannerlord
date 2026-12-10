@@ -552,6 +552,10 @@ namespace ModifiedArmy.ForceManagement.Services
             string key;
             switch (reason)
             {
+                case "Executed":
+                case "Committed":
+                    key = "str_modifiedarmy_exchange_reason_executed";
+                    break;
                 case "NoApprovedCapacity":
                 case "NoApprovedTroops":
                 case "EmptyManifest":

@@ -42,169 +42,195 @@ namespace ModifiedArmy.PartyManagement.Services
                     availableWageAllocation);
                 return null;
             }
-            var evaluations = new List<PartyCreationSiteResult>();
+            // Wage token ownership spans site discovery, previews, binding
+            // cleanup and native callbacks; none may strand this reservation.
+            var ownedBindingTokens = new List<PendingPartyCreation>();
             try
             {
-                _sites.FindEligibleBase(leader, leader.Clan, evaluations);
-            }
-            catch (Exception exception)
-            {
-                MilitaryWageAllocationService.ReleaseCreation(wageReservation);
-                PartyCreationDryRunDiagnostics.Log(leader, null, attemptId,
-                    false, null, null, "FindEligibleBase: " + exception.Message);
-                throw;
-            }
-            if (bindings == null || planning == null ||
-                Campaign.Current?.GetCampaignBehavior<FiefPartyManager>() == null)
-            {
-                MilitaryWageAllocationService.ReleaseCreation(wageReservation);
-                PartyCreationDiagnostics.ServiceUnavailable(leader, attemptId);
-                return null;
-            }
+                var evaluations = new List<PartyCreationSiteResult>();
+                try
+                {
+                    _sites.FindEligibleBase(leader, leader.Clan, evaluations);
+                }
+                catch (Exception exception)
+                {
+                    MilitaryWageAllocationService.ReleaseCreation(wageReservation);
+                    PartyCreationDryRunDiagnostics.Log(leader, null, attemptId,
+                        false, null, null, "FindEligibleBase: " + exception.Message);
+                    throw;
+                }
+                if (bindings == null || planning == null ||
+                    Campaign.Current?.GetCampaignBehavior<FiefPartyManager>() == null)
+                {
+                    MilitaryWageAllocationService.ReleaseCreation(wageReservation);
+                    PartyCreationDiagnostics.ServiceUnavailable(leader, attemptId);
+                    return null;
+                }
 
-            var rejectionReasons = PartyCreationDiagnostics.TraceEnabled(leader?.Clan)
-                ? new List<string>() : null;
-            if (rejectionReasons != null)
-                foreach (PartyCreationSiteResult site in evaluations.Where(item => item?.Settlement?.IsFortification == true))
-                    PartyCreationDiagnostics.Site(leader, attemptId, site);
-
-            PendingPartyCreation selectedToken = null;
-            PartyCreationSiteResult selectedSite = null;
-            InitialMobilizationPreview selectedPreview = null;
-            foreach (PartyCreationSiteResult candidate in evaluations
-                .Where(item => item?.Settlement != null && item.BindingEligible)
-                .OrderByDescending(item => item.EstimatedCombinedRegulars)
-                .ThenBy(item => item.Distance)
-                .ThenBy(item => item.Settlement.StringId, StringComparer.Ordinal))
-            {
-                if (!bindings.TryReserveForCreation(leader, leader.Clan,
-                        candidate.Settlement, out PendingPartyCreation token))
-                {
-                    rejectionReasons?.Add("ReservationRejected");
-                    continue;
-                }
-                InitialMobilizationPreview preview = RunSingleDryRun(
-                    leader, candidate.Settlement, token, attemptId,
-                    wageReservation.Amount);
-                if (preview?.Approved != true)
-                {
-                    rejectionReasons?.Add(preview?.RejectReason ?? "PreviewUnavailable");
-                    if (rejectionReasons != null && preview != null)
-                        PartyCreationDiagnostics.PreviewRejected(leader, preview);
-                    bindings.CancelCreationReservation(token);
-                    continue;
-                }
-                if (selectedPreview == null || IsBetter(preview, candidate,
-                        selectedPreview, selectedSite))
-                {
-                    if (selectedToken != null) bindings.CancelCreationReservation(selectedToken);
-                    selectedToken = token;
-                    selectedSite = candidate;
-                    selectedPreview = preview;
-                }
-                else bindings.CancelCreationReservation(token);
-            }
-            if (selectedPreview == null)
-            {
+                var rejectionReasons = PartyCreationDiagnostics.TraceEnabled(leader?.Clan)
+                    ? new List<string>() : null;
                 if (rejectionReasons != null)
-                    PartyCreationDiagnostics.NoApprovedBase(leader, attemptId,
-                        evaluations, rejectionReasons);
-                MilitaryWageAllocationService.ReleaseCreation(wageReservation);
-                return null;
-            }
+                    foreach (PartyCreationSiteResult site in evaluations.Where(item => item?.Settlement?.IsFortification == true))
+                        PartyCreationDiagnostics.Site(leader, attemptId, site);
 
-            MobileParty party = null;
-            bool bindingCommitted = false;
-            bool liveRecruitmentStarted = false;
-            string failureReason = null;
-            string stage = "RemoveGovernor";
-            try
-            {
-                if (leader.GovernorOf != null) ChangeGovernorAction.RemoveGovernorOf(leader);
-                stage = "SpawnLordParty";
-                using (PartyCreationScope.Begin(leader))
-                    party = MobilePartyHelper.SpawnLordParty(leader, selectedSite.Settlement);
-                if (party == null)
+                PendingPartyCreation selectedToken = null;
+                PartyCreationSiteResult selectedSite = null;
+                InitialMobilizationPreview selectedPreview = null;
+                foreach (PartyCreationSiteResult candidate in evaluations
+                    .Where(item => item?.Settlement != null && item.BindingEligible)
+                    .OrderByDescending(item => item.EstimatedCombinedRegulars)
+                    .ThenBy(item => item.Distance)
+                    .ThenBy(item => item.Settlement.StringId, StringComparer.Ordinal))
                 {
-                    failureReason = "SpawnReturnedNull";
-                    return Fail(bindings, planning, leader, party, selectedToken,
-                        attemptId, failureReason, ref stage);
-                }
-
-                stage = "CommitBinding";
-                if (!bindings.TryCommitCreation(selectedToken, party))
-                {
-                    failureReason = "BindingCommitRejected";
-                    return Fail(bindings, planning, leader, party, selectedToken,
-                        attemptId, failureReason, ref stage);
-                }
-                bindingCommitted = true;
-
-                stage = "CommitWageAllocation";
-                if (!MilitaryWageAllocationService.ConvertCreation(
-                        wageReservation, party))
-                {
-                    failureReason = "WageAllocationCommitRejected";
-                    return Fail(bindings, planning, leader, party,
-                        selectedToken, attemptId, failureReason, ref stage);
-                }
-
-                stage = "EnterSettlement";
-                using (PartyCreationInitializationScope.Begin(party))
-                    EnterSettlementAction.ApplyForParty(party, selectedSite.Settlement);
-                liveRecruitmentStarted = true;
-                stage = "InitialRecruitment";
-                InitialMobilizationCommitResult result =
-                    new InitialPartyMobilizationCommitter().Commit(party, selectedPreview);
-                PartyCreationDiagnostics.Commit(leader, party, selectedPreview, result);
-                // A live shortfall is ordinary replenishment work. Once the
-                // party is validly spawned and bound, keep it regardless of
-                // how much the current sources can provide.
-                return party;
-            }
-            catch (Exception exception)
-            {
-                string reason = "CreationTransactionException:" + exception.GetType().Name;
-                bool retain = liveRecruitmentStarted;
-                PartyCreationDiagnostics.Exception(leader, party, attemptId, stage, exception, retain, failureReason);
-                failureReason = failureReason ?? reason;
-                if (retain) return party;
-                if (party?.IsActive == true)
-                {
-                    try
+                    if (!bindings.TryReserveForCreation(leader, leader.Clan,
+                            candidate.Settlement, out PendingPartyCreation token))
                     {
-                        stage = "CancelTask";
-                        planning.CancelTask(party, reason);
-                        stage = "ReleaseBindings";
-                        if (bindingCommitted) bindings.ReleasePartyBindings(party, reason);
-                        stage = "DestroyParty";
-                        DestroyPartyAction.Apply(null, party);
+                        rejectionReasons?.Add("ReservationRejected");
+                        continue;
                     }
-                    catch (Exception cleanupException)
+                    ownedBindingTokens.Add(token);
+                    InitialMobilizationPreview preview = RunSingleDryRun(
+                        leader, candidate.Settlement, token, attemptId,
+                        wageReservation.Amount);
+                    if (preview?.Approved != true)
                     {
-                        PartyCreationDiagnostics.Exception(leader, party, attemptId,
-                            stage, cleanupException, false, failureReason);
-                        throw;
+                        rejectionReasons?.Add(preview?.RejectReason ?? "PreviewUnavailable");
+                        if (rejectionReasons != null && preview != null)
+                            PartyCreationDiagnostics.PreviewRejected(leader, preview);
+                        bindings.CancelCreationReservation(token);
+                        continue;
                     }
+                    if (selectedPreview == null || IsBetter(preview, candidate,
+                            selectedPreview, selectedSite))
+                    {
+                        if (selectedToken != null) bindings.CancelCreationReservation(selectedToken);
+                        selectedToken = token;
+                        selectedSite = candidate;
+                        selectedPreview = preview;
+                    }
+                    else bindings.CancelCreationReservation(token);
                 }
-                return null;
+                if (selectedPreview == null)
+                {
+                    if (rejectionReasons != null)
+                        PartyCreationDiagnostics.NoApprovedBase(leader, attemptId,
+                            evaluations, rejectionReasons);
+                    MilitaryWageAllocationService.ReleaseCreation(wageReservation);
+                    return null;
+                }
+
+                MobileParty party = null;
+                bool bindingCommitted = false;
+                bool liveRecruitmentStarted = false;
+                string failureReason = null;
+                string stage = "RemoveGovernor";
+                try
+                {
+                    if (leader.GovernorOf != null) ChangeGovernorAction.RemoveGovernorOf(leader);
+                    stage = "SpawnLordParty";
+                    using (PartyCreationScope.Begin(leader))
+                        party = MobilePartyHelper.SpawnLordParty(leader, selectedSite.Settlement);
+                    if (party == null)
+                    {
+                        failureReason = "SpawnReturnedNull";
+                        return Fail(bindings, planning, leader, party, selectedToken,
+                            attemptId, failureReason, ref stage);
+                    }
+
+                    stage = "CommitBinding";
+                    if (!bindings.TryCommitCreation(selectedToken, party))
+                    {
+                        failureReason = "BindingCommitRejected";
+                        return Fail(bindings, planning, leader, party, selectedToken,
+                            attemptId, failureReason, ref stage);
+                    }
+                    bindingCommitted = true;
+
+                    stage = "CommitWageAllocation";
+                    if (!MilitaryWageAllocationService.ConvertCreation(
+                            wageReservation, party))
+                    {
+                        failureReason = "WageAllocationCommitRejected";
+                        return Fail(bindings, planning, leader, party,
+                            selectedToken, attemptId, failureReason, ref stage);
+                    }
+
+                    stage = "EnterSettlement";
+                    using (PartyCreationInitializationScope.Begin(party))
+                        EnterSettlementAction.ApplyForParty(party, selectedSite.Settlement);
+                    liveRecruitmentStarted = true;
+                    stage = "InitialRecruitment";
+                    InitialMobilizationCommitResult result =
+                        new InitialPartyMobilizationCommitter().Commit(party, selectedPreview);
+                    PartyCreationDiagnostics.Commit(leader, party, selectedPreview, result);
+                    // A live shortfall is ordinary replenishment work. Once the
+                    // party is validly spawned and bound, keep it regardless of
+                    // how much the current sources can provide.
+                    return party;
+                }
+                catch (Exception exception)
+                {
+                    string reason = "CreationTransactionException:" + exception.GetType().Name;
+                    bool retain = liveRecruitmentStarted;
+                    PartyCreationDiagnostics.Exception(leader, party, attemptId, stage, exception, retain, failureReason);
+                    failureReason = failureReason ?? reason;
+                    if (retain) return party;
+                    if (party?.IsActive == true)
+                    {
+                        try
+                        {
+                            stage = "CancelTask";
+                            planning.CancelTask(party, reason);
+                            stage = "ReleaseBindings";
+                            if (bindingCommitted) bindings.ReleasePartyBindings(party, reason);
+                            stage = "DestroyParty";
+                            DestroyPartyAction.Apply(null, party);
+                        }
+                        catch (Exception cleanupException)
+                        {
+                            PartyCreationDiagnostics.Exception(leader, party, attemptId,
+                                stage, cleanupException, false, failureReason);
+                            throw;
+                        }
+                    }
+                    return null;
+                }
+                finally
+                {
+                    if (!bindingCommitted)
+                    {
+                        try { bindings.CancelCreationReservation(selectedToken); }
+                        catch (Exception cleanupException)
+                        {
+                            PartyCreationDiagnostics.Exception(leader, party, attemptId,
+                                "CancelReservation", cleanupException, false,
+                                failureReason ?? "CreationBindingNotCommitted");
+                            throw;
+                        }
+                    }
+                    MilitaryWageAllocationService.ReleaseCreation(
+                        wageReservation,
+                        true);
+                }
             }
             finally
             {
-                if (!bindingCommitted)
+                Exception cleanupFailure = null;
+                try
                 {
-                    try { bindings.CancelCreationReservation(selectedToken); }
-                    catch (Exception cleanupException)
+                    foreach (PendingPartyCreation token in ownedBindingTokens)
                     {
-                        PartyCreationDiagnostics.Exception(leader, party, attemptId,
-                            "CancelReservation", cleanupException, false,
-                            failureReason ?? "CreationBindingNotCommitted");
-                        throw;
+                        try { bindings.CancelCreationReservation(token); }
+                        catch (Exception exception)
+                        {
+                            cleanupFailure = cleanupFailure ?? exception;
+                            PartyCreationDiagnostics.Exception(leader, null, attemptId,
+                                "ReleaseOwnedBindingReservation", exception, false);
+                        }
                     }
                 }
-                MilitaryWageAllocationService.ReleaseCreation(
-                    wageReservation,
-                    true);
+                finally { MilitaryWageAllocationService.ReleaseCreation(wageReservation, true); }
+                if (cleanupFailure != null) throw cleanupFailure;
             }
         }
 

@@ -88,7 +88,7 @@ namespace ModifiedArmy.ForceManagement.Behaviors
 
                 Campaign.Current?
                     .GetCampaignBehavior<PartySettlementBindingBehavior>()?
-                    .RevalidateAndRebuildIndexes();
+                    .RevalidateAndRebuildIndexes(true);
 
                 // Revalidate saved AI tasks only after fief batches and party
                 // settlement bindings resolve.

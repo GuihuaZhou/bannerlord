@@ -26,12 +26,26 @@ namespace ModifiedArmy.Army.Behaviors
     {
         private readonly Dictionary<MobileParty, string> _lastStates = new Dictionary<MobileParty, string>();
         private AiMilitaryBehavior _aiMilitaryBehavior;
+        private readonly Dictionary<CampaignArmy, ArmyLifecycle> _armyLifecycles = new Dictionary<CampaignArmy, ArmyLifecycle>();
+        private int _armySequence;
+        private sealed class ArmyLifecycle
+        {
+            internal int Id;
+            internal double Created;
+            internal string Leader;
+            internal string Clan;
+            internal string Kingdom;
+            internal Clan OwnerClan;
+            internal bool CreatedObserved;
+        }
 
         public override void RegisterEvents()
         {
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
             CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, OnAiHourlyTick);
             CampaignEvents.ArmyCreated.AddNonSerializedListener(this, OnArmyCreated);
+            CampaignEvents.ArmyDispersed.AddNonSerializedListener(this, OnArmyDispersed);
+            CampaignEvents.OnGameLoadFinishedEvent.AddNonSerializedListener(this, ResetArmyDiagnostics);
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -331,12 +345,50 @@ namespace ModifiedArmy.Army.Behaviors
 
         private void OnArmyCreated(CampaignArmy army)
         {
-            MobileParty leaderParty = army?.LeaderParty;
-            if (!MarshalArmyDebugTrace.IsRelevant(leaderParty)) return;
-            var message = new TextObject("{=MA_LogArmyCreated}[Army creation] {LEADER} created an army with {PARTIES} current parties.");
-            message.SetTextVariable("LEADER", leaderParty.LeaderHero.Name);
-            message.SetTextVariable("PARTIES", army.Parties?.Count ?? 0);
-            ModLogger.Info(message.ToString());
+            ObserveArmyLifecycle(army, "Created", "NativeArmyCreatedEvent", false);
+        }
+
+        private void ResetArmyDiagnostics() { _armyLifecycles.Clear(); _armySequence = 0; }
+
+        private void OnArmyDispersed(CampaignArmy army, CampaignArmy.ArmyDispersionReason reason, bool isPlayersArmy)
+            => ObserveArmyLifecycle(army, "Dispersed", reason.ToString(), true);
+
+        /// <summary>Correlates actual native events by object identity; unknown creation times stay unknown after load.</summary>
+        private void ObserveArmyLifecycle(CampaignArmy army, string phase, string reason, bool ended)
+        {
+            if (army == null) return;
+            var party = army.LeaderParty;
+            var clan = party?.ActualClan ?? army.ArmyOwner?.Clan;
+            if (!_armyLifecycles.TryGetValue(army, out var state))
+            {
+                if (!RecruitmentLogFilter.ShouldLog(clan)) return;
+                state = new ArmyLifecycle { Id = ++_armySequence, Created = CampaignTime.Now.ToDays,
+                    Leader = party?.LeaderHero?.Name?.ToString() ?? "Unknown",
+                    Clan = clan?.Name?.ToString() ?? "Unknown", Kingdom = clan?.Kingdom?.Name?.ToString() ?? "Unknown",
+                    OwnerClan = clan };
+                _armyLifecycles.Add(army, state);
+            }
+            if (!ended)
+            {
+                if (state.CreatedObserved) phase = "DuplicateCreatedEvent";
+                state.CreatedObserved = true;
+            }
+            clan = clan ?? state.OwnerClan;
+            if (RecruitmentLogFilter.ShouldLog(clan))
+            {
+                var text = new TextObject("{=MA_ArmyLifecycle}[Army record] {LEADER} ({CLAN}, {KINGDOM}): army={ARMY}, event={EVENT}, type={TYPE}, target={TARGET}, parties={PARTIES}, influence={INFLUENCE}, time={TIME}, duration={DURATION}, reason={REASON}.");
+                text.SetTextVariable("LEADER", state.Leader); text.SetTextVariable("CLAN", state.Clan);
+                text.SetTextVariable("KINGDOM", state.Kingdom); text.SetTextVariable("ARMY", state.Id);
+                text.SetTextVariable("EVENT", phase); text.SetTextVariable("TYPE", army.ArmyType.ToString());
+                text.SetTextVariable("TARGET", army.AiBehaviorObject?.Name?.ToString() ?? "Unknown");
+                text.SetTextVariable("PARTIES", army.Parties?.Count ?? 0);
+                text.SetTextVariable("INFLUENCE", (clan?.Influence ?? 0f).ToString("F1"));
+                text.SetTextVariable("TIME", CampaignTime.Now.ToDays.ToString("F3"));
+                text.SetTextVariable("DURATION", state.CreatedObserved ? (CampaignTime.Now.ToDays - state.Created).ToString("F3") : "Unknown");
+                text.SetTextVariable("REASON", reason);
+                ModLogger.FileInfo(text.ToString());
+            }
+            if (ended) _armyLifecycles.Remove(army);
         }
 
         private static void TraceDecision(

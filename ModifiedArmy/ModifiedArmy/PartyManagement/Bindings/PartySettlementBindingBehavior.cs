@@ -1,3 +1,5 @@
+// Binding behavior owns persistent forward records, reverse indexes and pending
+// creation reservations. Recovery never moves troops or changes service batches.
 using ModifiedArmy.PartyManagement.Bindings.Diagnostics;
 using System;
 using System.Collections.Generic;
@@ -312,10 +314,14 @@ namespace ModifiedArmy.PartyManagement.Bindings
             PartyBindingDiagnostics.LogReleased(party, reason);
         }
 
-        public void RevalidateAndRebuildIndexes()
+        /// <summary>Rebuilds binding indexes; only campaign recovery may discard transient creation reservations.</summary>
+        public void RevalidateAndRebuildIndexes() => RevalidateAndRebuildIndexes(false);
+
+        /// <summary>Separates load recovery from live ownership-change revalidation.</summary>
+        public void RevalidateAndRebuildIndexes(bool clearReservations)
         {
             _settlementOwners.Clear();
-            _reservations.Clear();
+            if (clearReservations) _reservations.Clear();
             int conflicts = 0;
             foreach (var pair in _records.OrderBy(item => item.Key).ToList())
             {
@@ -404,7 +410,17 @@ namespace ModifiedArmy.PartyManagement.Bindings
                 if (primary) record.PrimarySettlementId = null;
                 else record.SecondarySettlementId = null;
                 record.Version++;
-                conflicts++;
+                string reason = duplicate ? "DuplicateBindingSlot" :
+                    settlement == null ? "SettlementUnavailable" :
+                    !IsLegalBase(party, settlement) ? "BindingNoLongerLegal" :
+                    _reservations.ContainsKey(id) ? "CreationReservationPending" :
+                    "SourceBoundToOtherParty";
+                if (duplicate || reason == "SourceBoundToOtherParty") conflicts++;
+                string owner = _settlementOwners.TryGetValue(id, out string ownerId)
+                    ? ResolveParty(ownerId)?.Name?.ToString() ?? ownerId : "None";
+                PartyBindingDiagnostics.LogBindingRejected(party, settlement,
+                    primary ? "RevalidatePrimary" : "RevalidateSecondary",
+                    reason + ":owner=" + owner);
                 return;
             }
             _settlementOwners[id] = party.StringId;

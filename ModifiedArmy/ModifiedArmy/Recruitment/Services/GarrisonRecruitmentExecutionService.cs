@@ -63,7 +63,10 @@ namespace ModifiedArmy.Recruitment.Services
             }
             foreach (RecruitmentEvaluationResult evaluation in plan.Evaluations)
             {
-                result.AttemptedCandidates++;
+                if (evaluation.RecruitableCount <= 0) continue;
+                result.CurrentSource = evaluation.Source;
+                var outcome = result.ForSource(evaluation.Source);
+                outcome.Approved += evaluation.RecruitableCount;
                 result.ModelApproved += Math.Max(0,
                     evaluation.RecruitableCount);
                 int quotaRemaining = Math.Max(0, dailyLimit - recruited);
@@ -132,6 +135,10 @@ namespace ModifiedArmy.Recruitment.Services
                     }
                 }
 
+                result.AttemptedCandidates++;
+                outcome.Attempted += count;
+                int rosterBefore = garrison.MemberRoster.GetTroopCount(evaluation.Troop);
+                int wageBefore = System.Math.Max(0, garrison.TotalWage);
                 try
                 {
                     if (evaluation.Source == RecruitmentSource.ProfessionalProduction)
@@ -141,21 +148,27 @@ namespace ModifiedArmy.Recruitment.Services
                             out _, out string commitReason))
                         {
                             result.Reject("SourceCommit", commitReason);
-                            continue;
+                            count = Math.Min(count, System.Math.Max(0,
+                                garrison.MemberRoster.GetTroopCount(evaluation.Troop) - rosterBefore));
+                            if (count <= 0) continue;
                         }
                     }
                     else if (evaluation.Source == RecruitmentSource.Prisoner)
                     {
                         if (!PrisonerGarrisonRecruitmentService.TryCommit(
                             settlement, garrison, evaluation, count,
-                            out int committed, out _)) continue;
+                            out int committed, out _, out string commitReason))
+                        {
+                            result.Reject("SourceCommit", commitReason);
+                            if (committed <= 0) continue;
+                        }
                         count = committed;
                     }
-                    else continue;
+                    else { result.Reject("SourceCommit", "UnsupportedSource"); continue; }
                 }
                 catch (Exception exception)
                 {
-                    result.FailureReason = "SourceCommitFailed";
+                    result.Reject("SourceCommit", "SourceCommitFailed");
                     TextObject sourceFailure = GameTexts.FindText(
                         "str_modifiedarmy_garrison_order_source_failure");
                     sourceFailure.SetTextVariable("OPERATION_ID", result.OperationId);
@@ -163,8 +176,11 @@ namespace ModifiedArmy.Recruitment.Services
                     sourceFailure.SetTextVariable("TROOP_ID", evaluation.Troop.StringId ?? "");
                     sourceFailure.SetTextVariable("COUNT", count);
                     sourceFailure.SetTextVariable("ERROR", exception.ToString());
-                    ModLogger.Error(sourceFailure.ToString());
-                    continue;
+                    if (ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter.ShouldLog(settlement?.OwnerClan))
+                        ModLogger.Error(sourceFailure.ToString());
+                    count = Math.Min(count, System.Math.Max(0,
+                        garrison.MemberRoster.GetTroopCount(evaluation.Troop) - rosterBefore));
+                    if (count <= 0) continue;
                 }
 
                 result.OfferConsumed = true;
@@ -176,12 +192,12 @@ namespace ModifiedArmy.Recruitment.Services
                     result.ExpenseCharged = true;
                     ClanRecruitmentBudgetManager.CommitRecruitment(
                         garrison, count, evaluation.UnitRecruitmentCost,
-                        evaluation.UnitDailyWage);
+                        System.Math.Max(0, garrison.TotalWage - wageBefore) / (float)count);
                     result.BudgetCommitted = true;
                 }
                 catch (Exception exception)
                 {
-                    result.FailureReason = "FinanceCommitFailed";
+                    result.Reject("FinanceCommit", "FinanceCommitFailed");
                     TextObject financeFailure = GameTexts.FindText(
                         "str_modifiedarmy_garrison_order_finance_failure");
                     financeFailure.SetTextVariable("OPERATION_ID", result.OperationId);
@@ -193,7 +209,8 @@ namespace ModifiedArmy.Recruitment.Services
                     financeFailure.SetTextVariable("ERROR", exception.ToString());
                     financeFailure.SetTextVariable("ROLLBACK_ERROR",
                         "DisabledByForwardOnlyPolicy");
-                    ModLogger.Error(financeFailure.ToString());
+                    if (ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter.ShouldLog(settlement?.OwnerClan))
+                        ModLogger.Error(financeFailure.ToString());
                 }
 
                 if (evaluation.Source == RecruitmentSource.ProfessionalProduction)
@@ -201,7 +218,7 @@ namespace ModifiedArmy.Recruitment.Services
                 else
                     result.PrisonerRecruited += count;
                 recruited += count;
-                if (recruited >= dailyLimit) break;
+                outcome.Committed += count;
             }
             return result;
         }

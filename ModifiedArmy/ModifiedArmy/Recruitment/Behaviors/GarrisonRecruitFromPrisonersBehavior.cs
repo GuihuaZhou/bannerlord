@@ -393,18 +393,19 @@ namespace ModifiedArmy.Models
             int approvedProfessionals = plan?.Evaluations?.Where(item => item.Source == RecruitmentSource.ProfessionalProduction).Sum(item => System.Math.Max(0, item.RecruitableCount)) ?? 0;
             if (professionalRecruited == 0 && approvedProfessionals > 0)
             {
-                string reason = executionResult.FailureReason ?? "ApprovedWithoutCommitOrRejection";
+                var sourceOutcome = executionResult.ForSource(RecruitmentSource.ProfessionalProduction);
+                string reason = sourceOutcome.Reason ?? "ApprovedWithoutCommitOrRejection";
                 bool expected = reason == "ModelApprovedZero" || reason == "SoftCapacityInsufficient" ||
                     reason == "HardCapacityInsufficient" || reason == "DailyQuotaExhausted" ||
                     reason == "InsufficientHearth" || reason == "InsufficientRecruitmentCapacity" ||
                     reason == "OfferExpired" || reason == "OfferMissing" || reason == "OfferChanged" ||
                     reason == "ProfessionalHearthInsufficient" || reason == "NoApprovedTroops";
-                if (!expected || RecruitmentLogFilter.ShouldLog(settlement?.OwnerClan))
+                if (RecruitmentLogFilter.ShouldLog(settlement?.OwnerClan))
                 {
                     var message = new TextObject("{=MA_LogRecruitmentZero}[Recruitment] {SITE}: approved={APPROVED}, committed=0; stage={STAGE}, reason={REASON}, details={DETAILS}.");
                     message.SetTextVariable("SITE", settlement?.Name ?? TextObject.GetEmpty());
                     message.SetTextVariable("APPROVED", approvedProfessionals);
-                    message.SetTextVariable("STAGE", executionResult.FirstFailedStage ?? "NoRecordedRejection");
+                    message.SetTextVariable("STAGE", sourceOutcome.Stage ?? "NoRecordedRejection");
                     message.SetTextVariable("REASON", reason);
                     message.SetTextVariable("DETAILS", string.Join(",", executionResult.FailureReasonCounts.Select(pair => pair.Key + ":" + pair.Value)));
                     if (expected) ModLogger.Debug(message.ToString());

@@ -225,9 +225,22 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
         public static int GetUnallocatedWageBudget(Clan clan)
         {
             ClanMilitaryManagementPlan plan = TryReadMilitary(clan);
-            if (plan == null) return 0;
-            return Math.Max(0, plan.Budget -
-                plan.Allocations.Sum(item => item.ApprovedLimit) -
+            if (plan == null || TryReadFiscal(clan)?.IsValid != true) return 0;
+            // Converted creations are already real Party limits even before
+            // the next military plan. Read live owners, including garrisons,
+            // so the next native spawn iteration cannot reuse their 3000.
+            long allocated = 0;
+            var seen = new HashSet<MobileParty>();
+            foreach (WarPartyComponent component in clan.WarPartyComponents)
+            {
+                MobileParty party = component?.MobileParty;
+                if (party?.IsActive == true && seen.Add(party))
+                    allocated += Math.Max(0, party.PaymentLimit);
+            }
+            foreach (Town town in clan.Fiefs)
+                if (town?.Settlement != null && (town.GarrisonParty == null || seen.Add(town.GarrisonParty)))
+                    allocated += Math.Max(0, town.Settlement.GarrisonWagePaymentLimit);
+            return (int)Math.Max(0L, (long)plan.Budget - allocated -
                 MilitaryWageAllocationService.GetReserved(clan));
         }
 

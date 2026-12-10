@@ -1,5 +1,8 @@
-﻿using Helpers;
+﻿// Party wages use native context and modifiers; the fief ledger owns exemptions.
+// Compose final amounts without applying native factors twice.
+using Helpers;
 using ModifiedArmy.common;
+using ModifiedArmy.PartyManagement.Finance.Models;
 using ModifiedArmy.Models.Fief;
 using System;
 using System.Collections.Generic;
@@ -155,20 +158,14 @@ namespace ModifiedArmy.Models
                 mobileParty,
                 chargeableRoster,
                 false);
-            float reduction = Math.Max(
-                0f,
-                fullWage.ResultNumber - reducedWage.ResultNumber);
-
-            if (reduction > 0f)
-            {
-                fullWage.Add(
-                    -reduction,
-                    FiefWageExemptionText);
-                fullWage.LimitMin(0f);
-            }
-
-            return fullWage;
+            // Flatten before adding an absolute difference: Add on the native
+            // object would apply its existing factors to the exemption again.
+            return WageResultComposition.Exempt(fullWage,
+                reducedWage.ResultNumber, FiefWageExemptionText);
         }
+
+        /// <summary>Matches MobileParty.TotalWage's truncation of nonnegative payable wages.</summary>
+        public static int ToPayableWage(float value) => WageResultComposition.ToPayableWage(value);
 
         private static TroopRoster BuildChargeableRoster(
             TroopRoster source,
@@ -227,14 +224,8 @@ namespace ModifiedArmy.Models
 
             // Apply the configured multiplier after all perks, policies and
             // other modifiers have been calculated.
-            float normalWage = result.ResultNumber;
-
-            if (normalWage > 0f)
-            {
-                result.Add(
-                    normalWage * (WarWageMultiplier - 1f),
-                    WarWageText);
-            }
+            result = WageResultComposition.Multiply(result,
+                WarWageMultiplier, WarWageText);
         }
 
         /// <summary>Checks the existing formal-war lord-party wage eligibility independently of the multiplier.</summary>

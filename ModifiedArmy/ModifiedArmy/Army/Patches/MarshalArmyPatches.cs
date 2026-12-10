@@ -31,6 +31,9 @@ namespace ModifiedArmy.Army.Patches
             Settlement targetSettlement,
             CampaignArmy.ArmyTypes selectedArmyType)
         {
+            // This final entry guard must precede ruler/no-marshal early
+            // allowances. Leading and attached parties both already own Army.
+            if (armyLeader?.PartyBelongedTo?.Army != null) return false;
             bool relevant = RecruitmentLogFilter.ShouldLogKingdom(__instance)
                             && (armyLeader == __instance?.Leader || IsAppointedMarshal(armyLeader, __instance));
             if (__instance == null || armyLeader == null || armyLeader == __instance.Leader)

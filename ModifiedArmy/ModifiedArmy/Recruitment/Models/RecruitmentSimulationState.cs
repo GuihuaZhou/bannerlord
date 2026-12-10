@@ -1,4 +1,11 @@
+// Recruitment projections own detached rosters only; live parties and the fief
+// ledger remain authoritative. Preview branches never share mutable projections.
 using ModifiedArmy.Garrison.Models;
+using ModifiedArmy.PartyManagement.Finance.Models;
+using TaleWorlds.CampaignSystem.Roster;
+using System.Collections.Generic;
+using ModifiedArmy.ForceManagement.Services;
+using ModifiedArmy.PartyManagement.Finance.Services;
 using System;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
@@ -12,6 +19,27 @@ namespace ModifiedArmy.Recruitment.Models
     /// </summary>
     public sealed class RecruitmentSimulationState
     {
+        private MobileParty wageContext;
+        private TroopRoster projectedRoster;
+        private Dictionary<CharacterObject, int> exemptions;
+
+        private static TroopRoster CopyRoster(TroopRoster source)
+        {
+            var result = TroopRoster.CreateDummyTroopRoster();
+            if (source != null) result.Add(source);
+            return result;
+        }
+
+        /// <summary>Measures a whole addition against all previously approved candidates, without touching the live party.</summary>
+        public float MeasureAddedWage(CharacterObject troop, int count, float plannedUnitWage)
+        {
+            if (count <= 0) return 0f;
+            if (wageContext == null) return Math.Max(0f, plannedUnitWage) * count;
+            var roster = CopyRoster(projectedRoster);
+            roster.AddToCounts(troop, count);
+            return Math.Max(0, FiefWageForecastModel.GetWage(wageContext, roster, exemptions)
+                - FiefWageForecastModel.GetWage(wageContext, projectedRoster, exemptions));
+        }
         private RecruitmentSimulationState()
         {
         }
@@ -37,6 +65,9 @@ namespace ModifiedArmy.Recruitment.Models
 
         public static RecruitmentSimulationState Create(MobileParty party)
         {
+            bool nativeWageContext = party?.IsGarrison == true
+                ? ClanFinancialEvaluationService.IsManagedClan(party.CurrentSettlement?.OwnerClan)
+                : ManagedPartyPolicy.IsModManagedAiParty(party);
             RecruitmentSimulationState result =
                 new RecruitmentSimulationState
                 {
@@ -50,7 +81,10 @@ namespace ModifiedArmy.Recruitment.Models
                             .GetActiveSupplyEscortCount(
                                 party.CurrentSettlement)
                         : 0,
-                    Budget = RecruitmentBudget.Create(party)
+                    Budget = RecruitmentBudget.Create(party),
+                    wageContext = nativeWageContext ? party : null,
+                    projectedRoster = nativeWageContext ? CopyRoster(party.MemberRoster) : null,
+                    exemptions = nativeWageContext ? FiefWageForecastModel.GetExemptions(party, 0) : null
                 };
 
             result.ProjectedDailyWage =
@@ -97,7 +131,10 @@ namespace ModifiedArmy.Recruitment.Models
                 CommittedRecruitmentDailyWage =
                     CommittedRecruitmentDailyWage,
                 CommittedRecruitmentCost = CommittedRecruitmentCost,
-                Budget = Budget
+                Budget = Budget,
+                wageContext = wageContext,
+                projectedRoster = projectedRoster == null ? null : CopyRoster(projectedRoster),
+                exemptions = exemptions == null ? null : new Dictionary<CharacterObject, int>(exemptions)
             };
 
         /// <summary>
@@ -117,12 +154,20 @@ namespace ModifiedArmy.Recruitment.Models
                 return;
             }
 
+            float marginal = MeasureAddedWage(troop, count, unitDailyWage);
+            if (projectedRoster != null)
+            {
+                projectedRoster.AddToCounts(troop, count);
+                if (source == RecruitmentSource.Fief)
+                    exemptions[troop] = exemptions.TryGetValue(troop, out int old) ? old + count : count;
+            }
             ProjectedMemberCount += count;
             ProjectedRegularCount += count;
             if (source != RecruitmentSource.Fief)
             {
-                float committedWage = Math.Max(0f, unitDailyWage) * count;
-                ProjectedDailyWage += committedWage;
+                float committedWage = marginal;
+                ProjectedDailyWage = wageContext == null ? ProjectedDailyWage + committedWage
+                    : FiefWageForecastModel.GetWage(wageContext, projectedRoster, exemptions);
                 CommittedRecruitmentDailyWage += committedWage;
                 CommittedRecruitmentCost +=
                     Math.Max(0, unitRecruitmentCost) * count;
