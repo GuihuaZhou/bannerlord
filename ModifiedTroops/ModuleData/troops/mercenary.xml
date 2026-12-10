@@ -2722,6 +2722,7 @@
 		level="21"
 		name="{=n89z19Dv}Mercenary Infantry"
 		occupation="Mercenary"
+		is_basic_troop="true"
 		culture="Culture.neutral_culture">
 		<face>
 			<face_key_template

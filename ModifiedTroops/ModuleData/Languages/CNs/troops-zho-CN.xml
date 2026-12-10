@@ -17,9 +17,9 @@
   <string id="hired_veteran_ghulam" text="（雇佣）资深古拉姆"/>
   <string id="hired_elite_ghulam" text="（雇佣）精英古拉姆"/>
 
-  <string id="NRvuCvMN" text="（雇佣）轻装剑士"/>
-  <string id="UBHngTIf" text="（雇佣）剑士"/>
-  <string id="uPypJHlm" text="（雇佣）资深剑士"/>
+  <string id="NRvuCvMN" text="（雇佣）东方轻装剑士"/>
+  <string id="UBHngTIf" text="（雇佣）东方剑士"/>
+  <string id="uPypJHlm" text="（雇佣）东方资深剑士"/>
 
   <string id="J4k9mg65" text="（雇佣）西方轻装弩兵"/>
   <string id="QfVe3IVw" text="（雇佣）西方弩兵"/>
@@ -52,6 +52,9 @@
   <string id="desert_light_ranger" text="（雇佣）沙漠部落民"/>
   <string id="desert_ranger" text="（雇佣）沙漠标枪骑兵"/>
   <string id="desert_veteran_ranger" text="（雇佣）沙漠游击骑兵"/>
+
+  <string id="n89z19Dv" text="（雇佣）西方步兵"/>
+  <string id="7WV17e5Q" text="（雇佣）西方军士"/>
 
   <string id="6eRjuDu6" text="巴丹尼亚水兵"/>
   <string id="wZePzBYm" text="巴丹尼亚资深水兵"/>
@@ -160,8 +163,5 @@
 
   <string id="LqTTchsa" text="最后的军团"/>
   <string id="bhxVA9w7" text="皇帝阿雷尼科斯在潘德拉克战役的惨败之后废除了最后一支帝国常备军，转而依赖开销更少、更适合控制领土的执政官私兵，最后的军团在这样的局势下成立。而这支军团则是由厌恶这种变化的人所组成：他们偏爱昔日的军团，及其规矩、历史与军营生活，他们指责新制度正在摧毁帝国。但无饷不成军，所以他们会同时与帝国领主和外国领主签订契约。"/>
-  
-  <string id="n89z19Dv" text="雇佣步兵"/>
-  <string id="7WV17e5Q" text="雇佣军士"/>
  </strings>
 </base>
