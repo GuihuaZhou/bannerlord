@@ -145,7 +145,8 @@ namespace ModifiedPolitics.SettlementAllocation.UI
             RequiredElement(scroll, "./Children/*[@Id='HorizontalScrollbar']");
             var option = RequiredElement(scroll, ".//KingdomDecisionOptionWidget");
             RequiredElement(option, "./Children/*[@Id='VerticalLayoutPanel']/Children/*[@Id='SupportAndSealWidget']/Children/*[@Id='SealVisualWidget']");
-            RequiredElement(option, ".//*[@Id='StrengthWidget']");
+            RequiredElement(option, ".//DecisionSupportStrengthListPanel[@Id='StrengthWidget' and @CurrentIndex='@CurrentSupportWeightIndex']");
+            RequiredElement(option, ".//ButtonWidget[@Id='FourthStrength' and @Command.Click='ExecuteFourth' and @IsSelected='@SelectedFourth']");
 
             var mixin = typeof(SettlementElectionVMMixin);
             if (mixin.GetCustomAttribute<ViewModelMixinAttribute>() == null ||
@@ -156,9 +157,9 @@ namespace ModifiedPolitics.SettlementAllocation.UI
             RequireProperties(typeof(SettlementElectionVM), "IsOpen", "IsResult", "SettlementInfo",
                 "DecisionOptionsList", "DoneInputKey", "EndDecisionHint", "CanEndDecision", "RelationChangeText");
             RequireProperties(typeof(SettlementElectionOptionVM), "HasSponsor", "SponsorWeightImagePath",
-                "SupportersOfThisOption", "CardBrush", "IsKingsOutcome");
+                "SupportersOfThisOption", "CardBrush", "IsKingsOutcome", "Fourth", "CanFourth", "SelectedFourth", "CurrentSupportWeightIndex", "SponsorVoteWeight");
             RequireCommands(typeof(SettlementElectionVM), "ExecuteFinalSelection", "ExecuteDone");
-            RequireCommands(typeof(SettlementElectionOptionVM), "ExecuteSelection", "ExecuteLight", "ExecuteStrong", "ExecuteFull");
+            RequireCommands(typeof(SettlementElectionOptionVM), "ExecuteSelection", "ExecuteLight", "ExecuteStrong", "ExecuteFull", "ExecuteFourth");
             RequireCommands(typeof(SettlementElectionSupporterVM), "ExecuteBeginHint", "ExecuteEndHint");
         }
 

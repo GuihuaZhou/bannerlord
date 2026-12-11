@@ -17,16 +17,18 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         internal SettlementElectionSupporterVM(Hero hero, int weight, int influence)
         {
             _hero = hero;
+            VoteWeight = weight;
             _influence = influence;
             Visual = new CharacterImageIdentifierVM(hero == null ? null : CampaignUIHelper.GetCharacterCode(hero.CharacterObject, false));
             SupportWeightImagePath = WeightImage(weight);
         }
 
         [DataSourceProperty] public CharacterImageIdentifierVM Visual { get; }
+        [DataSourceProperty] public int VoteWeight { get; }
         [DataSourceProperty] public string SupportWeightImagePath { get; }
 
         internal static string WeightImage(int weight) =>
-            weight >= 1 && weight <= 3 ? @"SPKingdom\voter_strength" + weight : "";
+            weight >= 1 && weight <= 4 ? @"SPKingdom\voter_strength" + System.Math.Min(3, weight) : "";
 
         public void ExecuteBeginHint()
         {
@@ -37,12 +39,19 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             GameTexts.SetVariable("INFLUENCE_ICON", "{=!}<img src=\"General\\Icons\\Influence@2x\" extend=\"5\">");
             var rows = new List<TooltipProperty>
             {
-                new TooltipProperty(_hero.Name.ToString(), GameTexts.FindText("str_amount_with_influence_icon").ToString(),
+                new TooltipProperty(_hero.Name.ToString(), VoteTooltip(),
                     0, false, TooltipProperty.TooltipPropertyFlags.None, null)
             };
             InformationManager.ShowTooltip(typeof(List<TooltipProperty>), new object[] { rows });
         }
 
+        private string VoteTooltip()
+        {
+            var text = new TaleWorlds.Localization.TextObject("{=MP_SupporterVote}{VOTES} votes; committed influence {COST}");
+            text.SetTextVariable("VOTES", VoteWeight);
+            text.SetTextVariable("COST", _influence);
+            return text.ToString();
+        }
         public void ExecuteEndHint() => MBInformationManager.HideInformations();
     }
 }

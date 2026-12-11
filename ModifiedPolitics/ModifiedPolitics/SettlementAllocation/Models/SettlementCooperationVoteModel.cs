@@ -49,7 +49,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                             authoritarian, oligarchic, egalitarian);
                         return new CooperationThreat(observer, recipient, relation, ideology);
                     },
-                    weight => decision.GetInfluenceCostOfSupport(voter, SettlementResolutionModel.Weight(weight)));
+                    weight => SettlementVoteQuoteModel.QuoteForCommitment(decision, voter, weight));
             });
         }
 
@@ -92,14 +92,14 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 var target = best < 0 ? null : candidates[best];
                 var known = best < 0 ? default : prior[target];
                 double limit = InvestmentLimit(input.Influence, score, input.Personality);
-                int desired = limit >= 100 ? 3 : limit >= 60 ? 2 : limit >= 20 ? 1 : 0;
+                int desired = SettlementVoteTierModel.TierForLimit(limit);
                 var price = PayableTier(desired, input.Influence, input.Quote);
                 var vote = new ClanVote(voter, price.Weight > 0 ? target : null, price.Cost, price.Weight, (float)score);
                 string reason = highest < 0 ? "NoClaimants" : best < 0 ? "NoPositivePoliticalBenefit" :
                     desired == 0 ? "BelowMinimumTier" : price.Weight == 0 ? "NoPayablePositiveTier" : "SupportCommitted";
                 results[index] = new SettlementCooperationVote(vote, target, highest < 0 ? null : candidates[highest],
                     best < 0 ? null : threats[best], maxThreat, known.Self, known.Count, known.Weight,
-                    score, input, limit, desired, price.Invalid, reason);
+                    score, input, limit, desired, price.Invalid, reason, price.Attempts);
                 votes.Add(vote);
                 if (vote.VoteWeight > 0)
                     prior[target] = (known.Self, known.Count + 1, known.Weight + vote.VoteWeight);
@@ -109,21 +109,25 @@ namespace ModifiedPolitics.SettlementAllocation.Models
 
         /// <summary>Scales the nominal investment ceiling with political benefit and available influence, applying personality to the resource term.</summary>
         internal static double InvestmentLimit(double influence, double score, double personality) =>
-            Math.Min(100, influence * Math.Min(0.15, score / 250) * personality);
+            Math.Min(SettlementVoteTierModel.MaxInvestment, influence * Math.Min(0.15, score / 250) * personality);
 
         /// <summary>Checks discounted native quotes without considering tiers above the nominal ceiling.</summary>
-        internal static (int Weight, int Cost, bool Invalid) PayableTier(int desired, double influence, Func<int, int> quote)
+        internal static (int Weight, int Cost, bool Invalid, SettlementClaimQuoteAttempt[] Attempts) PayableTier(int desired, double influence, Func<int, int> quote)
         {
+            SettlementVoteTierModel.Investment(desired);
             bool invalid = false;
+            var attempts = new List<SettlementClaimQuoteAttempt>();
             for (int weight = desired; weight > 0; weight--)
             {
                 int cost = quote(weight);
+                attempts.Add(new SettlementClaimQuoteAttempt(weight, cost, cost <= 0 ? ClaimQuoteResult.InvalidQuote :
+                    cost > influence ? ClaimQuoteResult.Unaffordable : ClaimQuoteResult.Accepted));
                 if (cost <= 0)
                     invalid = true;
                 else if (cost <= influence)
-                    return (weight, cost, invalid);
+                    return (weight, cost, invalid, attempts.ToArray());
             }
-            return (0, 0, invalid);
+            return (0, 0, invalid, attempts.ToArray());
         }
 
         private static bool ComesFirst(Clan candidate, Clan incumbent) =>

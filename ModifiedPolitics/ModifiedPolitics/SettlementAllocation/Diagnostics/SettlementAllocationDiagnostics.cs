@@ -106,7 +106,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             {
                 var evaluation = result.Cooperation[index];
                 var threat = evaluation.Threat;
-                var text = ElectionText(decision, "{=MP_CooperationEvaluation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: order={ORDER}/{COUNT}, voter={VOTER}, best={BEST}, highest threat={HIGHEST} ({MAX}), projected observer={OBSERVER}, projected candidate={CANDIDATE}, base threat={BASE}, relation={RELATION}, relation factor={RELATION_FACTOR}, authoritarian/oligarchic/egalitarian={TRAITS}, ideology factor={IDEOLOGY}, threat={THREAT}, balancing benefit={BALANCE}, self votes={SELF}, prior supporters={SUPPORTERS}, prior votes={EXTERNAL}, competitiveness={COMPETITION}, benefit={SCORE}, influence={INFLUENCE}, generosity={GENEROSITY}, calculating={CALCULATING}, personality={PERSONALITY}, limit={LIMIT}, nominal tier={NOMINAL}, committed tier={TIER}, quote={COST}, reason={REASON}, invalid quote={INVALID}");
+                var text = ElectionText(decision, "{=MP_CooperationEvaluation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: order={ORDER}/{COUNT}, voter={VOTER}, best={BEST}, highest threat={HIGHEST} ({MAX}), projected observer={OBSERVER}, projected candidate={CANDIDATE}, base threat={BASE}, relation={RELATION}, relation factor={RELATION_FACTOR}, authoritarian/oligarchic/egalitarian={TRAITS}, ideology factor={IDEOLOGY}, threat={THREAT}, balancing benefit={BALANCE}, self votes={SELF}, prior supporters={SUPPORTERS}, prior votes={EXTERNAL}, competitiveness={COMPETITION}, benefit={SCORE}, influence={INFLUENCE}, generosity={GENEROSITY}, calculating={CALCULATING}, personality={PERSONALITY}, limit={LIMIT}, nominal tier={NOMINAL}, committed tier={TIER}, quote={COST}, reason={REASON}, invalid quote={INVALID}, attempts={ATTEMPTS}");
                 text.SetTextVariable("ORDER", index + 1);
                 text.SetTextVariable("COUNT", result.Cooperation.Count);
                 text.SetTextVariable("VOTER", evaluation.Vote.Voter.Name);
@@ -133,6 +133,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 text.SetTextVariable("PERSONALITY", FormatPoliticalValue(evaluation.Personality));
                 text.SetTextVariable("LIMIT", FormatPoliticalValue(evaluation.Limit));
                 text.SetTextVariable("NOMINAL", evaluation.NominalWeight);
+                text.SetTextVariable("ATTEMPTS", string.Join(", ", evaluation.QuoteAttempts.Select(attempt => $"{attempt.Weight}:{attempt.Cost}:{attempt.Result}")));
                 text.SetTextVariable("TIER", evaluation.Vote.VoteWeight);
                 text.SetTextVariable("COST", evaluation.Vote.Influence);
                 text.SetTextVariable("REASON", evaluation.Reason);
@@ -226,6 +227,23 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             tally.SetTextVariable("LEADERS", result.HighestVoteClans.Count == 0 ? none :
                 string.Join(", ", result.HighestVoteClans.Select(clan => clan.Name.ToString())));
             ModLogger.FileInfo(tally.ToString());
+            VoteDistribution(result);
+        }
+
+        /// <summary>Records real tiers and nominal participation without quoting or rerunning AI.</summary>
+        private static void VoteDistribution(SettlementElectionResult election)
+        {
+            long investment = election.Votes.Sum(vote => (long)SettlementVoteTierModel.Investment(vote.VoteWeight));
+            var text = ElectionText(election.Decision, "{=MP_VoteDistribution}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: eligible={N}, positive voters={POSITIVE}, abstentions={ABSTAIN}, tiers={TIERS}, investment={INVESTMENT}, participation={PARTICIPATION}, commitment={COMMITMENT}, waiting player={WAITING}.");
+            text.SetTextVariable("N", election.EligibleVoters.Count);
+            text.SetTextVariable("POSITIVE", election.Votes.Count(vote => vote.VoteWeight > 0));
+            text.SetTextVariable("ABSTAIN", election.Votes.Count(vote => vote.VoteWeight == 0));
+            text.SetTextVariable("TIERS", string.Join(",", Enumerable.Range(0, 5).Select(weight => $"{weight}:{election.Votes.Count(vote => vote.VoteWeight == weight)}")));
+            text.SetTextVariable("INVESTMENT", investment.ToString());
+            text.SetTextVariable("PARTICIPATION", election.EligibleVoters.Count == 0 ? "0" : (investment / (100d * election.EligibleVoters.Count)).ToString("F6"));
+            text.SetTextVariable("COMMITMENT", election.Votes.Sum(vote => (long)vote.Influence).ToString());
+            text.SetTextVariable("WAITING", election.RequiresPlayerVote ? 1 : 0);
+            ModLogger.FileInfo(text.ToString());
         }
 
         /// <summary>Reports a failed calculation without exposing a partial snapshot.</summary>
@@ -239,26 +257,27 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             if (decision?.Kingdom == null || decision.Settlement == null)
                 return;
 
-            var text = ElectionText(decision, "{=MP_ResolutionPlanned}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {RULER} selected {RECIPIENT}. council={COUNCIL} support={RATE}% override cost={COST}, type={KIND}, candidates={CANDIDATES}, voters={VOTERS}, votes={VOTES}, investment={INVESTMENT}, participation={PARTICIPATION}, ordinary={ORDINARY}, total={TOTAL}, stock={STOCK}");
+            var text = ElectionText(decision, "{=MP_ResolutionPlanned}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {RULER} selected {RECIPIENT}. council={COUNCIL} support={RATE}% ruling cost={COST}, type={KIND}, candidates={CANDIDATES}, voters={VOTERS}, votes={VOTES}, investment={INVESTMENT}, participation={PARTICIPATION}, ordinary={ORDINARY}, total={TOTAL}, stock={STOCK}");
             text.SetTextVariable("RULER", plan.Ruler.Name);
             text.SetTextVariable("RECIPIENT", plan.Recipient.Name);
             text.SetTextVariable("COUNCIL", plan.Recommended?.Name ?? new TextObject("{=MP_ElectionNone}None"));
             text.SetTextVariable("RATE", plan.Recommended == null ? "0" : plan.Election.GetSupportRate(plan.Recommended).ToString("0.##"));
-            text.SetTextVariable("COST", plan.OverrideCost);
+            text.SetTextVariable("COST", plan.PayableRulingCost);
             text.SetTextVariable("KIND", plan.Kind);
             text.SetTextVariable("CANDIDATES", plan.Evaluations.Count);
             text.SetTextVariable("VOTERS", plan.Election.EligibleVoters.Count);
             text.SetTextVariable("VOTES", plan.Election.TotalVotes);
             text.SetTextVariable("INVESTMENT", plan.Investment.ToString());
             text.SetTextVariable("PARTICIPATION", FormatPoliticalValue(plan.Investment / (100.0 * plan.Election.EligibleVoters.Count)));
-            text.SetTextVariable("ORDINARY", plan.Selected.OrdinaryCost);
+            text.SetTextVariable("ORDINARY", plan.Selected.PayableOrdinaryCost);
             text.SetTextVariable("TOTAL", plan.Selected.TotalCost.ToString());
             text.SetTextVariable("STOCK", FormatPoliticalValue(plan.Selected.Stock));
             ModLogger.FileInfo(text.ToString());
 
+            RulingResistance(plan);
             foreach (var row in plan.Evaluations)
             {
-                var detail = ElectionText(decision, "{=MP_ResolutionCandidate}[Fief ruling] {KINGDOM} / {SETTLEMENT}: {CLAN}, votes={VOTES}, standard investment={INVESTMENT}, current strength={CURRENT}, projected strength={PROJECTED}, ruler strength={RULER_POWER}, relation={RELATION}, loyalty={LOYALTY}, affinity={AFFINITY}, opposition={OPPOSITION}, support={SUPPORT}, threat={THREAT}, benefit={BENEFIT}, raw override={RAW}, override={EXTRA}, ordinary={ORDINARY}, stock={STOCK}, subjective cost={SUBJECTIVE}, net={NET}, restriction={RESTRICTION}");
+                var detail = ElectionText(decision, "{=MP_ResolutionCandidate}[Fief ruling] {KINGDOM} / {SETTLEMENT}: {CLAN}, votes={VOTES}, standard investment={INVESTMENT}, current strength={CURRENT}, projected strength={PROJECTED}, ruler strength={RULER_POWER}, relation={RELATION}, loyalty={LOYALTY}, affinity={AFFINITY}, opposition={OPPOSITION}, support={SUPPORT}, threat={THREAT}, benefit={BENEFIT}, raw ruling={RAW}, ruling={EXTRA}, ordinary={ORDINARY}, stock={STOCK}, subjective cost={SUBJECTIVE}, net={NET}, restriction={RESTRICTION}");
                 detail.SetTextVariable("CLAN", row.Candidate.Name);
                 detail.SetTextVariable("VOTES", plan.Election.GetVoteCount(row.Candidate));
                 detail.SetTextVariable("INVESTMENT", row.Investment.ToString());
@@ -273,13 +292,27 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 detail.SetTextVariable("THREAT", FormatPoliticalValue(row.Interest?.Threat));
                 detail.SetTextVariable("BENEFIT", FormatPoliticalValue(row.Interest?.Benefit));
                 detail.SetTextVariable("RAW", FormatPoliticalValue(row.Raw));
-                detail.SetTextVariable("EXTRA", row.OverrideCost);
-                detail.SetTextVariable("ORDINARY", row.OrdinaryCost);
+                detail.SetTextVariable("EXTRA", row.PayableRulingCost);
+                detail.SetTextVariable("ORDINARY", row.PayableOrdinaryCost);
                 detail.SetTextVariable("STOCK", FormatPoliticalValue(row.Stock));
                 detail.SetTextVariable("SUBJECTIVE", FormatPoliticalValue(row.Interest != null && row.Blocked == null ? (double?)row.Subjective : null));
                 detail.SetTextVariable("NET", FormatPoliticalValue(row.Interest != null && row.Blocked == null ? (double?)row.Net : null));
                 detail.SetTextVariable("RESTRICTION", row.Blocked ?? "None");
                 ModLogger.FileDebug(detail.ToString());
+                var terms = ElectionText(decision, "{=MP_RulingTerms}[Fief ruling] {KINGDOM} / {SETTLEMENT}: {CLAN}, override={OVERRIDE}, listed ruling={LISTED}, baseline={BASELINE}, increment={INCREMENT}, listed ordinary={ORDINARY}, payable ruling={RULING_PAID}, payable ordinary={ORDINARY_PAID}, ruling relief={RELIEF}, ordinary relief={ORDINARY_RELIEF}, fallback={FALLBACK}, reason={REASON}.");
+                terms.SetTextVariable("CLAN", row.Candidate.Name);
+                terms.SetTextVariable("OVERRIDE", row.IsOverride ? 1 : 0);
+                terms.SetTextVariable("LISTED", row.ListedRulingCost);
+                terms.SetTextVariable("BASELINE", row.BaselineRulingCost);
+                terms.SetTextVariable("INCREMENT", row.IncrementalOverrideCost);
+                terms.SetTextVariable("ORDINARY", row.ListedOrdinaryCost);
+                terms.SetTextVariable("RULING_PAID", row.PayableRulingCost);
+                terms.SetTextVariable("ORDINARY_PAID", row.PayableOrdinaryCost);
+                terms.SetTextVariable("RELIEF", row.RulingRelief);
+                terms.SetTextVariable("ORDINARY_RELIEF", row.OrdinaryRelief);
+                terms.SetTextVariable("FALLBACK", row.IsLowInfluenceFallback ? 1 : 0);
+                terms.SetTextVariable("REASON", row.FallbackReason ?? row.Blocked ?? "FullPrice");
+                ModLogger.FileDebug(terms.ToString());
             }
 
             foreach (var cost in plan.Costs)
@@ -299,13 +332,68 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             }
         }
 
+        /// <summary>Emits one camp contribution per candidate and one relief warning per actual resolution plan.</summary>
+        private static void RulingResistance(SettlementResolutionResult plan)
+        {
+            VoteDistribution(plan.Election);
+            var row = plan.Selected;
+            var summary = ElectionText(plan.Election.Decision, "{=MP_RulingResistanceSummary}[Fief ruling] {KINGDOM} / {SETTLEMENT}: formula=IndependentSmoothStepV1, K=1000, denominator=100N, max tier=150, native quote={QUOTE}, factor={FACTOR}, RoyalPrivilege={PRIVILEGE}, all resistance={RAW}, council baseline={BASELINE}.");
+            summary.SetTextVariable("QUOTE", row.RoyalQuote);
+            summary.SetTextVariable("FACTOR", (row.RoyalQuote / 100d).ToString("F6"));
+            summary.SetTextVariable("PRIVILEGE", row.RoyalPrivilege ? 1 : 0);
+            summary.SetTextVariable("RAW", plan.Evaluations.Sum(item => item.ResistanceContribution).ToString("F6"));
+            summary.SetTextVariable("BASELINE", row.BaselineRulingCost);
+            ModLogger.FileInfo(summary.ToString());
+            var supporterCounts = plan.Election.Votes.Where(vote => vote.Target != null && vote.VoteWeight > 0)
+                .GroupBy(vote => vote.Target).ToDictionary(group => group.Key, group => group.Count());
+            foreach (var camp in plan.Evaluations)
+            {
+                double share = plan.Investment == 0 ? 0 : camp.Investment / (double)plan.Investment;
+                var text = ElectionText(plan.Election.Decision, "{=MP_RulingResistanceCandidate}[Fief ruling] {KINGDOM} / {SETTLEMENT}: camp={CLAN}, supporters={COUNT}, votes={VOTES}, investment={INVESTMENT}, share={SHARE}, smooth={SMOOTH}, raw contribution={RAW}, selected={SELECTED}.");
+                text.SetTextVariable("CLAN", camp.Candidate.Name);
+                text.SetTextVariable("COUNT", supporterCounts.TryGetValue(camp.Candidate, out int count) ? count : 0);
+                text.SetTextVariable("VOTES", plan.Election.GetVoteCount(camp.Candidate));
+                text.SetTextVariable("INVESTMENT", camp.Investment.ToString());
+                text.SetTextVariable("SHARE", share.ToString("F6"));
+                text.SetTextVariable("SMOOTH", SettlementOverrideCostModel.Smooth(share).ToString("F6"));
+                text.SetTextVariable("RAW", camp.ResistanceContribution.ToString("F6"));
+                text.SetTextVariable("SELECTED", camp.Candidate == plan.Recipient ? 1 : 0);
+                ModLogger.FileDebug(text.ToString());
+            }
+            if (!row.IsLowInfluenceFallback)
+                return;
+            var relief = ElectionText(plan.Election.Decision, "{=MP_RulingLowInfluenceFallback}[Fief ruling] {KINGDOM} / {SETTLEMENT}: ruler={RULER}, council recipient={RECIPIENT}, stock={STOCK}, full-price options=0, ordinary listed={ORDINARY}, ruling listed={LISTED}, ordinary paid={ORDINARY_PAID}, ruling paid={PAID}, ordinary relief={ORDINARY_RELIEF}, ruling relief={RELIEF}, player confirmed={PLAYER}, reason=NoAffordableCouncilRuling.");
+            relief.SetTextVariable("RULER", plan.Ruler.Name);
+            relief.SetTextVariable("RECIPIENT", plan.Recipient.Name);
+            relief.SetTextVariable("STOCK", row.Stock.ToString("G9"));
+            relief.SetTextVariable("ORDINARY", row.ListedOrdinaryCost);
+            relief.SetTextVariable("LISTED", row.ListedRulingCost);
+            relief.SetTextVariable("ORDINARY_PAID", row.PayableOrdinaryCost);
+            relief.SetTextVariable("PAID", row.PayableRulingCost);
+            relief.SetTextVariable("ORDINARY_RELIEF", row.OrdinaryRelief);
+            relief.SetTextVariable("RELIEF", row.RulingRelief);
+            relief.SetTextVariable("PLAYER", plan.Ruler == Clan.PlayerClan ? 1 : 0);
+            ModLogger.FileWarn(relief.ToString());
+        }
+
+        /// <summary>Observes callback-driven stock changes after preflight; never adjusts or repeats a write.</summary>
+        internal static void BalanceChangedAfterPreflight(SettlementResolutionResult plan, float before)
+        {
+            var text = ElectionText(plan.Election.Decision, "{=MP_RulingBalanceChanged}[Fief ruling] {KINGDOM} / {SETTLEMENT}: {CLAN}, reason=BalanceChangedAfterPreflight, preflight={PREFLIGHT}, before={BEFORE}, planned={PLANNED}.");
+            text.SetTextVariable("CLAN", plan.Ruler.Name);
+            text.SetTextVariable("PREFLIGHT", plan.Selected.Stock.ToString("G9"));
+            text.SetTextVariable("BEFORE", before.ToString("G9"));
+            text.SetTextVariable("PLANNED", plan.Selected.TotalCost.ToString());
+            ModLogger.FileWarn(text.ToString());
+        }
+
         /// <summary>Records the native balance difference, or the planned charge before execution.</summary>
         internal static void Influence(SettlementResolutionResult plan, Clan clan, int cost,
             float? before = null, float? after = null)
         {
             var template = before.HasValue
-                ? "{=MP_ResolutionInfluenceApplied}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, target={TARGET}, weight={WEIGHT}, nominal={NOMINAL}, quote={QUOTE}, base={BASE}, ordinary={ORDINARY}, override={OVERRIDE}, planned={COST}, reason={REASON}, before={BEFORE}, actual={ACTUAL}, after={AFTER}, result={RESULT}."
-                : "{=MP_ResolutionCost}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, target={TARGET}, weight={WEIGHT}, nominal={NOMINAL}, quote={QUOTE}, base={BASE}, ordinary={ORDINARY}, override={OVERRIDE}, planned={COST}, reason={REASON}.";
+                ? "{=MP_ResolutionInfluenceApplied}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, target={TARGET}, weight={WEIGHT}, nominal={NOMINAL}, quote={QUOTE}, base={BASE}, ordinary={ORDINARY}, ruling={OVERRIDE}, planned={COST}, reason={REASON}, before={BEFORE}, actual={ACTUAL}, after={AFTER}, result={RESULT}."
+                : "{=MP_ResolutionCost}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, target={TARGET}, weight={WEIGHT}, nominal={NOMINAL}, quote={QUOTE}, base={BASE}, ordinary={ORDINARY}, ruling={OVERRIDE}, planned={COST}, reason={REASON}.";
             var detail = ElectionText(plan.Election.Decision, template);
             var vote = plan.Election.Votes.FirstOrDefault(v => v.Voter == clan && v.VoteWeight > 0);
             plan.OrdinaryCharges.TryGetValue(clan, out var charge);
@@ -316,7 +404,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             detail.SetTextVariable("QUOTE", vote?.Influence ?? 0);
             detail.SetTextVariable("BASE", charge.BaseCost?.ToString() ?? "N/A");
             detail.SetTextVariable("ORDINARY", charge.Amount);
-            detail.SetTextVariable("OVERRIDE", clan == plan.Ruler ? plan.OverrideCost : 0);
+            detail.SetTextVariable("OVERRIDE", clan == plan.Ruler ? plan.PayableRulingCost : 0);
             detail.SetTextVariable("COST", cost);
             detail.SetTextVariable("REASON", charge.Reason ?? "NoOrdinaryVote");
             if (before.HasValue && after.HasValue)
@@ -330,6 +418,9 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                     Math.Abs(actual - cost) <= tolerance ? "Applied" : "BalanceDeltaMismatch");
             }
             ModLogger.FileDebug(detail.ToString());
+            if (before.HasValue && after.HasValue && Math.Abs((double)before.Value - after.Value - cost) >
+                Math.Max(0.01, Math.Max(Math.Abs(before.Value), Math.Abs(after.Value)) * 1.2e-7))
+                ModLogger.FileWarn(detail.ToString());
         }
 
         /// <summary>Records clipping and actual native state, including plans that require no write.</summary>
@@ -360,20 +451,26 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
 
             var template = plan.Kind switch
             {
-                "NoApplicantsFallback" => "{=MP_ResolutionFallback}[Fief ruling] {KINGDOM} awarded {SETTLEMENT} to its ruler {RECIPIENT} because nobody applied.",
-                "NoEffectiveVotes" => "{=MP_ResolutionNoVotes}[Fief ruling] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT} without a weighted council vote.",
-                _ => "{=MP_ResolutionCompleted}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT}."
+                "NoApplicantsFallback" => "{=MP_ResolutionFallback}[Fief ruling] {KINGDOM} awarded {SETTLEMENT} to its ruler {RECIPIENT} because nobody applied. type={KIND}, listed ruling={LISTED}, ruling paid={RULING}, ordinary paid={ORDINARY}, total relief={RELIEF}, ruler charge={TOTAL}.",
+                "NoEffectiveVotes" => "{=MP_ResolutionNoVotes}[Fief ruling] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT} without a weighted council vote. type={KIND}, listed ruling={LISTED}, ruling paid={RULING}, ordinary paid={ORDINARY}, total relief={RELIEF}, ruler charge={TOTAL}.",
+                _ => "{=MP_ResolutionCompleted}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT}. type={KIND}, listed ruling={LISTED}, ruling paid={RULING}, ordinary paid={ORDINARY}, total relief={RELIEF}, ruler charge={TOTAL}."
             };
             var text = ElectionText(plan.Election.Decision, template);
             text.SetTextVariable("RECIPIENT", plan.Recipient.Name);
             if (plan.Recommended != null && !plan.Election.HighestVoteClans.Contains(plan.Recipient))
             {
-                text = ElectionText(plan.Election.Decision, "{=MP_ResolutionOverride}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT} over council choice {COUNCIL}. override cost={COST}");
+                text = ElectionText(plan.Election.Decision, "{=MP_ResolutionOverride}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT} over council choice {COUNCIL}. ruling cost={COST} type={KIND}, listed ruling={LISTED}, ruling paid={RULING}, ordinary paid={ORDINARY}, total relief={RELIEF}, ruler charge={TOTAL}.");
                 text.SetTextVariable("RECIPIENT", plan.Recipient.Name);
                 text.SetTextVariable("COUNCIL", plan.Recommended.Name);
-                text.SetTextVariable("COST", plan.OverrideCost);
+                text.SetTextVariable("COST", plan.PayableRulingCost);
             }
 
+            text.SetTextVariable("KIND", plan.Kind);
+            text.SetTextVariable("LISTED", plan.Selected.ListedRulingCost);
+            text.SetTextVariable("RULING", plan.Selected.PayableRulingCost);
+            text.SetTextVariable("ORDINARY", plan.Selected.PayableOrdinaryCost);
+            text.SetTextVariable("RELIEF", ((long)plan.Selected.RulingRelief + plan.Selected.OrdinaryRelief).ToString());
+            text.SetTextVariable("TOTAL", plan.Selected.TotalCost.ToString());
             if (IsPlayerKingdom(plan.Election.Decision))
                 ModLogger.Notice(text.ToString());
             else

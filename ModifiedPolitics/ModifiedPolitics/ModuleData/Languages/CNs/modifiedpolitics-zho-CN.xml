@@ -603,21 +603,21 @@
     <string id="MP_PowerAverage" text="一般" />
     <string id="MP_PowerStrong" text="强大" />
     <string id="MP_PowerVeryStrong" text="非常强大" />
-    <string id="MP_CooperationEvaluation" text="[封地分配] {KINGDOM} / {SETTLEMENT}：合作顺序={ORDER}/{COUNT}，投票氏族={VOTER}，最佳候选={BEST}，最高威胁氏族={HIGHEST}（{MAX}），预期自身实力={OBSERVER}，预期候选实力={CANDIDATE}，基础威胁={BASE}，氏族关系={RELATION}，关系系数={RELATION_FACTOR}，威权／寡头／平等={TRAITS}，政治倾向系数={IDEOLOGY}，政治威胁={THREAT}，制衡收益={BALANCE}，自身票={SELF}，已有外部支持氏族={SUPPORTERS}，外部票={EXTERNAL}，竞争力={COMPETITION}，合作收益={SCORE}，影响力={INFLUENCE}，慷慨={GENEROSITY}，精于算计={CALCULATING}，性格系数={PERSONALITY}，投入上限={LIMIT}，名义档位={NOMINAL}，实际档位={TIER}，报价={COST}，原因={REASON}，异常报价={INVALID}。" />
-    <string id="MP_ResolutionPlanned" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{RULER}选择{RECIPIENT}，议会代表={COUNCIL}，支持率={RATE}%，推翻费={COST}，类型={KIND}，候选数={CANDIDATES}，投票氏族数={VOTERS}，有效票数={VOTES}，标准投入={INVESTMENT}，投入率={PARTICIPATION}，普通费用={ORDINARY}，合计={TOTAL}，君主库存={STOCK}。" />
-    <string id="MP_ResolutionCandidate" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{CLAN}，票数={VOTES}，标准投入={INVESTMENT}，当前实力={CURRENT}，获封后实力={PROJECTED}，同情景君主实力={RULER_POWER}，关系={RELATION}，忠诚倾向={LOYALTY}，亲近大贵族={AFFINITY}，敌对大贵族={OPPOSITION}，扶持收益={SUPPORT}，威胁成本={THREAT}，政治收益={BENEFIT}，原始推翻费={RAW}，实际推翻费={EXTRA}，普通费用={ORDINARY}，君主库存={STOCK}，主观成本={SUBJECTIVE}，净收益={NET}，限制={RESTRICTION}。" />
-    <string id="MP_ResolutionFallback" text="[封地裁决] {KINGDOM}无人申请{SETTLEMENT}，由统治氏族{RECIPIENT}接收。" />
-    <string id="MP_ResolutionNoVotes" text="[封地裁决] {KINGDOM}在议会无有效票时将{SETTLEMENT}授予{RECIPIENT}。" />
+    <string id="MP_CooperationEvaluation" text="[封地分配] {KINGDOM} / {SETTLEMENT}：合作顺序={ORDER}/{COUNT}，投票氏族={VOTER}，最佳候选={BEST}，最高威胁氏族={HIGHEST}（{MAX}），预期自身实力={OBSERVER}，预期候选实力={CANDIDATE}，基础威胁={BASE}，氏族关系={RELATION}，关系系数={RELATION_FACTOR}，威权／寡头／平等={TRAITS}，政治倾向系数={IDEOLOGY}，政治威胁={THREAT}，制衡收益={BALANCE}，自身票={SELF}，已有外部支持氏族={SUPPORTERS}，外部票={EXTERNAL}，竞争力={COMPETITION}，合作收益={SCORE}，影响力={INFLUENCE}，慷慨={GENEROSITY}，精于算计={CALCULATING}，性格系数={PERSONALITY}，投入上限={LIMIT}，名义档位={NOMINAL}，实际档位={TIER}，报价={COST}，原因={REASON}，异常报价={INVALID}。 尝试={ATTEMPTS}。" />
+    <string id="MP_ResolutionPlanned" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{RULER}选择{RECIPIENT}，议会代表={COUNCIL}，支持率={RATE}%，裁决费={COST}，类型={KIND}，候选数={CANDIDATES}，投票氏族数={VOTERS}，有效票数={VOTES}，标准投入={INVESTMENT}，投入率={PARTICIPATION}，普通费用={ORDINARY}，合计={TOTAL}，君主库存={STOCK}。" />
+    <string id="MP_ResolutionCandidate" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{CLAN}，票数={VOTES}，标准投入={INVESTMENT}，当前实力={CURRENT}，获封后实力={PROJECTED}，同情景君主实力={RULER_POWER}，关系={RELATION}，忠诚倾向={LOYALTY}，亲近大贵族={AFFINITY}，敌对大贵族={OPPOSITION}，扶持收益={SUPPORT}，威胁成本={THREAT}，政治收益={BENEFIT}，原始裁决费={RAW}，实际裁决费={EXTRA}，普通费用={ORDINARY}，君主库存={STOCK}，主观成本={SUBJECTIVE}，净收益={NET}，限制={RESTRICTION}。" />
+    <string id="MP_ResolutionFallback" text="[封地裁决] {KINGDOM}无人申请{SETTLEMENT}，由统治氏族{RECIPIENT}接收。 类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
+    <string id="MP_ResolutionNoVotes" text="[封地裁决] {KINGDOM}在议会无有效票时将{SETTLEMENT}授予{RECIPIENT}。 类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
     <string id="MP_ElectionRulingQuoteChanged" text="裁决条件已变化，请查看当前选项后重新确认。" />
     <string id="MP_ElectionOverridesCouncil" text="推翻议会推荐" />
     <string id="MP_ElectionRulerFallback" text="无人申请，由统治氏族接收" />
-    <string id="MP_ResolutionCompleted" text="[封地分配] {KINGDOM}已将{SETTLEMENT}授予{RECIPIENT}。" />
+    <string id="MP_ResolutionCompleted" text="[封地分配] {KINGDOM}已将{SETTLEMENT}授予{RECIPIENT}。 类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
     <string id="MP_ResolutionRejected" text="[封地分配] {KINGDOM}未能完成{SETTLEMENT}分配。原因={REASON}" />
     <string id="MP_ResolutionFailed" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配执行失败。阶段={STAGE}，错误={ERROR}" />
-    <string id="MP_ResolutionCost" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，支持={TARGET}，权重={WEIGHT}，名义投入={NOMINAL}，承诺报价={QUOTE}，结算基价={BASE}，普通费用={ORDINARY}，推翻费用={OVERRIDE}，计划扣费={COST}，原因={REASON}。" />
+    <string id="MP_ResolutionCost" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，支持={TARGET}，权重={WEIGHT}，名义投入={NOMINAL}，承诺报价={QUOTE}，结算基价={BASE}，普通费用={ORDINARY}，裁决费用={OVERRIDE}，计划扣费={COST}，原因={REASON}。" />
     <string id="MP_ResolutionRelation" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{FIRST}与{SECOND}，投票关系={VOTE}，裁决关系={RULING}，受封感激={GRANT}，累计={RAW}，计划变化={PLANNED}。" />
     <string id="MP_ResolutionRelationApplied" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{FIRST} 与 {SECOND}，原关系={BEFORE}，原始累计={RAW}，计划变化={PLANNED}，目标关系={TARGET}，实际关系={AFTER}，实际变化={APPLIED}，原因={REASON}。" />
-    <string id="MP_ResolutionOverride" text="[封地分配] {KINGDOM}推翻议会推荐的{COUNCIL}，将{SETTLEMENT}授予{RECIPIENT}。推翻费用={COST}" />
+    <string id="MP_ResolutionOverride" text="[封地分配] {KINGDOM}推翻议会推荐的{COUNCIL}，将{SETTLEMENT}授予{RECIPIENT}。裁决费用={COST} 类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
     <string id="MP_ElectionTitle" text="封地分配" />
     <string id="MP_ElectionSelectRecipient" text="选择获封氏族" />
     <string id="MP_ElectionResult" text="封地授予结果" />
@@ -637,7 +637,7 @@
     <string id="MP_ElectionActionFailed" text="无法完成此选择，请检查资格和可用影响力。" />
     <string id="MP_ElectionOverridden" text="君主推翻了议会推荐，将封地授予{CLAN}（支持率 {RATE}%）。你支付了 {COST} 影响力。" />
     <string id="MP_ElectionAwarded" text="{CLAN}获得封地（支持率 {RATE}%）。你支付了 {COST} 影响力。" />
-    <string id="MP_ElectionRulingCost" text="投票 {VOTE} · 推翻 {OVERRIDE} · 总计 {TOTAL}" />
+    <string id="MP_ElectionRulingCost" text="普通投票 {VOTE} · 裁决费 {RULING} · 合计 {TOTAL}" />
     <string id="MP_ElectionVoteConfirmed" text="[封地分配] 玩家在{KINGDOM}的{SETTLEMENT}分配中选择{TARGET}，承诺 {COST} 影响力，贡献 {VOTES} 票。" />
     <string id="MP_ElectionUiOpened" text="[封地分配] 已打开{KINGDOM}的{SETTLEMENT}分配界面。" />
     <string id="MP_ElectionPrefabError" text="[封地分配] 无法加载选举界面。错误={ERROR}" />
@@ -655,6 +655,17 @@
     <string id="MP_ElectionRelationIncrease" text="关系提升（{DELTA}）：" />
     <string id="MP_ElectionRelationDecrease" text="关系降低（{DELTA}）：" />
     <string id="MP_ElectionRelationSeparator" text="、" />
-    <string id="MP_ResolutionInfluenceApplied" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，支持={TARGET}，权重={WEIGHT}，名义投入={NOMINAL}，承诺报价={QUOTE}，结算基价={BASE}，普通费用={ORDINARY}，推翻费用={OVERRIDE}，计划扣费={COST}，原因={REASON}，扣费前={BEFORE}，实际扣除={ACTUAL}，扣费后={AFTER}，结果={RESULT}。" />
+    <string id="MP_ResolutionInfluenceApplied" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，支持={TARGET}，权重={WEIGHT}，名义投入={NOMINAL}，承诺报价={QUOTE}，结算基价={BASE}，普通费用={ORDINARY}，裁决费用={OVERRIDE}，计划扣费={COST}，原因={REASON}，扣费前={BEFORE}，实际扣除={ACTUAL}，扣费后={AFTER}，结果={RESULT}。" />
+    <string id="MP_RulingResistanceCandidate" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：阵营={CLAN}，支持氏族={COUNT}，票数={VOTES}，标准投入={INVESTMENT}，占比={SHARE}，平滑值={SMOOTH}，原始贡献={RAW}，是否获封={SELECTED}。" />
+    <string id="MP_RulingResistanceSummary" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：公式=IndependentSmoothStepV1，基准系数=1000，分母=100N，最高档=150，本体报价={QUOTE}，技能系数={FACTOR}，王室特权={PRIVILEGE}，全部阻力={RAW}，议会基准标价={BASELINE}。" />
+    <string id="MP_ElectionRulingRelief" text="无可全额支付选项。确认按议会结果结算：普通标价 {ORDINARY}，裁决标价 {LISTED}，普通减免 {ORDINARY_RELIEF}，裁决减免 {RELIEF}。" />
+    <string id="MP_VoteDistribution" text="[封地分配] {KINGDOM} / {SETTLEMENT}：合资格={N}，正票氏族={POSITIVE}，弃权={ABSTAIN}，档位分布={TIERS}，标准投入={INVESTMENT}，投入率={PARTICIPATION}，承诺费用={COMMITMENT}，等待玩家={WAITING}。" />
+    <string id="MP_RulingBalanceChanged" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{CLAN}，原因=BalanceChangedAfterPreflight，预检库存={PREFLIGHT}，扣费前={BEFORE}，计划={PLANNED}。" />
+    <string id="MP_RulingTerms" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{CLAN}，是否推翻={OVERRIDE}，裁决标价={LISTED}，议会基准={BASELINE}，增量={INCREMENT}，普通标价={ORDINARY}，裁决实付={RULING_PAID}，普通实付={ORDINARY_PAID}，裁决减免={RELIEF}，普通减免={ORDINARY_RELIEF}，兜底={FALLBACK}，原因={REASON}。" />
+    <string id="MP_ElectionUnavailableTerms" text="不可选：权限或影响力条件不满足。" />
+    <string id="MP_SupporterVote" text="{VOTES} 票；承诺影响力 {COST}" />
+    <string id="MP_RulingLowInfluenceFallback" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：君主={RULER}，议会受封者={RECIPIENT}，库存={STOCK}，全额选项=0，普通标价={ORDINARY}，裁决标价={LISTED}，普通实付={ORDINARY_PAID}，裁决实付={PAID}，普通减免={ORDINARY_RELIEF}，裁决减免={RELIEF}，玩家确认={PLAYER}，原因=NoAffordableCouncilRuling。" />
+      <string id="MP_ElectionKingOverrideBlocked" text="此决议不允许推翻议会结果。" />
+    <string id="MP_ElectionRulingReference" text="议会基准 {BASELINE}；推翻增量 {INCREMENT}（已计入费用）。" />
   </strings>
 </base>

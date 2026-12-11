@@ -1,19 +1,13 @@
 // Royal override pricing uses nominal votes; native decisions own actual skill quotes.
 using System;
+using System.Linq;
 
 namespace ModifiedPolitics.SettlementAllocation.Models
 {
     internal static class SettlementOverrideCostModel
     {
         /// <summary>Maps recorded vote weight to standard political investment.</summary>
-        internal static int Investment(int weight) => weight switch
-        {
-            0 => 0,
-            1 => 20,
-            2 => 60,
-            3 => 100,
-            _ => throw new ArgumentOutOfRangeException(nameof(weight))
-        };
+        internal static int Investment(int weight) => SettlementVoteTierModel.Investment(weight);
 
         internal static double Smooth(double x)
         {
@@ -21,20 +15,32 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             return x * x * (3 - 2 * x);
         }
 
-        /// <summary>Measures incremental resistance over the strongest council recommendation.</summary>
-        internal static double Raw(int voters, long total, long baseline, long candidate)
+        /// <summary>Builds each candidate camp's independent resistance once; abstentions remain in the denominator.</summary>
+        internal static double[] Resistance(int voters, long[] investments)
         {
+            if (voters < 0 || investments == null || investments.Any(value => value < 0))
+                throw new ArgumentException("InvalidResistanceInputs");
+            long total = investments.Sum();
+            if (total > (long)SettlementVoteTierModel.MaxInvestment * voters)
+                throw new ArgumentException("InvestmentExceedsEligibleVoters");
             if (total == 0)
-                return 0;
+                return new double[investments.Length];
+            return investments.Select(value => 1000 * total / (100.0 * voters) * Smooth(value / (double)total)).ToArray();
+        }
 
-            double participation = total / (100.0 * voters);
-            return 2000 * participation * Math.Max(0, Smooth(1 - candidate / (double)total) -
-                Smooth(1 - baseline / (double)total));
+        /// <summary>Prices all losing camps independently, including when the recipient has the highest vote.</summary>
+        internal static double Raw(int voters, long[] investments, int selected)
+        {
+            if (selected < 0 || selected >= investments.Length)
+                throw new ArgumentOutOfRangeException(nameof(selected));
+            return Resistance(voters, investments).Where((value, index) => index != selected).Sum();
         }
 
         /// <summary>Applies the native skill quote before rounding, followed by the policy discount.</summary>
         internal static int Price(double raw, int quote, bool privilege)
         {
+            if (double.IsNaN(raw) || double.IsInfinity(raw) || raw < 0)
+                throw new ArgumentOutOfRangeException(nameof(raw));
             if (raw == 0)
                 return 0;
             if (quote <= 0 || quote > 100)
@@ -45,13 +51,13 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         }
 
         /// <summary>Reports the first failed permission or affordability check using pre-payment stock.</summary>
-        internal static string Blocked(bool overriding, bool allowed, bool player, int cost, int ordinary, double stock)
+        internal static string Blocked(bool overriding, bool allowed, bool player, int cost, int ordinary, double stock, int increment)
         {
             if (overriding && !allowed)
                 return "KingOverrideDisallowed";
-            if (!player && cost > 1200)
+            if (!player && increment > 1200)
                 return "AiAbsoluteLimit";
-            if (!player && cost > 0 && cost >= stock * 0.25)
+            if (!player && increment > 0 && increment >= stock * 0.25)
                 return "AiRelativeLimit";
             return cost + (double)ordinary > stock ? "InsufficientInfluence" : null;
         }

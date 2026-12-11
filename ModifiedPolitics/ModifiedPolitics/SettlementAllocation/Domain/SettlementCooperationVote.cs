@@ -1,5 +1,7 @@
 // Vote diagnostics capture the state immediately before the voter commits; native clans own all resources.
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using ModifiedPolitics.ClanCooperation.Models;
 using TaleWorlds.CampaignSystem;
 
@@ -59,7 +61,8 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     {
         internal SettlementCooperationVote(ClanVote vote, Clan best, Clan mostThreatening, CooperationThreat threat,
             double maxThreat, int selfWeight, int priorCount, int priorWeight, double score,
-            CooperationVoter voter, double limit, int nominalWeight, bool invalidQuote, string reason)
+            CooperationVoter voter, double limit, int nominalWeight, bool invalidQuote, string reason,
+            IEnumerable<SettlementClaimQuoteAttempt> attempts)
         {
             Vote = vote;
             Best = best;
@@ -82,6 +85,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             NominalWeight = nominalWeight;
             InvalidQuote = invalidQuote;
             Reason = reason;
+            QuoteAttempts = Array.AsReadOnly(attempts.ToArray());
         }
 
         internal ClanVote Vote { get; }
@@ -105,5 +109,6 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal int NominalWeight { get; }
         internal bool InvalidQuote { get; }
         internal string Reason { get; }
+        internal IReadOnlyList<SettlementClaimQuoteAttempt> QuoteAttempts { get; }
     }
 }

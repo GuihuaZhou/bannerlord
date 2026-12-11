@@ -318,12 +318,12 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             if (weight == 0)
                 return target == null ? 0 : -1;
 
-            if (weight < 1 || weight > 3 || !election.ClaimantClans.Contains(target) ||
+            if (weight < 1 || weight > SettlementVoteTierModel.MaxWeight || !election.ClaimantClans.Contains(target) ||
                 !_model.GetEligibleClans(election.Decision).Contains(target) ||
                 (election.ClaimantClans.Contains(player) && target != player))
                 return -1;
 
-            return election.Decision.GetInfluenceCostOfSupport(player, SettlementResolutionModel.Weight(weight));
+            int quote = SettlementVoteQuoteModel.QuoteForCommitment(election.Decision, player, weight); return quote > 0 ? quote : -1;
         }
 
         /// <summary>Replaces the immutable tally once without changing or rerolling AI votes.</summary>
@@ -415,9 +415,9 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 if (playerRuling && (!CanOpenElection(decision) || !SettlementResolutionModel.GetLegalRecipients(election, ruler).Contains(playerRecipient)))
                     return false;
 
-                var plan = _resolutionModel.Calculate(election, ruler, playerRecipient);
+                var plan = _resolutionModel.Calculate(election, ruler, playerRecipient, out string failure);
                 if (plan == null)
-                    return RejectResolution(decision, "RulingNotAllowed");
+                    return RejectResolution(decision, failure);
 
                 if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
                     decision.Kingdom.RulingClan != ruler || GetCancellationReason(decision) != null ||
@@ -428,7 +428,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 if (playerRuling && !plan.Selected.MatchesQuote(shown))
                     return false;
 
-                string paymentProblem = SettlementResolutionModel.CheckPayment(decision, ruler, plan.Selected, playerRuling);
+                string paymentProblem = SettlementResolutionModel.CheckPayment(election, ruler, plan.Selected, playerRuling);
                 if (paymentProblem != null)
                     return RejectResolution(decision, paymentProblem);
 

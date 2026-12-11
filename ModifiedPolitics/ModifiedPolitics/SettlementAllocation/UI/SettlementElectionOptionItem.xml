@@ -29,6 +29,7 @@
                             <MaskedTextureWidget DataSource="{ClanBanner_9}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="!MP.Settlement.Banner.Width.Scaled" SuggestedHeight="!MP.Settlement.Banner.Height.Scaled" HorizontalAlignment="Right" MarginRight="10" MarginTop="0" Brush="Flat.Tuple.Banner.Small.Hero" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsDisabled="true" />
                             <ImageIdentifierWidget DataSource="{ImageIdentifier}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="95" SuggestedHeight="70" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" />
                             <Widget DataSource="{..}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="40" SuggestedHeight="40" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="5" Sprite="@SponsorWeightImagePath" ColorFactor="1.8" IsDisabled="true" />
+                            <TextWidget DataSource="{..}" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="24" SuggestedHeight="24" HorizontalAlignment="Right" VerticalAlignment="Bottom" Brush="Kingdom.Voter.SupportAmount.Text" Text="@SponsorVoteWeight" />
                           </Children>
                         </ButtonWidget>
                         <!--Sponsor Name-->
@@ -45,6 +46,7 @@
                           <Children>
                             <ImageIdentifierWidget DataSource="{Visual}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="50" SuggestedHeight="33" HorizontalAlignment="Center" VerticalAlignment="Center" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" IsEnabled="false" />
                             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="20" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="5" Sprite="@SupportWeightImagePath" ColorFactor="1.8" IsDisabled="true" />
+                            <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="20" SuggestedHeight="24" HorizontalAlignment="Right" Brush="Kingdom.Voter.SupportAmount.Text" Text="@VoteWeight" />
                           </Children>
                         </Widget>
                       </ItemTemplate>
@@ -105,6 +107,9 @@
                                 </ButtonWidget>
                               </Children>
                             </DecisionSupportStrengthListPanel>
+                            <ButtonWidget Id="FourthStrength" DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="240" SuggestedHeight="40" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="35" Brush="Kingdom.VoteStrength3.Button" Command.Click="ExecuteFourth" IsVisible="@ShowStrength" IsEnabled="@CanFourth" IsSelected="@SelectedFourth" UpdateChildrenStates="true" GamepadNavigationIndex="3">
+                              <Children><TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.Voter.SupportAmount.Text" Text="@Fourth" /></Children>
+                            </ButtonWidget>
                             <Widget Id="SealVisualWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="150" HorizontalAlignment="Center" VerticalAlignment="Bottom" MarginBottom="30" Sprite="SPKingdom\king_seal" IsVisible="false" />
                           </Children>
                         </Widget>

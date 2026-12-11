@@ -15,9 +15,9 @@ function Assert-Equal($actual,$expected) {
 function Read-Property($item,$name) {
     $item.GetType().GetProperty($name,$members).GetValue($item)
 }
-foreach ($weight in 0..3) {
-    Assert-Equal ($model.GetMethod('VoteDelta',$flags).Invoke($null,[object[]]@($weight,$true))) @(0,1,3,5)[$weight]
-    Assert-Equal ($model.GetMethod('VoteDelta',$flags).Invoke($null,[object[]]@($weight,$false))) @(0,-1,-3,-5)[$weight]
+foreach ($weight in 0..4) {
+    Assert-Equal ($model.GetMethod('VoteDelta',$flags).Invoke($null,[object[]]@($weight,$true))) @(0,1,3,5,7)[$weight]
+    Assert-Equal ($model.GetMethod('VoteDelta',$flags).Invoke($null,[object[]]@($weight,$false))) @(0,-1,-3,-5,-7)[$weight]
 }
 foreach ($case in @(@(98,10,100),@(-96,-15,-100),@(100,10,100),@(-100,-15,-100),@(0,6,6))) {
     Assert-Equal ($model.GetMethod('ClampTarget',$flags).Invoke($null,[object[]]@($case[0],$case[1]))) $case[2]

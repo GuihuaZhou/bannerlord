@@ -42,7 +42,7 @@ foreach ($bad in @(@(-1,1,0),@(0,-1,0),@([double]::NaN,1,0),@([double]::Positive
 $ctor = $valueType.GetConstructors($flags)[0]
 $script:quoteCalls = [Collections.Generic.List[int]]::new()
 $quote = [Func[int,int]]{ param($weight) $script:quoteCalls.Add($weight); return $script:prices[$weight] }
-function Apply-Claim($e,$h,$i,$c,$v,$prices=@(0,20,60,100)) {
+function Apply-Claim($e,$h,$i,$c,$v,$prices=@(0,20,60,100,150)) {
     $script:quoteCalls.Clear()
     $script:prices = $prices
     $value = $ctor.Invoke([object[]]@([single]$v,[single]1,[single]1,$null,[int]$h,[int]$h,[single]$v,[double]$e))
@@ -70,9 +70,23 @@ if (!(Read-Field $result InvalidQuote)) { throw 'Invalid quote was lost after do
 $result = Apply-Claim 0 1 120 0 2000 @(0,0,0,100)
 Assert-Application $result NoPayablePositiveTier 0 0 '2,1' 'InvalidQuote,InvalidQuote'
 $result = Apply-Claim 0 0 0 2 0
-Assert-Application $result Landless 0 0 '3,2,1' 'Unaffordable,Unaffordable,Unaffordable'
+Assert-Application $result Landless 0 0 '4,3,2,1' 'Unaffordable,Unaffordable,Unaffordable,Unaffordable'
 if (!(Read-Field $result ShouldApply)) { throw 'Landless zero-vote applicant was dropped.' }
 'PASS threshold equality, nominal tiers, quote downgrade, and zero-vote landless applicant'
+$result = Apply-Claim 0 0 150 0 0
+Assert-Application $result Landless 4 150 '4' 'Accepted'
+$result = Apply-Claim 0 0 105 0 0 @(0,14,42,70,105)
+Assert-Application $result Landless 4 105 '4' 'Accepted'
+$result = Apply-Claim 0 0 104 0 0 @(0,14,42,70,105)
+Assert-Application $result Landless 3 70 '4,3' 'Unaffordable,Accepted'
+$result = Apply-Claim 0 1 299.998 0 2000
+Assert-Application $result ValueMeetsThreshold 3 100 '3' 'Accepted'
+$result = Apply-Claim 0 1 300 0 2000
+Assert-Application $result ValueMeetsThreshold 4 150 '4' 'Accepted'
+# A cheap fourth-tier quote never lifts a nominal budget of 100 into tier four.
+$result = Apply-Claim 0 1 200 0 2000 @(0,14,42,70,10)
+Assert-Application $result ValueMeetsThreshold 3 70 '3' 'Accepted'
+'PASS fourth-tier application, discounted affordability, ceiling and downgrade'
 
 $fixtures = @(
     @(1532.0683,3,4771.9204,0,80.1093,149.3003,$false),

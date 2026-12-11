@@ -36,19 +36,47 @@ $cost = Get-Model SettlementOverrideCostModel
 $raw = $cost.GetMethod('Raw', $static)
 $price = $cost.GetMethod('Price', $static)
 $investment = $cost.GetMethod('Investment', $static)
-foreach ($weight in 0..3) {
-    Assert-Equal ($investment.Invoke($null,[object[]]@($weight))) @(0,20,60,100)[$weight]
+foreach ($weight in 0..4) {
+    Assert-Equal ($investment.Invoke($null,[object[]]@($weight))) @(0,20,60,100,150)[$weight]
 }
-foreach ($case in @(@(0,0),@(20,40),@(60,120),@(100,200),@(1000,2000))) {
-    $value = $raw.Invoke($null,[object[]]@(10,[long]$case[0],[long]$case[0],[long]0))
-    Assert-Near $value $case[1]
-    Assert-Equal ($price.Invoke($null,[object[]]@([double]$value,100,$false))) $case[1]
+$mathCases = @(
+    @(10,@(0,0),0,0), @(10,@(1000),0,0), @(10,@(500,200,200,100),236,235),
+    @(10,@(600,200,200),208,205), @(10,@(100,900),972,970),
+    @(10,@(100,1350),1430.26159334126,1430), @(10,@(150,1350),1458,1455),
+    @(10,@(0,1350),1350,1350), @(10,@(0,900),900,900),
+    @(10,@(100,100,100,100,100,100,100,100,100,100),252,250),
+    @(10,@(150,150,150,150,150,150,150,150,150,150),378,375),
+    @(10,@(100,300,300,300),648,645), @(10,@(0,1500),1500,1500),
+    @(19,@(20,20,20,20,20,0,0,0,0),21.8947368421,20),
+    @(11,@(100,100,100,100,100,100,100,100,100,100,20),225.9690326088,225)
+)
+foreach ($case in $mathCases) {
+    $value = $raw.Invoke($null,[object[]]@([int]$case[0],[long[]]$case[1],0))
+    Assert-Near $value $case[2]
+    Assert-Equal ($price.Invoke($null,[object[]]@([double]$value,100,$false))) $case[3]
 }
-foreach ($case in @(@(100,375),@(200,220),@(300,0))) {
-    $value = $raw.Invoke($null,[object[]]@(10,[long]1000,[long]300,[long]$case[0]))
-    Assert-Equal ($price.Invoke($null,[object[]]@([double]$value,100,$false))) $case[1]
+foreach ($case in @(@(0,@(1)),@(1,@(151)),@(1,@(-1,10)))) {
+    $rejected = $false
+    try { $raw.Invoke($null,[object[]]@([int]$case[0],[long[]]$case[1],0)) } catch { $rejected = $true }
+    Assert-Equal $rejected $true
 }
-Assert-Near ($raw.Invoke($null,[object[]]@(10,[long]340,[long]140,[long]200))) 0
+# Legal distributions: every candidate's raw is bounded naturally; zero camps and permutations preserve quotes.
+$random = [Random]::new(412)
+foreach ($run in 1..200) {
+    [long[]]$distribution = @(0,0,0,0)
+    foreach ($voter in 1..10) { $distribution[$random.Next(4)] += @(0,20,60,100,150)[$random.Next(5)] }
+    $total = ($distribution | Measure-Object -Sum).Sum
+    foreach ($chosen in 0..3) {
+        $value = $raw.Invoke($null,[object[]]@(10,$distribution,$chosen))
+        if ($value -lt 0 -or $value -gt $total + 1e-6) { throw 'Natural raw bound failed' }
+        $extended = [long[]]@($distribution + 0)
+        Assert-Near ($raw.Invoke($null,[object[]]@(10,$extended,$chosen))) $value
+    }
+}
+Assert-Equal ($price.Invoke($null,[object[]]@([double]236,70,$false))) 165
+Assert-Equal ($price.Invoke($null,[object[]]@([double]236,70,$true))) 132
+Assert-Equal ($price.Invoke($null,[object[]]@([double]1430.26159334126,70,$false))) 1000
+'PASS independent camp resistance, 150% participation, natural bounds, invalid input, and discount rounding'
 foreach ($case in @(@(4.99,0),@(5,5),@(9.99,5),@(10,10),@(1201,1200))) {
     Assert-Equal ($price.Invoke($null,[object[]]@([double]$case[0],100,$false))) $case[1]
 }
@@ -71,7 +99,7 @@ foreach ($case in @(
     @($true,$false,$true,0,0,0,'KingOverrideDisallowed'),
     @($false,$false,$true,0,0,0,$null)
 )) {
-    Assert-Equal ($blocked.Invoke($null, [object[]]@($case[0],$case[1],$case[2],$case[3],$case[4],[double]$case[5]))) $case[6]
+    Assert-Equal ($blocked.Invoke($null, [object[]]@($case[0],$case[1],$case[2],$case[3],$case[4],[double]$case[5],[int]$case[3]))) $case[6]
 }
 $subjective = $cost.GetMethod('SubjectiveCost',$static)
 Assert-Near ($subjective.Invoke($null,[object[]]@(0,[double]0,2,-2,2))) 0
@@ -130,10 +158,10 @@ foreach ($case in @(
 $evaluationType = Get-Domain SettlementRulingEvaluation
 $rowCtor = $evaluationType.GetConstructors($instance)[0]
 $rows = [Array]::CreateInstance($evaluationType,2)
-$rows[0] = $rowCtor.Invoke([object[]]@($ruler,$true,[long]100,[double]128,120,0,[double]2000,'AiAbsoluteLimit',$null,[double]0))
-$rows[1] = $rowCtor.Invoke([object[]]@($applicant,$false,[long]150,[double]0,0,0,[double]2000,$null,$null,[double]0))
+$rows[0] = $rowCtor.Invoke([object[]]@($ruler,$true,[long]100,[double]128,120,0,[double]2000,'AiAbsoluteLimit',$null,[double]0,0,$null,$null,$false,0,$false,[double]0))
+$rows[1] = $rowCtor.Invoke([object[]]@($applicant,$false,[long]150,[double]0,0,0,[double]2000,$null,$null,[double]0,0,$null,$null,$false,0,$false,[double]0))
 Assert-Equal ([object]::ReferenceEquals($resolve.GetMethod('SelectAi',$static).Invoke($null,[object[]]@($election,$rows)), $rows[1])) $true
-$changedQuote = $rowCtor.Invoke([object[]]@($applicant,$false,[long]150,[double]0,0,1,[double]2000,$null,$null,[double]0))
+$changedQuote = $rowCtor.Invoke([object[]]@($applicant,$false,[long]150,[double]0,0,1,[double]2000,$null,$null,[double]0,0,$null,$null,$false,0,$false,[double]0))
 $matches = $evaluationType.GetMethod('MatchesQuote',$instance)
 Assert-Equal ($matches.Invoke($rows[1],[object[]]@($rows[1]))) $true
 Assert-Equal ($matches.Invoke($rows[1],[object[]]@($changedQuote))) $false

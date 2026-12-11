@@ -10,7 +10,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class SettlementResolutionResult
     {
         internal SettlementResolutionResult(SettlementElectionResult election, Clan ruler, Clan recommended,
-            Clan recipient, int overrideCost, IReadOnlyList<DecisionOutcome> outcomes, DecisionOutcome chosen,
+            Clan recipient, IReadOnlyList<DecisionOutcome> outcomes, DecisionOutcome chosen,
             SettlementRulingEvaluation[] evaluations, SettlementRulingEvaluation selected, long investment, string kind, IReadOnlyDictionary<Clan, int> costs,
             IReadOnlyDictionary<Clan, (int Amount, int? BaseCost, string Reason)> ordinaryCharges, IReadOnlyList<SettlementRelationChange> relations)
         {
@@ -18,7 +18,6 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             Ruler = ruler;
             Recommended = recommended;
             Recipient = recipient;
-            OverrideCost = overrideCost;
             Outcomes = outcomes;
             Chosen = chosen;
             Evaluations = Array.AsReadOnly(evaluations.ToArray());
@@ -34,7 +33,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal Clan Ruler { get; }
         internal Clan Recommended { get; }
         internal Clan Recipient { get; }
-        internal int OverrideCost { get; }
+        internal int PayableRulingCost => Selected.PayableRulingCost;
         internal IReadOnlyList<DecisionOutcome> Outcomes { get; }
         internal DecisionOutcome Chosen { get; }
         internal IReadOnlyList<SettlementRulingEvaluation> Evaluations { get; }

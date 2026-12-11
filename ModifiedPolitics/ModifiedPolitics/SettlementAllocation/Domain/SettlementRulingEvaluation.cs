@@ -35,14 +35,23 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class SettlementRulingEvaluation
     {
         internal SettlementRulingEvaluation(Clan candidate, bool overriding, long investment, double raw,
-            int extra, int ordinary, double stock, string blocked, RulerPoliticalInterest interest, double subjective)
+            int extra, int ordinary, double stock, string blocked, RulerPoliticalInterest interest, double subjective,
+            int baseline = 0, int? payableRuling = null, int? payableOrdinary = null, bool fallback = false,
+            int royalQuote = 0, bool privilege = false, double resistanceContribution = 0)
         {
             Candidate = candidate;
             IsOverride = overriding;
             Investment = investment;
             Raw = raw;
-            OverrideCost = extra;
-            OrdinaryCost = ordinary;
+            ListedRulingCost = extra;
+            ListedOrdinaryCost = ordinary;
+            BaselineRulingCost = baseline;
+            PayableRulingCost = payableRuling ?? extra;
+            PayableOrdinaryCost = payableOrdinary ?? ordinary;
+            IsLowInfluenceFallback = fallback;
+            RoyalQuote = royalQuote;
+            RoyalPrivilege = privilege;
+            ResistanceContribution = resistanceContribution;
             Stock = stock;
             Blocked = blocked;
             Interest = interest;
@@ -53,9 +62,23 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal bool IsOverride { get; }
         internal long Investment { get; }
         internal double Raw { get; }
-        internal int OverrideCost { get; }
-        internal int OrdinaryCost { get; }
-        internal long TotalCost => (long)OrdinaryCost + OverrideCost;
+        internal int ListedRulingCost { get; }
+        internal int RoyalQuote { get; }
+        internal bool RoyalPrivilege { get; }
+        internal double ResistanceContribution { get; }
+        internal int ListedOrdinaryCost { get; }
+        internal int BaselineRulingCost { get; }
+        internal int IncrementalOverrideCost => System.Math.Max(0, ListedRulingCost - BaselineRulingCost);
+        internal int PayableRulingCost { get; }
+        internal int PayableOrdinaryCost { get; }
+        internal int RulingRelief => ListedRulingCost - PayableRulingCost;
+        internal int OrdinaryRelief => ListedOrdinaryCost - PayableOrdinaryCost;
+        internal bool IsLowInfluenceFallback { get; }
+        internal string FallbackReason => IsLowInfluenceFallback ? "NoAffordableCouncilRuling" : null;
+        // Compatibility aliases for existing presentation/diagnostics; both always mean actual payment.
+        internal int OverrideCost => PayableRulingCost;
+        internal int OrdinaryCost => PayableOrdinaryCost;
+        internal long TotalCost => (long)PayableOrdinaryCost + PayableRulingCost;
         internal double Stock { get; }
         internal string Blocked { get; }
         internal RulerPoliticalInterest Interest { get; }
@@ -64,6 +87,8 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
 
         /// <summary>Compares the displayed payment components before accepting a player confirmation.</summary>
         internal bool MatchesQuote(SettlementRulingEvaluation shown) => shown != null && Candidate == shown.Candidate &&
-            IsOverride == shown.IsOverride && OverrideCost == shown.OverrideCost && OrdinaryCost == shown.OrdinaryCost;
+            IsOverride == shown.IsOverride && PayableRulingCost == shown.PayableRulingCost && PayableOrdinaryCost == shown.PayableOrdinaryCost &&
+            ListedRulingCost == shown.ListedRulingCost && ListedOrdinaryCost == shown.ListedOrdinaryCost &&
+            BaselineRulingCost == shown.BaselineRulingCost && IsLowInfluenceFallback == shown.IsLowInfluenceFallback && Blocked == shown.Blocked;
     }
 }

@@ -41,22 +41,33 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             Evaluate(election, ruler, true).Rows;
 
         /// <summary>Rechecks permission and payment with current ruler stock before execution.</summary>
-        internal static string CheckPayment(SettlementClaimantDecision decision, Clan ruler, SettlementRulingEvaluation row, bool player) =>
-            SettlementOverrideCostModel.Blocked(row.IsOverride, decision.IsKingsVoteAllowed, player,
-                row.OverrideCost, row.OrdinaryCost, SettlementClaimValueModel.NonNegativeFinite(ruler.Influence));
+        internal static string CheckPayment(SettlementElectionResult election, Clan ruler, SettlementRulingEvaluation row, bool player)
+        {
+            var current = Evaluate(election, ruler, player).Rows.FirstOrDefault(item => item.Candidate == row.Candidate);
+            return current == null ? "NoLegalRecipient" : current.Blocked ??
+                (current.MatchesQuote(row) ? null : "RulingQuoteChanged");
+        }
 
         /// <summary>Chooses a payable outcome and assembles ordinary charges and the one selected override charge.</summary>
-        internal SettlementResolutionResult Calculate(SettlementElectionResult election, Clan ruler, Clan explicitRecipient = null)
+        internal SettlementResolutionResult Calculate(SettlementElectionResult election, Clan ruler, Clan explicitRecipient, out string failure)
         {
+            failure = null;
             bool player = ruler != null && ruler == Clan.PlayerClan;
             if (election.RequiresPlayerVote || player != (explicitRecipient != null))
+            {
+                failure = "IncompletePlayerChoice";
                 return null;
+            }
 
             var evaluation = Evaluate(election, ruler, player);
             var selected = player ? evaluation.Rows.FirstOrDefault(row => row.Candidate == explicitRecipient && row.Blocked == null)
                 : SelectAi(election, evaluation.Rows);
             if (selected == null)
+            {
+                failure = evaluation.Rows.Length == 0 ? "NoLegalRecipient" : "NoSelectableRuling: " +
+                    string.Join("; ", evaluation.Rows.Select(row => $"{row.Candidate.Name}={row.Blocked ?? "NotSelected"}"));
                 return null;
+            }
 
             var outcomes = evaluation.Outcomes;
             if (election.ClaimantClans.Count > 0)
@@ -64,21 +75,19 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     outcome.InitialMerit = ScoreCandidateMerit(election.Decision, outcome);
 
             foreach (var vote in evaluation.Votes)
-                outcomes[vote.Target].AddSupport(new Supporter(vote.Voter) { SupportWeight = Weight(vote.VoteWeight) });
+                outcomes[vote.Target].AddSupport(new Supporter(vote.Voter) { SupportWeight = SettlementVoteTierModel.ToNativeCompatibilityWeight(vote.VoteWeight) });
 
             var charges = evaluation.Votes.ToDictionary(vote => vote.Voter,
                 vote => vote.Voter == ruler ? evaluation.RulerCharges[selected.Candidate] : GetOrdinaryCost(election, outcomes[vote.Target], vote, selected.Candidate));
-            var costs = charges.ToDictionary(charge => charge.Key, charge => charge.Value.Amount);
-            if (selected.OverrideCost > 0)
-            {
-                costs.TryGetValue(ruler, out int ordinary);
-                costs[ruler] = checked(ordinary + selected.OverrideCost);
-            }
+            if (charges.TryGetValue(ruler, out var rulerCharge))
+                charges[ruler] = (selected.PayableOrdinaryCost, rulerCharge.BaseCost,
+                    selected.OrdinaryRelief > 0 ? "LowInfluenceOrdinaryRelief" : rulerCharge.Reason);
+            var costs = BuildCosts(charges.ToDictionary(charge => charge.Key, charge => charge.Value.Amount), ruler, selected);
 
             string kind = election.ClaimantClans.Count == 0 ? "NoApplicantsFallback" :
                 evaluation.Recommended == null ? "NoEffectiveVotes" : selected.IsOverride ? "Override" : "CouncilChoice";
             return new SettlementResolutionResult(election, ruler, evaluation.Recommended, selected.Candidate,
-                selected.OverrideCost, outcomes.Values.ToArray(), outcomes[selected.Candidate], evaluation.Rows, selected,
+                outcomes.Values.ToArray(), outcomes[selected.Candidate], evaluation.Rows, selected,
                 evaluation.TotalInvestment, kind, costs, charges, SettlementRelationModel.Calculate(election, evaluation.Votes, ruler, selected.Candidate, selected.IsOverride));
         }
 
@@ -98,32 +107,28 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             if (outcomes.Count == 0 || election.RequiresPlayerVote)
                 return (Array.Empty<SettlementRulingEvaluation>(), outcomes, Array.Empty<ClanVote>(), null, 0, null);
 
-            var investments = recipients.ToDictionary(clan => clan, clan => 0L);
-            var votes = new List<ClanVote>();
-            var voters = new HashSet<Clan>(election.EligibleVoters);
-            var recorded = new HashSet<Clan>();
-            foreach (var vote in election.Votes)
-            {
-                int nominal = SettlementOverrideCostModel.Investment(vote.VoteWeight);
-                if (!voters.Contains(vote.Voter) || !recorded.Add(vote.Voter) ||
-                    (vote.Target != null && !election.ClaimantClans.Contains(vote.Target)) ||
-                    (nominal > 0 && (vote.Target == null || !investments.ContainsKey(vote.Target) || vote.Influence <= 0)) ||
-                    (nominal == 0 && vote.Influence != 0))
-                    throw new InvalidOperationException("Invalid settlement election vote.");
-
-                if (nominal == 0)
-                    continue;
-                investments[vote.Target] += nominal;
-                votes.Add(vote);
-            }
+            var ballots = ValidateVotes(election.EligibleVoters, election.ClaimantClans, recipients, election.Votes);
+            var investments = ballots.Investments;
+            var votes = ballots.Votes;
 
             long total = investments.Values.Sum();
+            var candidates = outcomes.Keys.ToArray();
+            var resistance = SettlementOverrideCostModel.Resistance(ballots.Voters, candidates.Select(clan => investments[clan]).ToArray());
+            var contributions = candidates.Select((clan, index) => new { Clan = clan, Value = resistance[index] })
+                .ToDictionary(item => item.Clan, item => item.Value);
+            double allResistance = resistance.Sum();
+            var rawCosts = candidates.Select((clan, index) => new { Clan = clan, Raw = Math.Max(0, allResistance - resistance[index]) })
+                .ToDictionary(item => item.Clan, item => item.Raw);
             var recommended = election.HighestVoteClans.OrderByDescending(clan => investments[clan])
                 .ThenBy(clan => clan.StringId, StringComparer.Ordinal).FirstOrDefault();
             var decision = election.Decision;
             bool privilege = total > 0 && decision.Kingdom.ActivePolicies.Contains(DefaultPolicies.RoyalPrivilege);
             bool allowed = decision.IsKingsVoteAllowed;
-            int? quote = null;
+            int quote = rawCosts.Values.Any(value => value > 0) ?
+                SettlementVoteQuoteModel.QuoteRoyalFactor(decision, ruler) : 0;
+            var listedCosts = rawCosts.ToDictionary(item => item.Key,
+                item => SettlementOverrideCostModel.Price(item.Value, quote, privilege));
+            int baseline = recommended == null ? 0 : listedCosts[recommended];
             var rulerVote = votes.FirstOrDefault(vote => vote.Voter == ruler);
             double stock = SettlementClaimValueModel.NonNegativeFinite(ruler.Influence);
             var leader = ruler.Leader;
@@ -140,24 +145,92 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             foreach (var candidate in outcomes.Keys)
             {
                 bool overriding = recommended != null && !election.HighestVoteClans.Contains(candidate);
-                double raw = overriding ? SettlementOverrideCostModel.Raw(voters.Count, total, investments[recommended], investments[candidate]) : 0;
-                if (raw > 0 && !quote.HasValue)
-                    quote = decision.GetInfluenceCostOfSupport(ruler, Weight(3));
-                int extra = SettlementOverrideCostModel.Price(raw, quote.GetValueOrDefault(), privilege);
+                double raw = rawCosts[candidate];
+                int extra = listedCosts[candidate];
+                int increment = Math.Max(0, extra - baseline);
                 var charge = rulerVote == null ? (0, (int?)null, "NoOrdinaryVote") :
                     GetOrdinaryCost(election, outcomes[rulerVote.Target], rulerVote, candidate);
                 rulerCharges.Add(candidate, charge);
                 int ordinary = charge.Item1;
-                string blocked = SettlementOverrideCostModel.Blocked(overriding, allowed, player, extra, ordinary, stock);
+                string blocked = SettlementOverrideCostModel.Blocked(overriding, allowed, player, extra, ordinary, stock, increment);
                 var interest = scorePolitics ? RulerPoliticalInterestModel.Evaluate(election, ruler, candidate, selfValue,
                     authoritarian, oligarchic, egalitarian, FactionManager.GetRelationBetweenClans) : null;
                 double subjective = !player && blocked == null ?
-                    SettlementOverrideCostModel.SubjectiveCost(extra, stock, honor, valor, calculating) : 0;
+                    SettlementOverrideCostModel.SubjectiveCost(increment, stock, honor, valor, calculating) : 0;
                 rows.Add(new SettlementRulingEvaluation(candidate, overriding, investments[candidate], raw,
-                    extra, ordinary, stock, blocked, interest, subjective));
+                    extra, ordinary, stock, blocked, interest, subjective, baseline,
+                    royalQuote: quote, privilege: privilege, resistanceContribution: contributions[candidate]));
             }
 
+            ApplyLowInfluenceFallback(rows, election.HighestVoteClans);
+
             return (rows.ToArray(), outcomes, votes.ToArray(), recommended, total, rulerCharges);
+        }
+
+        /// <summary>Validates immutable ballots before any native quote or campaign write, preserving one ballot per voter.</summary>
+        internal static (Dictionary<Clan, long> Investments, ClanVote[] Votes, int Voters) ValidateVotes(
+            IReadOnlyList<Clan> eligible, IReadOnlyList<Clan> claimants, IEnumerable<Clan> recipients, IReadOnlyList<ClanVote> ballots)
+        {
+            var investments = recipients.ToDictionary(clan => clan, clan => 0L);
+            var votes = new List<ClanVote>();
+            var voters = new HashSet<Clan>(eligible);
+            var targets = new HashSet<Clan>(claimants);
+            var recorded = new HashSet<Clan>();
+            foreach (var vote in ballots)
+            {
+                int nominal = SettlementVoteTierModel.Investment(vote.VoteWeight);
+                if (vote.Voter == null || !voters.Contains(vote.Voter) || !recorded.Add(vote.Voter) ||
+                    (vote.Target != null && !targets.Contains(vote.Target)) ||
+                    (nominal > 0 && (vote.Target == null || !investments.ContainsKey(vote.Target) || vote.Influence <= 0)) ||
+                    (nominal == 0 && vote.Influence != 0))
+                    throw new InvalidOperationException("InvalidSettlementElectionVote");
+                if (nominal == 0)
+                    continue;
+                investments[vote.Target] = checked(investments[vote.Target] + nominal);
+                votes.Add(vote);
+            }
+            return (investments, votes.ToArray(), voters.Count);
+        }
+
+        /// <summary>Combines the ruler's two actual charges into the sole execution ledger, without adding baseline or increment.</summary>
+        internal static Dictionary<Clan, int> BuildCosts(Dictionary<Clan, int> ordinary, Clan ruler, SettlementRulingEvaluation selected)
+        {
+            var costs = new Dictionary<Clan, int>(ordinary);
+            costs.TryGetValue(ruler, out int rulerOrdinary);
+            if (rulerOrdinary != selected.PayableOrdinaryCost || costs.Values.Any(value => value < 0))
+                throw new InvalidOperationException("InvalidOrdinaryPaymentPlan");
+            if (selected.PayableRulingCost > 0)
+                costs[ruler] = checked(rulerOrdinary + selected.PayableRulingCost);
+            return costs;
+        }
+
+        /// <summary>Only a deterministic council recipient may receive relief, and only when no full-price option exists.</summary>
+        internal static void ApplyLowInfluenceFallback(List<SettlementRulingEvaluation> rows, IReadOnlyList<Clan> highest)
+        {
+            if (rows.Any(row => row.Blocked == null))
+                return;
+            var council = rows.Where(row => highest.Contains(row.Candidate) && !row.IsOverride).ToArray();
+            if (council.Length == 0 || !council.Any(row => row.Blocked == "InsufficientInfluence") ||
+                council.Any(row => row.Blocked != "InsufficientInfluence" && row.Blocked != "AiRelativeLimit" && row.Blocked != "AiAbsoluteLimit"))
+                return;
+            var selected = council.OrderBy(row => (long)row.ListedOrdinaryCost + row.ListedRulingCost)
+                .ThenByDescending(row => row.Investment).ThenBy(row => row.Candidate.StringId, StringComparer.Ordinal).First();
+            var paid = FallbackPayment(selected.ListedOrdinaryCost, selected.ListedRulingCost, selected.Stock);
+            rows[rows.IndexOf(selected)] = new SettlementRulingEvaluation(selected.Candidate, false, selected.Investment,
+                selected.Raw, selected.ListedRulingCost, selected.ListedOrdinaryCost, selected.Stock, null, selected.Interest,
+                0, selected.BaselineRulingCost, paid.Ruling, paid.Ordinary, true,
+                selected.RoyalQuote, selected.RoyalPrivilege, selected.ResistanceContribution);
+        }
+
+        /// <summary>Spends only whole available influence, ordinary fee first; fractional stock is preserved.</summary>
+        internal static (int Ordinary, int Ruling) FallbackPayment(int ordinary, int ruling, double stock)
+        {
+            if (ordinary < 0 || ruling < 0 || double.IsNaN(stock) || double.IsInfinity(stock))
+                throw new ArgumentException("InvalidFallbackPayment");
+            long total = (long)ordinary + ruling;
+            long available = stock >= total ? total : (long)Math.Floor(Math.Max(0, stock));
+            int paidOrdinary = (int)Math.Min(ordinary, available);
+            return (paidOrdinary, (int)Math.Min(ruling, available - paidOrdinary));
         }
 
         /// <summary>Preserves legacy merit for native outcome consumers. Royal ranking uses political interest.</summary>
@@ -235,19 +308,17 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             if (election.EligibleVoters.Count == 1)
                 return (0, null, "SingleEligibleVoter");
 
-            int cost = Math.Max(0, election.Decision.GetInfluenceCost(outcome, vote.Voter, Weight(vote.VoteWeight)));
-            if (vote.Target == recipient)
-                return (cost, cost, "WinnerFull");
-
-            return vote.Voter.Leader.GetPerkValue(DefaultPerks.Charm.GoodNatured) ? (0, cost, "LoserGoodNaturedExempt") : (cost / 2, cost, "LoserHalf");
+            int cost = Math.Max(0, SettlementVoteQuoteModel.QuoteForSettlement(election.Decision, outcome, vote.Voter, vote.VoteWeight));
+            if (vote.VoteWeight == 4 && cost <= 0)
+                throw new InvalidOperationException("InvalidSettlementVoteQuote");
+            bool winner = vote.Target == recipient;
+            bool exempt = !winner && vote.Voter.Leader.GetPerkValue(DefaultPerks.Charm.GoodNatured);
+            return (OrdinaryPayment(cost, winner, exempt), cost, winner ? "WinnerFull" : exempt ? "LoserGoodNaturedExempt" : "LoserHalf");
         }
 
-        internal static Supporter.SupportWeights Weight(int weight) => weight switch
-        {
-            1 => Supporter.SupportWeights.SlightlyFavor,
-            2 => Supporter.SupportWeights.StronglyFavor,
-            3 => Supporter.SupportWeights.FullyPush,
-            _ => Supporter.SupportWeights.StayNeutral
-        };
+        /// <summary>Applies the existing winner/full, loser/half and GoodNatured exemption after tier pricing.</summary>
+        internal static int OrdinaryPayment(int baseCost, bool winner, bool goodNatured) =>
+            winner ? baseCost : goodNatured ? 0 : baseCost / 2;
+
     }
 }

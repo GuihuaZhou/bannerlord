@@ -144,7 +144,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         internal string VoteCost(Clan clan, int weight)
         {
             return _election?.RequiresPlayerVote == true && clan != null && Clan.PlayerClan != null && !IsResult
-                ? _election.Decision.GetInfluenceCostOfSupport(Clan.PlayerClan, SettlementResolutionModel.Weight(weight)).ToString()
+                ? _coordinator.GetPlayerVoteCost(_election, clan, weight).ToString()
                 : "";
         }
 
@@ -157,7 +157,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 Select(clan, 0);
                 return;
             }
-            if (!CanSelect(clan, 1) && !CanSelect(clan, 2) && !CanSelect(clan, 3))
+            if (!CanSelect(clan, 1) && !CanSelect(clan, 2) && !CanSelect(clan, 3) && !CanSelect(clan, 4))
                 return;
             ApplySelection(clan, _chosenWeights.TryGetValue(clan, out int weight) && CanSelect(clan, weight)
                 ? weight : 0);
@@ -417,12 +417,29 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
         private static string FormatCost(SettlementRulingEvaluation plan)
         {
-            var text = new TextObject("{=MP_ElectionRulingCost}Vote {VOTE} · Override {OVERRIDE} · Total {TOTAL}");
+            var text = new TextObject("{=MP_ElectionRulingCost}Vote {VOTE} · Ruling {RULING} · Total {TOTAL}");
             long cost = plan.TotalCost;
-            text.SetTextVariable("VOTE", plan.OrdinaryCost);
-            text.SetTextVariable("OVERRIDE", plan.OverrideCost);
+            text.SetTextVariable("VOTE", plan.PayableOrdinaryCost);
+            text.SetTextVariable("RULING", plan.PayableRulingCost);
             text.SetTextVariable("TOTAL", cost.ToString());
-            return text.ToString();
+            if (plan.IsLowInfluenceFallback)
+            {
+                var relief = new TextObject("{=MP_ElectionRulingRelief}No full-price choice is affordable. Confirm council settlement only: ordinary listed {ORDINARY}, ruling listed {LISTED}, ordinary relief {ORDINARY_RELIEF}, ruling relief {RELIEF}.");
+                relief.SetTextVariable("ORDINARY", plan.ListedOrdinaryCost);
+                relief.SetTextVariable("LISTED", plan.ListedRulingCost);
+                relief.SetTextVariable("ORDINARY_RELIEF", plan.OrdinaryRelief);
+                relief.SetTextVariable("RELIEF", plan.RulingRelief);
+                return text + "\n" + relief;
+            }
+            if (plan.Blocked != null)
+                return text + "\n" + Label(plan.Blocked == "KingOverrideDisallowed"
+                    ? "{=MP_ElectionKingOverrideBlocked}This decision does not permit overriding the council."
+                    : plan.Blocked == "InsufficientInfluence" ? "{=MP_ElectionInsufficientInfluence}Not enough influence."
+                    : "{=MP_ElectionUnavailableTerms}Unavailable: permission or influence requirements are not met.");
+            var reference = new TextObject("{=MP_ElectionRulingReference}Council baseline {BASELINE}; override increment {INCREMENT} (already included).");
+            reference.SetTextVariable("BASELINE", plan.BaselineRulingCost);
+            reference.SetTextVariable("INCREMENT", plan.IncrementalOverrideCost);
+            return text + "\n" + reference;
         }
 
         private void RefreshBindings()

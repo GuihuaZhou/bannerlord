@@ -13,7 +13,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Evaluates willingness and commits to the highest permitted payable tier once.</summary>
         internal SettlementClaimEvaluation Evaluate(SettlementClaimantDecision decision, Clan clan, SettlementClaimValue value) =>
             Evaluate(clan, value, clan.Influence, clan.Leader.GetTraitLevel(DefaultTraits.Calculating),
-                weight => decision.GetInfluenceCostOfSupport(clan, SettlementResolutionModel.Weight(weight)));
+                weight => SettlementVoteQuoteModel.QuoteForCommitment(decision, clan, weight));
 
         /// <summary>Evaluates explicit inputs with a native or fixture tier quote provider.</summary>
         internal SettlementClaimEvaluation Evaluate(Clan clan, SettlementClaimValue value, float influence, int calculating,
@@ -27,8 +27,8 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 return new SettlementClaimEvaluation(clan, value, influence, calculating, threshold, 0, 0,
                     SettlementClaimReason.ValueBelowThreshold, null, 0);
 
-            double limit = landless ? 100 : Math.Min(100, Math.Max(20, influence * Math.Min(0.5, value.ClanValue / 2000.0)));
-            int desired = limit >= 100 ? 3 : limit >= 60 ? 2 : 1;
+            double limit = landless ? SettlementVoteTierModel.MaxInvestment : Math.Min(SettlementVoteTierModel.MaxInvestment, Math.Max(20, influence * Math.Min(0.5, value.ClanValue / 2000.0)));
+            int desired = SettlementVoteTierModel.TierForLimit(limit);
             var attempts = new List<SettlementClaimQuoteAttempt>(desired);
             for (int weight = desired; weight > 0; weight--)
             {

@@ -49,6 +49,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 voters.FirstOrDefault(vote => vote.Voter == Clan)?.VoteWeight ?? 0);
             SupporterNames = string.Join(", ", voters.Select(vote => vote.Voter.Name.ToString()));
             OnPropertyChanged(nameof(SponsorWeightImagePath));
+            OnPropertyChanged(nameof(SponsorVoteWeight));
             OnPropertyChanged(nameof(SupporterNames));
             OnPropertyChanged(nameof(Description));
             OnPropertyChanged(nameof(InitialPercentage));
@@ -68,6 +69,11 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public bool IsRuling => !IsVoting;
         [DataSourceProperty] public string Light => _owner.TierLabel(Clan, 1);
         [DataSourceProperty] public string Strong => _owner.TierLabel(Clan, 2);
+        [DataSourceProperty] public string Fourth => _owner.TierLabel(Clan, 4);
+        [DataSourceProperty] public bool CanFourth => _owner.CanSelect(Clan, 4);
+        [DataSourceProperty] public bool SelectedFourth => IsSelected && _owner.SelectedWeight == 4;
+        [DataSourceProperty] public string SponsorVoteWeight => (_election.Votes.FirstOrDefault(vote => vote.Voter == Clan && vote.Target == Clan)?.VoteWeight ?? 0).ToString();
+        public void ExecuteFourth() => _owner.Select(Clan, 4);
         [DataSourceProperty] public string Full => _owner.TierLabel(Clan, 3);
         [DataSourceProperty] public bool CanLight => _owner.CanSelect(Clan, 1);
         [DataSourceProperty] public bool CanStrong => _owner.CanSelect(Clan, 2);
@@ -87,7 +93,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 (string.IsNullOrEmpty(Status) ? "" : "\n" + Status);
         [DataSourceProperty] public bool IsSelected => _owner.IsSelected(Clan);
         [DataSourceProperty] public bool CanBeChosen => _owner.ShowCandidates && (IsVoting && Clan != null
-            ? CanLight || CanStrong || CanFull : CanAward);
+            ? CanLight || CanStrong || CanFull || CanFourth : CanAward);
         [DataSourceProperty] public bool IsOptionForAbstain => Clan == null;
         [DataSourceProperty] public bool HasSponsor => Clan != null;
         [DataSourceProperty] public bool IsPlayerSupporter => IsVoting && _owner.ShowCandidates && Clan != null;
@@ -105,7 +111,9 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public string WinPercentageStr => Clan == null ? "" : $"{_owner.PreviewRate(Clan):0.#}%";
 
         [DataSourceProperty] public string CardBrush => IsOptionForAbstain ? "Kingdom.Voter.Abstain.Tuple" : "Kingdom.Voter.Tuple";
-        [DataSourceProperty] public int CurrentSupportWeightIndex => IsSelected ? _owner.SelectedWeight - 1 : -1;
+        /// <summary>Native OnLateUpdate switches on enum values 2/3/4, not zero-based indices; fourth tier uses its own button.</summary>
+        [DataSourceProperty] public int CurrentSupportWeightIndex => IsSelected && _owner.SelectedWeight >= 1 && _owner.SelectedWeight <= 3
+            ? (int)SettlementVoteTierModel.ToNativeCompatibilityWeight(_owner.SelectedWeight) : -1;
         [DataSourceProperty] public bool SelectedLight => IsSelected && _owner.SelectedWeight == 1;
         [DataSourceProperty] public bool SelectedStrong => IsSelected && _owner.SelectedWeight == 2;
         [DataSourceProperty] public bool SelectedFull => IsSelected && _owner.SelectedWeight == 3;
@@ -121,6 +129,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             OnPropertyChanged(nameof(SelectedLight));
             OnPropertyChanged(nameof(SelectedStrong));
             OnPropertyChanged(nameof(SelectedFull));
+            OnPropertyChanged(nameof(SelectedFourth));
             OnPropertyChanged(nameof(ShowStrength));
             OnPropertyChanged(nameof(IsPlayerSupporter));
             OnPropertyChanged(nameof(WinPercentage));

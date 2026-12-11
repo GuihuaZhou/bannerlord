@@ -30,6 +30,17 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                 foreach (var change in plan.Relations)
                     ReadRelationship(change, decision);
 
+                stage = "PaymentPreflight";
+                string payment = SettlementResolutionModel.CheckPayment(plan.Election, plan.Ruler, plan.Selected,
+                    plan.Ruler == Clan.PlayerClan);
+                if (payment != null)
+                {
+                    SettlementAllocationDiagnostics.ResolutionRejected(decision, payment);
+                    return false;
+                }
+
+                // The frozen Costs plan is authoritative. Native callbacks after this boundary may throw;
+                // never compensate, revise a fee, or replay a partially applied settlement.
                 beginWrites();
                 stage = "Transfer";
                 ChangeOwnerOfSettlementAction.ApplyByKingDecision(plan.Recipient.Leader, decision.Settlement);
@@ -47,6 +58,8 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                         throw new InvalidOperationException("PayerChangedDuringSettlement: " + cost.Key.Name);
 
                     float before = cost.Key.Influence;
+                    if (cost.Key == plan.Ruler && Math.Abs(before - plan.Selected.Stock) > 0.01)
+                        SettlementAllocationDiagnostics.BalanceChangedAfterPreflight(plan, before);
                     if (cost.Value > 0)
                         ChangeClanInfluenceAction.Apply(cost.Key, -cost.Value);
                     SettlementAllocationDiagnostics.Influence(plan, cost.Key, cost.Value, before,

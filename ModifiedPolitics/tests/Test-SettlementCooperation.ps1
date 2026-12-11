@@ -71,7 +71,7 @@ Assert-Near ($ideology.Invoke($null, [object[]]@($false,1,1,1))) 1.2
 $model = $assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementCooperationVoteModel', $true)
 $run = $model.GetMethods($static).Where({ $_.Name -eq 'Run' -and $_.GetParameters().Count -eq 4 })[0]
 $investment = $model.GetMethod('InvestmentLimit', $static)
-foreach ($case in @(@(100,150,1,15),@(100,150,1.4,21),@(100,150,0.6,9),@(500,100,1,75),@(1000,19.999,1,79.996),@(1000,60,1,100))) {
+foreach ($case in @(@(100,150,1,15),@(100,150,1.4,21),@(100,150,0.6,9),@(500,100,1,75),@(1000,19.999,1,79.996),@(1000,60,1,150))) {
     Assert-Near ($investment.Invoke($null, [object[]]@([double]$case[0],[double]$case[1],[double]$case[2]))) $case[3]
 }
 $boundaryCases = @(
@@ -79,14 +79,14 @@ $boundaryCases = @(
     @(200,30,1,24,1), @(1000,4.999,1,19.996,0), @(1000,5,1,20,1),
     @(1000,14.999,1,59.996,1), @(1000,15,1,60,2), @(1000,24.999,1,99.996,2),
     @(1000,25,1,100,3), @(500,37.5,1,75,2), @(500,100,1,75,2),
-    @(5000,5,1,100,3), @(10000,100,1.4,100,3)
+    @(5000,5,1,100,3), @(10000,100,1.4,150,4)
 )
 $nogorasCases = @(@(3339.7534,7.3836,1.1), @(7725.3765,4.0814,0.9), @(5264.0566,6.2812,0.9))
 foreach ($case in $boundaryCases) {
     Assert-Near ($investment.Invoke($null, [object[]]@([double]$case[0],[double]$case[1],[double]$case[2]))) $case[3]
 }
 foreach ($case in $nogorasCases) {
-    Assert-Near ($investment.Invoke($null, [object[]]@([double]$case[0],[double]$case[1],[double]$case[2]))) 100
+    Assert-Near ($investment.Invoke($null, [object[]]@([double]$case[0],[double]$case[1],[double]$case[2]))) ([Math]::Min([double]150, $case[0] * [Math]::Min(0.15,$case[1]/250) * $case[2]))
 }
 $payable = $model.GetMethod('PayableTier', $static)
 $discount = [Func[int,int]]{ param($weight) @(0,16,48,50)[$weight] }
@@ -95,7 +95,7 @@ if ($checked.Item1 -ne 2 -or $checked.Item2 -ne 48) { throw 'Discount changed th
 $irregular = [Func[int,int]]{ param($weight) @(0,16,0,101)[$weight] }
 $checked = $payable.Invoke($null, [object[]]@(3,[double]100,$irregular))
 if ($checked.Item1 -ne 1 -or $checked.Item2 -ne 16 -or !$checked.Item3) { throw 'Invalid quote was not recorded during downgrade.' }
-$checked = $payable.Invoke($null, [object[]]@(3,[double]60,[Func[int,int]]{ param($weight) @(0,16,48,80)[$weight] }))
+$checked = $payable.Invoke($null, [object[]]@(3,[double]60,[Func[int,int]]{ param($weight) @(0,16,48,80,120)[$weight] }))
 if ($checked.Item1 -ne 2 -or $checked.Item2 -ne 48 -or $checked.Item3) { throw 'Affordable lower quote was skipped.' }
 $checked = $payable.Invoke($null, [object[]]@(0,[double]100,[Func[int,int]]{ throw 'Zero tier requested a quote.' }))
 if ($checked.Item1 -ne 0 -or $checked.Item2 -ne 0 -or $checked.Item3) { throw 'Unexpected zero-tier quote.' }
@@ -114,7 +114,7 @@ $threatProvider = [System.Management.Automation.LanguagePrimitives]::ConvertTo({
     $relativePower = if ([object]::ReferenceEquals($candidate, $b)) { 5.0 } else { 1.0 }
     $threatCtor.Invoke([object[]]@([double]1, [double]$relativePower, 0, [double]1))
 }, $voterCtor.GetParameters()[6].ParameterType)
-$quote = [Func[int,int]]{ param($weight) @(0,20,60,100)[$weight] }
+$quote = [Func[int,int]]{ param($weight) @(0,20,60,100,150)[$weight] }
 $voterProvider = [System.Management.Automation.LanguagePrimitives]::ConvertTo({
     param($voter)
     $available = if ($script:secondVoterAbstains -and [object]::ReferenceEquals($voter, $y)) { 0.0 } else { 1000.0 }
@@ -138,9 +138,9 @@ function Assert-Sequence($expectedWeights, $expectedPriorWeight, $expectedPriorC
     "PASS single pass, weights=$weights prior=$prior total=$total"
 }
 $script:secondVoterAbstains = $false
-Assert-Sequence '3,3,3' '0,3,6' '0,1,2' 12
+Assert-Sequence '4,4,4' '0,4,8' '0,1,2' 15
 $script:secondVoterAbstains = $true
-Assert-Sequence '3,0,3' '0,3,3' '0,1,1' 9
+Assert-Sequence '4,0,4' '0,4,4' '0,1,1' 11
 
 $fixtureThreat = [System.Management.Automation.LanguagePrimitives]::ConvertTo({
     param($candidate)
@@ -160,7 +160,7 @@ $fixtureVoter = [System.Management.Automation.LanguagePrimitives]::ConvertTo({
     $voterCtor.Invoke([object[]]@([double]$case[0], $generosity, 0, 0, 0, 0, $fixtureThreat, $fixtureQuote))
 }, $run.GetParameters()[3].ParameterType)
 # Discounted native prices allow the fixture to observe every nominal tier.
-$fixtureQuote = [Func[int,int]]{ param($weight) @(0,16,48,80)[$weight] }
+$fixtureQuote = [Func[int,int]]{ param($weight) @(0,16,48,80,120)[$weight] }
 $fixtureCandidates = [TaleWorlds.CampaignSystem.Clan[]]@($b,$target)
 $script:replayNogoras = $false
 foreach ($case in $boundaryCases) {
