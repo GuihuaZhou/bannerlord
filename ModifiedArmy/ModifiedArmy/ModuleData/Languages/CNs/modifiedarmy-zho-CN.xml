@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" type="string">
   <tags>
     <tag language="简体中文" />
@@ -563,5 +563,8 @@
     <string id="ModifiedArmy_ExchangeReasonExecuted" text="执行成功" />
     <string id="MA_ArmyLifecycle" text="[军团记录] {LEADER}（{CLAN}，{KINGDOM}）：军团={ARMY}，事件={EVENT}，类型={TYPE}，目标={TARGET}，部队数={PARTIES}，影响力={INFLUENCE}，时间={TIME}，持续时间={DURATION}，原因={REASON}。" />
     <string id="MA_CreateWageCommit" text="{CLAN}的{LEADER}：工资额度提交遭拒。{DETAILS} 尝试：{ATTEMPT}。" />
+      <string id="ModifiedArmy_FiscalDailyOutcome" text="[财政日结] {CLAN_NAME}，第{DAY}日：预算={BUDGET}，实际工资={BEFORE0}→{AFTER0}，七日工资={BEFORE7}→{AFTER7}，已分配={ALLOCATED}，预留={RESERVED}，剩余缺口={NEED0}/{NEED7}，结果={REASON}。" />
+    <string id="ModifiedArmy_FiscalNativeDisband" text="[财政解散] {PARTY_NAME}（{CLAN_NAME}）：{REASON}。目的地和最终结算由本体生命周期负责，未提前计入工资节省。" />
+    <string id="ModifiedArmy_FiscalDailyInterrupted" text="[财政异常] {CLAN_NAME}：每日优化中断。保留已经提交的改动，不在同日重新启动优化。异常={ERROR}。" />
   </strings>
 </base>

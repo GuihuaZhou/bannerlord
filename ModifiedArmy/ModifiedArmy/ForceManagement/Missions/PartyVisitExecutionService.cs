@@ -229,11 +229,23 @@ namespace ModifiedArmy.ForceManagement.Missions
             PartyForceTask task,
             string operationId)
         {
+            if (!CampaignRecoveryCoordinator.CanMutateCampaignState() ||
+                !ClanFinancialOptimizationCoordinator.CanOperate(party?.ActualClan, party) ||
+                task.RequestedCount <= task.Progress)
+                return new PartyExchangeExecutionResult { ReasonCode = "FinancialTaskNoLongerExecutable" };
+            ModifiedArmy.PartyManagement.Finance.Services.ClanFinancialEvaluationService.RequestMilitaryEvaluation(
+                party.ActualClan, ModifiedArmy.PartyManagement.Finance.Contracts.MilitaryEvaluationReason.TaskCommitted, false);
+            WarRestDecision liveDecision = ForceManagementFacade.Current.WarRest.Evaluate(
+                ForceManagementFacade.Current.WarRestPlanning.BuildContext(party,
+                    ForceManagementFacade.Current.GetPartyTarget(party), false));
+            if (!liveDecision.IsApproved)
+                return new PartyExchangeExecutionResult { ReasonCode = "FinancialPressureRecoveredOrNoBenefit" };
             if (task.SourceKind == PartyForceSourceKind.Professional &&
                 task.TargetSettlement?.Town?.GarrisonParty != null)
             {
                 int requested = Math.Max(0,
                     task.RequestedCount - task.Progress);
+                requested = Math.Min(requested, liveDecision.ApprovedRegularDonationCount);
                 return ExecuteRosterPlan(party, task.TargetSettlement,
                     task.TargetSettlement.Town.GarrisonParty,
                     requested,
@@ -242,9 +254,7 @@ namespace ModifiedArmy.ForceManagement.Missions
             }
             PartyForceTargetResult target = ForceManagementFacade.Current
                 .GetPartyTarget(party);
-            WarRestDecision decision = ForceManagementFacade.Current.WarRest
-                .Evaluate(ForceManagementFacade.Current.WarRestPlanning
-                    .BuildContext(party, target, false));
+            WarRestDecision decision = liveDecision;
             FiefBatchTransferApproval approval = decision.CandidateFiefBatches
                 .FirstOrDefault(item => item.BatchId == task.SourceBatchId);
             PartyExchangeContext context = ForceManagementFacade.Current

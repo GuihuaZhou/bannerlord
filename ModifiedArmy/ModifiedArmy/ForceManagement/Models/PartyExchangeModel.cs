@@ -85,6 +85,14 @@ namespace ModifiedArmy.ForceManagement.Models
             }
 
             int allowed = context.RequestedCount;
+            if (fieldToGarrison && context.Purpose == PartyExchangePurpose.FinancialOptimization)
+            {
+                var batch = FiscalExchangeApproval.Transfer(source, settlement, allowed);
+                if (batch == null) return Reject(context, "NoUsefulFinancialTransfer");
+                var financialPlan = CreatePlan(context, PartyExchangeExecutorKind.MobileRosterTransfer);
+                financialPlan.SourceToDestination.Troops[batch.Troop] = new TroopExchangeAmount { Count = batch.Count, WoundedCount = 0 };
+                return Finish(context, financialPlan);
+            }
             int safeFieldSurplus = 0;
             int garrisonFreeSlots = 0;
             int safeGarrisonTransferOut = 0;
@@ -199,8 +207,8 @@ namespace ModifiedArmy.ForceManagement.Models
             foreach (var pair in incoming.Troops)
                 roster.AddToCounts(pair.Key, pair.Value.Count, false,
                     pair.Value.WoundedCount, 0, true, -1);
-            return Campaign.Current.Models.PartyWageModel
-                .GetTotalWage(destination, roster).RoundedResultNumber;
+            return FiefWageForecastModel.GetWage(destination, roster,
+                FiefWageForecastModel.GetExemptions(destination, 0));
         }
 
         private static int GetUnprotectedRegularCount(MobileParty party)
@@ -761,6 +769,18 @@ namespace ModifiedArmy.ForceManagement.Models
             bool forced = context.Purpose == PartyExchangePurpose.PartyDisbandment;
             bool financial = context.Purpose ==
                 PartyExchangePurpose.FinancialOptimization;
+            if (financial)
+            {
+                if (!FiscalExchangeApproval.SafeDestination(source, context.TargetSettlement)) return Reject(context, "UnsafeFinancialReturn");
+                var decision = ForceManagementFacade.Current.WarRest.Evaluate(ForceManagementFacade.Current.WarRestPlanning.BuildContext(
+                    source, ForceManagementFacade.Current.GetPartyTarget(source), false));
+                var exact = decision.CandidateFiefBatches.FirstOrDefault(x => x.BatchId == batchId);
+                if (exact == null || exact.ApprovedCount > context.RequestedCount) return Reject(context, "FinancialReturnNoLongerApproved");
+                var financialPlan = CreatePlan(context, PartyExchangeExecutorKind.FiefReturn);
+                financialPlan.FiefBatches = new[] { exact };
+                foreach (var row in exact.Troops.Troops) financialPlan.SourceToDestination.Troops[row.Key] = row.Value;
+                return Finish(context, financialPlan);
+            }
             FiefOperationScope scope = null;
             if (!forced && !financial && !manager.TryResolveOperationScope(
                 interaction, source, true, out scope))

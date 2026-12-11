@@ -1,0 +1,113 @@
+=== ModifiedArmy static release gate ===
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy.sln]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(13,5): warning : Environment variable 'BANNERLORD_GAME_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(14,5): warning : Environment variable 'BANNERLORD_STABLE_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(15,5): warning : Environment variable 'BANNERLORD_BETA_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Recruitment\Presentation\ClanPartyPrisonerRecruitmentPrefabExtension.cs(13,11): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Presentation\FiefManagementTroopSelectionPrefabExtension.cs(21,47): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Main.cs(93,27): warning CS0618: 鈥淯IExtender.UIExtender(string)鈥濆凡杩囨椂:鈥淯se UIExtender.Create(moduleName) if backwards compatibility is not a concern.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Main.cs(225,25): warning CS0618: 鈥淩einforcementMissionBehavior鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Models\FiefPartyManager.cs(55,44): warning CS0618: 鈥淩einforcementMission鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Models\FiefPartyManager.cs(78,59): warning CS0618: 鈥淩einforcementMission鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+
+宸叉垚鍔熺敓鎴愩€?
+
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy.sln]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(13,5): warning : Environment variable 'BANNERLORD_GAME_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(14,5): warning : Environment variable 'BANNERLORD_STABLE_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(15,5): warning : Environment variable 'BANNERLORD_BETA_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Recruitment\Presentation\ClanPartyPrisonerRecruitmentPrefabExtension.cs(13,11): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Presentation\FiefManagementTroopSelectionPrefabExtension.cs(21,47): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Main.cs(93,27): warning CS0618: 鈥淯IExtender.UIExtender(string)鈥濆凡杩囨椂:鈥淯se UIExtender.Create(moduleName) if backwards compatibility is not a concern.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Main.cs(225,25): warning CS0618: 鈥淩einforcementMissionBehavior鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Models\FiefPartyManager.cs(55,44): warning CS0618: 鈥淩einforcementMission鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Models\FiefPartyManager.cs(78,59): warning CS0618: 鈥淩einforcementMission鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+    11 涓鍛?
+    0 涓敊璇?
+
+宸茬敤鏃堕棿 00:00:01.98
+[PASS] ModifiedArmy build: Release build
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics.sln]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics.sln]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?
+C:\Program Files\dotnet\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3270: 鎵€鐢熸垚椤圭洰鐨勫鐞嗗櫒鏋舵瀯鈥淢SIL鈥濅笌寮曠敤鈥淐:\Users\zgh\.nuget\packages\bannerlord.mcm\5.11.3\lib\netstandard2.0\MCMv5.dll鈥濈殑澶勭悊鍣ㄦ灦鏋勨€淎MD64鈥濅笉鍖归厤銆傝繖绉嶄笉鍖归厤鍙兘浼氬鑷磋繍琛屾椂澶辫触銆傝鑰冭檻閫氳繃閰嶇疆绠＄悊鍣ㄦ洿鏀规偍鐨勯」鐩殑鐩爣澶勭悊鍣ㄦ灦鏋勶紝浠ヤ娇鎮ㄧ殑椤圭洰涓庡紩鐢ㄩ棿鐨勫鐞嗗櫒鏋舵瀯淇濇寔涓€鑷达紝鎴栬€呬负寮曠敤鍏宠仈涓€涓笌鎮ㄧ殑椤圭洰鐨勭洰鏍囧鐞嗗櫒鏋舵瀯鐩哥鐨勫鐞嗗櫒鏋舵瀯銆?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Program Files\dotnet\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3270: 鎵€鐢熸垚椤圭洰鐨勫鐞嗗櫒鏋舵瀯鈥淢SIL鈥濅笌寮曠敤鈥淪andBox.View鈥濈殑澶勭悊鍣ㄦ灦鏋勨€淎MD64鈥濅笉鍖归厤銆傝繖绉嶄笉鍖归厤鍙兘浼氬鑷磋繍琛屾椂澶辫触銆傝鑰冭檻閫氳繃閰嶇疆绠＄悊鍣ㄦ洿鏀规偍鐨勯」鐩殑鐩爣澶勭悊鍣ㄦ灦鏋勶紝浠ヤ娇鎮ㄧ殑椤圭洰涓庡紩鐢ㄩ棿鐨勫鐞嗗櫒鏋舵瀯淇濇寔涓€鑷达紝鎴栬€呬负寮曠敤鍏宠仈涓€涓笌鎮ㄧ殑椤圭洰鐨勭洰鏍囧鐞嗗櫒鏋舵瀯鐩哥鐨勫鐞嗗櫒鏋舵瀯銆?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Program Files\dotnet\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3270: 鎵€鐢熸垚椤圭洰鐨勫鐞嗗櫒鏋舵瀯鈥淢SIL鈥濅笌寮曠敤鈥淭aleWorlds.Engine鈥濈殑澶勭悊鍣ㄦ灦鏋勨€淎MD64鈥濅笉鍖归厤銆傝繖绉嶄笉鍖归厤鍙兘浼氬鑷磋繍琛屾椂澶辫触銆傝鑰冭檻閫氳繃閰嶇疆绠＄悊鍣ㄦ洿鏀规偍鐨勯」鐩殑鐩爣澶勭悊鍣ㄦ灦鏋勶紝浠ヤ娇鎮ㄧ殑椤圭洰涓庡紩鐢ㄩ棿鐨勫鐞嗗櫒鏋舵瀯淇濇寔涓€鑷达紝鎴栬€呬负寮曠敤鍏宠仈涓€涓笌鎮ㄧ殑椤圭洰鐨勭洰鏍囧鐞嗗櫒鏋舵瀯鐩哥鐨勫鐞嗗櫒鏋舵瀯銆?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(13,5): warning : Environment variable 'BANNERLORD_GAME_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(14,5): warning : Environment variable 'BANNERLORD_STABLE_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(15,5): warning : Environment variable 'BANNERLORD_BETA_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Presentation\FiefManagementTroopSelectionPrefabExtension.cs(21,47): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Recruitment\Presentation\ClanPartyPrisonerRecruitmentPrefabExtension.cs(13,11): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Main.cs(93,27): warning CS0618: 鈥淯IExtender.UIExtender(string)鈥濆凡杩囨椂:鈥淯se UIExtender.Create(moduleName) if backwards compatibility is not a concern.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Main.cs(225,25): warning CS0618: 鈥淩einforcementMissionBehavior鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Models\FiefPartyManager.cs(55,44): warning CS0618: 鈥淩einforcementMission鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Models\FiefPartyManager.cs(78,59): warning CS0618: 鈥淩einforcementMission鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Program Files\dotnet\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3270: 鎵€鐢熸垚椤圭洰鐨勫鐞嗗櫒鏋舵瀯鈥淢SIL鈥濅笌寮曠敤鈥淐:\Users\zgh\.nuget\packages\bannerlord.mcm\5.11.3\lib\netstandard2.0\MCMv5.dll鈥濈殑澶勭悊鍣ㄦ灦鏋勨€淎MD64鈥濅笉鍖归厤銆傝繖绉嶄笉鍖归厤鍙兘浼氬鑷磋繍琛屾椂澶辫触銆傝鑰冭檻閫氳繃閰嶇疆绠＄悊鍣ㄦ洿鏀规偍鐨勯」鐩殑鐩爣澶勭悊鍣ㄦ灦鏋勶紝浠ヤ娇鎮ㄧ殑椤圭洰涓庡紩鐢ㄩ棿鐨勫鐞嗗櫒鏋舵瀯淇濇寔涓€鑷达紝鎴栬€呬负寮曠敤鍏宠仈涓€涓笌鎮ㄧ殑椤圭洰鐨勭洰鏍囧鐞嗗櫒鏋舵瀯鐩哥鐨勫鐞嗗櫒鏋舵瀯銆?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(13,5): warning : Environment variable 'BANNERLORD_GAME_DIR' is not set! [D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(14,5): warning : Environment variable 'BANNERLORD_STABLE_DIR' is not set! [D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(15,5): warning : Environment variable 'BANNERLORD_BETA_DIR' is not set! [D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\KingdomFief\UI\KingdomFiefLayoutPatches.cs(85,11): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\SettlementEconomy\Presentation\SettlementPopulationPrefabExtension.cs(13,9): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\HeroOffices\UI\KingdomOfficePrefabExtensions.cs(65,59): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\HeroOffices\UI\KingdomOfficePrefabExtensions.cs(94,61): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\Main.cs(44,27): warning CS0618: 鈥淯IExtender.UIExtender(string)鈥濆凡杩囨椂:鈥淯se UIExtender.Create(moduleName) if backwards compatibility is not a concern.鈥?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+
+宸叉垚鍔熺敓鎴愩€?
+
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics.sln]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics.sln]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj : warning NU1900: 鑾峰彇鍖呮紡娲炴暟鎹椂鍑洪敊: 鏃犳硶鍔犺浇婧?https://api.nuget.org/v3/index.json 鐨勬湇鍔＄储寮曘€?
+C:\Program Files\dotnet\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3270: 鎵€鐢熸垚椤圭洰鐨勫鐞嗗櫒鏋舵瀯鈥淢SIL鈥濅笌寮曠敤鈥淐:\Users\zgh\.nuget\packages\bannerlord.mcm\5.11.3\lib\netstandard2.0\MCMv5.dll鈥濈殑澶勭悊鍣ㄦ灦鏋勨€淎MD64鈥濅笉鍖归厤銆傝繖绉嶄笉鍖归厤鍙兘浼氬鑷磋繍琛屾椂澶辫触銆傝鑰冭檻閫氳繃閰嶇疆绠＄悊鍣ㄦ洿鏀规偍鐨勯」鐩殑鐩爣澶勭悊鍣ㄦ灦鏋勶紝浠ヤ娇鎮ㄧ殑椤圭洰涓庡紩鐢ㄩ棿鐨勫鐞嗗櫒鏋舵瀯淇濇寔涓€鑷达紝鎴栬€呬负寮曠敤鍏宠仈涓€涓笌鎮ㄧ殑椤圭洰鐨勭洰鏍囧鐞嗗櫒鏋舵瀯鐩哥鐨勫鐞嗗櫒鏋舵瀯銆?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Program Files\dotnet\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3270: 鎵€鐢熸垚椤圭洰鐨勫鐞嗗櫒鏋舵瀯鈥淢SIL鈥濅笌寮曠敤鈥淪andBox.View鈥濈殑澶勭悊鍣ㄦ灦鏋勨€淎MD64鈥濅笉鍖归厤銆傝繖绉嶄笉鍖归厤鍙兘浼氬鑷磋繍琛屾椂澶辫触銆傝鑰冭檻閫氳繃閰嶇疆绠＄悊鍣ㄦ洿鏀规偍鐨勯」鐩殑鐩爣澶勭悊鍣ㄦ灦鏋勶紝浠ヤ娇鎮ㄧ殑椤圭洰涓庡紩鐢ㄩ棿鐨勫鐞嗗櫒鏋舵瀯淇濇寔涓€鑷达紝鎴栬€呬负寮曠敤鍏宠仈涓€涓笌鎮ㄧ殑椤圭洰鐨勭洰鏍囧鐞嗗櫒鏋舵瀯鐩哥鐨勫鐞嗗櫒鏋舵瀯銆?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Program Files\dotnet\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3270: 鎵€鐢熸垚椤圭洰鐨勫鐞嗗櫒鏋舵瀯鈥淢SIL鈥濅笌寮曠敤鈥淭aleWorlds.Engine鈥濈殑澶勭悊鍣ㄦ灦鏋勨€淎MD64鈥濅笉鍖归厤銆傝繖绉嶄笉鍖归厤鍙兘浼氬鑷磋繍琛屾椂澶辫触銆傝鑰冭檻閫氳繃閰嶇疆绠＄悊鍣ㄦ洿鏀规偍鐨勯」鐩殑鐩爣澶勭悊鍣ㄦ灦鏋勶紝浠ヤ娇鎮ㄧ殑椤圭洰涓庡紩鐢ㄩ棿鐨勫鐞嗗櫒鏋舵瀯淇濇寔涓€鑷达紝鎴栬€呬负寮曠敤鍏宠仈涓€涓笌鎮ㄧ殑椤圭洰鐨勭洰鏍囧鐞嗗櫒鏋舵瀯鐩哥鐨勫鐞嗗櫒鏋舵瀯銆?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(13,5): warning : Environment variable 'BANNERLORD_GAME_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(14,5): warning : Environment variable 'BANNERLORD_STABLE_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(15,5): warning : Environment variable 'BANNERLORD_BETA_DIR' is not set! [D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Presentation\FiefManagementTroopSelectionPrefabExtension.cs(21,47): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Recruitment\Presentation\ClanPartyPrisonerRecruitmentPrefabExtension.cs(13,11): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Main.cs(93,27): warning CS0618: 鈥淯IExtender.UIExtender(string)鈥濆凡杩囨椂:鈥淯se UIExtender.Create(moduleName) if backwards compatibility is not a concern.鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Main.cs(225,25): warning CS0618: 鈥淩einforcementMissionBehavior鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Models\FiefPartyManager.cs(55,44): warning CS0618: 鈥淩einforcementMission鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\Fief\Models\FiefPartyManager.cs(78,59): warning CS0618: 鈥淩einforcementMission鈥濆凡杩囨椂:鈥淟egacy save compatibility only鈥?[D:\workspace\bannerlord\ModifiedArmy\ModifiedArmy\ModifiedArmy.csproj]
+C:\Program Files\dotnet\sdk\10.0.405\Microsoft.Common.CurrentVersion.targets(2453,5): warning MSB3270: 鎵€鐢熸垚椤圭洰鐨勫鐞嗗櫒鏋舵瀯鈥淢SIL鈥濅笌寮曠敤鈥淐:\Users\zgh\.nuget\packages\bannerlord.mcm\5.11.3\lib\netstandard2.0\MCMv5.dll鈥濈殑澶勭悊鍣ㄦ灦鏋勨€淎MD64鈥濅笉鍖归厤銆傝繖绉嶄笉鍖归厤鍙兘浼氬鑷磋繍琛屾椂澶辫触銆傝鑰冭檻閫氳繃閰嶇疆绠＄悊鍣ㄦ洿鏀规偍鐨勯」鐩殑鐩爣澶勭悊鍣ㄦ灦鏋勶紝浠ヤ娇鎮ㄧ殑椤圭洰涓庡紩鐢ㄩ棿鐨勫鐞嗗櫒鏋舵瀯淇濇寔涓€鑷达紝鎴栬€呬负寮曠敤鍏宠仈涓€涓笌鎮ㄧ殑椤圭洰鐨勭洰鏍囧鐞嗗櫒鏋舵瀯鐩哥鐨勫鐞嗗櫒鏋舵瀯銆?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(13,5): warning : Environment variable 'BANNERLORD_GAME_DIR' is not set! [D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(14,5): warning : Environment variable 'BANNERLORD_STABLE_DIR' is not set! [D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+C:\Users\zgh\.nuget\packages\bannerlord.buildresources\1.1.0.129\build\Basic.targets(15,5): warning : Environment variable 'BANNERLORD_BETA_DIR' is not set! [D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\KingdomFief\UI\KingdomFiefLayoutPatches.cs(85,11): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\SettlementEconomy\Presentation\SettlementPopulationPrefabExtension.cs(13,9): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\HeroOffices\UI\KingdomOfficePrefabExtensions.cs(65,59): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\HeroOffices\UI\KingdomOfficePrefabExtensions.cs(94,61): warning CS0618: 鈥淧refabExtensionInsertPatch鈥濆凡杩囨椂:鈥淯se Prefabs2.PrefabExtensionInsertPatch instead.鈥?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\Main.cs(44,27): warning CS0618: 鈥淯IExtender.UIExtender(string)鈥濆凡杩囨椂:鈥淯se UIExtender.Create(moduleName) if backwards compatibility is not a concern.鈥?[D:\workspace\bannerlord\ModifiedPolitics\ModifiedPolitics\ModifiedPolitics.csproj]
+    25 涓鍛?
+    0 涓敊璇?
+
+宸茬敤鏃堕棿 00:00:22.94
+[PASS] ModifiedPolitics build: Release build
+[PASS] No module dependency cycle: Army has no compile/manifest dependency on Politics
+[PASS] Politics integration direction: Politics remains the integration owner
+[PASS] Legacy reinforcement SaveId: SaveId 8
+[PASS] Transport component SaveId: SaveId 9
+[FAIL] Protected files: No changes since 72ef039
+[PASS] Retired architecture references: No active references
+[PASS] Supply behavior roster writes: Roster mutations remain in SupplyCargoService
+[PASS] AI behavior duplicate helpers: Persistence/coordinator/visit services are authoritative
+[PASS] Garrison behavior finance writes: Execution service owns expense and budget commits
+D:\workspace\bannerlord\ModifiedArmy\tools\Test-ArchitectureReleaseGate.ps1 : Architecture release gate failed: Protect
+ed files
+所在位置 D:\workspace\bannerlord\ModifiedArmy\tools\Test-ArchitectureReleaseGate.ps1:82 字符: 9
++         Write-Error ("Architecture release gate failed: " +
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,Test-ArchitectureReleaseGate.ps1
+ 
+D:\workspace\bannerlord\ModifiedArmy\tools\Invoke-ReleaseValidation.ps1 : Static release gate failed with exit code 1.
+所在位置 D:\workspace\bannerlord\ModifiedArmy\tools\Invoke-ReleaseValidation.ps1:11 字符: 5
++     Write-Error "Static release gate failed with exit code $LASTEXITC ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,Invoke-ReleaseValidation.ps1
+ 

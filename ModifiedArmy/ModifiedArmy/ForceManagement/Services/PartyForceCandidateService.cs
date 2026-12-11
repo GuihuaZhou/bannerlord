@@ -1,3 +1,4 @@
+// Force candidate presentation reads live sources and revalidates existing fiscal tasks; new fiscal intent requires daily coordinator authorization.
 using HarmonyLib;
 using ModifiedArmy.ForceManagement.Behaviors;
 using ModifiedArmy.ForceManagement.Contracts;
@@ -63,11 +64,9 @@ namespace ModifiedArmy.ForceManagement.Services
                 CurrentTask = currentTask,
                 ForceTarget = target,
                 IsAtFormalWar = atWar,
-                WarRest = ForceManagementFacade.Current.WarRest.Evaluate(
-                    ForceManagementFacade.Current.WarRestPlanning.BuildContext(
-                        party,
-                        target,
-                        isProtected)),
+                WarRest = currentTask?.Intent == PartyForceIntent.WarRest
+                    ? ForceManagementFacade.Current.WarRest.Evaluate(ForceManagementFacade.Current.WarRestPlanning.BuildContext(party, target, isProtected))
+                    : new WarRestDecision { ReasonCode = "DailyAuthorizationRequired" },
                 PeaceDemobilization = peace,
                 PeaceDestinations = peaceDestinations,
                 IsExistingPeaceDemobilizationRoute = continuingPeace,
@@ -512,6 +511,8 @@ namespace ModifiedArmy.ForceManagement.Services
                 Clan = party?.ActualClan,
                 OperatingFunds = RecruitmentBudget.GetOperatingFunds(party),
                 CurrentDailyWage = party == null ? 0f : party.TotalWage,
+                RequiredActualSaving = FiscalExchangeApproval.Needs(party).Item1,
+                RequiredForecastSaving = FiscalExchangeApproval.Needs(party).Item2,
                 AvailableRecruitmentBudget = party == null
                     ? 0f
                     : AiRecruitmentFinancialModel
@@ -519,7 +520,7 @@ namespace ModifiedArmy.ForceManagement.Services
             };
 
         /// <summary>Protects parties controlled by higher-priority game systems.</summary>
-        private static bool IsProtected(MobileParty party) => party == null ||
+        internal static bool IsProtected(MobileParty party) => party == null ||
             party == MobileParty.MainParty || !party.IsLordParty ||
             party.IsDisbanding || party.Army != null || party.MapEvent != null ||
             party.TargetParty != null || party.ShortTermTargetParty != null ||

@@ -33,6 +33,14 @@ internal static class NativeContractTests
         Console.WriteLine("PASS: native spawn gate precedes receiver and argument loads, including the loop back-edge");
         Console.WriteLine("CreateArmy: " + AccessTools.Method(typeof(Kingdom), "CreateArmy"));
         Console.WriteLine("ArmyDispersed: " + typeof(CampaignEvents).GetProperty("ArmyDispersed").PropertyType);
+        var start = AccessTools.Method(typeof(TaleWorlds.CampaignSystem.Actions.DisbandPartyAction), "StartDisband",
+            new[] { typeof(TaleWorlds.CampaignSystem.Party.MobileParty) });
+        if (start == null || !start.IsStatic || start.ReturnType != typeof(void)) throw new Exception("Native StartDisband contract changed");
+        var startIL = PatchProcessor.GetOriginalInstructions(start);
+        Console.WriteLine("PASS: installed native " + start + "; body=" + string.Join(" | ", startIL.Select(x => x.ToString())));
+        var wage = AccessTools.PropertyGetter(typeof(TaleWorlds.CampaignSystem.Party.MobileParty), "TotalWage");
+        if (wage.ReturnType != typeof(int)) throw new Exception("Native wage is no longer integer");
+        Console.WriteLine("PASS: native TotalWage IL=" + string.Join(" | ", PatchProcessor.GetOriginalInstructions(wage).Select(x => x.ToString())));
         var dispersion = PatchProcessor.GetOriginalInstructions(AccessTools.Method(typeof(Army), "DisperseInternal"));
         Console.WriteLine("Native army dispersion calls: " + string.Join(", ", dispersion
             .Where(op => op.operand is MethodInfo).Select(op => ((MethodInfo)op.operand).Name)));

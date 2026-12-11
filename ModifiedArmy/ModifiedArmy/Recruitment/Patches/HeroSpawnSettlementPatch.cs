@@ -45,8 +45,7 @@ namespace ModifiedArmy.Recruitment.Patches
         /// <summary>Pure read shared by the entry gate and each native loop iteration.</summary>
         internal static bool CanSpawn(Clan clan) =>
             !ClanFinancialEvaluationService.IsManagedClan(clan) || clan.IsRebelClan ||
-            ClanFinancialEvaluationService.GetUnallocatedWageBudget(clan)
-                >= ClanMilitaryManagementModel.NewPartyInitialWageLimit;
+            ClanFinancialEvaluationService.CanCreateManagedParty(clan);
 
         /// <summary>Checks the native call shape before injecting a stack-balanced loop gate and read-only observations.</summary>
         [HarmonyTranspiler]

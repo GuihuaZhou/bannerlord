@@ -1,0 +1,2 @@
+PASS: production spawn Prefix/transpiler generated successfully on 4.0.30319.42000 with D:\Steam\steamapps\workshop\content\261550\2859188632\bin\Win64_Shipping_Client\0Harmony.dll
+Native spawn patch CLR 4 generation PASS; game startup/save validation remains separate.

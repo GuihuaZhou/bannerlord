@@ -1,3 +1,4 @@
+// Fiscal route snapshots read real serving batches/bindings; unified tasks own movement and the exchange service owns all resource commits.
 using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.ForceManagement.Behaviors;
 using ModifiedArmy.ForceManagement.Transport;
@@ -45,16 +46,15 @@ namespace ModifiedArmy.ForceManagement.Services
             int localSafe = Math.Max(0,
                 (partyAllocation?.ApprovedLimit ?? 0) * 9 / 10);
             int requiredActual = ownsGlobalOptimization
-                ? AllocateClanDeficit(party, military,
-                    military.RequiredActualSaving, false)
+                ? Math.Max(0, ClanFinancialOptimizationCoordinator.ReadClan(party.ActualClan).Actual - ClanMilitaryManagementModel.SafeTarget(military.Budget))
                 : hasLocalPressure
                     ? Math.Max(0, (party?.TotalWage ?? 0) - localSafe)
                     : 0;
             int partyForecast = partyAllocation?.Input?.ForecastWage7 ??
                 (party?.TotalWage ?? 0);
+            if (party != null) partyForecast = FiefWageForecastModel.GetForecastWage7(party, out _);
             int requiredForecast = ownsGlobalOptimization
-                ? AllocateClanDeficit(party, military,
-                    military.RequiredForecastSaving, true)
+                ? Math.Max(0, ClanFinancialOptimizationCoordinator.ReadClan(party.ActualClan).Forecast - ClanMilitaryManagementModel.SafeTarget(military.Budget))
                 : hasLocalPressure
                     ? Math.Max(0, partyForecast - localSafe)
                     : 0;
@@ -253,49 +253,6 @@ namespace ModifiedArmy.ForceManagement.Services
         {
             float overdue = item.ServiceDays >= item.FreeWageDays ? 100f : 0f;
             return overdue + item.ServiceDays - item.Distance * 0.05f;
-        }
-
-        /// <summary>
-        /// Splits one frozen clan deficit across all field parties by their
-        /// exact current/forecast wage. Stable largest-remainder assignment
-        /// guarantees that the clan deficit is consumed once, not once per
-        /// party, while each party retains its own executable manifests.
-        /// </summary>
-        private static int AllocateClanDeficit(MobileParty party,
-            ClanMilitaryManagementPlan plan, int deficit, bool forecast)
-        {
-            if (party == null || plan?.Allocations == null || deficit <= 0)
-                return 0;
-            var fields = plan.Allocations
-                .Where(item => item.Input?.Party != null &&
-                    !item.Input.IsGarrison &&
-                    ManagedPartyPolicy.IsModManagedAiParty(item.Input.Party))
-                .Select(item => new
-                {
-                    Party = item.Input.Party,
-                    Wage = Math.Max(0, forecast
-                        ? item.Input.ForecastWage7
-                        : item.Input.ActualWage)
-                }).Where(item => item.Wage > 0)
-                .OrderBy(item => item.Party.StringId, StringComparer.Ordinal)
-                .ToList();
-            long total = fields.Sum(item => (long)item.Wage);
-            if (total <= 0) return 0;
-            int assigned = 0;
-            foreach (var item in fields)
-            {
-                int share = (int)((long)deficit * item.Wage / total);
-                if (item.Party == party) assigned = share;
-            }
-            int remainder = deficit - fields.Sum(item =>
-                (int)((long)deficit * item.Wage / total));
-            foreach (var item in fields
-                .OrderByDescending(item =>
-                    ((long)deficit * item.Wage) % total)
-                .ThenBy(item => item.Party.StringId, StringComparer.Ordinal)
-                .Take(remainder))
-                if (item.Party == party) assigned++;
-            return assigned;
         }
 
         /// <summary>Returns the current campaign day.</summary>

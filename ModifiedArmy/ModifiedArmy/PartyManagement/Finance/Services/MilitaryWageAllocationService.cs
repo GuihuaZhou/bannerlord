@@ -44,7 +44,9 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
                 return false;
             }
             if (Reservations.TryGetValue(attemptId, out reservation))
-                return reservation.Clan == clan && !reservation.Converted;
+                return reservation.Clan == clan && !reservation.Converted &&
+                    ClanFinancialEvaluationService.CanCreateManagedParty(clan, reservation.Amount);
+            if (!ClanFinancialEvaluationService.CanCreateManagedParty(clan)) return false;
             if (available < ClanMilitaryManagementModel.NewPartyInitialWageLimit)
             {
                 ClanMilitaryFinanceDiagnostics.LogCreationRejected(clan,

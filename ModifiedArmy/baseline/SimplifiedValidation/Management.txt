@@ -1,0 +1,9 @@
+[PASS] Threshold strictness: 80/90 boundaries use strict greater-than
+[PASS] Growth rounding: ceil(1.1*4000)=4400
+[PASS] Unique wage writer: foreign writers=0
+[PASS] Upgrade execution gate: unified 90% pressure gate is enforced
+[PASS] Finance file diagnostics: missing=
+[PASS] Dead configuration removed: no legacy target/WarRest XML
+PASS: 54 production policy assertions (not campaign/save acceptance)
+[PASS] Production C# behavior tests: exit=0
+Clan military management static tests PASS.

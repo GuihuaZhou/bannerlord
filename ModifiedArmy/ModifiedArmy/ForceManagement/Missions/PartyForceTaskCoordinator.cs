@@ -1,3 +1,4 @@
+// Unified force tasks: this coordinator owns task identity/version and movement intent; fiscal authorization comes only from native daily finance.
 using ModifiedArmy.ForceManagement.Behaviors;
 using ModifiedArmy.ForceManagement.Contracts;
 using ModifiedArmy.ForceManagement.Diagnostics;
@@ -34,6 +35,23 @@ namespace ModifiedArmy.ForceManagement.Missions
             bool randomGateOpen)
         {
             PartyForceTask current = FindTask(party);
+            if (current?.Intent == PartyForceIntent.WarRest)
+            {
+                // Fiscal tasks are selected only by the native daily coordinator.
+                // Arrival revalidates their remaining count and exact live benefit.
+                if (!PartyForceCandidateService.IsProtected(party))
+                {
+                    var rest = ForceManagementFacade.Current.WarRest.Evaluate(ForceManagementFacade.Current.WarRestPlanning.BuildContext(
+                        party, ForceManagementFacade.Current.GetPartyTarget(party), false));
+                    if (!rest.IsApproved)
+                    {
+                        ReleaseOwnedMovementOrder(party, current);
+                        current.Status = PartyForceTaskStatus.Cancelled;
+                        current.ReasonCode = "FinancialPressureRecoveredOrNoBenefit";
+                    }
+                }
+                return new PartyForcePlan { Task = current, ReasonCode = "ContinueApprovedFinancialTask" };
+            }
             if (current?.Status == PartyForceTaskStatus.Suspended)
             {
                 if (current != null)
@@ -73,6 +91,21 @@ namespace ModifiedArmy.ForceManagement.Missions
                 task.Status == PartyForceTaskStatus.Cancelled ||
                 (task.Status != PartyForceTaskStatus.Suspended &&
                     today - task.LastValidatedDay > 7));
+        }
+
+        /// <summary>Registers a daily-approved fiscal intent through the existing task owner/version path.</summary>
+        internal bool TryRegisterApprovedFinancialTask(MobileParty party, WarRestDecision decision)
+        {
+            if (!ModifiedArmy.PartyManagement.Finance.Services.ClanFinancialEvaluationService.IsDailyAuthorized(party?.ActualClan) ||
+                decision?.IsApproved != true || PartyForceCandidateService.IsProtected(party)) return false;
+            var current = FindTask(party);
+            if (current?.Intent == PartyForceIntent.WarRest) return true;
+            var context = _candidates.BuildContext(party, current, false);
+            context.WarRest = decision;
+            var plan = ForceManagementFacade.Current.ForcePlanning.BuildDailyPlan(context);
+            if (plan?.Task?.Intent != PartyForceIntent.WarRest) return false;
+            ApplyLivePlan(party, current, plan, context.Today);
+            return true;
         }
 
         public PartyForceTask FindTask(MobileParty party) => _tasks()

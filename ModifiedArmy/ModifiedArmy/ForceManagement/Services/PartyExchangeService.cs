@@ -143,6 +143,8 @@ namespace ModifiedArmy.ForceManagement.Services
                 return "BidirectionalSwapDisabled";
             if (plan.SourceToDestination.TotalCount <= 0)
                 return "EmptyManifest";
+            if (plan.Purpose == PartyExchangePurpose.FinancialOptimization && !FiscalExchangeApproval.Validate(plan))
+                return "FinancialBenefitOrSafetyChanged";
             string boundary = ValidateRosterBoundaries(plan);
             if (boundary != "Valid") return boundary;
             return "Valid";
@@ -237,6 +239,9 @@ namespace ModifiedArmy.ForceManagement.Services
                     destination.Party.NumberOfAllMembers);
             int moved = 0;
             string failure = null;
+            bool fiscal = plan.Purpose == PartyExchangePurpose.FinancialOptimization;
+            bool recoveryRequired = false;
+            int observedPlaced = 0;
             foreach (var pair in plan.SourceToDestination.Troops
                 .OrderBy(item => item.Key.StringId, StringComparer.Ordinal))
             {
@@ -274,8 +279,14 @@ namespace ModifiedArmy.ForceManagement.Services
                     if (sourceBefore - sourceAfter != count ||
                         destinationAfter - destinationBefore != count)
                     {
+                        if (fiscal)
+                        {
+                            moved += Math.Max(0, sourceBefore - sourceAfter);
+                            observedPlaced += Math.Max(0, destinationAfter - destinationBefore);
+                            recoveryRequired = true;
+                        }
                         failure = "RosterConservationMismatch";
-                        ModLogger.FileError(string.Format(
+                        if (!fiscal || RecruitmentLogFilter.ShouldLog(source)) ModLogger.FileError(string.Format(
                             "Party transfer stopped after an inconsistent " +
                             "unit: troop={0}, requested={1}, sourceDelta={2}, " +
                             "destinationDelta={3}, operation={4}.", troop.Name,
@@ -285,18 +296,33 @@ namespace ModifiedArmy.ForceManagement.Services
                         break;
                     }
                     moved += count;
+                    if (fiscal) observedPlaced += count;
                 }
                 catch (Exception exception)
                 {
+                    if (fiscal)
+                    {
+                        // Callbacks can throw after either write. Preserve observed progress,
+                        // keep the existing journal/task recovery contract, and never replay it.
+                        moved += Math.Max(0, sourceBefore - source.MemberRoster.GetTroopCount(troop));
+                        observedPlaced += Math.Max(0, destination.MemberRoster.GetTroopCount(troop) - destinationBefore);
+                        recoveryRequired = true;
+                    }
                     failure = "UnexpectedTransferException:" +
                         exception.GetType().Name;
-                    ModLogger.FileError(string.Format(
+                    if (!fiscal || RecruitmentLogFilter.ShouldLog(source)) ModLogger.FileError(string.Format(
                         "Party transfer stopped after an exception: troop={0}, " +
                         "completed={1}, operation={2}, stage=RosterWrite, " +
                         "exception={3}.", troop.Name, moved,
                         plan.OperationId, exception));
                     break;
                 }
+            }
+            if (fiscal && recoveryRequired)
+            {
+                var partial = Result(TransferCommitStatus.RecoveryRequired, failure ?? "ObservedPartialFinancialTransfer", moved);
+                partial.PlacedCount = observedPlaced;
+                return partial;
             }
             return moved <= 0
                 ? Result(TransferCommitStatus.Rejected,
@@ -388,7 +414,7 @@ namespace ModifiedArmy.ForceManagement.Services
                 .GetCampaignBehavior<FiefPartyManager>();
             if (approval == null || source == null || manager == null)
                 return Result(false, "InvalidFiefReturnPlan", 0);
-            Settlement interaction = plan.Destination?.Settlement;
+            Settlement interaction = plan.Purpose == PartyExchangePurpose.FinancialOptimization ? plan.TargetSettlement : plan.Destination?.Settlement;
             if (plan.Purpose != PartyExchangePurpose.PartyDisbandment &&
                 plan.Purpose != PartyExchangePurpose.FinancialOptimization &&
                 (source.CurrentSettlement != interaction ||
@@ -401,7 +427,9 @@ namespace ModifiedArmy.ForceManagement.Services
                 approval.SourceFief,
                 approval.BatchId,
                 approval.ApprovedCount,
-                plan.Purpose);
+                plan.Purpose,
+                plan.Purpose == PartyExchangePurpose.FinancialOptimization
+                    ? approval.Troops.Troops.ToDictionary(x => x.Key, x => x.Value.Count) : null);
             if (returned.ActualReturnedCount <= 0)
                 return Result(
                     false,
@@ -637,8 +665,8 @@ namespace ModifiedArmy.ForceManagement.Services
             foreach (var pair in incoming.Troops)
                 roster.AddToCounts(pair.Key, pair.Value.Count, false,
                     pair.Value.WoundedCount, 0, true, -1);
-            return Campaign.Current.Models.PartyWageModel
-                .GetTotalWage(destination, roster).RoundedResultNumber;
+            return FiefWageForecastModel.GetWage(destination, roster,
+                FiefWageForecastModel.GetExemptions(destination, 0));
         }
 
     }

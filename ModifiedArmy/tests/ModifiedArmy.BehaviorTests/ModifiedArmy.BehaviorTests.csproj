@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Nullable>disable</Nullable>
-  </PropertyGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\ModifiedArmy\ForceManagement\Models\MilitaryPersonnelOptimizationModel.cs" Link="Production\MilitaryPersonnelOptimizationModel.cs" />
-    <Compile Include="..\..\ModifiedArmy\PartyManagement\Finance\Models\FiscalSmoothingModel.cs" Link="Production\FiscalSmoothingModel.cs" />
+    <Compile Include="../../ModifiedArmy/ForceManagement/Models/FinancialPersonnelPolicy.cs" Link="Production/FinancialPersonnelPolicy.cs" />
+    <Compile Include="../../ModifiedArmy/PartyManagement/Finance/Models/FiscalSmoothingModel.cs" Link="Production/FiscalSmoothingModel.cs" />
+    <Compile Include="../../ModifiedArmy/PartyManagement/Finance/Models/ClanMilitaryManagementModel.cs" Link="Production/ClanMilitaryManagementModel.cs" />
+    <Compile Include="../../ModifiedArmy/PartyManagement/Finance/Contracts/ClanMilitaryManagementContracts.cs" Link="Production/ClanMilitaryManagementContracts.cs" />
+    <Compile Include="../../ModifiedArmy/PartyManagement/Finance/Contracts/ClanFiscalSnapshot.cs" Link="Production/ClanFiscalSnapshot.cs" />
+    <Reference Include="TaleWorlds.CampaignSystem"><HintPath>D:/Steam/steamapps/common/Mount &amp; Blade II Bannerlord/bin/Win64_Shipping_Client/TaleWorlds.CampaignSystem.dll</HintPath></Reference>
+    <Reference Include="TaleWorlds.ObjectSystem"><HintPath>D:/Steam/steamapps/common/Mount &amp; Blade II Bannerlord/bin/Win64_Shipping_Client/TaleWorlds.ObjectSystem.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

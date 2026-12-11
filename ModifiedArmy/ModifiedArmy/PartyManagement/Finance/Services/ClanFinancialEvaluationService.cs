@@ -30,6 +30,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
             public int GrowthDay = int.MinValue;
             public readonly HashSet<string> GrownParties = new HashSet<string>();
             public bool InProgress;
+            public bool InDailyRun;
             public bool Pending;
             public MilitaryEvaluationReason PendingReason;
             public bool PendingFiscalRefresh;
@@ -47,6 +48,50 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
         private static Dictionary<string, int> FiscalSampleDayLedger =
             new Dictionary<string, int>();
         private static bool MigrateLimits;
+        private static Dictionary<string, int> OptimizationDays = new Dictionary<string, int>();
+        private static Dictionary<string, int> GlobalPressure = new Dictionary<string, int>();
+        private static Dictionary<string, int> LocalPressure = new Dictionary<string, int>();
+
+        internal static void AttachManagementState(Dictionary<string, int> days,
+            Dictionary<string, int> global, Dictionary<string, int> local)
+        {
+            OptimizationDays = days; GlobalPressure = global; LocalPressure = local;
+        }
+
+        /// <summary>Only the native financial prefix authorizes a daily resource-changing run.</summary>
+        internal static void RunNativeDailyEvaluation(Clan clan)
+        {
+            if (!IsManagedClan(clan)) return;
+            var state = GetState(clan);
+            int day = (int)Math.Floor(CampaignTime.Now.ToDays);
+            if (!ClanMilitaryManagementModel.CanStartDaily(
+                Campaign.Current?.GetCampaignBehavior<ModifiedArmy.ForceManagement.Behaviors.CampaignRecoveryCoordinator>()?.IsReady == true,
+                true, state.InProgress, day, OptimizationDays.TryGetValue(clan.StringId, out int last) ? (int?)last : null))
+            {
+                RequestMilitaryEvaluation(clan, MilitaryEvaluationReason.Daily, false);
+                return;
+            }
+            EvaluateCore(clan, MilitaryEvaluationReason.Daily, true, true, true, true, true);
+        }
+
+        internal static bool IsDailyAuthorized(Clan clan) => clan != null &&
+            States.TryGetValue(clan, out var state) && state.InProgress && state.InDailyRun &&
+            OptimizationDays.TryGetValue(clan.StringId, out int day) && day == (int)CampaignTime.Now.ToDays;
+
+        /// <summary>Pure gate shared by spawn discovery and formal reservation.</summary>
+        internal static bool CanCreateManagedParty(Clan clan, int ownedReservation = 0)
+        {
+            var fiscal = TryReadFiscal(clan);
+            var previous = TryReadMilitary(clan);
+            if (fiscal?.IsValid != true || previous == null ||
+                Campaign.Current?.GetCampaignBehavior<ModifiedArmy.ForceManagement.Behaviors.CampaignRecoveryCoordinator>()?.IsReady != true ||
+                Campaign.Current.GetCampaignBehavior<ModifiedArmy.ForceManagement.Behaviors.FinancialDisbandBehavior>()?.HasActiveForClan(clan) == true) return false;
+            var live = ClanMilitaryManagementModel.Plan(CaptureInputs(clan), fiscal,
+                MilitaryWageAllocationService.GetReserved(clan), null, false, previous.RequiresGlobalOptimization,
+                new HashSet<string>(previous.LocalPressureParties.Select(x => x.StableId)), false);
+            return !live.RequiresGlobalOptimization && !live.RequiresLocalOptimization &&
+                (long)GetUnallocatedWageBudget(clan) + Math.Max(0, ownedReservation) >= ClanMilitaryManagementModel.NewPartyInitialWageLimit;
+        }
 
         public static void ResetRuntimeState()
         {
@@ -56,6 +101,9 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
             SmoothedExpensesLedger = new Dictionary<string, float>();
             FiscalSampleDayLedger = new Dictionary<string, int>();
             MigrateLimits = false;
+            OptimizationDays = new Dictionary<string, int>();
+            GlobalPressure = new Dictionary<string, int>();
+            LocalPressure = new Dictionary<string, int>();
             MilitaryWageAllocationService.ResetRuntimeState();
         }
 
@@ -105,7 +153,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
         private static ClanMilitaryManagementPlan EvaluateCore(Clan clan,
             MilitaryEvaluationReason reason, bool refreshFiscal,
             bool advanceSample, bool allowDailyGrowth,
-            bool allowFollowUp = true)
+            bool allowFollowUp = true, bool dailyAuthorized = false)
         {
             if (!IsManagedClan(clan)) return null;
             RuntimeState state = GetState(clan);
@@ -139,11 +187,36 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
                     LogInvalid(clan, state.Fiscal);
                     return null;
                 }
+                bool previousGlobal = GlobalPressure.TryGetValue(clan.StringId, out int pressure) && pressure != 0;
+                string prefix = clan.StringId + ":";
+                var previousLocal = new HashSet<string>(LocalPressure.Keys.Where(x => x.StartsWith(prefix, StringComparison.Ordinal)).Select(x => x.Substring(prefix.Length)));
+                if (dailyAuthorized)
+                {
+                    OptimizationDays[clan.StringId] = day;
+                    state.InDailyRun = true;
+                }
                 ClanMilitaryManagementPlan plan = ClanMilitaryManagementModel.Plan(
                     inputs, state.Fiscal,
                     MilitaryWageAllocationService.GetReserved(clan),
-                    state.GrownParties, allowDailyGrowth);
-                MilitaryWageAllocationService.Apply(plan);
+                    state.GrownParties, dailyAuthorized, previousGlobal, previousLocal,
+                    dailyAuthorized);
+                if (dailyAuthorized)
+                {
+                    MilitaryWageAllocationService.Apply(plan);
+                    ClanMilitaryFinanceDiagnostics.LogAllocationChanges(clan, plan);
+                }
+                else
+                {
+                    // Initialization and cap migration are the only intraday writes.
+                    foreach (var x in plan.Allocations)
+                        x.ApprovedLimit = Math.Min(x.Input.HardWageLimit,
+                            x.Input.InitializationRequired ? (int)Math.Min(int.MaxValue, (11L * x.Input.ActualWage + 9) / 10) : Math.Max(0, x.Input.ExistingLimit));
+                    MilitaryWageAllocationService.Apply(new ClanMilitaryManagementPlan { Clan = clan,
+                        Allocations = plan.Allocations.Where(x => x.ApprovedLimit != x.PreviousLimit).ToList() });
+                    plan = ClanMilitaryManagementModel.Plan(CaptureInputs(clan), state.Fiscal,
+                        MilitaryWageAllocationService.GetReserved(clan), state.GrownParties, false,
+                        previousGlobal, previousLocal, false);
+                }
                 foreach (WageLimitAllocation allocation in plan.Allocations)
                     if (allocation.UsedDailyGrowth)
                     {
@@ -151,10 +224,24 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
                         GrowthLedger[allocation.Input.StableId] = day;
                     }
                 state.Military = plan;
+                if (dailyAuthorized)
+                {
+                    var before = plan;
+                    try { ModifiedArmy.ForceManagement.Services.ClanFinancialOptimizationCoordinator.Run(clan, plan); }
+                    catch (Exception ex) { ClanMilitaryFinanceDiagnostics.LogDailyFailure(clan, ex); }
+                    plan = ClanMilitaryManagementModel.Plan(CaptureInputs(clan), state.Fiscal,
+                        MilitaryWageAllocationService.GetReserved(clan), state.GrownParties, false,
+                        plan.RequiresGlobalOptimization, new HashSet<string>(plan.LocalPressureParties.Select(x => x.StableId)), false);
+                    state.Military = plan;
+                    ClanMilitaryFinanceDiagnostics.LogDailyOutcome(clan, before, plan);
+                }
+                GlobalPressure[clan.StringId] = plan.RequiresGlobalOptimization ? 1 : 0;
+                foreach (string key in LocalPressure.Keys.Where(x => x.StartsWith(prefix, StringComparison.Ordinal)).ToList()) LocalPressure.Remove(key);
+                foreach (var x in plan.LocalPressureParties) LocalPressure[prefix + x.StableId] = 1;
                 ClanRecruitmentBudgetSnapshot budget =
                     ClanRecruitmentBudgetManager.ApplyFiscalSnapshot(clan,
                         state.Fiscal, plan.ActualWage);
-                ClanMilitaryFinanceDiagnostics.LogDailySummary(clan,
+                if (dailyAuthorized) ClanMilitaryFinanceDiagnostics.LogDailySummary(clan,
                     state.Fiscal, plan, budget, reason);
                 ClanMilitaryFinanceDiagnostics.LogAllocationChanges(
                     clan, plan);
@@ -165,18 +252,19 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
             finally
             {
                 state.InProgress = false;
+                state.InDailyRun = false;
                 bool pending = state.Pending;
                 MilitaryEvaluationReason pendingReason = state.PendingReason;
-                bool pendingFiscal = state.PendingFiscalRefresh;
-                state.Pending = false;
-                state.PendingFiscalRefresh = false;
-                state.PendingDailyGrowth = false;
                 // A nested callback is folded into one non-growing pass. A
                 // second callback during that pass remains dirty for the next
                 // campaign event instead of forming an evaluation loop.
                 if (pending && allowFollowUp)
-                    EvaluateCore(clan, pendingReason, pendingFiscal, false,
-                        false, false);
+                {
+                    state.Pending = false;
+                    state.PendingFiscalRefresh = false;
+                    state.PendingDailyGrowth = false;
+                    EvaluateCore(clan, pendingReason, false, false, false, false);
+                }
             }
         }
 
@@ -269,7 +357,8 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
             ClanMilitaryManagementPlan plan = TryReadMilitary(clan);
             if (plan == null) return true;
             if (10L * Math.Max(0, party.TotalWage) >
-                9L * Math.Max(0, party.PaymentLimit)) return true;
+                9L * Math.Max(0, party.IsGarrison ? party.CurrentSettlement?.GarrisonWagePaymentLimit ?? 0 : party.PaymentLimit)) return true;
+            if (ModifiedArmy.ForceManagement.Behaviors.FinancialDisbandBehavior.IsNativeDisbanding(party)) return true;
             if (plan.LocalPressureParties.Any(item => item.Party == party))
                 return true;
             bool activeTask = Campaign.Current?
@@ -283,7 +372,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
                         .FinancialDisbandBehavior>()?
                     .IsApproved(party) == true;
             if (activeTask) return true;
-            return includePaidClanGate && plan.RecruitmentBudgetClosed;
+            return includePaidClanGate && 5L * ModifiedArmy.ForceManagement.Services.ClanFinancialOptimizationCoordinator.ReadClan(clan).Actual > 4L * plan.Budget;
         }
 
         private static bool IsFinite(float value) =>
@@ -324,15 +413,14 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
         {
             Party = party,
             IsLeaderParty = party.LeaderHero == clan.Leader,
-            IsDisbanding = party.IsDisbanding,
+            IsDisbanding = ModifiedArmy.ForceManagement.Behaviors.FinancialDisbandBehavior.IsNativeDisbanding(party),
             ActualWage = Math.Max(0, party.TotalWage),
             ForecastWage7 = FiefWageForecastModel.GetForecastWage7(party, out _),
             ExistingLimit = party.PaymentLimit,
             HardWageLimit = ClanMilitaryManagementModel.FieldHardWageLimit,
             EffectiveMemberCount = party.Party.NumberOfAllMembers,
             HardPartySize = party.Party.PartySizeLimit,
-            InitializationRequired = MigrateLimits || party.PaymentLimit < 0 ||
-                party.PaymentLimit > ClanMilitaryManagementModel.FieldHardWageLimit
+            InitializationRequired = MigrateLimits || party.PaymentLimit < 0
         };
 
         private static PartyWageInput CreateGarrisonInput(Town town,
@@ -355,9 +443,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
                     .CalculateGarrisonPartySizeLimit(town.Settlement)
                     .RoundedResultNumber),
             InitializationRequired = MigrateLimits ||
-                town.Settlement.GarrisonWagePaymentLimit < 0 ||
-                town.Settlement.GarrisonWagePaymentLimit >
-                    ClanMilitaryManagementModel.GarrisonHardWageLimit
+                town.Settlement.GarrisonWagePaymentLimit < 0
         };
 
         private static void LogGateTransition(Clan clan,

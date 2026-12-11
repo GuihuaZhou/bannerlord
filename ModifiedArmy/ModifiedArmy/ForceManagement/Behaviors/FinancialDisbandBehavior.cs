@@ -7,6 +7,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Party.PartyComponents;
 using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.CampaignBehaviors;
 
 namespace ModifiedArmy.ForceManagement.Behaviors
 {
@@ -22,6 +23,7 @@ namespace ModifiedArmy.ForceManagement.Behaviors
                 this, OnDisbanded);
             CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(
                 this, OnDestroyed);
+            CampaignEvents.OnPartyDisbandCanceledEvent.AddNonSerializedListener(this, Remove);
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -38,14 +40,24 @@ namespace ModifiedArmy.ForceManagement.Behaviors
         {
             if (clan == null) return false;
             return MobileParty.All.Any(party => party?.ActualClan == clan &&
-                party.IsActive && party.IsDisbanding && IsApproved(party));
+                party.IsActive && IsNativeDisbanding(party) && IsApproved(party));
         }
+
+        /// <summary>Native waiting-to-disband is already an active lifecycle, before IsDisbanding changes.</summary>
+        internal static bool IsNativeDisbanding(MobileParty party) => party != null &&
+            (party.IsDisbanding || Campaign.Current?.GetCampaignBehavior<IDisbandPartyCampaignBehavior>()?.IsPartyWaitingForDisband(party) == true);
 
         public void Approve(MobileParty party)
         {
             if (party == null) return;
             _approved[party.StringId] = Campaign.Current == null ? 0 :
                 (int)CampaignTime.Now.ToDays;
+        }
+
+        /// <summary>Removes only an approval for which native start never occurred.</summary>
+        internal void RemoveUnstarted(MobileParty party)
+        {
+            if (party != null && !IsNativeDisbanding(party)) Remove(party);
         }
 
         private void OnDisbanded(MobileParty party, Settlement settlement) =>
@@ -62,7 +74,7 @@ namespace ModifiedArmy.ForceManagement.Behaviors
         {
             HashSet<string> live = new HashSet<string>(MobileParty.All
                 .Where(party => party != null && party.IsActive &&
-                    party.IsDisbanding)
+                    IsNativeDisbanding(party))
                 .Select(party => party.StringId));
             foreach (string id in _approved.Keys
                 .Where(id => !live.Contains(id)).ToList())

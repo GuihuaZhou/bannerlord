@@ -24,6 +24,46 @@ namespace ModifiedArmy.PartyManagement.Finance.Diagnostics
     /// </summary>
     internal static class ClanMilitaryFinanceDiagnostics
     {
+        /// <summary>Reports interrupted daily work without replaying already committed resource writes.</summary>
+        internal static void LogDailyFailure(Clan clan, Exception exception)
+        {
+            if (!CanWrite(clan)) return;
+            var text = GameTexts.FindText("str_modifiedarmy_fiscal_daily_interrupted");
+            text.SetTextVariable("CLAN_NAME", PartyLogFormatter.GetClanDisplayName(clan));
+            text.SetTextVariable("ERROR", exception.ToString());
+            ModLogger.FileError(text.ToString());
+        }
+        /// <summary>Reports the daily frozen-budget outcome, including unresolved and allocation-only pressure.</summary>
+        internal static void LogDailyOutcome(Clan clan, ClanMilitaryManagementPlan before, ClanMilitaryManagementPlan after)
+        {
+            if (!CanWrite(clan)) return;
+            var text = GameTexts.FindText("str_modifiedarmy_fiscal_daily_outcome");
+            text.SetTextVariable("CLAN_NAME", PartyLogFormatter.GetClanDisplayName(clan));
+            text.SetTextVariable("DAY", (int)CampaignTime.Now.ToDays);
+            text.SetTextVariable("BUDGET", after.Budget);
+            text.SetTextVariable("BEFORE0", before.ActualWage);
+            text.SetTextVariable("AFTER0", after.ActualWage);
+            text.SetTextVariable("BEFORE7", before.ForecastWage7);
+            text.SetTextVariable("AFTER7", after.ForecastWage7);
+            text.SetTextVariable("ALLOCATED", after.Allocations.Sum(x => (long)x.ApprovedLimit));
+            text.SetTextVariable("RESERVED", after.PendingCreationReservations);
+            text.SetTextVariable("NEED0", after.RequiredActualSaving);
+            text.SetTextVariable("NEED7", after.RequiredForecastSaving);
+            text.SetTextVariable("REASON", after.RequiresGlobalOptimization || after.RequiresLocalOptimization ? "SafeOptionsExhaustedOrPendingTask" :
+                after.Allocations.Sum(x => (long)x.ApprovedLimit) + after.PendingCreationReservations > after.Budget ? "AllocationOvercommit" : "TargetsSatisfied");
+            ModLogger.FileInfo(text.ToString());
+        }
+
+        /// <summary>Records native start separately from final settlement, without asserting estimated net savings.</summary>
+        internal static void LogNativeDisband(MobileParty party, string reason)
+        {
+            if (!CanWrite(party?.ActualClan)) return;
+            var text = GameTexts.FindText("str_modifiedarmy_fiscal_native_disband");
+            text.SetTextVariable("PARTY_NAME", PartyLogFormatter.GetDisplayName(party));
+            text.SetTextVariable("CLAN_NAME", PartyLogFormatter.GetClanDisplayName(party.ActualClan));
+            text.SetTextVariable("REASON", reason);
+            ModLogger.FileInfo(text.ToString());
+        }
         internal static void LogDailySummary(Clan clan,
             ClanFiscalSnapshot fiscal, ClanMilitaryManagementPlan plan,
             ClanRecruitmentBudgetSnapshot recruitment,

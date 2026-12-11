@@ -36,7 +36,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Contracts
         public int EffectiveMemberCount { get; set; }
         public int HardPartySize { get; set; }
         public bool InitializationRequired { get; set; }
-        public string StableId => Party?.StringId ?? Settlement?.StringId ?? "";
+        public string StableId => IsGarrison ? "garrison:" + Settlement?.StringId : "field:" + Party?.StringId;
         public bool IsFull => HardPartySize > 0 &&
             EffectiveMemberCount >= HardPartySize;
     }

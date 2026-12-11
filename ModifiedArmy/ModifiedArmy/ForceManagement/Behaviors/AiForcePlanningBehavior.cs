@@ -491,11 +491,6 @@ namespace ModifiedArmy.ForceManagement.Behaviors
             MobileParty party,
             bool randomGateOpen)
         {
-            FinancialDismissalResult dismissal =
-                FinancialOptimizationExecutionService
-                    .TryDismissOrdinary(party);
-            ClanMilitaryFinanceDiagnostics.LogImmediateOptimization(
-                party, dismissal);
             return Coordinator.EvaluateParty(party, randomGateOpen);
         }
 
@@ -505,6 +500,21 @@ namespace ModifiedArmy.ForceManagement.Behaviors
             Coordinator.TryRegisterInitialRecruitTask(
                 party, boundSettlement, preferredSource, creationAttemptId,
                 requireExactSource);
+
+        /// <summary>Daily fiscal authorization delegates to the single existing task owner.</summary>
+        internal bool TryRegisterApprovedFinancialTask(MobileParty party, WarRestDecision decision)
+        {
+            if (!Coordinator.TryRegisterApprovedFinancialTask(party, decision)) return false;
+            var task = FindTask(party);
+            if (task?.TargetSettlement != null && party.CurrentSettlement == task.TargetSettlement)
+            {
+                // Already at the approved interaction point: use the same arrival transaction,
+                // rather than waiting for a settlement-enter event that will never occur.
+                var result = _visitExecution.Execute(party, party.CurrentSettlement, task);
+                return result.HasCommittedChanges || FindTask(party) != null;
+            }
+            return true;
+        }
 
         public void CancelTask(MobileParty party, string reason) =>
             Coordinator.CancelTask(party, reason);

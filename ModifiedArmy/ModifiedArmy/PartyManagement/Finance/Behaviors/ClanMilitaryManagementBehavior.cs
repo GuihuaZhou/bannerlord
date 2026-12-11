@@ -16,6 +16,9 @@ namespace ModifiedArmy.PartyManagement.Finance.Behaviors
     public sealed class ClanMilitaryManagementBehavior : CampaignBehaviorBase
     {
         private int _schemaVersion;
+        private Dictionary<string, int> _optimizationDays = new Dictionary<string, int>();
+        private Dictionary<string, int> _globalPressure = new Dictionary<string, int>();
+        private Dictionary<string, int> _localPressure = new Dictionary<string, int>();
         private Dictionary<string, int> _growthDays =
             new Dictionary<string, int>();
         private Dictionary<string, float> _smoothedIncome =
@@ -46,6 +49,12 @@ namespace ModifiedArmy.PartyManagement.Finance.Behaviors
 
         public override void SyncData(IDataStore dataStore)
         {
+            dataStore.SyncData("modifiedarmy_military_last_optimization_day_v1", ref _optimizationDays);
+            dataStore.SyncData("modifiedarmy_military_global_pressure_v1", ref _globalPressure);
+            dataStore.SyncData("modifiedarmy_military_local_pressure_v1", ref _localPressure);
+            _optimizationDays ??= new Dictionary<string, int>();
+            _globalPressure ??= new Dictionary<string, int>();
+            _localPressure ??= new Dictionary<string, int>();
             dataStore.SyncData("modifiedarmy_military_wage_schema_version",
                 ref _schemaVersion);
             dataStore.SyncData("modifiedarmy_military_wage_growth_days_v1",
@@ -69,12 +78,24 @@ namespace ModifiedArmy.PartyManagement.Finance.Behaviors
 
         private void Initialize(MilitaryEvaluationReason reason)
         {
+            // Establish the campaign-scoped facade before attaching persisted dictionaries;
+            // its first construction resets finance runtime state for the previous campaign.
+            _ = ModifiedArmy.ForceManagement.Services.ForceManagementFacade.Current;
             HashSet<string> liveClanIds = new HashSet<string>(Clan.All
                 .Where(item => item != null && !item.IsEliminated)
                 .Select(item => item.StringId));
             HashSet<string> livePartyIds = new HashSet<string>(MobileParty.All
                 .Where(item => item != null && item.IsActive)
                 .Select(item => item.StringId));
+            livePartyIds.UnionWith(livePartyIds.Select(x => "field:" + x).ToList());
+            livePartyIds.UnionWith(Settlement.All.Where(x => x.IsFortification).Select(x => "garrison:" + x.StringId));
+            foreach (string key in _optimizationDays.Keys.Where(x => !liveClanIds.Contains(x)).ToList()) _optimizationDays.Remove(key);
+            foreach (string key in _globalPressure.Keys.Where(x => !liveClanIds.Contains(x)).ToList()) _globalPressure.Remove(key);
+            var localKeys = new HashSet<string>(MobileParty.All.Where(x => x?.IsActive == true && x.IsLordParty && x.ActualClan != null)
+                .Select(x => x.ActualClan.StringId + ":field:" + x.StringId));
+            localKeys.UnionWith(Settlement.All.Where(x => x.IsFortification && x.OwnerClan != null)
+                .Select(x => x.OwnerClan.StringId + ":garrison:" + x.StringId));
+            foreach (string key in _localPressure.Keys.Where(x => !localKeys.Contains(x)).ToList()) _localPressure.Remove(key);
             foreach (string key in _growthDays.Keys
                 .Where(key => !livePartyIds.Contains(key)).ToList())
                 _growthDays.Remove(key);
@@ -90,6 +111,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Behaviors
             bool migrateLimits = _schemaVersion < 2;
             _schemaVersion = System.Math.Max(2, _schemaVersion);
             ClanFinancialEvaluationService.AttachGrowthLedger(_growthDays);
+            ClanFinancialEvaluationService.AttachManagementState(_optimizationDays, _globalPressure, _localPressure);
             ClanFinancialEvaluationService.AttachFiscalLedger(_smoothedIncome,
                 _smoothedExpenses, _fiscalSampleDays, migrateLimits);
             foreach (Clan clan in Clan.All)

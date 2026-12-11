@@ -156,6 +156,7 @@ namespace ModifiedArmy.ForceManagement.Models
                 candidate.Settlement,
                 context.WarRest.ReasonCode);
             task.SourceBatchId = selected.Approval.BatchId;
+            task.RequestedCount = selected.Approval.ApprovedCount;
             return new PartyForcePlan
             {
                 Task = task,

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <strings>
     <string id="str_modifiedarmy_captured_service_detached" text="{=ModifiedArmy_CapturedServiceDetached}[Fief service] {FIEF_NAME} / {VILLAGE_NAME}: {TROOPS} soldiers lost their feudal supply after ownership changed and remain in their parties on ordinary wages. Released {MARKERS} mobilization markers without restoring Hearth; result={RESULT}." />
     <string id="str_modifiedarmy_captured_service_skipped" text="{=ModifiedArmy_CapturedServiceSkipped}[Fief service] {FIEF_NAME} / {VILLAGE_NAME}: old service records were retained because their saved counts or mobilization markers could not be verified; result={RESULT}." />
@@ -586,4 +586,7 @@
     <string id="str_modifiedarmy_financial_optimization_plan" text="{=MA_FinancialOptimizationPlan}[Financial optimization] {PARTY_NAME} planned an optimization task for {SETTLEMENT_NAME}: sourceCode={SOURCE}, required actual/forecast saving {REQUIRED_ACTUAL}/{REQUIRED_FORECAST}, approved fief return/garrison transfer {APPROVED_RETURN}/{APPROVED_TRANSFER}, eligible fief batches {BATCH_COUNT}, task={TASK_ID}." />
     <string id="str_modifiedarmy_financial_optimization_execution" text="{=MA_FinancialOptimizationExecution}[Financial optimization] {PARTY_NAME} executed an optimization transaction at {SETTLEMENT_NAME}: regulars {BEFORE}-&gt;{AFTER}, requested/approved/transferred {REQUESTED}/{APPROVED}/{TRANSFERRED}, status={STATUS}, reason={REASON}, task={TASK_ID}, operation={OPERATION_ID}." />
     <string id="str_modifiedarmy_financial_immediate_execution" text="{=MA_FinancialImmediateExecution}[Financial optimization] {PARTY_NAME} completed an immediate optimization step: dismissed {REMOVED} ordinary soldiers, wage {WAGE_BEFORE}-&gt;{WAGE_AFTER}, unresolved actual/forecast saving {UNRESOLVED_ACTUAL}/{UNRESOLVED_FORECAST}, result={REASON}." />
+    <string id="str_modifiedarmy_fiscal_daily_outcome" text="{=ModifiedArmy_FiscalDailyOutcome}[Fiscal review] {CLAN_NAME}, day {DAY}: budget={BUDGET}, W0={BEFORE0} to {AFTER0}, W7={BEFORE7} to {AFTER7}, allocated={ALLOCATED}, reserved={RESERVED}, remaining={NEED0}/{NEED7}, result={REASON}." />
+    <string id="str_modifiedarmy_fiscal_native_disband" text="{=ModifiedArmy_FiscalNativeDisband}[Fiscal disband] {PARTY_NAME} ({CLAN_NAME}): {REASON}. Native lifecycle owns the destination and final settlement; no wage saving has been credited in advance." />
+    <string id="str_modifiedarmy_fiscal_daily_interrupted" text="{=ModifiedArmy_FiscalDailyInterrupted}[Fiscal review] {CLAN_NAME}: daily optimization was interrupted. Committed changes are retained; no second daily run will be started. Error={ERROR}." />
 </strings>

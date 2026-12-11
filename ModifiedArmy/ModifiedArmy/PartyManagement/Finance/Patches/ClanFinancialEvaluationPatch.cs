@@ -1,3 +1,4 @@
+// Native daily finance adapter: only this prefix authorizes military management; native gold settlement continues unchanged.
 using HarmonyLib;
 using ModifiedArmy.PartyManagement.Finance.Services;
 using TaleWorlds.CampaignSystem;
@@ -8,7 +9,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Patches
 {
     /// <summary>
     /// Replaces native AI war-party wage-limit evaluation with limits scaled
-    /// to the mod's troop wages. Garrison limits remain independent.
+    /// to the mod's troop wages, including the same clan's garrisons.
     /// </summary>
     [HarmonyPatch(
         typeof(ClanVariablesCampaignBehavior),
@@ -23,8 +24,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Patches
         {
             if (!ClanFinancialEvaluationService.IsManagedClan(clan))
                 return true;
-            ClanFinancialEvaluationService.EvaluateClan(clan,
-                MilitaryEvaluationReason.Daily, true, true);
+            ClanFinancialEvaluationService.RunNativeDailyEvaluation(clan);
             return false;
         }
     }
