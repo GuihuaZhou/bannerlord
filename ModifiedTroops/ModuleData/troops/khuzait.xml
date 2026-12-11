@@ -2234,7 +2234,7 @@
 					id="Item.khuzait_sword_3_t3" />
 				<equipment
 					slot="Body"
-					id="Item.northern_lamellar_armor" />
+					id="Item.TV_khuzait_armor_q" />
 				<equipment
 					slot="Head"
 					id="Item.TV_khuzait_helmet_za" />
@@ -2557,6 +2557,35 @@
 					slot="Cape"
 					id="Item.TV_khuzait_shoulder_f" />
 			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.composite_steppe_bow" />
+				<equipment
+					slot="Item1"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Item2"
+					id="Item.steppe_arrows" />
+				<equipment
+					slot="Item3"
+					id="Item.khuzait_sword_3_t3" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_q" />
+				<equipment
+					slot="Head"
+					id="Item.plumed_lamellar_helmet" />
+				<equipment
+					slot="Leg"
+					id="Item.reinforced_suede_boots" />
+				<equipment
+					slot="Gloves"
+					id="Item.studded_leather_vambraces" />
+				<equipment
+					slot="Cape"
+					id="Item.eastern_studded_shoulders" />
+			</EquipmentRoster>
 			<EquipmentSet
 				id="khuzait_troop_civilian_template_t3"
 				civilian="true" />
@@ -2728,7 +2757,7 @@
 					id="Item.khuzait_sword_3_t3" />
 				<equipment
 					slot="Body"
-					id="Item.eastern_lamellar_armor" />
+					id="Item.TV_khuzait_armor_q" />
 				<equipment
 					slot="Head"
 					id="Item.TV_khuzait_helmet_za" />
@@ -3051,6 +3080,32 @@
 				<equipment
 					slot="Cape"
 					id="Item.AR_vlandia_shoulders_d" />
+			</EquipmentRoster>
+			<EquipmentRoster>
+				<equipment
+					slot="Item0"
+					id="Item.eastern_throwing_spear_2_t4" />
+				<equipment
+					slot="Item1"
+					id="Item.stronger_footmans_wicker_shield" />
+				<equipment
+					slot="Item2"
+					id="Item.khuzait_sword_5_t4" />
+				<equipment
+					slot="Body"
+					id="Item.TV_khuzait_armor_q" />
+				<equipment
+					slot="Head"
+					id="Item.plumed_nomad_helmet" />
+				<equipment
+					slot="Leg"
+					id="Item.mail_chausses" />
+				<equipment
+					slot="Gloves"
+					id="Item.khuzait_heavy_armor_bracer" />
+				<equipment
+					slot="Cape"
+					id="Item.brass_lamellar_shoulder_white" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="khuzait_troop_civilian_template_t3"

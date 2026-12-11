@@ -3000,7 +3000,7 @@
 					id="Item.vlandia_axe_2_t4" />
 				<equipment
 					slot="Body"
-					id="Item.AR_vlandia_armor_a" />
+					id="Item.AR_vlandia_armor_b" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -3033,7 +3033,7 @@
 					id="Item.vlandia_axe_2_t4" />
 				<equipment
 					slot="Body"
-					id="Item.TV_vlandia_armor_g" />
+					id="Item.AR_vlandia_armor_b" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -3293,7 +3293,7 @@
 					id="Item.vlandia_mace_2_t4" />
 				<equipment
 					slot="Body"
-					id="Item.AR_vlandia_armor_a" />
+					id="Item.AR_vlandia_armor_b" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
@@ -3326,7 +3326,7 @@
 					id="Item.vlandia_mace_2_t4" />
 				<equipment
 					slot="Body"
-					id="Item.TV_vlandia_armor_g" />
+					id="Item.AR_vlandia_armor_b" />
 				<equipment
 					slot="Leg"
 					id="Item.mail_chausses" />
