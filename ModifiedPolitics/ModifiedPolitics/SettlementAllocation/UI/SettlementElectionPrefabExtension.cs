@@ -1,4 +1,4 @@
-// Composes imported decision widgets beneath the native kingdom overlay.
+// Election presentation owns only composed XML; native VM bindings and settlement election state remain authoritative.
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -45,6 +45,9 @@ namespace ModifiedPolitics.SettlementAllocation.UI
                 var children = RequiredElement(root, "./Children");
                 var title = RequiredElement(children, "./Widget[1]");
                 var popup = RequiredElement(children, "./KingdomDecisionPopupWidget");
+                string nativeTitleXml = title.OuterXml;
+                string nativePopupXml = popup.OuterXml;
+                string nativeRootEnabled = root.GetAttribute("IsEnabled");
 
                 var main = ReadResource("SettlementElection.xml");
                 var info = ReadResource("SettlementElectionInfoPanel.xml");
@@ -59,22 +62,99 @@ namespace ModifiedPolitics.SettlementAllocation.UI
                     throw new MissingFieldException("KingdomDecisionsVM", "_refreshKingdomManagement");
 
                 root.SetAttribute("IsVisible", "@IsElectionOverlayVisible");
-                foreach (var branch in new[] { title, popup })
-                {
-                    branch.SetAttribute("IsVisible", "@IsNativeElectionVisible");
-                    branch.SetAttribute("IsEnabled", "@IsNativeElectionVisible");
-                }
-
-                children.AppendChild(document.ImportNode(election, true));
+                var branch = WrapNativeElectionBranch(children, title, popup);
+                var managed = (XmlElement)document.ImportNode(election, true);
+                children.AppendChild(managed);
+                ValidateComposedElectionBindings(root, branch, managed);
+                if (title.OuterXml != nativeTitleXml || popup.OuterXml != nativePopupXml ||
+                    root.GetAttribute("IsEnabled") != nativeRootEnabled)
+                    throw new InvalidDataException("Native election subtree or root enable binding changed during composition.");
+                ModLogger.FileInfo(new TextObject("{=MP_ElectionUiCompositionReady}[Decision UI] DOM preflight passed: native={CurrentDecision}, wrapper=ModifiedPoliticsNativeElectionBranch, managed={SettlementElection}, nativePopups=1. Runtime binding remains unverified.").ToString());
                 return (document, true);
             }
             catch (Exception exception)
             {
                 var text = new TextObject("{=MP_ElectionPrefabError}[Settlement Allocation] Could not load the election prefab. error={ERROR}");
-                text.SetTextVariable("ERROR", exception.Message);
+                text.SetTextVariable("ERROR", exception.Message + "; NativeFallbackAvailable=" + (fallback != null));
                 ModLogger.FileError(text.ToString());
                 return (fallback, false);
             }
+        }
+
+        private const string NativeBranchId = "ModifiedPoliticsNativeElectionBranch";
+
+        /// <summary>Moves unchanged native nodes under a parent VM scope without intercepting child input.</summary>
+        internal static XmlElement WrapNativeElectionBranch(XmlElement children, XmlElement title, XmlElement popup)
+        {
+            if (children == null || title == null || popup == null ||
+                !ReferenceEquals(title.ParentNode, children) || !ReferenceEquals(popup.ParentNode, children) ||
+                title.HasAttribute("DataSource") || popup.Name != "KingdomDecisionPopupWidget" ||
+                popup.GetAttribute("DataSource") != "{CurrentDecision}")
+                throw new InvalidDataException("Unexpected native election data source or ownership.");
+            var elements = children.SelectNodes("*");
+            if (elements.Count != 2 || !ReferenceEquals(elements[0], title) || !ReferenceEquals(elements[1], popup) ||
+                children.OwnerDocument.SelectNodes("//*[@Id='" + NativeBranchId + "']").Count != 0)
+                throw new InvalidDataException("Unexpected native election branch layout.");
+            var branch = children.OwnerDocument.CreateElement("Widget");
+            branch.SetAttribute("Id", NativeBranchId);
+            branch.SetAttribute("WidthSizePolicy", "StretchToParent");
+            branch.SetAttribute("HeightSizePolicy", "StretchToParent");
+            branch.SetAttribute("IsVisible", "@IsNativeElectionVisible");
+            branch.SetAttribute("IsEnabled", "@IsNativeElectionVisible");
+            branch.SetAttribute("DoNotAcceptEvents", "true");
+            var content = children.OwnerDocument.CreateElement("Children");
+            branch.AppendChild(content);
+            children.InsertBefore(branch, title);
+            content.AppendChild(title);
+            content.AppendChild(popup);
+            return branch;
+        }
+
+        /// <summary>Rejects cross-scope visibility and misplaced branches before publishing replacement XML.</summary>
+        internal static void ValidateComposedElectionBindings(XmlElement root, XmlElement branch, XmlElement managed)
+        {
+            var children = RequiredElement(root, "./Children");
+            if (root.HasAttribute("DataSource") || root.GetAttribute("IsVisible") != "@IsElectionOverlayVisible" ||
+                root.OwnerDocument.SelectNodes("/Prefab/Window/Widget").Count != 1 ||
+                children.SelectNodes("*").Count != 2 ||
+                !ReferenceEquals(children.SelectNodes("*")[0], branch) ||
+                !ReferenceEquals(children.SelectNodes("*")[1], managed) ||
+                root.OwnerDocument.SelectNodes("//*[@Id='" + NativeBranchId + "']").Count != 1 ||
+                branch.GetAttribute("Id") != NativeBranchId || branch.HasAttribute("DataSource") ||
+                branch.GetAttribute("IsVisible") != "@IsNativeElectionVisible" ||
+                branch.GetAttribute("IsEnabled") != "@IsNativeElectionVisible")
+                throw new InvalidDataException("Election root or native visibility scope mismatch.");
+            var content = RequiredElement(branch, "./Children");
+            var title = RequiredElement(content, "./Widget");
+            var popup = RequiredElement(content, "./KingdomDecisionPopupWidget[@DataSource='{CurrentDecision}']");
+            if (content.SelectNodes("*").Count != 2 || !ReferenceEquals(content.SelectNodes("*")[0], title) ||
+                title.HasAttribute("DataSource") || popup.GetAttribute("Command.FinalDone") != "ExecuteDone" ||
+                popup.GetAttribute("IsKingsDecisionDone") != "@IsKingsDecisionOver" ||
+                root.SelectNodes(".//KingdomDecisionPopupWidget[@DataSource='{CurrentDecision}']").Count != 1 ||
+                root.SelectNodes(".//KingdomDecisionPopupWidget[@DataSource='{SettlementElection}']").Count != 1 ||
+                managed.Name != "KingdomDecisionPopupWidget" || managed.GetAttribute("DataSource") != "{SettlementElection}" ||
+                managed.GetAttribute("IsVisible") != "@IsOpen" || managed.GetAttribute("IsEnabled") != "@IsOpen" ||
+                managed.GetAttribute("IsKingsDecisionDone") != "@IsResult" || managed.GetAttribute("Command.FinalDone") != "ExecuteDone")
+                throw new InvalidDataException("Election popup structure or completion binding mismatch.");
+            int nativeReferences = 0, overlayReferences = 0;
+            foreach (XmlAttribute attribute in root.SelectNodes(".//@*"))
+            {
+                if (attribute.Value.Contains("@IsNativeElectionVisible"))
+                {
+                    if (!ReferenceEquals(attribute.OwnerElement, branch) ||
+                        (attribute.Name != "IsVisible" && attribute.Name != "IsEnabled"))
+                        throw new InvalidDataException("Native election visibility crossed DataSource scope.");
+                    nativeReferences++;
+                }
+                if (attribute.Value.Contains("@IsElectionOverlayVisible"))
+                {
+                    if (!ReferenceEquals(attribute.OwnerElement, root) || attribute.Name != "IsVisible")
+                        throw new InvalidDataException("Election overlay visibility crossed DataSource scope.");
+                    overlayReferences++;
+                }
+            }
+            if (nativeReferences != 2 || overlayReferences != 1)
+                throw new InvalidDataException("Election visibility reference count mismatch.");
         }
 
         private static XmlElement RequiredElement(XmlNode owner, string xpath)

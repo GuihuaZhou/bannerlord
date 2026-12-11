@@ -1,4 +1,4 @@
-// Adds one independent election view to each native kingdom decision screen.
+// Election presentation observes native and managed VM owners; it changes only visibility and preserves completion/save semantics.
 using System;
 using System.Runtime.CompilerServices;
 using Bannerlord.UIExtenderEx.Attributes;
@@ -6,6 +6,7 @@ using Bannerlord.UIExtenderEx.ViewModels;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Decisions;
 using TaleWorlds.Library;
+using ModifiedPolitics.SettlementAllocation.Diagnostics;
 
 namespace ModifiedPolitics.SettlementAllocation.Presentation
 {
@@ -21,6 +22,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         private bool _overlayVisible;
         private bool _nativeVisible;
         private bool _finalizing;
+        private readonly SettlementElectionUiDiagnostics _diagnostics = new SettlementElectionUiDiagnostics();
 
         public SettlementElectionVMMixin(KingdomDecisionsVM vm) : base(vm)
         {
@@ -40,6 +42,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 mixin.RefreshVisibility();
         }
 
+        /// <summary>Publishes parent-scope visibility from authoritative VM state without advancing either election.</summary>
         private void RefreshVisibility()
         {
             bool overlay = _vm.IsCurrentDecisionActive || SettlementElection.IsOpen;
@@ -55,6 +58,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 _nativeVisible = native;
                 _vm.OnPropertyChangedWithValue(native, nameof(IsNativeElectionVisible));
             }
+            _diagnostics.Observe(_vm, SettlementElection, overlay, native);
         }
 
         private void OnClosed()

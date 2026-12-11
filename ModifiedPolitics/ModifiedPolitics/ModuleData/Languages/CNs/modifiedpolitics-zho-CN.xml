@@ -667,5 +667,7 @@
     <string id="MP_RulingLowInfluenceFallback" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：君主={RULER}，议会受封者={RECIPIENT}，库存={STOCK}，全额选项=0，普通标价={ORDINARY}，裁决标价={LISTED}，普通实付={ORDINARY_PAID}，裁决实付={PAID}，普通减免={ORDINARY_RELIEF}，裁决减免={RELIEF}，玩家确认={PLAYER}，原因=NoAffordableCouncilRuling。" />
       <string id="MP_ElectionKingOverrideBlocked" text="此决议不允许推翻议会结果。" />
     <string id="MP_ElectionRulingReference" text="议会基准 {BASELINE}；推翻增量 {INCREMENT}（已计入费用）。" />
+      <string id="MP_ElectionUiCompositionReady" text="[决议界面] DOM预检通过：本体={CurrentDecision}，容器=ModifiedPoliticsNativeElectionBranch，自定义={SettlementElection}，本体面板数=1。运行时绑定尚未验证。" />
+    <string id="MP_ElectionUiVisibilityChanged" text="[决议界面] 王国={KINGDOM}，模式={MODE}，原模式={PREVIOUS}，本体VM={VM}，本体激活={ACTIVE}，选项数={OPTIONS}，自定义打开={OPEN}，自定义询问={ASKING}，自定义结果={RESULT}，遮罩={OVERLAY}，本体可见={NATIVE}，导航激活={NAVIGATION}" />
   </strings>
 </base>
