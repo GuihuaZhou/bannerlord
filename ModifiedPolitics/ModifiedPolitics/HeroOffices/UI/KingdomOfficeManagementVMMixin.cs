@@ -742,19 +742,19 @@ namespace ModifiedPolitics.HeroOffices.UI
             switch (officeType)
             {
                 case OfficeType.Marshal:
-                    return new TextObject("{=MP_OfficeMarshalEffects}• Army call influence cost -25%\n• Army influence maintenance cost -20%\n• Holder's clan influence +5 per day");
+                    return new TextObject("{=MP_OfficeMarshalEffects}• Army call influence cost -25%\n• Army influence maintenance cost -20%");
                 case OfficeType.ChiefMinister:
-                    return new TextObject("{=MP_OfficeChiefMinisterEffects}• All local office effects +10%\n• Holder's clan influence +5 per day");
+                    return new TextObject("{=MP_OfficeChiefMinisterEffects}• All local office effects +10%");
                 case OfficeType.CourtSteward:
-                    return new TextObject("{=MP_OfficeCourtStewardEffects}• Negative clan relation changes from kingdom votes -25%\n• Holder's clan influence +5 per day");
+                    return new TextObject("{=MP_OfficeCourtStewardEffects}• Negative clan relation changes from kingdom votes -25%");
                 case OfficeType.TaxOfficer:
-                    return new TextObject("{=MP_OfficeTaxOfficerEffects}• Governed settlement tax income +20%\n• Holder's clan influence +1 per day");
+                    return new TextObject("{=MP_OfficeTaxOfficerEffects}• Governed settlement tax income +20%");
                 case OfficeType.AgricultureOfficer:
-                    return new TextObject("{=MP_OfficeAgricultureOfficerEffects}• Governed settlement food production +20%\n• Holder's clan influence +1 per day");
+                    return new TextObject("{=MP_OfficeAgricultureOfficerEffects}• Governed settlement food production +20%");
                 case OfficeType.MilitaryOfficer:
-                    return new TextObject("{=MP_OfficeMilitaryOfficerEffects}• Regular troop generation speed +25%\n• Garrison recruitment speed +50%\n• Holder's clan influence +1 per day");
+                    return new TextObject("{=MP_OfficeMilitaryOfficerEffects}• Regular troop generation speed +25%\n• Garrison recruitment speed +50%");
                 case OfficeType.SecurityOfficer:
-                    return new TextObject("{=MP_OfficeSecurityOfficerEffects}• Governed settlement loyalty +2 per day\n• Holder's clan influence +1 per day");
+                    return new TextObject("{=MP_OfficeSecurityOfficerEffects}• Governed settlement loyalty +2 per day");
                 default:
                     return TextObject.GetEmpty();
             }

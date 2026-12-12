@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ClanInfluenceCultureConfigs>
+  <ClanInfluenceCultureConfig id="empire" culture="Culture.empire" rulerDecayThreshold="3000" clanDecayThreshold="1500" decayCoefficient="0.02" />
+  <ClanInfluenceCultureConfig id="aserai" culture="Culture.aserai" rulerDecayThreshold="2500" clanDecayThreshold="1750" decayCoefficient="0.02" />
+  <ClanInfluenceCultureConfig id="vlandia" culture="Culture.vlandia" rulerDecayThreshold="2250" clanDecayThreshold="2000" decayCoefficient="0.02" />
+  <ClanInfluenceCultureConfig id="sturgia" culture="Culture.sturgia" rulerDecayThreshold="2000" clanDecayThreshold="1750" decayCoefficient="0.02" />
+  <ClanInfluenceCultureConfig id="khuzait" culture="Culture.khuzait" rulerDecayThreshold="2000" clanDecayThreshold="1750" decayCoefficient="0.02" />
+  <ClanInfluenceCultureConfig id="battania" culture="Culture.battania" rulerDecayThreshold="1750" clanDecayThreshold="1750" decayCoefficient="0.02" />
+  <ClanInfluenceCultureConfig id="nord" culture="Culture.nord" rulerDecayThreshold="1500" clanDecayThreshold="1500" decayCoefficient="0.02" />
+</ClanInfluenceCultureConfigs>

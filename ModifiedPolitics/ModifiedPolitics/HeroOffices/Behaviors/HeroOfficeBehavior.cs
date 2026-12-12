@@ -204,19 +204,17 @@ namespace ModifiedPolitics.HeroOffices.Behaviors
 
                 List<OfficeAssignment> assignments = GetAssignments(kingdom, officeType).ToList();
                 int limit = OfficeRules.GetOfficeLimit(kingdom, officeType);
-                float dailyInfluence = OfficeRules.IsLocal(officeType) ? 1f : 5f;
                 string holders = assignments.Count == 0
                     ? new TextObject("{=MP_OfficeVacant}vacant").ToString()
                     : string.Join(", ", assignments.Select(FormatAssignmentForLog));
 
                 TextObject message = new TextObject(
-                    "{=MP_OfficeDailySummary}[Hero Offices] {KINGDOM}: {OFFICE} {USED}/{LIMIT}; holders: {HOLDERS}; daily influence per holder: +{INFLUENCE}.");
+                    "{=MP_OfficeDailySummary}[Hero Offices] {KINGDOM}: {OFFICE} {USED}/{LIMIT}; holders: {HOLDERS}.");
                 message.SetTextVariable("KINGDOM", kingdom.Name);
                 message.SetTextVariable("OFFICE", OfficeText.GetName(officeType));
                 message.SetTextVariable("USED", assignments.Count);
                 message.SetTextVariable("LIMIT", limit);
                 message.SetTextVariable("HOLDERS", holders);
-                message.SetTextVariable("INFLUENCE", dailyInfluence);
                 ModLogger.Info(message.ToString());
             }
         }

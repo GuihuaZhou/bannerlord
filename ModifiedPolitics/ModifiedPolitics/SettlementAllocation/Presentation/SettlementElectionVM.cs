@@ -150,9 +150,12 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         internal string VoteCost(Clan clan, int weight)
         {
             return _election?.RequiresPlayerVote == true && clan != null && Clan.PlayerClan != null && !IsResult
-                ? _coordinator.GetPlayerVoteCost(_election, clan, weight).ToString()
+                ? DisplayVoteQuote(SettlementVoteQuoteModel.QuoteForCommitment(_election.Decision, Clan.PlayerClan, weight))
                 : "";
         }
+
+        /// <summary>Display the real price even when a fixed applicant intent disables this tier; never render the -1 eligibility sentinel.</summary>
+        internal static string DisplayVoteQuote(int quote) => quote > 0 ? quote.ToString() : Label("{=MP_ElectionIneligible}Unavailable");
 
         internal void SelectCard(Clan clan)
         {

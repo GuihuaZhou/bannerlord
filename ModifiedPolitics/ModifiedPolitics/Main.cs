@@ -1,3 +1,6 @@
+using ModifiedPolitics.ClanInfluence.Config;
+using ModifiedPolitics.ClanInfluence.Diagnostics;
+using ModifiedPolitics.ClanInfluence.Behaviors;
 using Bannerlord.UIExtenderEx;
 using HarmonyLib;
 using ModifiedPolitics.Models;
@@ -53,6 +56,20 @@ namespace ModifiedPolitics
             if (game.GameType is Campaign
                 && gameStarterObject is CampaignGameStarter campaignStarter)
             {
+                ClanInfluenceConfigManager.Instance.Clear();
+                try
+                {
+                    game.ObjectManager.RegisterType<ClanInfluenceCultureConfig>(
+                        "ClanInfluenceCultureConfig", "ClanInfluenceCultureConfigs", 100U, true, false);
+                    MBObjectManager.Instance.LoadXML("ClanInfluenceCultureConfigs", true);
+                    ClanInfluenceConfigManager.Instance.Publish();
+                    ClanInfluenceDiagnostics.ConfigurationLoaded();
+                }
+                catch (Exception exception)
+                {
+                    ClanInfluenceConfigManager.Instance.Clear();
+                    ClanInfluenceDiagnostics.ConfigurationFailed(exception);
+                }
                 WarDispositionConfigManager.Instance.Clear();
                 try
                 {
@@ -150,6 +167,7 @@ namespace ModifiedPolitics
                 // Fill governor vacancies by kingdom policy and allow cross-clan appointments.
                 campaignStarter.AddBehavior(new KingdomGovernorAssignmentBehavior());
                 campaignStarter.AddBehavior(new HeroOfficeBehavior());
+                campaignStarter.AddBehavior(new ClanInfluenceDiagnosticsBehavior());
                 ArmyAuthorityProviderRegistry.Register(
                     new MarshalArmyAuthorityProvider());
                 campaignStarter.AddBehavior(new OfficeApplicationAiBehavior());

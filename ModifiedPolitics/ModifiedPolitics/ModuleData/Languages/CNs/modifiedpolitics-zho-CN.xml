@@ -54,8 +54,7 @@
     <string id="MP_OfficeVacant" text="空缺" />
     <string id="MP_OfficeUnknownHero" text="未知 Hero" />
     <string id="MP_OfficeLocalHolder" text="{HERO} ({SETTLEMENT})" />
-    <string id="MP_OfficeDailySummary" text="[官职系统] {KINGDOM}: {OFFICE} {USED}/{LIMIT}; 任职: {HOLDERS}; 每名任职者每日影响力 +{INFLUENCE}." />
-    <string id="MP_OfficeInfluenceEffect" text="王国官职" />
+    <string id="MP_OfficeDailySummary" text="[官职系统] {KINGDOM}：{OFFICE} {USED}/{LIMIT}；任职：{HOLDERS}。" />
     <string id="MP_MarshalDismissDecisionStarted" text="[官职系统] {KINGDOM}已发起解除大元帅{HERO}职务的王国决议." />
     <string id="MP_MarshalAppointmentDecisionStarted" text="[官职系统] {KINGDOM}已发起大元帅任命决议; 统治者提名: {HERO}." />
     <string id="MP_MarshalCandidateScores" text="[官职系统] {KINGDOM}大元帅任命评分：{SCORES}。" />
@@ -425,13 +424,13 @@
     <string id="MP_OfficeAgricultureOfficerDescription" text="由城镇总督担任，负责管理当地粮食生产。" />
     <string id="MP_OfficeMilitaryOfficerDescription" text="由城堡总督担任，负责组织正规兵员与驻军招募。" />
     <string id="MP_OfficeSecurityOfficerDescription" text="由城镇总督担任，负责维持忠诚与地方秩序。" />
-    <string id="MP_OfficeMarshalEffects" text="• 召集军团的影响力消耗 -25%&#xA;• 军团影响力维持消耗 -20%&#xA;• 任职者所属家族每日影响力 +5" />
-    <string id="MP_OfficeChiefMinisterEffects" text="• 全国所有地方官职效果 +10%&#xA;• 任职者所属家族每日影响力 +5" />
-    <string id="MP_OfficeCourtStewardEffects" text="• 王国投票产生的负面家族关系变化 -25%&#xA;• 任职者所属家族每日影响力 +5" />
-    <string id="MP_OfficeTaxOfficerEffects" text="• 治理定居点税收 +20%&#xA;• 任职者所属家族每日影响力 +1" />
-    <string id="MP_OfficeAgricultureOfficerEffects" text="• 治理定居点粮食生产 +20%&#xA;• 任职者所属家族每日影响力 +1" />
-    <string id="MP_OfficeMilitaryOfficerEffects" text="• 正规兵员生成速度 +25%&#xA;• 驻军招募速度 +50%&#xA;• 任职者所属家族每日影响力 +1" />
-    <string id="MP_OfficeSecurityOfficerEffects" text="• 治理定居点忠诚度每日 +2&#xA;• 任职者所属家族每日影响力 +1" />
+    <string id="MP_OfficeMarshalEffects" text="• 召集军团的影响力消耗 -25%&#xA;• 军团影响力维持消耗 -20%" />
+    <string id="MP_OfficeChiefMinisterEffects" text="• 全国所有地方官职效果 +10%" />
+    <string id="MP_OfficeCourtStewardEffects" text="• 王国投票产生的负面家族关系变化 -25%" />
+    <string id="MP_OfficeTaxOfficerEffects" text="• 治理定居点税收 +20%" />
+    <string id="MP_OfficeAgricultureOfficerEffects" text="• 治理定居点粮食生产 +20%" />
+    <string id="MP_OfficeMilitaryOfficerEffects" text="• 正规兵员生成速度 +25%&#xA;• 驻军招募速度 +50%" />
+    <string id="MP_OfficeSecurityOfficerEffects" text="• 治理定居点忠诚度每日 +2" />
     <string id="MP_OfficeHoldersTitle" text="任职情况" />
     <string id="MP_OfficeAppointButton" text="任命" />
     <string id="MP_OfficeDismissButton" text="撤职" />
@@ -677,5 +676,17 @@
     <string id="MP_CooperationDecision" text="[封地合作] {KINGDOM} / {SETTLEMENT}：轮次={ROUND}，顺序={ORDER}，氏族={VOTER}，原意向={OLD}，最佳={BEST}，采用={CHOSEN}，原策略净收益={OLD_U}，最佳净收益={BEST_U}，基础收益={BENEFIT}，竞争力={COMPETITION}，影响力主观成本={SUBJECTIVE}，预算={LIMIT}，原因={REASON}。 库存={STOCK}，最高威胁={MAX_THREAT}，缓存报价={QUOTES}。" />
     <string id="MP_RulerRelationDetail" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：君主={RULER}，对方={OTHER}，候选={CANDIDATE}，评估期关系={BEFORE}，普通={ORDINARY}，裁决={ROYAL}，授封={GRANT}，基准有效变化={BASELINE}，候选有效变化={EFFECTIVE}，实力权重={WEIGHT}，加权关系损失={LOSS}。" />
     <string id="MP_CooperationRound" text="[封地合作] {KINGDOM} / {SETTLEMENT}：轮次={ROUND}，顺序={ORDER}，起始计票={BEFORE}，结束计票={AFTER}，策略变化={CHANGES}。" />
+    <string id="MP_InfluenceNaturalDecay" text="影响力自然衰减" />
+    <string id="MP_InfluenceConfigLoaded" text="[影响力] 文化衰减配置已加载：数量={COUNT}，参数={POLICIES}。" />
+    <string id="MP_InfluenceConfigFailed" text="[影响力] 文化衰减配置加载失败；保留原生收入。错误={ERROR}" />
+    <string id="MP_InfluenceUnsupportedModel" text="[影响力] 当前家族政治模型覆盖了支持的收入入口，衰减接入需要验证。模型={MODEL}" />
+    <string id="MP_InfluenceEvaluationSkipped" text="[影响力] {KINGDOM} / {CLAN}：未应用衰减项，原因={REASON}。" />
+    <string id="MP_InfluenceDecayBandChanged" text="[影响力] {KINGDOM} / {CLAN}：文化={CULTURE}，身份={ROLE}，影响力={INFLUENCE}，阈值={THRESHOLD}，系数={COEFFICIENT}，预计每日衰减={DECAY}，区间={OLD_BAND}->{NEW_BAND}，原因={REASON}。" />
+    <string id="MP_InfluenceRuler" text="统治家族" />
+    <string id="MP_InfluenceOrdinary" text="成员家族" />
+    <string id="MP_InfluenceBandNone" text="无衰减" />
+    <string id="MP_InfluenceBandMild" text="轻度" />
+    <string id="MP_InfluenceBandElevated" text="中度" />
+    <string id="MP_InfluenceBandSevere" text="重度" />
   </strings>
 </base>
