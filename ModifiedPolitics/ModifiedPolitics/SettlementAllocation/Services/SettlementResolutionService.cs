@@ -105,23 +105,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
         /// <summary>Checks the captured leaders and reads the exact native pair the absolute setter will address.</summary>
         private static int ReadRelationship(SettlementRelationChange change, SettlementClaimantDecision decision)
         {
-            var first = change.First;
-            var second = change.Second;
-            if (ReferenceEquals(first, second) || change.FirstClan == null || change.SecondClan == null ||
-                first.IsDead || second.IsDead || first.Clan != change.FirstClan || second.Clan != change.SecondClan ||
-                change.FirstClan.Leader != first || change.SecondClan.Leader != second ||
-                change.FirstClan.Kingdom != decision.Kingdom || change.SecondClan.Kingdom != decision.Kingdom)
-                throw new InvalidOperationException("InvalidRelationPair: " + first.Name + " / " + second.Name);
-
-            Campaign.Current.Models.DiplomacyModel.GetHeroesForEffectiveRelation(first, second, out var effectiveFirst, out var effectiveSecond);
-            if (!((ReferenceEquals(first, effectiveFirst) && ReferenceEquals(second, effectiveSecond)) ||
-                (ReferenceEquals(first, effectiveSecond) && ReferenceEquals(second, effectiveFirst))))
-                throw new InvalidOperationException("RelationIdentityChanged: " + first.Name + " / " + second.Name);
-
-            int before = CharacterRelationManager.GetHeroRelation(effectiveFirst, effectiveSecond);
-            if (before < -100 || before > 100)
-                throw new InvalidOperationException("InvalidRelationBaseline: " + first.Name + " / " + second.Name);
-            return before;
+            return SettlementRelationshipReader.Read(change.First, change.Second, change.FirstClan, change.SecondClan, decision);
         }
     }
 }

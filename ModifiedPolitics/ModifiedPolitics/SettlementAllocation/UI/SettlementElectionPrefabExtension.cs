@@ -241,6 +241,17 @@ namespace ModifiedPolitics.SettlementAllocation.UI
             RequireCommands(typeof(SettlementElectionVM), "ExecuteFinalSelection", "ExecuteDone");
             RequireCommands(typeof(SettlementElectionOptionVM), "ExecuteSelection", "ExecuteLight", "ExecuteStrong", "ExecuteFull", "ExecuteFourth");
             RequireCommands(typeof(SettlementElectionSupporterVM), "ExecuteBeginHint", "ExecuteEndHint");
+            RequiredElement(election, ".//TextWidget[@Text='@VoteWeightText']");
+            RequireTextProperties(typeof(SettlementElectionSupporterVM), "VoteWeightText");
+        }
+
+        /// <summary>Rejects numeric VM values bound to text before publishing the managed prefab; Gauntlet does not convert them.</summary>
+        private static void RequireTextProperties(Type type, params string[] names)
+        {
+            RequireProperties(type, names);
+            foreach (string name in names)
+                if (type.GetProperty(name).PropertyType != typeof(string))
+                    throw new InvalidDataException("Election text binding requires System.String: " + type.FullName + "." + name);
         }
 
         private static void RequireProperties(Type type, params string[] names)

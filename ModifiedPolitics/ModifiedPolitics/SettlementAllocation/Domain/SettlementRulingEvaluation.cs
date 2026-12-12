@@ -37,7 +37,8 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal SettlementRulingEvaluation(Clan candidate, bool overriding, long investment, double raw,
             int extra, int ordinary, double stock, string blocked, RulerPoliticalInterest interest, double subjective,
             int baseline = 0, int? payableRuling = null, int? payableOrdinary = null, bool fallback = false,
-            int royalQuote = 0, bool privilege = false, double resistanceContribution = 0)
+            int royalQuote = 0, bool privilege = false, double resistanceContribution = 0,
+            SettlementRulerRelationAssessment relationAssessment = null)
         {
             Candidate = candidate;
             IsOverride = overriding;
@@ -56,6 +57,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             Blocked = blocked;
             Interest = interest;
             Subjective = subjective;
+            RelationAssessment = relationAssessment;
         }
 
         internal Clan Candidate { get; }
@@ -83,7 +85,9 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal string Blocked { get; }
         internal RulerPoliticalInterest Interest { get; }
         internal double Subjective { get; }
-        internal double Net => (Interest?.Benefit ?? 0) - Subjective;
+        internal SettlementRulerRelationAssessment RelationAssessment { get; }
+        internal double RelationCost => RelationAssessment?.Cost ?? 0;
+        internal double Net => (Interest?.Benefit ?? 0) - Subjective - RelationCost;
 
         /// <summary>Compares the displayed payment components before accepting a player confirmation.</summary>
         internal bool MatchesQuote(SettlementRulingEvaluation shown) => shown != null && Candidate == shown.Candidate &&

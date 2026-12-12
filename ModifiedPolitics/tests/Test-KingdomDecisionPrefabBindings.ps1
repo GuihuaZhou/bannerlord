@@ -24,6 +24,10 @@ function Compose($path) {
         Call Inline @($e,$name,(Call ReadResource @("$name.xml"))) | Out-Null
     }
     Call ValidateBindings @($e) | Out-Null
+    # Reproduce the crash's old binding on the real composed fragment: reject it before Gauntlet binds the integer.
+    $oldBinding=$e.CloneNode($true)
+    $oldBinding.SelectSingleNode(".//TextWidget[@Text='@VoteWeightText']").SetAttribute('Text','@VoteWeight')
+    Reject { Call ValidateBindings @($oldBinding) }
     $managed=$d.ImportNode($e,$true); [void]$children.AppendChild($managed)
     Call ValidateComposedElectionBindings @($root,$branch,$managed) | Out-Null
     Assert ($title.OuterXml -ceq $titleXml) 'Native title changed'
@@ -59,6 +63,21 @@ Compose $fixture
 Compose $fixture
 $installed='D:/Steam/steamapps/common/Mount & Blade II Bannerlord/Modules/SandBox/GUI/Prefabs/KingdomManagement/Decision/KingdomDecision.xml'
 Compose $installed
+$supporter=$a.GetType('ModifiedPolitics.SettlementAllocation.Presentation.SettlementElectionSupporterVM',$true)
+$textWidget=[AppDomain]::CurrentDomain.GetAssemblies() | ForEach-Object { $_.GetType('TaleWorlds.GauntletUI.BaseTypes.TextWidget',$false) } | Where-Object { $_ } | Select-Object -First 1
+Assert ($null -ne $textWidget) 'Installed TextWidget type not loaded'
+Assert ($textWidget.GetProperty('Text').PropertyType -eq [string]) 'Native TextWidget.Text contract changed'
+Assert ($supporter.GetProperty('VoteWeightText').PropertyType -eq $textWidget.GetProperty('Text').PropertyType) 'Supporter text binding has incompatible type'
+Call RequireTextProperties @($supporter,[string[]]@('VoteWeightText')) | Out-Null
+Reject { Call RequireTextProperties @($supporter,[string[]]@('VoteWeight')) }
+foreach($weight in 0..4) {
+    $vm=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($supporter)
+    $supporter.GetField('<VoteWeight>k__BackingField',[Reflection.BindingFlags]'Instance,NonPublic').SetValue($vm,$weight)
+    Assert ($supporter.GetProperty('VoteWeight').GetValue($vm) -eq $weight) 'Numeric vote changed'
+    $label=$supporter.GetProperty('VoteWeightText').GetValue($vm)
+    Assert ($label -is [string] -and $label -ceq $weight.ToString([Globalization.CultureInfo]::InvariantCulture)) 'Incorrect supporter vote text'
+}
+'PASS crash regression: native text contract, integer rejection, 0-4 string labels and obsolete XML binding rejection'
 $language=[xml](Get-Content "$repo/ModifiedPolitics/ModifiedPolitics/ModuleData/Languages/CNs/modifiedpolitics-zho-CN.xml" -Raw)
 $ids=@{}; foreach ($s in $language.SelectNodes('//string')) { Assert (!$ids.ContainsKey($s.id)) "Duplicate localization: $($s.id)"; $ids[$s.id]=$true }
 'PASS localization XML and unique IDs'

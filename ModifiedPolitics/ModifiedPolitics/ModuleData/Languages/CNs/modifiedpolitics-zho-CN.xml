@@ -595,7 +595,7 @@
     <string id="MP_ClaimYes" text="是" />
     <string id="MP_ClaimNo" text="否" />
     <string id="MP_NoClaimantsCooperationSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：无人申请，合作投票无候选，已有AI弃权记录={COUNT}，有效票数={VOTES}。" />
-    <string id="MP_ElectionCooperation" text="政治合作收益 {VALUE}" />
+    <string id="MP_ElectionCooperation" text="政治合作净收益 {VALUE}" />
     <string id="MP_PoliticalPowerSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：有效氏族={COUNT}，目标经济价值={ECONOMY}，当前平均实力={CURRENT}，预期平均实力={PROJECTED}。" />
     <string id="MP_ClanPoliticalPower" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，封地价值={ECONOMY}，影响力={INFLUENCE}，成年领主={ADULTS}，综合实力={POWER}，相对实力={RELATIVE}，实力等级={STRENGTH}。" />
     <string id="MP_PowerVeryWeak" text="非常弱小" />
@@ -669,5 +669,13 @@
     <string id="MP_ElectionRulingReference" text="议会基准 {BASELINE}；推翻增量 {INCREMENT}（已计入费用）。" />
       <string id="MP_ElectionUiCompositionReady" text="[决议界面] DOM预检通过：本体={CurrentDecision}，容器=ModifiedPoliticsNativeElectionBranch，自定义={SettlementElection}，本体面板数=1。运行时绑定尚未验证。" />
     <string id="MP_ElectionUiVisibilityChanged" text="[决议界面] 王国={KINGDOM}，模式={MODE}，原模式={PREVIOUS}，本体VM={VM}，本体激活={ACTIVE}，选项数={OPTIONS}，自定义打开={OPEN}，自定义询问={ASKING}，自定义结果={RESULT}，遮罩={OVERLAY}，本体可见={NATIVE}，导航激活={NAVIGATION}" />
+    <string id="MP_ElectionCampRelationEstimate" text="按最终阵营估算普通投票关系；君主裁决及授封奖励另计。" />
+    <string id="MP_CooperationFinished" text="[封地合作] {KINGDOM} / {SETTLEMENT}：算法=MultiRoundCooperationV1，轮数={ROUNDS}，终止原因={REASON}，正票={POSITIVE}，弃权={ABSTAIN}，固定玩家票={PLAYER}，等待确认={WAITING}。 候选顺序={CANDIDATES}。" />
+    <string id="MP_RulerRelationCost" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：议会基准={COUNCIL}，候选={CANDIDATE}，关系机会成本={RELATION_COST}，影响力主观成本={INFLUENCE_COST}，净收益={NET}。" />
+    <string id="MP_FixedPlayerIntent" text="[封地合作] {KINGDOM} / {SETTLEMENT}：玩家={PLAYER}，固定意向={VOTE}，等待确认={WAITING}。" />
+    <string id="MP_ElectionFixedIntentChanged" text="投票条件已变化，请重新进入决议以准备当前意向；尚未扣除影响力。" />
+    <string id="MP_CooperationDecision" text="[封地合作] {KINGDOM} / {SETTLEMENT}：轮次={ROUND}，顺序={ORDER}，氏族={VOTER}，原意向={OLD}，最佳={BEST}，采用={CHOSEN}，原策略净收益={OLD_U}，最佳净收益={BEST_U}，基础收益={BENEFIT}，竞争力={COMPETITION}，影响力主观成本={SUBJECTIVE}，预算={LIMIT}，原因={REASON}。 库存={STOCK}，最高威胁={MAX_THREAT}，缓存报价={QUOTES}。" />
+    <string id="MP_RulerRelationDetail" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：君主={RULER}，对方={OTHER}，候选={CANDIDATE}，评估期关系={BEFORE}，普通={ORDINARY}，裁决={ROYAL}，授封={GRANT}，基准有效变化={BASELINE}，候选有效变化={EFFECTIVE}，实力权重={WEIGHT}，加权关系损失={LOSS}。" />
+    <string id="MP_CooperationRound" text="[封地合作] {KINGDOM} / {SETTLEMENT}：轮次={ROUND}，顺序={ORDER}，起始计票={BEFORE}，结束计票={AFTER}，策略变化={CHANGES}。" />
   </strings>
 </base>

@@ -1,6 +1,6 @@
-using ModifiedPolitics.SettlementAllocation.Models;
 // Settlement allocation diagnostics observe the native decision without changing campaign state.
 using System;
+using ModifiedPolitics.SettlementAllocation.Models;
 using System.Linq;
 using ModifiedPolitics.SettlementAllocation.Domain;
 using ModifiedPolitics.Tool;
@@ -101,46 +101,62 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 }
             }
 
-            var unavailable = new TextObject("{=MP_ClaimNotApplicable}Not applicable");
-            for (int index = 0; index < result.Cooperation.Count; index++)
+            MultiRoundCooperation(result);
+        }
+
+        /// <summary>New per-entity iteration evidence is bounded to formal preparation in the player's kingdom.</summary>
+        private static void MultiRoundCooperation(SettlementElectionResult result)
+        {
+            var run = result.Simulation;
+            if (run == null) return;
+            var summary = ElectionText(result.Decision, "{=MP_CooperationFinished}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: algorithm=MultiRoundCooperationV1, rounds={ROUNDS}, reason={REASON}, positive={POSITIVE}, abstentions={ABSTAIN}, fixed player={PLAYER}, waiting confirmation={WAITING}, candidate order={CANDIDATES}.");
+            summary.SetTextVariable("CANDIDATES", string.Join(", ", result.ClaimantClans.OrderBy(clan => clan.StringId, StringComparer.Ordinal).Select(clan => clan.Name.ToString())));
+            summary.SetTextVariable("ROUNDS", run.Rounds.Count);
+            summary.SetTextVariable("REASON", run.Reason);
+            summary.SetTextVariable("POSITIVE", run.Votes.Count(vote => vote.VoteWeight > 0));
+            summary.SetTextVariable("ABSTAIN", run.Votes.Count(vote => vote.VoteWeight == 0));
+            summary.SetTextVariable("PLAYER", result.PreparedPlayerVote == null ? 0 : 1);
+            summary.SetTextVariable("WAITING", result.RequiresPlayerVote ? 1 : 0);
+            ModLogger.FileInfo(summary.ToString());
+            if (!IsPlayerKingdom(result.Decision)) return;
+            foreach (var round in run.Rounds)
             {
-                var evaluation = result.Cooperation[index];
-                var threat = evaluation.Threat;
-                var text = ElectionText(decision, "{=MP_CooperationEvaluation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: order={ORDER}/{COUNT}, voter={VOTER}, best={BEST}, highest threat={HIGHEST} ({MAX}), projected observer={OBSERVER}, projected candidate={CANDIDATE}, base threat={BASE}, relation={RELATION}, relation factor={RELATION_FACTOR}, authoritarian/oligarchic/egalitarian={TRAITS}, ideology factor={IDEOLOGY}, threat={THREAT}, balancing benefit={BALANCE}, self votes={SELF}, prior supporters={SUPPORTERS}, prior votes={EXTERNAL}, competitiveness={COMPETITION}, benefit={SCORE}, influence={INFLUENCE}, generosity={GENEROSITY}, calculating={CALCULATING}, personality={PERSONALITY}, limit={LIMIT}, nominal tier={NOMINAL}, committed tier={TIER}, quote={COST}, reason={REASON}, invalid quote={INVALID}, attempts={ATTEMPTS}");
-                text.SetTextVariable("ORDER", index + 1);
-                text.SetTextVariable("COUNT", result.Cooperation.Count);
-                text.SetTextVariable("VOTER", evaluation.Vote.Voter.Name);
-                text.SetTextVariable("BEST", evaluation.Best?.Name ?? unavailable);
-                text.SetTextVariable("HIGHEST", evaluation.MostThreatening?.Name ?? unavailable);
-                text.SetTextVariable("MAX", FormatPoliticalValue(evaluation.MaxThreat));
-                text.SetTextVariable("OBSERVER", FormatPoliticalValue(threat?.Observer));
-                text.SetTextVariable("CANDIDATE", FormatPoliticalValue(threat?.Candidate));
-                text.SetTextVariable("BASE", FormatPoliticalValue(threat?.Base));
-                text.SetTextVariable("RELATION", FormatPoliticalValue(threat?.Relation));
-                text.SetTextVariable("RELATION_FACTOR", FormatPoliticalValue(threat?.RelationFactor));
-                text.SetTextVariable("TRAITS", $"{evaluation.Authoritarian}/{evaluation.Oligarchic}/{evaluation.Egalitarian}");
-                text.SetTextVariable("IDEOLOGY", FormatPoliticalValue(threat?.Ideology));
-                text.SetTextVariable("THREAT", FormatPoliticalValue(threat?.Value));
-                text.SetTextVariable("BALANCE", FormatPoliticalValue(evaluation.MaxThreat - threat?.Value));
-                text.SetTextVariable("SELF", evaluation.SelfWeight);
-                text.SetTextVariable("SUPPORTERS", evaluation.PriorCount);
-                text.SetTextVariable("EXTERNAL", evaluation.PriorWeight);
-                text.SetTextVariable("COMPETITION", FormatPoliticalValue(evaluation.Competition));
-                text.SetTextVariable("SCORE", FormatPoliticalValue(evaluation.Score));
-                text.SetTextVariable("INFLUENCE", FormatPoliticalValue(evaluation.Influence));
-                text.SetTextVariable("GENEROSITY", evaluation.Generosity);
-                text.SetTextVariable("CALCULATING", evaluation.Calculating);
-                text.SetTextVariable("PERSONALITY", FormatPoliticalValue(evaluation.Personality));
-                text.SetTextVariable("LIMIT", FormatPoliticalValue(evaluation.Limit));
-                text.SetTextVariable("NOMINAL", evaluation.NominalWeight);
-                text.SetTextVariable("ATTEMPTS", string.Join(", ", evaluation.QuoteAttempts.Select(attempt => $"{attempt.Weight}:{attempt.Cost}:{attempt.Result}")));
-                text.SetTextVariable("TIER", evaluation.Vote.VoteWeight);
-                text.SetTextVariable("COST", evaluation.Vote.Influence);
-                text.SetTextVariable("REASON", evaluation.Reason);
-                text.SetTextVariable("INVALID", evaluation.InvalidQuote ? 1 : 0);
+                var text = ElectionText(result.Decision, "{=MP_CooperationRound}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: round={ROUND}, order={ORDER}, start={BEFORE}, end={AFTER}, changes={CHANGES}.");
+                text.SetTextVariable("ROUND", round.Number);
+                text.SetTextVariable("ORDER", string.Join(", ", round.Order.Select(clan => clan.Name.ToString())));
+                text.SetTextVariable("BEFORE", string.Join(",", round.Before));
+                text.SetTextVariable("AFTER", string.Join(",", round.After));
+                text.SetTextVariable("CHANGES", round.Changes);
+                ModLogger.FileDebug(text.ToString());
+            }
+            foreach (var row in run.Decisions)
+            {
+                var text = ElectionText(result.Decision, "{=MP_CooperationDecision}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: round={ROUND}, order={ORDER}, voter={VOTER}, old={OLD}, best={BEST}, chosen={CHOSEN}, old utility={OLD_U}, best utility={BEST_U}, base benefit={BENEFIT}, competition={COMPETITION}, influence subjective={SUBJECTIVE}, budget={LIMIT}, stock={STOCK}, maximum threat={MAX_THREAT}, cached quotes={QUOTES}, reason={REASON}.");
+                text.SetTextVariable("STOCK", row.Influence.ToString("F6"));
+                text.SetTextVariable("MAX_THREAT", row.MaxThreat.ToString("F6"));
+                text.SetTextVariable("QUOTES", row.Quotes);
+                text.SetTextVariable("ROUND", row.Round); text.SetTextVariable("ORDER", row.Order);
+                text.SetTextVariable("VOTER", row.Vote.Voter.Name);
+                text.SetTextVariable("OLD", Intent(row.OldVote)); text.SetTextVariable("BEST", Intent(row.Best));
+                text.SetTextVariable("CHOSEN", Intent(row.Vote));
+                text.SetTextVariable("OLD_U", row.OldUtility.ToString("F6")); text.SetTextVariable("BEST_U", row.BestUtility.ToString("F6"));
+                text.SetTextVariable("BENEFIT", row.Benefit.ToString("F6")); text.SetTextVariable("COMPETITION", row.Competition.ToString("F6"));
+                text.SetTextVariable("SUBJECTIVE", row.Subjective.ToString("F6")); text.SetTextVariable("LIMIT", row.Limit.ToString("F6"));
+                text.SetTextVariable("REASON", row.Reason);
+                ModLogger.FileDebug(text.ToString());
+            }
+            if (result.PreparedPlayerVote != null)
+            {
+                var text = ElectionText(result.Decision, "{=MP_FixedPlayerIntent}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: player={PLAYER}, fixed={VOTE}, awaiting confirmation={WAITING}.");
+                text.SetTextVariable("PLAYER", result.PreparedPlayerVote.Voter.Name);
+                text.SetTextVariable("VOTE", Intent(result.PreparedPlayerVote));
+                text.SetTextVariable("WAITING", result.RequiresPlayerVote ? 1 : 0);
                 ModLogger.FileDebug(text.ToString());
             }
         }
+
+        private static string Intent(ClanVote vote) => vote == null ? "NotEvaluated" :
+            (vote.Target?.Name.ToString() ?? new TextObject("{=MP_ElectionAbstain}Abstention").ToString()) + $" [{vote.VoteWeight}/{vote.Influence}]";
 
         private static string FormatPoliticalValue(double? value) =>
             value?.ToString("0.####") ?? new TextObject("{=MP_ClaimNotApplicable}Not applicable").ToString();
@@ -150,7 +166,6 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
 
         internal static void Cancelled(SettlementClaimantDecision decision, string reason) =>
             Write(decision, "{=MP_AllocationCancelled}[Settlement Allocation] Allocation of {SETTLEMENT} in {KINGDOM} was cancelled. reason={REASON}", reason);
-
         /// <summary>Logs transitions in the player kingdom with the current native trigger time.</summary>
         internal static void ClaimStage(SettlementClaimantDecision decision, string reason)
         {
@@ -196,19 +211,19 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             else
             {
                 var summary = ElectionText(decision, "{=MP_NoClaimantsCooperationSummary}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: no applicants for cooperation; recorded AI abstentions={COUNT}, weighted votes={VOTES}.");
-                summary.SetTextVariable("COUNT", result.Votes.Count(vote => vote.VoteWeight == 0));
+                summary.SetTextVariable("COUNT", result.DisplayVotes.Count(vote => vote.VoteWeight == 0));
                 summary.SetTextVariable("VOTES", result.TotalVotes);
                 ModLogger.FileDebug(summary.ToString());
             }
 
-            foreach (var vote in result.Votes.Where(vote => result.ClaimantClans.Count > 0))
+            foreach (var vote in result.DisplayVotes.Where(vote => result.ClaimantClans.Count > 0))
             {
                 var text = ElectionText(decision, "{=MP_ElectionVote}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {VOTER} supports {TARGET}. basis={BASIS} influence={INFLUENCE} votes={VOTES}");
                 var basis = new TextObject(vote.Target == null
                     ? "{=MP_ElectionAbstain}Abstention"
                     : vote.Voter == vote.Target
                         ? "{=MP_ElectionSelfClaim}Self-claim"
-                        : "{=MP_ElectionCooperation}political cooperation benefit {VALUE}");
+                        : "{=MP_ElectionCooperation}political cooperation net utility {VALUE}");
                 basis.SetTextVariable("VALUE", (vote.CooperationScore ?? 0f).ToString("0.##"));
                 text.SetTextVariable("VOTER", vote.Voter.Name);
                 text.SetTextVariable("TARGET", vote.Target?.Name ?? new TextObject("{=MP_ElectionAbstain}Abstention"));
@@ -233,15 +248,16 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         /// <summary>Records real tiers and nominal participation without quoting or rerunning AI.</summary>
         private static void VoteDistribution(SettlementElectionResult election)
         {
-            long investment = election.Votes.Sum(vote => (long)SettlementVoteTierModel.Investment(vote.VoteWeight));
+            var votes = election.DisplayVotes.ToArray();
+            long investment = votes.Sum(vote => (long)SettlementVoteTierModel.Investment(vote.VoteWeight));
             var text = ElectionText(election.Decision, "{=MP_VoteDistribution}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: eligible={N}, positive voters={POSITIVE}, abstentions={ABSTAIN}, tiers={TIERS}, investment={INVESTMENT}, participation={PARTICIPATION}, commitment={COMMITMENT}, waiting player={WAITING}.");
             text.SetTextVariable("N", election.EligibleVoters.Count);
-            text.SetTextVariable("POSITIVE", election.Votes.Count(vote => vote.VoteWeight > 0));
-            text.SetTextVariable("ABSTAIN", election.Votes.Count(vote => vote.VoteWeight == 0));
-            text.SetTextVariable("TIERS", string.Join(",", Enumerable.Range(0, 5).Select(weight => $"{weight}:{election.Votes.Count(vote => vote.VoteWeight == weight)}")));
+            text.SetTextVariable("POSITIVE", votes.Count(vote => vote.VoteWeight > 0));
+            text.SetTextVariable("ABSTAIN", votes.Count(vote => vote.VoteWeight == 0));
+            text.SetTextVariable("TIERS", string.Join(",", Enumerable.Range(0, 5).Select(weight => $"{weight}:{votes.Count(vote => vote.VoteWeight == weight)}")));
             text.SetTextVariable("INVESTMENT", investment.ToString());
             text.SetTextVariable("PARTICIPATION", election.EligibleVoters.Count == 0 ? "0" : (investment / (100d * election.EligibleVoters.Count)).ToString("F6"));
-            text.SetTextVariable("COMMITMENT", election.Votes.Sum(vote => (long)vote.Influence).ToString());
+            text.SetTextVariable("COMMITMENT", votes.Sum(vote => (long)vote.Influence).ToString());
             text.SetTextVariable("WAITING", election.RequiresPlayerVote ? 1 : 0);
             ModLogger.FileInfo(text.ToString());
         }
@@ -335,6 +351,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         /// <summary>Emits one camp contribution per candidate and one relief warning per actual resolution plan.</summary>
         private static void RulingResistance(SettlementResolutionResult plan)
         {
+            LogRulerRelations(plan);
             VoteDistribution(plan.Election);
             var row = plan.Selected;
             var summary = ElectionText(plan.Election.Decision, "{=MP_RulingResistanceSummary}[Fief ruling] {KINGDOM} / {SETTLEMENT}: formula=IndependentSmoothStepV1, K=1000, denominator=100N, max tier=150, native quote={QUOTE}, factor={FACTOR}, RoyalPrivilege={PRIVILEGE}, all resistance={RAW}, council baseline={BASELINE}.");
@@ -374,6 +391,33 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             relief.SetTextVariable("RELIEF", row.RulingRelief);
             relief.SetTextVariable("PLAYER", plan.Ruler == Clan.PlayerClan ? 1 : 0);
             ModLogger.FileWarn(relief.ToString());
+        }
+
+        /// <summary>Reports precomputed political opportunity costs only, never reading live relations or re-scoring during logging.</summary>
+        private static void LogRulerRelations(SettlementResolutionResult plan)
+        {
+            if (!IsPlayerKingdom(plan.Election.Decision)) return;
+            foreach (var row in plan.Evaluations.Where(row => row.RelationAssessment != null))
+            {
+                var text = ElectionText(plan.Election.Decision, "{=MP_RulerRelationCost}[Fief ruling] {KINGDOM} / {SETTLEMENT}: council={COUNCIL}, candidate={CANDIDATE}, relation opportunity cost={RELATION_COST}, influence subjective={INFLUENCE_COST}, net={NET}.");
+                text.SetTextVariable("COUNCIL", plan.Recommended.Name);
+                text.SetTextVariable("CANDIDATE", row.Candidate.Name);
+                text.SetTextVariable("RELATION_COST", row.RelationCost.ToString("F6"));
+                text.SetTextVariable("INFLUENCE_COST", row.Subjective.ToString("F6"));
+                text.SetTextVariable("NET", row.Net.ToString("F6"));
+                ModLogger.FileDebug(text.ToString());
+                if (row.Candidate != plan.Recipient && row.Candidate != plan.Recommended) continue;
+                foreach (var detail in row.RelationAssessment.Details)
+                {
+                    var line = ElectionText(plan.Election.Decision, "{=MP_RulerRelationDetail}[Fief ruling] {KINGDOM} / {SETTLEMENT}: ruler={RULER}, other={OTHER}, candidate={CANDIDATE}, assessment before={BEFORE}, ordinary={ORDINARY}, royal={ROYAL}, grant={GRANT}, baseline effective={BASELINE}, candidate effective={EFFECTIVE}, weight={WEIGHT}, weighted loss={LOSS}.");
+                    line.SetTextVariable("RULER", plan.Ruler.Name); line.SetTextVariable("OTHER", detail.Clan.Name);
+                    line.SetTextVariable("CANDIDATE", row.Candidate.Name); line.SetTextVariable("BEFORE", detail.Before);
+                    line.SetTextVariable("ORDINARY", detail.Ordinary); line.SetTextVariable("ROYAL", detail.Royal); line.SetTextVariable("GRANT", detail.Grant);
+                    line.SetTextVariable("BASELINE", detail.BaselineDelta); line.SetTextVariable("EFFECTIVE", detail.CandidateDelta);
+                    line.SetTextVariable("WEIGHT", detail.Weight.ToString("F6")); line.SetTextVariable("LOSS", detail.WeightedLoss.ToString("F6"));
+                    ModLogger.FileDebug(line.ToString());
+                }
+            }
         }
 
         /// <summary>Observes callback-driven stock changes after preflight; never adjusts or repeats a write.</summary>

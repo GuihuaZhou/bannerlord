@@ -25,6 +25,8 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
         [DataSourceProperty] public CharacterImageIdentifierVM Visual { get; }
         [DataSourceProperty] public int VoteWeight { get; }
+        /// <summary>Gauntlet TextWidget.Text requires a string; keep the numeric ballot separate from its display binding.</summary>
+        [DataSourceProperty] public string VoteWeightText => VoteWeight.ToString(System.Globalization.CultureInfo.InvariantCulture);
         [DataSourceProperty] public string SupportWeightImagePath { get; }
 
         internal static string WeightImage(int weight) =>

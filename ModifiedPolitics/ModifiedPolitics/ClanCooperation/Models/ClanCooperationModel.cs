@@ -18,6 +18,13 @@ namespace ModifiedPolitics.ClanCooperation.Models
             return 1 + (relation < 0 ? 0.4 : -0.2) * smooth;
         }
 
+        /// <summary>Uses the wider relation response only for ordinary fief cooperation, leaving royal scoring unchanged.</summary>
+        internal static double SettlementCooperationRelationFactor(int relation)
+        {
+            double x = Math.Max(0, Math.Min(1, (Math.Abs((double)relation) - 20) / 80));
+            return 1 - 0.5 * Math.Sign(relation) * x * x * (3 - 2 * x);
+        }
+
         /// <summary>Applies each active observer trait to the candidate's political position.</summary>
         internal static double IdeologyFactor(bool ruler, int authoritarian, int oligarchic, int egalitarian) =>
             (ruler && authoritarian > 0 ? 0.6 : 1) *

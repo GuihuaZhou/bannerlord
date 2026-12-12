@@ -64,7 +64,7 @@ Assert-Equal (Read-Property $plan.AF Royal) 6
 Assert-Equal (Read-Property $plan.AB Royal) -5
 Assert-Equal (Read-Property $plan.BC Ordinary) -8
 Assert-Equal (Read-Property $plan.BC Delta) -8
-Assert-Equal (Read-Property $plan.BE Delta) 5
+Assert-Equal (Read-Property $plan.BE Delta) 10
 Assert-Equal ($plan.Keys -match 'H').Count 0
 $plan = Get-Pairs $b $true $false
 Assert-Equal (Read-Property $plan.AB Grant) 10
@@ -103,10 +103,10 @@ for ($i=0; $i -lt $votes.Length; $i++) {
     $votes[$i] = $constructor.Invoke([object[]]@($claimants[$i],$claimants[$i],(@(0,20,60,100)[$weights[$i]]),$weights[$i],$null))
 }
 $plan = Get-Pairs $claimants[0] $false $false
-Assert-Equal $plan.Count 75
-Assert-Equal @($plan.Values.Where({(Read-Property $_ Ordinary) -lt 0})).Count 65
+Assert-Equal $plan.Count 55
+Assert-Equal @($plan.Values.Where({(Read-Property $_ Ordinary) -lt 0})).Count 45
 Assert-Equal @($plan.Values.Where({(Read-Property $_ Royal) -lt 0})).Count 9
-Assert-Equal (($plan.Values | ForEach-Object { Read-Property $_ Delta } | Measure-Object -Sum).Sum) -181
+Assert-Equal (($plan.Values | ForEach-Object { Read-Property $_ Delta } | Measure-Object -Sum).Sum) -149
 [array]::Reverse($votes)
 $reversed = Get-Pairs $claimants[0] $false $false
 Assert-Equal $reversed.Count $plan.Count

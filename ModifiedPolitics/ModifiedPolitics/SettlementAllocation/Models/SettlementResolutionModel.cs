@@ -43,7 +43,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Rechecks permission and payment with current ruler stock before execution.</summary>
         internal static string CheckPayment(SettlementElectionResult election, Clan ruler, SettlementRulingEvaluation row, bool player)
         {
-            var current = Evaluate(election, ruler, player).Rows.FirstOrDefault(item => item.Candidate == row.Candidate);
+            var current = Evaluate(election, ruler, player, false).Rows.FirstOrDefault(item => item.Candidate == row.Candidate);
             return current == null ? "NoLegalRecipient" : current.Blocked ??
                 (current.MatchesQuote(row) ? null : "RulingQuoteChanged");
         }
@@ -99,7 +99,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 .ThenBy(row => row.Candidate.StringId, StringComparer.Ordinal).FirstOrDefault();
 
         private static (SettlementRulingEvaluation[] Rows, Dictionary<Clan, DecisionOutcome> Outcomes,
-            ClanVote[] Votes, Clan Recommended, long TotalInvestment, Dictionary<Clan, (int Amount, int? BaseCost, string Reason)> RulerCharges) Evaluate(SettlementElectionResult election, Clan ruler, bool player)
+            ClanVote[] Votes, Clan Recommended, long TotalInvestment, Dictionary<Clan, (int Amount, int? BaseCost, string Reason)> RulerCharges) Evaluate(SettlementElectionResult election, Clan ruler, bool player, bool assessRelations = true)
         {
             var recipients = GetLegalRecipients(election, ruler);
             var outcomes = recipients.OrderBy(clan => clan.StringId, StringComparer.Ordinal)
@@ -134,6 +134,11 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var leader = ruler.Leader;
             double selfValue = election.AiClaimEvaluations.FirstOrDefault(row => row.Clan == ruler)?.Value.ClanValue ?? 0;
             bool scorePolitics = !player && election.ClaimantClans.Count != 0;
+            var relations = scorePolitics && assessRelations
+                ? SettlementRulerRelationCostModel.Evaluate(election.EligibleVoters, election.ClaimantClans, votes, ruler, candidates,
+                    recommended, election.HighestVoteClans, decision.Settlement.IsTown,
+                    clan => SettlementRelationshipReader.Read(ruler.Leader, clan.Leader, ruler, clan, decision),
+                    clan => election.Power.Relative(clan)) : null;
             bool authoritarian = scorePolitics && leader.GetTraitLevel(DefaultTraits.Authoritarian) > 0;
             bool oligarchic = scorePolitics && leader.GetTraitLevel(DefaultTraits.Oligarchic) > 0;
             bool egalitarian = scorePolitics && leader.GetTraitLevel(DefaultTraits.Egalitarian) > 0;
@@ -159,7 +164,8 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     SettlementOverrideCostModel.SubjectiveCost(increment, stock, honor, valor, calculating) : 0;
                 rows.Add(new SettlementRulingEvaluation(candidate, overriding, investments[candidate], raw,
                     extra, ordinary, stock, blocked, interest, subjective, baseline,
-                    royalQuote: quote, privilege: privilege, resistanceContribution: contributions[candidate]));
+                    royalQuote: quote, privilege: privilege, resistanceContribution: contributions[candidate],
+                    relationAssessment: relations == null ? null : relations[candidate]));
             }
 
             ApplyLowInfluenceFallback(rows, election.HighestVoteClans);
@@ -219,7 +225,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             rows[rows.IndexOf(selected)] = new SettlementRulingEvaluation(selected.Candidate, false, selected.Investment,
                 selected.Raw, selected.ListedRulingCost, selected.ListedOrdinaryCost, selected.Stock, null, selected.Interest,
                 0, selected.BaselineRulingCost, paid.Ruling, paid.Ordinary, true,
-                selected.RoyalQuote, selected.RoyalPrivilege, selected.ResistanceContribution);
+                selected.RoyalQuote, selected.RoyalPrivilege, selected.ResistanceContribution, selected.RelationAssessment);
         }
 
         /// <summary>Spends only whole available influence, ordinary fee first; fractional stock is preserved.</summary>

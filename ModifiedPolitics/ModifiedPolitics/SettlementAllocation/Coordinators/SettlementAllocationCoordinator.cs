@@ -218,6 +218,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         {
             if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
                 GetCancellationReason(decision) != null || IsClaimPending(decision) ||
+                _failedPreparation.Contains(decision) || _failedAutomaticResolution.Contains(decision) ||
                 _elections.ContainsKey(decision) || !_preparing.Add(decision))
                 return;
 
@@ -228,8 +229,10 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                     _behavior.TryGetClaimState(decision.Settlement, out var state))
                     choice = state;
 
-                var result = _model.CalculateElection(decision, choice, interactive);
-                _elections.Add(decision, result);
+                var result = SettlementElectionPreparationModel.PrepareOnce(interactive, !decision.TriggerTime.IsFuture,
+                    RequiresRulerDecision(decision), IsClaimPending(decision), false, _elections, decision,
+                    () => _model.CalculateElection(decision, choice, interactive));
+                if (result == null) return;
                 SettlementAllocationDiagnostics.ElectionPrepared(result);
                 SettlementAllocationDiagnostics.PlayerElectionAction(decision,
                     !interactive ? "AutomaticDeadline" : RequiresRulerDecision(decision) ? "ForcedEntry" : "Opened", null, 0, 0);
@@ -315,6 +318,10 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 !_model.GetEligibleVoters(election.Decision).Contains(player))
                 return -1;
 
+            if (election.PreparedPlayerVote != null && (!FixedIntentMatches(election) ||
+                election.PreparedPlayerVote.Target != target || election.PreparedPlayerVote.VoteWeight != weight))
+                return -1;
+
             if (weight == 0)
                 return target == null ? 0 : -1;
 
@@ -363,23 +370,41 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         internal bool SubmitPlayerRuling(SettlementElectionResult election, SettlementRulingEvaluation shown) =>
             shown != null && TryResolveElection(election, shown);
 
-        private bool SnapshotMatches(SettlementElectionResult election)
+        private bool SnapshotMatches(SettlementElectionResult election) => SnapshotProblem(election) == null;
+
+        /// <summary>Checks structural identities before requoting a possibly departed or dead player's leader.</summary>
+        private string SnapshotProblem(SettlementElectionResult election)
         {
             var decision = election.Decision;
-            return election.PreparedRuler == decision.Kingdom.RulingClan &&
-                new HashSet<Clan>(_model.GetEligibleClans(decision)).SetEquals(election.EligibleClans) &&
-                new HashSet<Clan>(_model.GetEligibleVoters(decision)).SetEquals(election.EligibleVoters);
+            if (election.PreparedRuler != decision.Kingdom.RulingClan) return "RulerChanged";
+            if (!new HashSet<Clan>(_model.GetEligibleClans(decision)).SetEquals(election.EligibleClans) ||
+                !new HashSet<Clan>(_model.GetEligibleVoters(decision)).SetEquals(election.EligibleVoters)) return "EligibilityChanged";
+            return FixedIntentMatches(election) ? null : "FixedIntentChanged";
         }
+
+        /// <summary>Requotes only the fixed seed; a genuine price/affordability change requires explicit re-entry, never a silent ballot replacement.</summary>
+        private static bool FixedIntentMatches(SettlementElectionResult election)
+        {
+            var prepared = election.PreparedPlayerVote;
+            if (prepared == null) return true;
+            var current = SettlementVoteQuoteModel.HighestPayablePlayerVote(prepared.Voter, prepared.Voter.Influence,
+                weight => SettlementVoteQuoteModel.QuoteForCommitment(election.Decision, prepared.Voter, weight));
+            return election.MatchesPreparedVote(current.Target, current.VoteWeight, current.Influence);
+        }
+
+        /// <summary>Invalidates only a real live condition change; UI refresh never prepares another simulation.</summary>
+        internal bool ValidateOpenSnapshot(SettlementElectionResult election) =>
+            _elections.TryGetValue(election.Decision, out var cached) && ReferenceEquals(cached, election) && CheckSnapshot(election);
 
         private bool CheckSnapshot(SettlementElectionResult election)
         {
-            if (SnapshotMatches(election))
+            string problem = SnapshotProblem(election);
+            if (problem == null)
                 return true;
 
             var decision = election.Decision;
             _elections.Remove(decision);
-            SettlementAllocationDiagnostics.ResolutionRejected(decision,
-                election.PreparedRuler == decision.Kingdom.RulingClan ? "EligibilityChanged" : "RulerChanged");
+            SettlementAllocationDiagnostics.ResolutionRejected(decision, problem);
             return false;
         }
 

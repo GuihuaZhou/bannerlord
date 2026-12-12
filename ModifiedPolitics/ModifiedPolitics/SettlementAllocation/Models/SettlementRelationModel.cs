@@ -15,6 +15,27 @@ namespace ModifiedPolitics.SettlementAllocation.Models
 
         private static int Basis(int weight) => SettlementOverrideCostModel.Investment(weight) / 20;
 
+        /// <summary>Uses both final ballots; candidates who abstain receive no ordinary support relationship.</summary>
+        internal static int OrdinaryPairDelta(ClanVote first, ClanVote second) => first == null || second == null ||
+            first.Voter == second.Voter || first.VoteWeight == 0 || second.VoteWeight == 0 ? 0 :
+            (first.Target == second.Target ? 1 : -1) * (Basis(first.VoteWeight) + Basis(second.VoteWeight));
+
+        /// <summary>Preserves the royal response to the final ballot independently of ordinary camp relations.</summary>
+        internal static int RoyalDelta(ClanVote vote, Clan recipient, bool town, bool overriding, IReadOnlyCollection<Clan> claimants) =>
+            vote == null || vote.VoteWeight == 0 || vote.Voter == recipient ? 0 : vote.Target == recipient ?
+            (town ? 2 : 1) * Basis(vote.VoteWeight) : overriding ? -Basis(vote.VoteWeight) :
+            vote.Voter == vote.Target && claimants.Contains(vote.Voter) ? -vote.VoteWeight : 0;
+
+        /// <summary>Shares the exact grant rule between full settlement and ruler-only previews.</summary>
+        internal static int GrantDelta(Clan ruler, Clan other, Clan recipient, bool town) =>
+            ruler != other && other == recipient ? town ? 10 : 5 : 0;
+
+        /// <summary>Predicts one royal pair from the same three sources used by Calculate, without constructing N-squared plans.</summary>
+        internal static (int Ordinary, int Royal, int Grant) RulerPair(ClanVote rulerVote, ClanVote otherVote,
+            Clan ruler, Clan other, Clan recipient, bool town, bool overriding, IReadOnlyCollection<Clan> claimants) =>
+            (OrdinaryPairDelta(rulerVote, otherVote), RoyalDelta(otherVote, recipient, town, overriding, claimants),
+                GrantDelta(ruler, other, recipient, town));
+
         internal static int ClampDelta(long delta) => (int)Math.Max(-10, Math.Min(10, delta));
 
         /// <summary>Clips a planned change against live native bounds and rejects corrupt baseline values.</summary>
@@ -74,20 +95,13 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             }
 
             Add(ruler, recipient, 0, 0, town ? 10 : 5);
-            foreach (var vote in votes)
+            var positive = votes.Where(vote => vote.VoteWeight > 0).ToArray();
+            for (int first = 0; first < positive.Length; first++)
+                for (int second = first + 1; second < positive.Length; second++)
+                    Add(positive[first].Voter, positive[second].Voter, OrdinaryPairDelta(positive[first], positive[second]), 0, 0);
+            foreach (var vote in positive)
             {
-                if (vote.VoteWeight == 0)
-                    continue;
-                foreach (var candidate in claimants)
-                    Add(vote.Voter, candidate, VoteDelta(vote.VoteWeight, vote.Target == candidate), 0, 0);
-
-                if (vote.Voter == recipient)
-                    continue;
-
-                int basis = Basis(vote.VoteWeight);
-                int royal = vote.Target == recipient ? (town ? 2 : 1) * basis :
-                    overriding ? -basis : vote.Voter == vote.Target && claimants.Contains(vote.Voter) ? -vote.VoteWeight : 0;
-                Add(ruler, vote.Voter, 0, royal, 0);
+                Add(ruler, vote.Voter, 0, RoyalDelta(vote, recipient, town, overriding, claimants), 0);
             }
 
             return Array.AsReadOnly(pairs.OrderBy(pair => pair.Key.First.StringId, StringComparer.Ordinal)

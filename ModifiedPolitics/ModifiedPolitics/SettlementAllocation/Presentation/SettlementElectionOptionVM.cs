@@ -38,7 +38,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         {
             _election = election;
             Supporters.Clear();
-            var voters = election.Votes.Where(vote => Clan != null && vote.Target == Clan && vote.VoteWeight > 0).ToArray();
+            var voters = election.DisplayVotes.Where(vote => Clan != null && vote.Target == Clan && vote.VoteWeight > 0).ToArray();
             foreach (var vote in voters)
             {
                 if (vote.Voter == Clan)
@@ -72,7 +72,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public string Fourth => _owner.VoteCost(Clan, 4);
         [DataSourceProperty] public bool CanFourth => _owner.CanSelect(Clan, 4);
         [DataSourceProperty] public bool SelectedFourth => IsSelected && _owner.SelectedWeight == 4;
-        [DataSourceProperty] public string SponsorVoteWeight => (_election.Votes.FirstOrDefault(vote => vote.Voter == Clan && vote.Target == Clan)?.VoteWeight ?? 0).ToString();
+        [DataSourceProperty] public string SponsorVoteWeight => (_election.DisplayVotes.FirstOrDefault(vote => vote.Voter == Clan && vote.Target == Clan)?.VoteWeight ?? 0).ToString();
         public void ExecuteFourth() => _owner.Select(Clan, 4);
         [DataSourceProperty] public string Full => _owner.TierLabel(Clan, 3);
         [DataSourceProperty] public bool CanLight => _owner.CanSelect(Clan, 1);

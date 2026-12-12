@@ -21,7 +21,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             decision.Kingdom.Clans.Where(clan => clan.Kingdom == decision.Kingdom &&
                 !clan.IsUnderMercenaryService && !clan.IsEliminated && clan.Leader?.IsDead == false);
 
-        /// <summary>Evaluates each eligible AI clan once before assigning cooperation votes.</summary>
+        /// <summary>Freezes applications and fixed intents at formal entry, then runs one cached multi-round simulation.</summary>
         internal SettlementElectionResult CalculateElection(SettlementClaimantDecision decision, PlayerClaimState? playerClaim, bool interactive)
         {
             var eligible = GetEligibleClans(decision).Distinct().ToArray();
@@ -46,16 +46,24 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 ? playerClaim == PlayerClaimState.Claim
                 : evaluations[clan].ShouldApply).ToArray();
             var claimantSet = new HashSet<Clan>(claimants);
-            var votes = claimants.Where(clan => clan != player).Select(clan => evaluations[clan].ToSelfVote()).ToList();
-            var remaining = voters.Where(clan => clan != player && !claimantSet.Contains(clan))
+            var ruler = decision.Kingdom.RulingClan;
+            var votes = voters.Where(clan => clan != player).Select(clan =>
+                claimantSet.Contains(clan) && evaluations[clan].Weight > 0 ? evaluations[clan].ToSelfVote() : new ClanVote(clan, null, 0, 0)).ToList();
+            ClanVote fixedPlayer = interactive && claimantSet.Contains(player) && voters.Contains(player)
+                ? SettlementVoteQuoteModel.HighestPayablePlayerVote(player, player.Influence,
+                    weight => SettlementVoteQuoteModel.QuoteForCommitment(decision, player, weight)) : null;
+            if (fixedPlayer != null) votes.Add(fixedPlayer);
+            var remaining = voters.Where(clan => clan != player && clan != ruler)
                 .OrderBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
-            SettlementCooperationVoteModel.Shuffle(remaining, count => MBRandom.RandomInt(count));
             var power = voters.Length == 0 ? null : ClanPoliticalPowerSnapshot.Capture(voters, decision.Settlement,
                 economicValue, EvaluateEconomy);
-            var cooperation = SettlementCooperationVoteModel.Run(decision, remaining, claimants, power, votes);
-            return new SettlementElectionResult(decision, eligible, voters, claimants, votes.ToArray(),
+            var cooperation = SettlementCooperationVoteModel.Run(decision, remaining, claimants, power, votes.ToArray(), evaluations,
+                count => MBRandom.RandomInt(count));
+            return new SettlementElectionResult(decision, eligible, voters, claimants,
+                cooperation.Votes.Where(vote => vote.Voter != player || ruler == player).ToArray(),
                 interactive && player != decision.Kingdom.RulingClan && claimants.Length != 0 && voters.Contains(player),
-                eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray(), power, cooperation);
+                eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray(), power,
+                cooperation.Decisions.ToArray(), ruler, fixedPlayer, cooperation);
         }
 
         /// <summary>Checks objective cancellation conditions without scoring or drawing candidates.</summary>

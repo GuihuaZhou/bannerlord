@@ -158,10 +158,10 @@ foreach ($case in @(
 $evaluationType = Get-Domain SettlementRulingEvaluation
 $rowCtor = $evaluationType.GetConstructors($instance)[0]
 $rows = [Array]::CreateInstance($evaluationType,2)
-$rows[0] = $rowCtor.Invoke([object[]]@($ruler,$true,[long]100,[double]128,120,0,[double]2000,'AiAbsoluteLimit',$null,[double]0,0,$null,$null,$false,0,$false,[double]0))
-$rows[1] = $rowCtor.Invoke([object[]]@($applicant,$false,[long]150,[double]0,0,0,[double]2000,$null,$null,[double]0,0,$null,$null,$false,0,$false,[double]0))
+$rows[0] = $rowCtor.Invoke([object[]]@($ruler,$true,[long]100,[double]128,120,0,[double]2000,'AiAbsoluteLimit',$null,[double]0,0,$null,$null,$false,0,$false,[double]0,$null))
+$rows[1] = $rowCtor.Invoke([object[]]@($applicant,$false,[long]150,[double]0,0,0,[double]2000,$null,$null,[double]0,0,$null,$null,$false,0,$false,[double]0,$null))
 Assert-Equal ([object]::ReferenceEquals($resolve.GetMethod('SelectAi',$static).Invoke($null,[object[]]@($election,$rows)), $rows[1])) $true
-$changedQuote = $rowCtor.Invoke([object[]]@($applicant,$false,[long]150,[double]0,0,1,[double]2000,$null,$null,[double]0,0,$null,$null,$false,0,$false,[double]0))
+$changedQuote = $rowCtor.Invoke([object[]]@($applicant,$false,[long]150,[double]0,0,1,[double]2000,$null,$null,[double]0,0,$null,$null,$false,0,$false,[double]0,$null))
 $matches = $evaluationType.GetMethod('MatchesQuote',$instance)
 Assert-Equal ($matches.Invoke($rows[1],[object[]]@($rows[1]))) $true
 Assert-Equal ($matches.Invoke($rows[1],[object[]]@($changedQuote))) $false

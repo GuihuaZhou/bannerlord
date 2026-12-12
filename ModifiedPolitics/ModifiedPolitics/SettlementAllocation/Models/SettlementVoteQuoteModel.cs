@@ -1,5 +1,6 @@
 // Fief-only pricing adapter. Native APIs price old tiers; the service alone spends clan influence.
 using System;
+using ModifiedPolitics.SettlementAllocation.Domain;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Election;
@@ -8,6 +9,18 @@ namespace ModifiedPolitics.SettlementAllocation.Models
 {
     internal static class SettlementVoteQuoteModel
     {
+        /// <summary>Chooses the player's fixed self intent from actual prices, without an AI nominal budget or writes.</summary>
+        internal static ClanVote HighestPayablePlayerVote(Clan player, double stock, Func<int, int> quote)
+        {
+            if (double.IsNaN(stock) || double.IsInfinity(stock)) throw new ArgumentOutOfRangeException(nameof(stock));
+            for (int weight = SettlementVoteTierModel.MaxWeight; weight > 0; weight--)
+            {
+                int price = quote(weight);
+                if (price > 0 && price <= stock) return new ClanVote(player, player, price, weight);
+            }
+            return new ClanVote(player, null, 0, 0);
+        }
+
         /// <summary>Quotes a commitment without mutating the voter or decision.</summary>
         internal static int QuoteForCommitment(SettlementClaimantDecision decision, Clan voter, int weight)
         {

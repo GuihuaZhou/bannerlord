@@ -67,7 +67,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public bool IsOpen => _election != null;
         [DataSourceProperty] public bool IsResult => _result != null;
         [DataSourceProperty] public bool ShowCandidates => IsOpen && !IsResult;
-        [DataSourceProperty] public bool CanAbstain => ShowCandidates && _election.RequiresPlayerVote;
+        [DataSourceProperty] public bool CanAbstain => ShowCandidates && _election.RequiresPlayerVote && (_election.PreparedPlayerVote == null || _election.PreparedPlayerVote.VoteWeight == 0);
         [DataSourceProperty] public bool CanConfirm => ShowCandidates && _hasSelection && (!_election.RequiresPlayerVote || _selected == null || _weight > 0) && CanSelect(_selected, _weight);
         [DataSourceProperty] public string Title => Label(IsResult ? "{=MP_ElectionResult}Fief awarded" :
             _election?.RequiresPlayerVote == true ? "{=MP_ElectionVoting}Council vote" : "{=MP_ElectionRuling}Royal ruling");
@@ -88,11 +88,17 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                     return "";
 
                 var player = Clan.PlayerClan;
-                var groups = _election.ClaimantClans.Where(clan => clan.Leader != null && clan.Leader != player.Leader)
-                    .GroupBy(clan => SettlementRelationModel.VoteDelta(_weight, clan == _selected))
-                    .OrderByDescending(group => group.Key);
+                var proposed = new ClanVote(player, _selected, 0, _weight);
+                var groups = _election.Votes.Where(vote => vote.Voter != player && vote.VoteWeight > 0)
+                    .Select(vote => new { Clan = vote.Voter, Delta = SettlementRelationModel.OrdinaryPairDelta(proposed, vote) })
+                    .Select(row =>
+                    {
+                        int before = SettlementRelationshipReader.Read(player.Leader, row.Clan.Leader, player, row.Clan, _election.Decision);
+                        return new { row.Clan, Delta = SettlementRelationModel.ClampTarget(before, SettlementRelationModel.ClampDelta(row.Delta)) - before };
+                    })
+                    .Where(row => row.Delta != 0).GroupBy(row => row.Delta).OrderByDescending(group => group.Key);
                 var separator = Label("{=MP_ElectionRelationSeparator}, ");
-                return string.Join("\n\n", groups.Select(group =>
+                return Label("{=MP_ElectionCampRelationEstimate}Estimated ordinary vote relations from final camps; royal ruling and grant rewards are separate.") + "\n\n" + string.Join("\n\n", groups.Select(group =>
                 {
                     var heading = group.Key > 0
                         ? "{=MP_ElectionRelationIncrease}Relation improves ({DELTA}):"
@@ -101,7 +107,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                     text.SetTextVariable("DELTA", group.Key.ToString("+0;-0"));
                     var style = group.Key > 0 ? "IncreaseStyle" : "DecreaseStyle";
                     return $"<a style=\"{style}\"><b>{text}</b></a>\n" +
-                        string.Join(separator, group.Select(clan => clan.Leader.Name.ToString()));
+                        string.Join(separator, group.Select(row => row.Clan.Leader.Name.ToString()));
                 }));
             }
         }
@@ -222,8 +228,11 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
 
         internal void CheckLive()
         {
-            if (ShowCandidates && !_coordinator.CanOpenElection(_election.Decision))
+            if (ShowCandidates && (!_coordinator.CanOpenElection(_election.Decision) || !_coordinator.ValidateOpenSnapshot(_election)))
+            {
                 CloseInternal();
+                ShowMessage(new TextObject("{=MP_ElectionFixedIntentChanged}Voting conditions changed. Reopen the decision to prepare current intentions; no influence has been charged."));
+            }
         }
 
         private void Bind(SettlementElectionResult snapshot)
@@ -248,6 +257,8 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             }
             if (snapshot.RequiresPlayerVote)
                 Options.Add(new SettlementElectionOptionVM(this, snapshot, null));
+            if (snapshot.RequiresPlayerVote && snapshot.PreparedPlayerVote != null)
+                ApplySelection(snapshot.PreparedPlayerVote.Target, snapshot.PreparedPlayerVote.VoteWeight);
             RefreshBindings();
         }
 
@@ -297,9 +308,10 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 : status + "\n" + Label("{=MP_ElectionIneligible}Unavailable");
         }
 
-        internal int PreviewVotes(Clan clan) => (_election?.GetVoteCount(clan) ?? 0) + (clan == _selected ? _weight : 0);
-        internal float PreviewRate(Clan clan) => _election == null || _election.TotalVotes + _weight == 0
-            ? 0 : 100f * PreviewVotes(clan) / (_election.TotalVotes + _weight);
+        private int PendingManualWeight => _election?.RequiresPlayerVote == true && _election.PreparedPlayerVote == null ? _weight : 0;
+        internal int PreviewVotes(Clan clan) => (_election?.GetVoteCount(clan) ?? 0) + (clan == _selected ? PendingManualWeight : 0);
+        internal float PreviewRate(Clan clan) => _election == null || _election.TotalVotes + PendingManualWeight == 0
+            ? 0 : 100f * PreviewVotes(clan) / (_election.TotalVotes + PendingManualWeight);
 
         internal void Select(Clan clan, int weight)
         {

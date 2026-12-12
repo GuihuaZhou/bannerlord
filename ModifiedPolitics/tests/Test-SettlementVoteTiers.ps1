@@ -56,7 +56,7 @@ $rowType = Domain SettlementRulingEvaluation
 $ctor = $rowType.GetConstructors($instance)[0]
 function Row($clan,$ruling,$ordinary,$stock,$blocked=$null,$overriding=$false,$baseline=0,$paidRuling=$null,$paidOrdinary=$null,$fallback=$false,$investment=150) {
     $ctor.Invoke([object[]]@($clan,$overriding,[long]$investment,[double]$ruling,[int]$ruling,[int]$ordinary,
-        [double]$stock,$blocked,$null,[double]0,[int]$baseline,$paidRuling,$paidOrdinary,$fallback,100,$false,[double]0))
+        [double]$stock,$blocked,$null,[double]0,[int]$baseline,$paidRuling,$paidOrdinary,$fallback,100,$false,[double]0,$null))
 }
 $listType = [Collections.Generic.List`1].MakeGenericType($rowType)
 $fallback = $resolve.GetMethod('ApplyLowInfluenceFallback',$static)
@@ -154,10 +154,54 @@ Equal (Read $tie HighestVoteClans).Count 2
 Equal (Read $tie TotalVotes) 6
 'PASS actual four-vote tally, highest-vote ties independent of investment, and no native quote for a sole voter'
 
+# Frozen player self intent uses actual prices; pending tally includes it once, formal submission adds one ballot only.
+$highest=(Model SettlementVoteQuoteModel).GetMethod('HighestPayablePlayerVote',$static)
+$discount=[Func[int,int]]{param($w)@(0,14,42,70,105)[$w]}
+foreach($case in @(@(105,4),@(104,3),@(13.999,0))){
+    $intent=$highest.Invoke($null,[object[]]@($a,[double]$case[0],$discount))
+    Equal (Read $intent VoteWeight) $case[1]
+}
+$seed=$highest.Invoke($null,[object[]]@($a,[double]105,$discount))
+$extended=(Domain SettlementElectionResult).GetConstructors($instance)|Where-Object{$_.GetParameters().Count -eq 12}
+$aiVotes=VoteArray @((Vote $b $b 3 100))
+$pending=$extended.Invoke([object[]]@($null,$claimants,$eligible,$claimants,$aiVotes,$true,$claims,$null,$cooperation,$a,$seed,$null))
+Equal (Read $pending TotalVotes) 7
+Equal (Read $pending Votes).Count 1
+Equal @((Read $pending DisplayVotes)).Count 2
+$merge=(Domain SettlementElectionResult).GetMethod('WithPlayerVote',$instance)
+Reject {$merge.Invoke($pending,[object[]]@((Vote $a $a 3 70)))}
+Reject {$merge.Invoke($pending,[object[]]@((Vote $a $null 0 0)))}
+$confirmed=$merge.Invoke($pending,[object[]]@($seed))
+Equal (Read $confirmed TotalVotes) 7
+Equal (Read $confirmed Votes).Count 2
+Reject {$merge.Invoke($confirmed,[object[]]@($seed))}
+'PASS player actual-price seeds, pending confirmation tally, fixed-tier service lock and one-time merge'
+
+# Exercise the same production preparation gate with an actual compute counter and coordinator-shaped cache.
+$preparation=(Model SettlementElectionPreparationModel).GetMethod('PrepareOnce',$static)
+$decision=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject([TaleWorlds.CampaignSystem.Election.SettlementClaimantDecision])
+$cache=[Collections.Generic.Dictionary`2].MakeGenericType([TaleWorlds.CampaignSystem.Election.SettlementClaimantDecision],(Domain SettlementElectionResult))
+$cached=[Activator]::CreateInstance($cache)
+$script:preparations=0
+$compute=[System.Management.Automation.LanguagePrimitives]::ConvertTo({$script:preparations++;$pending},$preparation.GetParameters()[7].ParameterType)
+function Prepare($interactive,$deadline,$ruler,$claimPending,$failed){$preparation.Invoke($null,[object[]]@($interactive,$deadline,$ruler,$claimPending,$failed,$cached,$decision,$compute))}
+foreach($noticeAction in 1..8){Equal (Prepare $false $false $false $false $false) $null}
+Equal (Prepare $false $true $false $true $false) $null
+Equal (Prepare $false $true $true $false $false) $null
+Equal (Prepare $true $false $false $false $true) $null
+Equal $script:preparations 0
+[void](Prepare $true $false $false $false $false)
+foreach($redraw in 1..8){[void](Prepare $true $false $false $false $false)}
+Equal $script:preparations 1
+$cached.Clear() # Represents only the coordinator's existing explicit invalidation boundary.
+[void](Prepare $false $true $false $false $false)
+Equal $script:preparations 2
+'PASS production preparation gate: zero early/claim/forced-ruler/failed calls, one accepted UI preparation, cached reopen, and one unattended deadline'
+
 [xml]$cards = Get-Content -Raw "$module/SettlementAllocation/UI/SettlementElectionOptionItem.xml"
 Equal $cards.SelectNodes("//ButtonWidget[@Id='FourthStrength' and @Command.Click='ExecuteFourth' and @IsSelected='@SelectedFourth']").Count 1
 Equal $cards.SelectNodes("//DecisionSupportStrengthListPanel[@CurrentIndex='@CurrentSupportWeightIndex']").Count 1
-Equal $cards.SelectNodes("//*[@Text='@VoteWeight']").Count 1
+Equal $cards.SelectNodes("//*[@Text='@VoteWeightText']").Count 1
 Equal $cards.SelectNodes("//*[@Text='@SponsorVoteWeight']").Count 1
 Equal $cards.SelectNodes("//*[@Brush='Kingdom.VoteStrength4.Button']").Count 0
 $vmType = $assembly.GetType('ModifiedPolitics.SettlementAllocation.Presentation.SettlementElectionVM',$true)

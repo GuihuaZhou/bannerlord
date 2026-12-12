@@ -16,7 +16,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             Relation = relation;
             Ideology = ideology;
             Base = ClanCooperationModel.BaseThreat(observer, candidate);
-            RelationFactor = ClanCooperationModel.RelationFactor(relation);
+            RelationFactor = ClanCooperationModel.SettlementCooperationRelationFactor(relation);
             Value = Base * RelationFactor * Ideology;
         }
 
@@ -32,11 +32,13 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class CooperationVoter
     {
         internal CooperationVoter(double influence, int generosity, int calculating, int authoritarian,
-            int oligarchic, int egalitarian, Func<Clan, CooperationThreat> threat, Func<int, int> quote)
+            int oligarchic, int egalitarian, Func<Clan, CooperationThreat> threat, Func<int, int> quote, double selfValue = 0)
         {
             if (double.IsNaN(influence) || double.IsInfinity(influence))
                 throw new ArgumentOutOfRangeException(nameof(influence));
             Influence = Math.Max(0, influence);
+            if (double.IsNaN(selfValue) || double.IsInfinity(selfValue) || selfValue < 0) throw new ArgumentOutOfRangeException(nameof(selfValue));
+            SelfValue = selfValue;
             Generosity = Math.Max(-2, Math.Min(2, generosity));
             Calculating = Math.Max(-2, Math.Min(2, calculating));
             Authoritarian = authoritarian;
@@ -46,6 +48,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             Quote = quote;
         }
 
+        internal double SelfValue { get; }
         internal double Influence { get; }
         internal int Generosity { get; }
         internal int Calculating { get; }
@@ -57,58 +60,60 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal Func<int, int> Quote { get; }
     }
 
+    // One frozen decision observation per voter per round, never a persistent ballot ledger.
     internal sealed class SettlementCooperationVote
     {
-        internal SettlementCooperationVote(ClanVote vote, Clan best, Clan mostThreatening, CooperationThreat threat,
-            double maxThreat, int selfWeight, int priorCount, int priorWeight, double score,
-            CooperationVoter voter, double limit, int nominalWeight, bool invalidQuote, string reason,
-            IEnumerable<SettlementClaimQuoteAttempt> attempts)
+        internal SettlementCooperationVote(int round, int order, ClanVote oldVote, ClanVote vote, ClanVote best,
+            double oldUtility, double bestUtility, double benefit, double competition, double subjective,
+            double limit, string reason, double influence, double maxThreat, string quotes)
         {
-            Vote = vote;
-            Best = best;
-            MostThreatening = mostThreatening;
-            Threat = threat;
-            MaxThreat = maxThreat;
-            SelfWeight = selfWeight;
-            Competition = threat == null ? (double?)null : ClanCooperationModel.Competition(selfWeight, priorWeight);
-            PriorCount = priorCount;
-            PriorWeight = priorWeight;
-            Score = score;
-            Influence = voter.Influence;
-            Generosity = voter.Generosity;
-            Calculating = voter.Calculating;
-            Authoritarian = voter.Authoritarian;
-            Oligarchic = voter.Oligarchic;
-            Egalitarian = voter.Egalitarian;
-            Personality = voter.Personality;
-            Limit = limit;
-            NominalWeight = nominalWeight;
-            InvalidQuote = invalidQuote;
-            Reason = reason;
-            QuoteAttempts = Array.AsReadOnly(attempts.ToArray());
+            Round = round; Order = order; OldVote = oldVote; Vote = vote; Best = best;
+            OldUtility = oldUtility; BestUtility = bestUtility; Benefit = benefit;
+            Competition = competition; Subjective = subjective; Limit = limit; Reason = reason;
+            Influence = influence; MaxThreat = maxThreat; Quotes = quotes;
         }
-
+        internal int Round { get; }
+        internal int Order { get; }
+        internal ClanVote OldVote { get; }
         internal ClanVote Vote { get; }
-        internal Clan Best { get; }
-        internal Clan MostThreatening { get; }
-        internal CooperationThreat Threat { get; }
-        internal double MaxThreat { get; }
-        internal int SelfWeight { get; }
-        internal double? Competition { get; }
-        internal int PriorCount { get; }
-        internal int PriorWeight { get; }
-        internal double Score { get; }
-        internal double Influence { get; }
-        internal int Generosity { get; }
-        internal int Calculating { get; }
-        internal int Authoritarian { get; }
-        internal int Oligarchic { get; }
-        internal int Egalitarian { get; }
-        internal double Personality { get; }
+        internal ClanVote Best { get; }
+        internal double OldUtility { get; }
+        internal double BestUtility { get; }
+        internal double Benefit { get; }
+        internal double Competition { get; }
+        internal double Subjective { get; }
         internal double Limit { get; }
-        internal int NominalWeight { get; }
-        internal bool InvalidQuote { get; }
         internal string Reason { get; }
-        internal IReadOnlyList<SettlementClaimQuoteAttempt> QuoteAttempts { get; }
+        internal double Influence { get; }
+        internal double MaxThreat { get; }
+        internal string Quotes { get; }
+    }
+
+    internal sealed class SettlementCooperationRound
+    {
+        internal SettlementCooperationRound(int number, Clan[] order, int[] before, int[] after, int changes)
+        {
+            Number = number; Order = Array.AsReadOnly(order.ToArray());
+            Before = Array.AsReadOnly(before.ToArray()); After = Array.AsReadOnly(after.ToArray()); Changes = changes;
+        }
+        internal int Number { get; }
+        internal IReadOnlyList<Clan> Order { get; }
+        internal IReadOnlyList<int> Before { get; }
+        internal IReadOnlyList<int> After { get; }
+        internal int Changes { get; }
+    }
+
+    internal sealed class SettlementCooperationResult
+    {
+        internal SettlementCooperationResult(IEnumerable<ClanVote> votes, IEnumerable<SettlementCooperationVote> decisions,
+            IEnumerable<SettlementCooperationRound> rounds, string reason)
+        {
+            Votes = Array.AsReadOnly(votes.ToArray()); Decisions = Array.AsReadOnly(decisions.ToArray());
+            Rounds = Array.AsReadOnly(rounds.ToArray()); Reason = reason;
+        }
+        internal IReadOnlyList<ClanVote> Votes { get; }
+        internal IReadOnlyList<SettlementCooperationVote> Decisions { get; }
+        internal IReadOnlyList<SettlementCooperationRound> Rounds { get; }
+        internal string Reason { get; }
     }
 }
