@@ -246,9 +246,12 @@ namespace ModifiedArmy.ForceManagement.Services
                 .OrderBy(item => item.Key.StringId, StringComparer.Ordinal))
             {
                 CharacterObject troop = pair.Key;
-                TroopRosterElement current = source.MemberRoster
-                    .GetTroopRoster().FirstOrDefault(item =>
-                        item.Character == troop);
+                if (pair.Value == null || !TroopRosterLookup.TryGet(
+                    source.MemberRoster.GetTroopRoster(), troop, out var current))
+                {
+                    failure = "LiveSourceTroopMissing";
+                    break;
+                }
                 int protectedCount = protectedCounts.TryGetValue(troop,
                     out int protectedTroops) ? protectedTroops : 0;
                 int available = Math.Max(0, current.Number - protectedCount);
@@ -449,11 +452,11 @@ namespace ModifiedArmy.ForceManagement.Services
             TroopExchangeManifest manifest,
             IReadOnlyDictionary<CharacterObject, int> protectedCounts)
         {
-            if (roster == null || manifest == null) return false;
+            if (roster == null || manifest?.Troops == null || protectedCounts == null) return false;
             foreach (var pair in manifest.Troops)
             {
-                TroopRosterElement element = roster.GetTroopRoster()
-                    .FirstOrDefault(item => item.Character == pair.Key);
+                if (pair.Key == null || pair.Key.IsHero || pair.Value == null ||
+                    !TroopRosterLookup.TryGet(roster.GetTroopRoster(), pair.Key, out var element)) return false;
                 int protectedCount = protectedCounts.TryGetValue(
                     pair.Key,
                     out int value) ? Math.Max(0, value) : 0;

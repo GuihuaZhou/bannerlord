@@ -1,3 +1,5 @@
+// Native disband settlement. Live rosters and the service manager own resources;
+// missing roster rows are zero in existing snapshots, never safe wounded getters.
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Models.Fief;
 using ModifiedArmy.ForceManagement.Contracts;
@@ -195,7 +197,7 @@ namespace ModifiedArmy.ForceManagement.Services
             Settlement destination)
         {
             if (party?.ActualClan == null ||
-                destination?.IsFortification != true ||
+                destination?.IsFortification != true || destination.Town == null ||
                 destination.IsUnderSiege ||
                 destination.MapFaction != party.MapFaction)
             {
@@ -222,6 +224,8 @@ namespace ModifiedArmy.ForceManagement.Services
             IReadOnlyDictionary<CharacterObject, int> allowance)
         {
             Dictionary<CharacterObject, int> moved = new();
+            if (source?.MemberRoster == null || garrison?.MemberRoster == null || settlement == null)
+                return moved;
             List<RecruitmentCandidate> candidates = allowance?
                 .Where(pair => pair.Key != null && pair.Value > 0)
                 .Select(pair => new RecruitmentCandidate(
@@ -236,9 +240,10 @@ namespace ModifiedArmy.ForceManagement.Services
                 candidates);
             int reservedReturning = GarrisonRecruitmentCapacity
                 .GetActiveSupplyEscortCount(settlement);
+            if (plan?.Evaluations == null) return moved;
             foreach (RecruitmentEvaluationResult evaluation in plan.Evaluations)
             {
-                CharacterObject troop = evaluation.Troop;
+                CharacterObject troop = evaluation?.Troop;
                 if (troop == null || !allowance.TryGetValue(
                         troop,
                         out int allowed))
@@ -257,9 +262,7 @@ namespace ModifiedArmy.ForceManagement.Services
                         reservedReturning));
                 if (count <= 0) continue;
 
-                TroopRosterElement element = source.MemberRoster
-                    .GetTroopRoster()
-                    .First(item => item.Character == troop);
+                if (!TroopRosterLookup.TryGet(source.MemberRoster.GetTroopRoster(), troop, out var element)) continue;
                 int healthy = Math.Max(
                     0,
                     element.Number - element.WoundedNumber);
@@ -273,6 +276,8 @@ namespace ModifiedArmy.ForceManagement.Services
             return moved;
         }
 
+        /// <summary>Captures an absent troop as an explicit zero, including empty receiving garrisons.
+        /// Never reads WoundedNumber on the default struct returned by a failed lookup.</summary>
         private static Dictionary<CharacterObject, (int Count, int Wounded)>
             SnapshotRoster(TroopRoster roster,
                 IEnumerable<CharacterObject> troops) => troops
@@ -280,23 +285,23 @@ namespace ModifiedArmy.ForceManagement.Services
                     troop => troop,
                     troop =>
                     {
-                        TroopRosterElement element = roster.GetTroopRoster()
-                            .FirstOrDefault(item => item.Character == troop);
-                        return (Math.Max(0, element.Number),
-                            Math.Max(0, element.WoundedNumber));
+                        return TroopRosterLookup.TryGet(roster?.GetTroopRoster(), troop, out var element)
+                            ? (Math.Max(0, element.Number), Math.Max(0, element.WoundedNumber))
+                            : (0, 0);
                     });
 
+        /// <summary>Preserves the established restoration path; missing rows have zero current counts.
+        /// This does not create a new rollback policy or widen its existing caller conditions.</summary>
         private static void RestoreRoster(TroopRoster roster,
             IReadOnlyDictionary<CharacterObject, (int Count, int Wounded)>
                 snapshot)
         {
             foreach (var pair in snapshot)
             {
-                TroopRosterElement element = roster.GetTroopRoster()
-                    .FirstOrDefault(item => item.Character == pair.Key);
+                bool present = TroopRosterLookup.TryGet(roster.GetTroopRoster(), pair.Key, out var element);
                 roster.AddToCounts(pair.Key,
-                    pair.Value.Count - element.Number, false,
-                    pair.Value.Wounded - element.WoundedNumber,
+                    pair.Value.Count - (present ? element.Number : 0), false,
+                    pair.Value.Wounded - (present ? element.WoundedNumber : 0),
                     0, true, -1);
             }
         }

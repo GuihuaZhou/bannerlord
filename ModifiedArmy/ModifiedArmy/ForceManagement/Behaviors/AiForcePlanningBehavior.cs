@@ -65,7 +65,8 @@ namespace ModifiedArmy.ForceManagement.Behaviors
         /// </summary>
         private void OnAiHourlyTick(MobileParty party, PartyThinkParams p)
         {
-            if (p == null) return;
+            if (p == null || party?.IsActive != true || party.MemberRoster == null ||
+                Campaign.Current == null) return;
             AddLowStrengthStayCandidate(party, p);
             PartyForceTask task = FindTask(party);
             if (task == null ||
@@ -116,38 +117,41 @@ namespace ModifiedArmy.ForceManagement.Behaviors
                 p.AddBehaviorScore((candidate, score));
         }
 
+        /// <summary>Revalidates live planning inputs. Missing services/candidates cannot authorize
+        /// continued travel; the hourly owner applies the existing task-cancellation transition.</summary>
         private bool IsTravelTaskStillValid(
             MobileParty party,
             PartyForceTask task)
         {
-            if (party == null || task?.TargetSettlement == null ||
+            if (party?.IsActive != true || party.MemberRoster == null || _candidates == null ||
+                Campaign.Current == null || task?.TargetSettlement == null ||
                 task.TargetSettlement.IsUnderSiege)
                 return false;
             if (task.Intent == PartyForceIntent.Recruit)
                 return IsRecruitmentDestinationAuthorized(party, task);
             PartyForcePlanningContext context = _candidates.BuildContext(
                 party, task, true);
-            if (context.IsProtectedByHigherPriorityOrder) return false;
+            if (context == null || context.IsProtectedByHigherPriorityOrder) return false;
             if (task.Intent == PartyForceIntent.WarRest)
                 return context.WarRest?.IsApproved == true &&
-                    context.WarRest.DestinationOptions.Any(item =>
+                    context.WarRest.DestinationOptions?.Any(item =>
                         item?.IsSafe == true &&
                         item.Settlement == task.TargetSettlement &&
                         (task.SourceKind == PartyForceSourceKind.Professional ||
-                         item.SourceBatchId == task.SourceBatchId)) &&
+                         item.SourceBatchId == task.SourceBatchId)) == true &&
                     (task.SourceKind == PartyForceSourceKind.Professional
                         ? context.WarRest.ApprovedRegularDonationCount > 0
-                        : context.WarRest.CandidateFiefBatches.Any(item =>
-                            item.ApprovedCount > 0 &&
-                            item.BatchId == task.SourceBatchId));
+                        : context.WarRest.CandidateFiefBatches?.Any(item =>
+                            item != null && item.ApprovedCount > 0 &&
+                            item.BatchId == task.SourceBatchId) == true);
             return !context.IsAtFormalWar &&
                 context.PeaceDemobilization?.CanDemobilize == true &&
-                context.PeaceDestinations.Any(item =>
-                    item.Settlement == task.TargetSettlement &&
+                context.PeaceDestinations?.Any(item =>
+                    item != null && item.Settlement == task.TargetSettlement &&
                     item.SourceKind == task.SourceKind &&
                     string.Equals(item.SourceBatchId ?? string.Empty,
                         task.SourceBatchId ?? string.Empty,
-                        StringComparison.Ordinal));
+                        StringComparison.Ordinal)) == true;
         }
 
         private static void AddLowStrengthStayCandidate(

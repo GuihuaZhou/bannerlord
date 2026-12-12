@@ -47,6 +47,9 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
             new Dictionary<string, float>();
         private static Dictionary<string, int> FiscalSampleDayLedger =
             new Dictionary<string, int>();
+        private static Dictionary<string, float> SmoothedGoldLedger = new Dictionary<string, float>();
+        private static Dictionary<string, float> SmoothedMilitarySurplusLedger = new Dictionary<string, float>();
+        private static Dictionary<string, int> WageFiscalSampleDayLedger = new Dictionary<string, int>();
         private static bool MigrateLimits;
         private static Dictionary<string, int> OptimizationDays = new Dictionary<string, int>();
         private static Dictionary<string, int> GlobalPressure = new Dictionary<string, int>();
@@ -100,6 +103,9 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
             SmoothedIncomeLedger = new Dictionary<string, float>();
             SmoothedExpensesLedger = new Dictionary<string, float>();
             FiscalSampleDayLedger = new Dictionary<string, int>();
+            SmoothedGoldLedger = new Dictionary<string, float>();
+            SmoothedMilitarySurplusLedger = new Dictionary<string, float>();
+            WageFiscalSampleDayLedger = new Dictionary<string, int>();
             MigrateLimits = false;
             OptimizationDays = new Dictionary<string, int>();
             GlobalPressure = new Dictionary<string, int>();
@@ -112,15 +118,22 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
             GrowthLedger = ledger ?? new Dictionary<string, int>();
         }
 
+        /// <summary>Attaches behavior-owned save dictionaries after the campaign runtime reset.</summary>
         internal static void AttachFiscalLedger(
             Dictionary<string, float> income,
             Dictionary<string, float> expenses,
             Dictionary<string, int> sampleDays,
-            bool migrateLimits)
+            bool migrateLimits,
+            Dictionary<string, float> gold,
+            Dictionary<string, float> militarySurplus,
+            Dictionary<string, int> wageSampleDays)
         {
             SmoothedIncomeLedger = income ?? new Dictionary<string, float>();
             SmoothedExpensesLedger = expenses ?? new Dictionary<string, float>();
             FiscalSampleDayLedger = sampleDays ?? new Dictionary<string, int>();
+            SmoothedGoldLedger = gold ?? new Dictionary<string, float>();
+            SmoothedMilitarySurplusLedger = militarySurplus ?? new Dictionary<string, float>();
+            WageFiscalSampleDayLedger = wageSampleDays ?? new Dictionary<string, int>();
             MigrateLimits = migrateLimits;
         }
 
@@ -181,7 +194,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
                 int actual = inputs.Sum(item => item.ActualWage);
                 if (refreshFiscal || state.Fiscal?.IsValid != true)
                     state.Fiscal = RefreshFiscal(clan, actual, state,
-                        advanceSample);
+                        advanceSample, advanceSample && dailyAuthorized);
                 if (state.Fiscal?.IsValid != true)
                 {
                     LogInvalid(clan, state.Fiscal);
@@ -268,8 +281,10 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
             }
         }
 
+        /// <summary>Commits observed fiscal history before planning; no gold or wage limits are written here.</summary>
         private static ClanFiscalSnapshot RefreshFiscal(Clan clan,
-            int actualMilitaryWage, RuntimeState state, bool advanceSample)
+            int actualMilitaryWage, RuntimeState state, bool advanceSample,
+            bool advanceWageSample)
         {
             int day = Campaign.Current == null ? 0 :
                 (int)Math.Floor(CampaignTime.Now.ToDays);
@@ -277,6 +292,17 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
                 out string reason))
                 return ClanFiscalSnapshot.Invalid(clan, day, reason);
             string id = clan.StringId;
+            // Validate the entire wage sample before committing either history. Capture
+            // legacy income before the procurement channel advances for today's sample.
+            bool hasLegacyIncome = SmoothedIncomeLedger.TryGetValue(id, out float legacyIncome);
+            bool hasGold = SmoothedGoldLedger.TryGetValue(id, out float wageGold);
+            bool hasSurplus = SmoothedMilitarySurplusLedger.TryGetValue(id, out float wageSurplus);
+            bool hasDay = WageFiscalSampleDayLedger.TryGetValue(id, out int wageDay);
+            if (!FiscalSmoothingModel.TrySampleWage(raw.Gold, raw.NetDailyIncome,
+                actualMilitaryWage, legacyIncome, hasLegacyIncome, day, advanceWageSample,
+                hasGold && hasSurplus && hasDay, ref wageGold, ref wageSurplus,
+                ref wageDay, out float rawSurplus))
+                return ClanFiscalSnapshot.Invalid(clan, day, "InvalidMilitarySurplusSample");
             float income = 0f;
             float expenses = 0f;
             int sampleDay = int.MinValue;
@@ -306,8 +332,12 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
                 SmoothedExpensesLedger[id] = expenses;
                 FiscalSampleDayLedger[id] = sampleDay;
             }
+            SmoothedGoldLedger[id] = wageGold;
+            SmoothedMilitarySurplusLedger[id] = wageSurplus;
+            WageFiscalSampleDayLedger[id] = wageDay;
             return ClanFiscalModel.Evaluate(clan, raw, income, expenses,
-                sampleDay, actualMilitaryWage, ++state.Revision);
+                sampleDay, actualMilitaryWage, ++state.Revision,
+                wageGold, rawSurplus, wageSurplus, wageDay);
         }
 
         public static int GetUnallocatedWageBudget(Clan clan)

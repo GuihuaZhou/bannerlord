@@ -45,6 +45,17 @@ internal static class Program
             }
         }
         Equal(9, WageResultComposition.ToPayableWage(9.9f));
+        var restPolicy = new ModifiedArmy.ForceManagement.Models.WarRestPolicyModel();
+        if (restPolicy.Evaluate(null).IsApproved || restPolicy.Evaluate(
+            new ModifiedArmy.ForceManagement.Contracts.WarRestContext {
+                FiefBatches = null, DestinationOptions = null, Finance = null
+            }).IsApproved)
+            throw new Exception("Incomplete war-rest inputs must not authorize a return");
+        var restContext = new ModifiedArmy.ForceManagement.Services.WarRestPlanningService()
+            .BuildContext(null, null, false);
+        if (restContext == null || restContext.IsOwnerValid || restContext.Finance == null)
+            throw new Exception("Missing party must produce a non-authorizing planning context");
+        Console.WriteLine("PASS: missing campaign/party and incomplete war-rest inputs reject approval");
         Console.WriteLine("PASS: native wage composition, explanations, zero/negative factors and payable truncation");
         return 0;
     }

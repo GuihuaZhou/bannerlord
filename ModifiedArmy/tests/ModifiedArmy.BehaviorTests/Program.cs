@@ -12,6 +12,84 @@ internal static class Program
         ActualWage=w,ForecastWage7=f,ExistingLimit=l,HardWageLimit=g?3000:6000,IsGarrison=g,IsLeaderParty=leader,InitializationRequired=init };
     static ClanMilitaryManagementPlan Plan(int budget, params PartyWageInput[] p)=>ClanMilitaryManagementModel.Plan(p,
         new ClanFiscalSnapshot{IsValid=true,MilitaryWageBudget=budget},0,null,true);
+    static void Near(double expected, double actual) { Equal(true, Math.Abs(expected-actual)<0.01); }
+    static void TestWageBudget()
+    {
+        Near(1, FiscalSmoothingModel.Next(0,14,14));
+        Near(1, FiscalSmoothingModel.Next(0,21,21));
+        Near(10, FiscalSmoothingModel.Next(0,140,14));
+        Near(10, FiscalSmoothingModel.Next(0,210,21));
+        Near(100, FiscalSmoothingModel.Next(100,100,14));
+        Near(100d*20/21, FiscalSmoothingModel.Next(100,0,21));
+        Near(float.MaxValue, FiscalSmoothingModel.Next(float.MaxValue,float.MaxValue,21));
+        bool rejected=false; try { FiscalSmoothingModel.Next(0,0,0); } catch(ArgumentOutOfRangeException) { rejected=true; } Equal(true,rejected);
+        foreach(var entry in new[]{Tuple.Create(30000d,0d),Tuple.Create(45511d,775.55d),Tuple.Create(50000d,1000d),Tuple.Create(75000d,2250d),Tuple.Create(100000d,3000d),Tuple.Create(200000d,6000d),Tuple.Create(500000d,15000d),Tuple.Create(1000000d,30000d)})
+            Near(entry.Item2,MilitaryWageBudgetModel.Evaluate(entry.Item1,0).WealthBudget);
+        Equal(775,MilitaryWageBudgetModel.Evaluate(45511,0).Budget);
+        Equal(4800,MilitaryWageBudgetModel.Evaluate(10000,5000).Budget);
+        Equal(6000,MilitaryWageBudgetModel.Evaluate(200000,5000).Budget);
+        var lowCash=MilitaryWageBudgetModel.Evaluate(45511,4700);
+        Near(30000,lowCash.MilitaryWealthReserve); Near(775.55,lowCash.WealthBudget);
+        Near(4512,lowCash.IncomeSupportBudget); Equal(4512,lowCash.Budget);
+        Equal(MilitaryWageBudgetBasis.IncomeSupport,lowCash.BudgetBasis);
+        Equal(3000,MilitaryWageBudgetModel.Evaluate(100000,2000).Budget);
+        Equal(3000,MilitaryWageBudgetModel.Evaluate(100000,-5000).Budget);
+        Equal(4800,MilitaryWageBudgetModel.Evaluate(30000,5000).Budget);
+        Near(40000,MilitaryWageBudgetModel.Evaluate(100000,0).MilitaryWealthReserve);
+        Equal(MilitaryWageBudgetBasis.Wealth,MilitaryWageBudgetModel.Evaluate(100000,3125).BudgetBasis);
+        Equal(MilitaryWageBudgetBasis.IncomeSupport,MilitaryWageBudgetModel.Evaluate(10000,5000).BudgetBasis);
+        Equal(MilitaryWageBudgetBasis.Wealth,MilitaryWageBudgetModel.Evaluate(0,0).BudgetBasis);
+        Equal(0,MilitaryWageBudgetModel.Evaluate(-100,-100).Budget);
+        Equal(int.MaxValue,MilitaryWageBudgetModel.Evaluate(float.MaxValue,float.MaxValue).Budget);
+        foreach(double bad in new[]{double.NaN,double.PositiveInfinity,double.NegativeInfinity}) {
+            rejected=false; try { MilitaryWageBudgetModel.Evaluate(bad,1); } catch(ArgumentException) { rejected=true; } Equal(true,rejected);
+            rejected=false; try { MilitaryWageBudgetModel.Evaluate(1,bad); } catch(ArgumentException) { rejected=true; } Equal(true,rejected);
+        }
+        float gold=0, surplus=0, raw; int day=0;
+        Equal(true,FiscalSmoothingModel.TrySampleWage(50000,-1000,3000,500,true,10,false,false,ref gold,ref surplus,ref day,out raw));
+        Equal(50000f,gold); Equal(3500f,surplus); Equal(2000f,raw); Equal(10,day);
+        Equal(true,FiscalSmoothingModel.TrySampleWage(64000,-3000,3000,0,false,10,true,true,ref gold,ref surplus,ref day,out raw));
+        Equal(50000f,gold); Equal(3500f,surplus);
+        Equal(true,FiscalSmoothingModel.TrySampleWage(64000,-3000,3000,0,false,11,false,true,ref gold,ref surplus,ref day,out raw));
+        Equal(10,day); Equal(50000f,gold);
+        Equal(true,FiscalSmoothingModel.TrySampleWage(64000,-3000,3000,0,false,20,true,true,ref gold,ref surplus,ref day,out raw));
+        Equal(51000f,gold); Near(3500d*20/21,surplus); Equal(20,day);
+        float previous=surplus;
+        Equal(false,FiscalSmoothingModel.TrySampleWage(float.NaN,0,3000,0,false,21,true,true,ref gold,ref surplus,ref day,out raw));
+        Equal(20,day); Equal(previous,surplus); Equal(51000f,gold);
+        Equal(false,FiscalSmoothingModel.TrySampleWage(1,float.PositiveInfinity,3000,0,false,21,true,true,ref gold,ref surplus,ref day,out raw));
+        Equal(20,day);
+        day=99;
+        Equal(true,FiscalSmoothingModel.TrySampleWage(100,200,300,0,false,21,false,true,ref gold,ref surplus,ref day,out raw));
+        Equal(100f,gold); Equal(500f,surplus); Equal(21,day);
+        surplus=float.NaN;
+        Equal(true,FiscalSmoothingModel.TrySampleWage(200,300,400,float.NaN,true,22,false,true,ref gold,ref surplus,ref day,out raw));
+        Equal(700f,surplus); Equal(22,day);
+        // Equal pre-wage surplus despite a different current wage must give equal support.
+        float g2=0,s2=0; int d2=0;
+        FiscalSmoothingModel.TrySampleWage(200,-700,1400,0,false,22,false,false,ref g2,ref s2,ref d2,out raw);
+        Equal(surplus,s2);
+        Equal(true,FiscalSmoothingModel.TrySampleWage(45511,-922,2587,0,false,1,false,false,ref g2,ref s2,ref d2,out raw));
+        Equal(1665f,raw); Equal(1665f,s2);
+        Equal(true,FiscalSmoothingModel.TrySampleWage(30000,1767,4418,0,false,1,false,false,ref g2,ref s2,ref d2,out raw));
+        Equal(6185f,raw); Equal(6185f,s2);
+    }
+    static void TestRosterLookup()
+    {
+        var troop = (TaleWorlds.CampaignSystem.CharacterObject)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(TaleWorlds.CampaignSystem.CharacterObject));
+        var other = (TaleWorlds.CampaignSystem.CharacterObject)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(TaleWorlds.CampaignSystem.CharacterObject));
+        var row = new TaleWorlds.CampaignSystem.Roster.TroopRosterElement(troop) { Number=12, WoundedNumber=3 };
+        TaleWorlds.CampaignSystem.Roster.TroopRosterElement found;
+        Equal(false, ModifiedArmy.ForceManagement.Services.TroopRosterLookup.TryGet(null, troop, out found));
+        Equal(false, ModifiedArmy.ForceManagement.Services.TroopRosterLookup.TryGet(new[]{row}, null, out found));
+        Equal(false, ModifiedArmy.ForceManagement.Services.TroopRosterLookup.TryGet(Array.Empty<TaleWorlds.CampaignSystem.Roster.TroopRosterElement>(), troop, out found));
+        // Reproduces the dump: serving batch names a troop missing from the live roster.
+        Equal(false, ModifiedArmy.ForceManagement.Services.TroopRosterLookup.TryGet(new[]{default(TaleWorlds.CampaignSystem.Roster.TroopRosterElement),row}, other, out found));
+        Equal(true, found.Character==null);
+        Equal(true, ModifiedArmy.ForceManagement.Services.TroopRosterLookup.TryGet(new[]{default(TaleWorlds.CampaignSystem.Roster.TroopRosterElement),row}, troop, out found));
+        Equal(12,found.Number); Equal(3,found.WoundedNumber);
+        Equal(12,row.Number); Equal(3,row.WoundedNumber);
+    }
     static void Main()
     {
         Equal(4950,Plan(20000,P(4500,4500,0,init:true)).Allocations[0].ApprovedLimit);
@@ -58,6 +136,8 @@ internal static class Program
         Equal(false,FinancialPersonnelPolicy.CanDisband(true,true,true,10001,10000,false,true));
         Equal(-1,FinancialPersonnelPolicy.CompareLoss(25*85,1500,75*85,1500));
         Equal(7f,FiscalSmoothingModel.Next(0f,49f));
+        TestWageBudget();
+        TestRosterLookup();
         Equal(false,ClanMilitaryManagementModel.CanStartDaily(false,true,false,5,null));
         Equal(false,ClanMilitaryManagementModel.CanStartDaily(true,false,false,5,null));
         Equal(false,ClanMilitaryManagementModel.CanStartDaily(true,true,true,5,null));

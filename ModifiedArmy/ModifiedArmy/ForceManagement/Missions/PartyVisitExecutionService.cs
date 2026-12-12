@@ -238,7 +238,7 @@ namespace ModifiedArmy.ForceManagement.Missions
             WarRestDecision liveDecision = ForceManagementFacade.Current.WarRest.Evaluate(
                 ForceManagementFacade.Current.WarRestPlanning.BuildContext(party,
                     ForceManagementFacade.Current.GetPartyTarget(party), false));
-            if (!liveDecision.IsApproved)
+            if (liveDecision?.IsApproved != true)
                 return new PartyExchangeExecutionResult { ReasonCode = "FinancialPressureRecoveredOrNoBenefit" };
             if (task.SourceKind == PartyForceSourceKind.Professional &&
                 task.TargetSettlement?.Town?.GarrisonParty != null)
@@ -255,8 +255,8 @@ namespace ModifiedArmy.ForceManagement.Missions
             PartyForceTargetResult target = ForceManagementFacade.Current
                 .GetPartyTarget(party);
             WarRestDecision decision = liveDecision;
-            FiefBatchTransferApproval approval = decision.CandidateFiefBatches
-                .FirstOrDefault(item => item.BatchId == task.SourceBatchId);
+            FiefBatchTransferApproval approval = decision.CandidateFiefBatches?
+                .FirstOrDefault(item => item != null && item.BatchId == task.SourceBatchId);
             PartyExchangeContext context = ForceManagementFacade.Current
                 .WarRestPlanning.BuildReturnExchangeContext(
                     party, decision, approval, operationId);

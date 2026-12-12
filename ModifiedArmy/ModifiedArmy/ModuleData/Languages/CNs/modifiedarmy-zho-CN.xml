@@ -547,7 +547,7 @@
     <string id="MA_MilitaryBudgetReopened" text="[军费] {CLAN_NAME}已恢复付薪招募：实际工资{ACTUAL_WAGE}，氏族工资上限{WAGE_BUDGET}，有效招募余额{REMAINING_BUDGET}。" />
     <string id="MA_MilitaryOptimizationTriggered" text="[兵力规划] {CLAN_NAME}触发{SCOPE}工资优化：实际/预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，上限{WAGE_BUDGET}，实际/预测目标{ACTUAL_TARGET}/{FORECAST_TARGET}。" />
     <string id="MA_FiscalSnapshotInvalid" text="[军费] {CLAN_NAME}的财政快照无效，已跳过破坏性军事操作。原因：{REASON}。" />
-    <string id="MA_FiscalDailySummary" text="[军事财政] {CLAN_NAME}每日摘要：金币{GOLD}，平滑/原始净收入{NET_INCOME}/{RAW_NET_INCOME}，平滑/原始支出{EXPENSES}/{RAW_EXPENSES}，采样日{SAMPLE_DAY}，储备金{RESERVE}，每日释放储备{RESERVE_DAILY}，收入修正{INCOME_ADJUSTMENT}；工资预算{WAGE_BUDGET}，实际/七日预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，待处理建军预留{RESERVED}；剩余采购/承诺预算{PURCHASE_REMAINING}/{COMMITMENT_REMAINING}；野战部队{FIELD_COUNT}支，驻军{GARRISON_COUNT}支；评估原因={REASON}。" />
+    <string id="MA_FiscalDailySummary" text="[军事财政] {CLAN_NAME}：金币原始/14日平滑{GOLD}/{SMOOTHED_GOLD}；净收入原始/7日平滑{RAW_NET_INCOME}/{NET_INCOME}；采样受管实际工资{ACTUAL_MILITARY_WAGE}；工资前盈余原始/21日平滑{RAW_MILITARY_SURPLUS}/{SMOOTHED_MILITARY_SURPLUS}；军事财富储备{MILITARY_WEALTH_RESERVE}；财富预算{WEALTH_BUDGET}，收入保障预算{INCOME_SUPPORT_BUDGET}，预算来源{BUDGET_BASIS}；最终工资预算{WAGE_BUDGET}；采购储备{RESERVE}，支出原始/7日平滑{RAW_EXPENSES}/{EXPENSES}，采购/工资采样日{SAMPLE_DAY}/{WAGE_SAMPLE_DAY}；当前实际/七日预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，待建军预留{RESERVED}；剩余采购/承诺额度{PURCHASE_REMAINING}/{COMMITMENT_REMAINING}；野战部队{FIELD_COUNT}支，驻军{GARRISON_COUNT}支；原因={REASON}。" />
     <string id="MA_WageAllocationSummary" text="[工资分配] {CLAN_NAME}有{CHANGE_COUNT}项工资上限发生变化：{DETAILS}。另省略{OMITTED}项。" />
     <string id="MA_WageAllocationFieldEntry" text="野战部队{NAME}：上限{PREVIOUS}-&gt;{APPROVED}，实际/预测工资{ACTUAL}/{FORECAST}，每日增长={GROWTH}" />
     <string id="MA_WageAllocationGarrisonEntry" text="{NAME}驻军：上限{PREVIOUS}-&gt;{APPROVED}，实际/预测工资{ACTUAL}/{FORECAST}，每日增长={GROWTH}" />
@@ -566,5 +566,8 @@
       <string id="ModifiedArmy_FiscalDailyOutcome" text="[财政日结] {CLAN_NAME}，第{DAY}日：预算={BUDGET}，实际工资={BEFORE0}→{AFTER0}，七日工资={BEFORE7}→{AFTER7}，已分配={ALLOCATED}，预留={RESERVED}，剩余缺口={NEED0}/{NEED7}，结果={REASON}。" />
     <string id="ModifiedArmy_FiscalNativeDisband" text="[财政解散] {PARTY_NAME}（{CLAN_NAME}）：{REASON}。目的地和最终结算由本体生命周期负责，未提前计入工资节省。" />
     <string id="ModifiedArmy_FiscalDailyInterrupted" text="[财政异常] {CLAN_NAME}：每日优化中断。保留已经提交的改动，不在同日重新启动优化。异常={ERROR}。" />
+    <string id="MA_WageBasisWealth" text="财富" />
+    <string id="MA_WageBasisIncome" text="收入保障" />
+    <string id="MA_FiscalMissingPreviewTroop" text="[财政预览] {PARTY_NAME}（{CLAN_NAME}）跳过了{TROOP_NAME}的返还候选：实际名册中该兵种不存在或数量为零。批次={BATCH_ID}；原因=LiveRosterTroopMissing。服役记录保持不变。" />
   </strings>
 </base>

@@ -48,6 +48,31 @@ Check "Dead configuration removed" ($config -notmatch $dead) "no legacy target/W
 
 $behaviorProject = Join-Path $RepositoryRoot `
     "ModifiedArmy\tests\ModifiedArmy.BehaviorTests\ModifiedArmy.BehaviorTests.csproj"
+
+$fiscal = Get-Content (Join-Path $sourceRoot "PartyManagement\Finance\Models\ClanFiscalModel.cs") -Raw
+$service = Get-Content (Join-Path $sourceRoot "PartyManagement\Finance\Services\ClanFinancialEvaluationService.cs") -Raw
+$behavior = Get-Content (Join-Path $sourceRoot "PartyManagement\Finance\Behaviors\ClanMilitaryManagementBehavior.cs") -Raw
+$budgetModel = Get-Content (Join-Path $sourceRoot "PartyManagement\Finance\Models\MilitaryWageBudgetModel.cs") -Raw
+Check "Procurement reserve preserved" ($fiscal -match 'Math.Max\(WealthReserveRatio \* gold,\s*ExpenseReserveDays \* expenses\)') "raw gold and 7-day expenses"
+Check "Procurement forecast preserved" ($fiscal -match 'net >= 0d \? net \* 0.10d \* 7d :\s*net \* 1.50d \* 30d' -and
+    $fiscal -match '0.10d \* Math.Max\(0d,\s*gold \+ forecast - reserve\)' -and
+    $fiscal -match 'Math.Min\(commitment,\s*Math.Max\(0d, gold - reserve\)\)') "forecast, commitment, purchase unchanged"
+Check "Alternative wage channels" ($budgetModel.Contains('Math.Max(wealth, income)') -and
+    $fiscal.Contains('MilitaryWageBudgetModel.Evaluate(smoothedGold, smoothedMilitarySurplus)') -and
+    -not $fiscal.Contains('actualMilitaryWage + reserveDaily')) "max rather than sum or current wage anchoring"
+$keys = @('modifiedarmy_fiscal_smoothed_gold_v1', 'modifiedarmy_fiscal_smoothed_military_surplus_v1', 'modifiedarmy_fiscal_wage_sample_day_v1',
+    'modifiedarmy_fiscal_smoothed_income_v1', 'modifiedarmy_fiscal_smoothed_expenses_v1', 'modifiedarmy_fiscal_sample_day_v1')
+Check "Independent persisted histories" (@($keys | Where-Object { -not $behavior.Contains($_) }).Count -eq 0 -and
+    $behavior.Contains('_schemaVersion < 2')) "new keys coexist with old keys and limit migration"
+Check "Pre-optimization capture" ($service.IndexOf('int actual = inputs.Sum') -lt $service.IndexOf('state.Fiscal = RefreshFiscal') -and
+    $service.IndexOf('state.Fiscal = RefreshFiscal') -lt $service.IndexOf('ClanFinancialOptimizationCoordinator.Run')) "sample frozen before resource writes"
+
+$preview = Get-Content (Join-Path $sourceRoot "ForceManagement\Services\FiscalRosterPreview.cs") -Raw
+$exchange = Get-Content (Join-Path $sourceRoot "ForceManagement\Services\PartyExchangeService.cs") -Raw
+$disband = Get-Content (Join-Path $sourceRoot "ForceManagement\Services\DisbandSettlementService.cs") -Raw
+Check "Missing live roster defense" ($preview.Contains('TroopRosterLookup.TryGet') -and
+    $exchange.Contains('TroopRosterLookup.TryGet') -and $disband.Contains('TroopRosterLookup.TryGet') -and
+    -not ($preview -match 'FirstOrDefault\(x => x.Character == troop\)')) "preview, manifest and disband use explicit row lookup"
 $previousNativePreference = $PSNativeCommandUseErrorActionPreference
 $PSNativeCommandUseErrorActionPreference = $false
 & dotnet run --no-build --project $behaviorProject

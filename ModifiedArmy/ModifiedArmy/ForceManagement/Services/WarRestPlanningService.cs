@@ -32,19 +32,23 @@ namespace ModifiedArmy.ForceManagement.Services
             bool isMilitaryPriority)
         {
             int today = CurrentDay();
+            if (party?.IsActive != true || party.MemberRoster == null ||
+                Campaign.Current?.Models?.PartyWageModel == null)
+                return new WarRestContext { Party = party, ForceTarget = target,
+                    IsOwnerValid = false, Finance = new ClanFinanceSnapshot(), Today = today };
             FiefPartyManager manager = Campaign.Current?
                 .GetCampaignBehavior<FiefPartyManager>();
             ClanMilitaryManagementPlan military =
                 ClanFinancialEvaluationService.GetCurrentPlan(party?.ActualClan);
             WageLimitAllocation partyAllocation = military?.Allocations?
-                .FirstOrDefault(item => item.Input?.Party == party);
+                .FirstOrDefault(item => item?.Input?.Party == party && party != null);
             bool hasLocalPressure = military?.LocalPressureParties?
-                .Any(item => item.Party == party) == true;
+                .Any(item => item?.Party == party && party != null) == true;
             bool ownsGlobalOptimization =
                 military?.RequiresGlobalOptimization == true &&
                 partyAllocation != null;
             int localSafe = Math.Max(0,
-                (partyAllocation?.ApprovedLimit ?? 0) * 9 / 10);
+                (int)((long)(partyAllocation?.ApprovedLimit ?? 0) * 9 / 10));
             int requiredActual = ownsGlobalOptimization
                 ? Math.Max(0, ClanFinancialOptimizationCoordinator.ReadClan(party.ActualClan).Actual - ClanMilitaryManagementModel.SafeTarget(military.Budget))
                 : hasLocalPressure
@@ -60,13 +64,13 @@ namespace ModifiedArmy.ForceManagement.Services
                     : 0;
             Settlement binding = Campaign.Current?
                 .GetCampaignBehavior<PartySettlementBindingBehavior>()?
-                .GetBoundSettlements(party)
+                .GetBoundSettlements(party)?
                 .FirstOrDefault(item => item?.IsFortification == true &&
                     item.OwnerClan == party?.ActualClan && !item.IsUnderSiege);
             List<WarRestFiefBatchCandidate> batches = manager == null
                 ? new List<WarRestFiefBatchCandidate>()
-                : manager.GetServingDetachments(party)
-                    .Where(item => item.Detachment != null &&
+                : (manager.GetServingDetachments(party) ?? new List<ServingDetachmentRef>())
+                    .Where(item => item.Detachment?.Troops != null &&
                         !item.Detachment.IsEmpty())
                     .Select(item => BuildBatchCandidate(party, item))
                     .ToList();

@@ -60,16 +60,19 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
             }
         }
 
+        /// <summary>Freezes independent procurement and wage affordability estimates without resource writes.</summary>
         public static ClanFiscalSnapshot Evaluate(Clan clan,
             RawFiscalInputs raw, float smoothedIncome, float smoothedExpenses,
-            int sampleDay, int actualMilitaryWage, int revision)
+            int sampleDay, int actualMilitaryWage, int revision,
+            float smoothedGold, float rawMilitarySurplus, float smoothedMilitarySurplus, int wageSampleDay)
         {
             int day = Campaign.Current == null ? 0 :
                 (int)Math.Floor(CampaignTime.Now.ToDays);
             if (clan == null || raw == null || !IsFinite(raw.Gold) ||
                 !IsFinite(raw.NetDailyIncome) ||
                 !IsFinite(raw.DailyExpenses) || !IsFinite(smoothedIncome) ||
-                !IsFinite(smoothedExpenses) || smoothedExpenses < 0f)
+                !IsFinite(smoothedExpenses) || smoothedExpenses < 0f ||
+                !IsFinite(smoothedGold) || !IsFinite(rawMilitarySurplus) || !IsFinite(smoothedMilitarySurplus))
                 return ClanFiscalSnapshot.Invalid(clan, day,
                     "InvalidSmoothedFiscalInput");
 
@@ -79,11 +82,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
             double reserve = Math.Max(MinimumReserve,
                 Math.Max(WealthReserveRatio * gold,
                     ExpenseReserveDays * expenses));
-            double reserveDaily = Math.Max(0d, gold - reserve) /
-                    AvailableReserveDays;
-            double incomeAdjustment = net >= 0d ? 0.70d * net : 1.50d * net;
-            double wageRaw = Math.Max(0d,
-                    actualMilitaryWage + reserveDaily + incomeAdjustment);
+            var wage = MilitaryWageBudgetModel.Evaluate(smoothedGold, smoothedMilitarySurplus);
             double forecast = net >= 0d ? net * 0.10d * 7d :
                     net * 1.50d * 30d;
             double commitment = 0.10d * Math.Max(0d,
@@ -106,11 +105,16 @@ namespace ModifiedArmy.PartyManagement.Finance.Models
                     ActualMilitaryWageAtEvaluation =
                         Math.Max(0, actualMilitaryWage),
                     Reserve = (float)reserve,
-                    AvailableReserveDaily = (float)reserveDaily,
-                    NetIncomeAdjustment = (float)incomeAdjustment,
-                    MilitaryWageBudgetRaw = (float)Math.Min(float.MaxValue, wageRaw),
-                    MilitaryWageBudget = wageRaw >= int.MaxValue ? int.MaxValue :
-                        Math.Max(0, (int)Math.Floor(wageRaw)),
+                    SmoothedGold = smoothedGold,
+                    RawMilitarySurplus = rawMilitarySurplus,
+                    SmoothedMilitarySurplus = smoothedMilitarySurplus,
+                    LastWageFiscalSampleDay = wageSampleDay,
+                    MilitaryWealthReserve = (float)wage.MilitaryWealthReserve,
+                    WealthMilitaryWageBudget = (float)wage.WealthBudget,
+                    IncomeSupportMilitaryWageBudget = (float)wage.IncomeSupportBudget,
+                    MilitaryWageBudgetBasis = wage.BudgetBasis,
+                    MilitaryWageBudgetRaw = (float)wage.BudgetRaw,
+                    MilitaryWageBudget = wage.Budget,
                     RecruitmentTotalCommitment = (float)Math.Min(float.MaxValue, commitment),
                     RecruitmentTotalPurchase = (float)Math.Min(float.MaxValue, purchase),
                     ReasonCode = "Valid"

@@ -24,6 +24,20 @@ namespace ModifiedArmy.PartyManagement.Finance.Diagnostics
     /// </summary>
     internal static class ClanMilitaryFinanceDiagnostics
     {
+        /// <summary>Bounds stale-batch preview detail to one troop/party/batch per campaign day.
+        /// The diagnostic never reconciles or deletes authoritative service records.</summary>
+        internal static void LogMissingPreviewTroop(MobileParty party, CharacterObject troop, string batchId)
+        {
+            if (party == null || troop == null || !CanWrite(party.ActualClan)) return;
+            string key = "fiscal-missing-row:" + party.StringId + ":" + batchId + ":" + troop.StringId;
+            if (!DiagnosticState.Changed(key, ((int)CampaignTime.Now.ToDays).ToString(), true)) return;
+            var text = GameTexts.FindText("str_modifiedarmy_fiscal_missing_preview_troop");
+            text.SetTextVariable("PARTY_NAME", PartyLogFormatter.GetDisplayName(party));
+            text.SetTextVariable("CLAN_NAME", PartyLogFormatter.GetClanDisplayName(party.ActualClan));
+            text.SetTextVariable("TROOP_NAME", troop.Name);
+            text.SetTextVariable("BATCH_ID", batchId ?? "Unknown");
+            ModLogger.FileDebug(text.ToString());
+        }
         /// <summary>Reports interrupted daily work without replaying already committed resource writes.</summary>
         internal static void LogDailyFailure(Clan clan, Exception exception)
         {
@@ -91,10 +105,17 @@ namespace ModifiedArmy.PartyManagement.Finance.Diagnostics
             text.SetTextVariable("SAMPLE_DAY",
                 fiscal.LastFiscalSampleDay);
             text.SetTextVariable("RESERVE", fiscal.Reserve.ToString("F0"));
-            text.SetTextVariable("RESERVE_DAILY",
-                fiscal.AvailableReserveDaily.ToString("F0"));
-            text.SetTextVariable("INCOME_ADJUSTMENT",
-                fiscal.NetIncomeAdjustment.ToString("F0"));
+            text.SetTextVariable("SMOOTHED_GOLD", fiscal.SmoothedGold.ToString("F0"));
+            text.SetTextVariable("ACTUAL_MILITARY_WAGE", fiscal.ActualMilitaryWageAtEvaluation);
+            text.SetTextVariable("RAW_MILITARY_SURPLUS", fiscal.RawMilitarySurplus.ToString("F0"));
+            text.SetTextVariable("SMOOTHED_MILITARY_SURPLUS", fiscal.SmoothedMilitarySurplus.ToString("F0"));
+            text.SetTextVariable("MILITARY_WEALTH_RESERVE", fiscal.MilitaryWealthReserve.ToString("F0"));
+            text.SetTextVariable("WEALTH_BUDGET", fiscal.WealthMilitaryWageBudget.ToString("F0"));
+            text.SetTextVariable("INCOME_SUPPORT_BUDGET", fiscal.IncomeSupportMilitaryWageBudget.ToString("F0"));
+            text.SetTextVariable("WAGE_SAMPLE_DAY", fiscal.LastWageFiscalSampleDay);
+            text.SetTextVariable("BUDGET_BASIS", GameTexts.FindText(
+                fiscal.MilitaryWageBudgetBasis == Models.MilitaryWageBudgetBasis.Wealth
+                    ? "str_modifiedarmy_wage_basis_wealth" : "str_modifiedarmy_wage_basis_income"));
             text.SetTextVariable("WAGE_BUDGET", plan.Budget);
             text.SetTextVariable("ACTUAL_WAGE", plan.ActualWage);
             text.SetTextVariable("FORECAST_WAGE", plan.ForecastWage7);

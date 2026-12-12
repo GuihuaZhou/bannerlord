@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../ModifiedArmy/ForceManagement/Services/TroopRosterLookup.cs" Link="Production/TroopRosterLookup.cs" />
+    <Reference Include="TaleWorlds.Core"><HintPath>D:/Steam/steamapps/common/Mount &amp; Blade II Bannerlord/bin/Win64_Shipping_Client/TaleWorlds.Core.dll</HintPath></Reference>
+    <Reference Include="TaleWorlds.Library"><HintPath>D:/Steam/steamapps/common/Mount &amp; Blade II Bannerlord/bin/Win64_Shipping_Client/TaleWorlds.Library.dll</HintPath></Reference>
+    <Reference Include="TaleWorlds.Localization"><HintPath>D:/Steam/steamapps/common/Mount &amp; Blade II Bannerlord/bin/Win64_Shipping_Client/TaleWorlds.Localization.dll</HintPath></Reference>
+    <Compile Include="../../ModifiedArmy/PartyManagement/Finance/Models/MilitaryWageBudgetModel.cs" Link="Production/MilitaryWageBudgetModel.cs" />
     <Compile Include="../../ModifiedArmy/ForceManagement/Models/FinancialPersonnelPolicy.cs" Link="Production/FinancialPersonnelPolicy.cs" />
     <Compile Include="../../ModifiedArmy/PartyManagement/Finance/Models/FiscalSmoothingModel.cs" Link="Production/FiscalSmoothingModel.cs" />
     <Compile Include="../../ModifiedArmy/PartyManagement/Finance/Models/ClanMilitaryManagementModel.cs" Link="Production/ClanMilitaryManagementModel.cs" />

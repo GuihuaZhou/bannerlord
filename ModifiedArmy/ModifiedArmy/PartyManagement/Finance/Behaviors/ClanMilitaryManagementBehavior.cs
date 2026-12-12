@@ -1,6 +1,6 @@
 // Clan military finance lifecycle adapter. The coordinated service owns
-// runtime evaluation; this behavior owns only minimal save-compatible day
-// markers and proven campaign event subscriptions.
+// runtime evaluation; this behavior owns save-compatible fiscal histories and
+// day markers. Independent wage keys preserve procurement and schema-v2 migration.
 using ModifiedArmy.PartyManagement.Finance.Contracts;
 using ModifiedArmy.PartyManagement.Finance.Services;
 using System.Collections.Generic;
@@ -15,6 +15,9 @@ namespace ModifiedArmy.PartyManagement.Finance.Behaviors
 {
     public sealed class ClanMilitaryManagementBehavior : CampaignBehaviorBase
     {
+        private Dictionary<string, float> _smoothedGold = new Dictionary<string, float>();
+        private Dictionary<string, float> _smoothedMilitarySurplus = new Dictionary<string, float>();
+        private Dictionary<string, int> _wageFiscalSampleDays = new Dictionary<string, int>();
         private int _schemaVersion;
         private Dictionary<string, int> _optimizationDays = new Dictionary<string, int>();
         private Dictionary<string, int> _globalPressure = new Dictionary<string, int>();
@@ -47,6 +50,8 @@ namespace ModifiedArmy.PartyManagement.Finance.Behaviors
                 this, OnMapEventEnded);
         }
 
+        /// <summary>Persists primitive histories under independent keys. Missing wage keys
+        /// are initialized from live observations after load without changing schema-v2 limits.</summary>
         public override void SyncData(IDataStore dataStore)
         {
             dataStore.SyncData("modifiedarmy_military_last_optimization_day_v1", ref _optimizationDays);
@@ -65,6 +70,12 @@ namespace ModifiedArmy.PartyManagement.Finance.Behaviors
                 ref _smoothedExpenses);
             dataStore.SyncData("modifiedarmy_fiscal_sample_day_v1",
                 ref _fiscalSampleDays);
+            dataStore.SyncData("modifiedarmy_fiscal_smoothed_gold_v1", ref _smoothedGold);
+            dataStore.SyncData("modifiedarmy_fiscal_smoothed_military_surplus_v1", ref _smoothedMilitarySurplus);
+            dataStore.SyncData("modifiedarmy_fiscal_wage_sample_day_v1", ref _wageFiscalSampleDays);
+            _smoothedGold ??= new Dictionary<string, float>();
+            _smoothedMilitarySurplus ??= new Dictionary<string, float>();
+            _wageFiscalSampleDays ??= new Dictionary<string, int>();
             _growthDays ??= new Dictionary<string, int>();
             _smoothedIncome ??= new Dictionary<string, float>();
             _smoothedExpenses ??= new Dictionary<string, float>();
@@ -76,6 +87,7 @@ namespace ModifiedArmy.PartyManagement.Finance.Behaviors
         private void OnNewGame(CampaignGameStarter starter) => Initialize(
             MilitaryEvaluationReason.NewGame);
 
+        /// <summary>Reattaches live-clan histories after campaign reset; load/new-game evaluation never advances EMA.</summary>
         private void Initialize(MilitaryEvaluationReason reason)
         {
             // Establish the campaign-scoped facade before attaching persisted dictionaries;
@@ -108,12 +120,16 @@ namespace ModifiedArmy.PartyManagement.Finance.Behaviors
             foreach (string key in _fiscalSampleDays.Keys
                 .Where(key => !liveClanIds.Contains(key)).ToList())
                 _fiscalSampleDays.Remove(key);
+            foreach (string key in _smoothedGold.Keys.Where(key => !liveClanIds.Contains(key)).ToList()) _smoothedGold.Remove(key);
+            foreach (string key in _smoothedMilitarySurplus.Keys.Where(key => !liveClanIds.Contains(key)).ToList()) _smoothedMilitarySurplus.Remove(key);
+            foreach (string key in _wageFiscalSampleDays.Keys.Where(key => !liveClanIds.Contains(key)).ToList()) _wageFiscalSampleDays.Remove(key);
             bool migrateLimits = _schemaVersion < 2;
             _schemaVersion = System.Math.Max(2, _schemaVersion);
             ClanFinancialEvaluationService.AttachGrowthLedger(_growthDays);
             ClanFinancialEvaluationService.AttachManagementState(_optimizationDays, _globalPressure, _localPressure);
             ClanFinancialEvaluationService.AttachFiscalLedger(_smoothedIncome,
-                _smoothedExpenses, _fiscalSampleDays, migrateLimits);
+                _smoothedExpenses, _fiscalSampleDays, migrateLimits,
+                _smoothedGold, _smoothedMilitarySurplus, _wageFiscalSampleDays);
             foreach (Clan clan in Clan.All)
                 ClanFinancialEvaluationService.RefreshFiscalAndMilitary(clan,
                     reason, false, false);

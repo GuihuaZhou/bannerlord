@@ -27,17 +27,25 @@ namespace ModifiedArmy.ForceManagement.Services
     }
     internal static class FiscalRosterPreview
     {
-        /// <summary>Previews a named serving batch without changing its clock or authoritative ownership.</summary>
+        /// <summary>Previews a named serving batch without changing its clock or authoritative ownership.
+        /// Batch identity is not proof of live troop presence; missing rows reject the candidate without reconciliation.</summary>
         internal static FiscalPersonnelBatch Fief(MobileParty party, string batchId, CharacterObject troop,
             int maximum, int need0, int need7)
         {
-            if (!TryRead(party, out var before)) return null;
-            var item = Campaign.Current.GetCampaignBehavior<FiefPartyManager>().GetServingDetachments(party)
+            if (troop == null || troop.IsHero || string.IsNullOrEmpty(batchId) || maximum <= 0 ||
+                !TryRead(party, out var before)) return null;
+            var manager = Campaign.Current?.GetCampaignBehavior<FiefPartyManager>();
+            if (manager == null || party.ActualClan == null) return null;
+            var item = manager.GetServingDetachments(party)?
                 .FirstOrDefault(x => x.Detachment?.BatchId == batchId);
-            var batch = item.Detachment;
-            if (batch == null || item.SourceFief?.OwnerClan != party.ActualClan ||
-                !batch.Troops.TryGetValue(troop, out int available)) return null;
-            var row = party.MemberRoster.GetTroopRoster().FirstOrDefault(x => x.Character == troop);
+            var batch = item?.Detachment;
+            if (batch?.Troops == null || item?.SourceFief?.OwnerClan != party.ActualClan ||
+                !batch.Troops.TryGetValue(troop, out int available) || available <= 0) return null;
+            if (!TroopRosterLookup.TryGet(party.MemberRoster.GetTroopRoster(), troop, out var row) || row.Number <= 0)
+            {
+                PartyManagement.Finance.Diagnostics.ClanMilitaryFinanceDiagnostics.LogMissingPreviewTroop(party, troop, batchId);
+                return null;
+            }
             // Batch records do not prove wounded identity. Skip ambiguous wounded mixtures.
             if (row.WoundedNumber > 0) return null;
             maximum = Math.Min(maximum, Math.Min(available, Math.Min(row.Number,
@@ -61,9 +69,10 @@ namespace ModifiedArmy.ForceManagement.Services
         internal static bool TryRead(MobileParty party, out FiscalWages wages)
         {
             wages = null;
-            if (party?.MemberRoster == null || !(Campaign.Current?.Models?.PartyWageModel is NewPartyWageModel) ||
-                Campaign.Current.GetCampaignBehavior<FiefPartyManager>() == null) return false;
-            var model = (NewPartyWageModel)Campaign.Current.Models.PartyWageModel;
+            var campaign = Campaign.Current;
+            var model = campaign?.Models?.PartyWageModel as NewPartyWageModel;
+            if (party?.IsActive != true || party.MemberRoster == null || model == null ||
+                campaign.GetCampaignBehavior<FiefPartyManager>() == null) return false;
             float raw = model.GetTotalWageWithExplicitExemptions(party, party.MemberRoster,
                 FiefWageForecastModel.GetExemptions(party, 0)).ResultNumber;
             if (float.IsNaN(raw) || float.IsInfinity(raw) || raw < 0) return false;
@@ -83,26 +92,33 @@ namespace ModifiedArmy.ForceManagement.Services
         internal static int OrdinaryAvailable(MobileParty party, TroopRosterElement row)
         {
             var manager = Campaign.Current?.GetCampaignBehavior<FiefPartyManager>();
-            if (manager == null || row.Character == null || row.Character.IsHero) return 0;
+            if (party?.IsActive != true || party.MemberRoster == null || manager == null || row.Character == null || row.Character.IsHero) return 0;
             var serving = manager.GetServingTroopCounts(party);
+            if (serving == null) return 0;
             int protectedCount = serving.TryGetValue(row.Character, out int value) ? Math.Max(0, value) : 0;
             // Without per-identity wounded provenance, never touch the protected or wounded segment.
             return Math.Max(0, row.Number - row.WoundedNumber - protectedCount);
         }
-        internal static IEnumerable<TroopRosterElement> OrderedOrdinary(MobileParty party) => party.MemberRoster.GetTroopRoster()
+        /// <summary>Captures valid candidates before callers can mutate a live roster.</summary>
+        internal static IEnumerable<TroopRosterElement> OrderedOrdinary(MobileParty party)
+        {
+            if (party?.IsActive != true || party.MemberRoster == null || Campaign.Current?.Models?.PartyWageModel == null)
+                return Enumerable.Empty<TroopRosterElement>();
+            return party.MemberRoster.GetTroopRoster()
             .Where(x => x.Character != null && !x.Character.IsHero && OrdinaryAvailable(party, x) > 0)
             .OrderBy(x => (decimal)FieldTroopQualityModel.GetTierScore(x.Character) /
                 Math.Max(1, Campaign.Current.Models.PartyWageModel.GetCharacterWage(x.Character)))
-            .ThenBy(x => x.Character.StringId, StringComparer.Ordinal);
+            .ThenBy(x => x.Character.StringId, StringComparer.Ordinal).ToList();
+        }
 
         /// <summary>Previews one ordinary troop type, optionally with a single receiving garrison.</summary>
         internal static FiscalPersonnelBatch Ordinary(MobileParty party, CharacterObject troop, int maximum,
             int need0, int need7, MobileParty destination = null)
         {
-            if (!TryRead(party, out var before) || troop == null) return null;
+            if (troop == null || troop.IsHero || maximum <= 0 || !TryRead(party, out var before)) return null;
             FiscalWages destinationBefore = null;
             if (destination != null && !TryRead(destination, out destinationBefore)) return null;
-            var row = party.MemberRoster.GetTroopRoster().FirstOrDefault(x => x.Character == troop);
+            if (!TroopRosterLookup.TryGet(party.MemberRoster.GetTroopRoster(), troop, out var row)) return null;
             maximum = Math.Min(maximum, Math.Min(OrdinaryAvailable(party, row), FinancialPersonnelPolicy.Removable(
                 FieldTroopQualityModel.EvaluateRoster(party.MemberRoster).RegularCount, party.IsGarrison)));
             var exemptions0 = FiefWageForecastModel.GetExemptions(party, 0);
