@@ -69,7 +69,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public bool IsRuling => !IsVoting;
         [DataSourceProperty] public string Light => _owner.TierLabel(Clan, 1);
         [DataSourceProperty] public string Strong => _owner.TierLabel(Clan, 2);
-        [DataSourceProperty] public string Fourth => _owner.TierLabel(Clan, 4);
+        [DataSourceProperty] public string Fourth => _owner.VoteCost(Clan, 4);
         [DataSourceProperty] public bool CanFourth => _owner.CanSelect(Clan, 4);
         [DataSourceProperty] public bool SelectedFourth => IsSelected && _owner.SelectedWeight == 4;
         [DataSourceProperty] public string SponsorVoteWeight => (_election.Votes.FirstOrDefault(vote => vote.Voter == Clan && vote.Target == Clan)?.VoteWeight ?? 0).ToString();
