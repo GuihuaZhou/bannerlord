@@ -33,6 +33,42 @@ Assert ((Chance 25 ([int]::MaxValue)) -ge 0) 'Child count overflow'
 Near (Chance 25 0 $true ([double]::MaxValue)) 1
 'PASS P01-P06: fertility fixtures, boundaries, Virile, monotonicity and invalid/extreme inputs'
 
+# Real native Hero instances with relationship fields initialized without a Campaign.
+# Only fixture setup bypasses constructors; production Count reads the actual native getters.
+$instance=[Reflection.BindingFlags]'Instance,NonPublic'
+function New-HeroFixture {
+    $hero=[Runtime.Serialization.FormatterServices]::GetUninitializedObject([TaleWorlds.CampaignSystem.Hero])
+    [TaleWorlds.CampaignSystem.Hero].GetField('_children',$instance).SetValue($hero,(New-Object 'TaleWorlds.Library.MBList[TaleWorlds.CampaignSystem.Hero]'))
+    return $hero
+}
+$counter=(T Models.CurrentCoupleChildrenModel).GetMethod('Count',$static)
+function Common($mother,$spouse) { $counter.Invoke($null,[object[]]@($mother,$spouse)) }
+$mother=New-HeroFixture; $spouse=New-HeroFixture; $former=New-HeroFixture
+foreach ($n in 0..3) {
+    $mother.Children.Clear()
+    foreach ($j in 1..3) { $child=New-HeroFixture; $child.Mother=$mother; $child.Father=$former }
+    if ($n -gt 0) { foreach ($j in 1..$n) { $child=New-HeroFixture; $child.Mother=$mother; $child.Father=$spouse } }
+    Assert ((Common $mother $spouse) -eq $n) 'Current parent count'
+    Near (Chance 32 (Common $mother $spouse)) (@(0.0768,0.0135764502,0.0049267223,0.0024)[$n])
+}
+foreach ($formerCount in 0,3,6) {
+    $mother.Children.Clear()
+    if ($formerCount -gt 0) { foreach ($j in 1..$formerCount) { $child=New-HeroFixture; $child.Mother=$mother; $child.Father=$former } }
+    Near (Chance 32 (Common $mother $spouse)) 0.0768
+}
+$mother.Children.Clear()
+$child=New-HeroFixture; $child.Mother=$mother; $child.Father=$spouse
+$mother.Children.Add($null)
+$unknown=New-HeroFixture; $unknown.Mother=$mother
+$unrelated=New-HeroFixture; $unrelated.Mother=$former; $unrelated.Father=$spouse; $mother.Children.Add($unrelated)
+Assert ((Common $mother $spouse) -eq 1) 'Null, unknown father and mismatched mother excluded'
+Assert ((Common $mother $former) -eq 0) 'Changed spouse recomputes count'
+Assert ((Common $mother $spouse) -eq 1) 'Returning to same spouse retains common children'
+Near (Chance 32 0 $false) 0.0768
+Near (Chance 32 0 $true) 0.09984
+'PASS T02-T06,T08-T10: actual native Hero relationship getters through production counter; T15 numeric one-bonus policy'
+'BLOCKED T07: dead/transferred native Hero lifecycle requires game evidence (counter has no lifecycle filter).'
+
 # Validate the compiled ownership boundary and attributed target without running the game.
 $politicsBin=(Resolve-Path "$PSScriptRoot/../../ModifiedPolitics/ModifiedPolitics/bin/Debug/netstandard2.0").Path
 $politics=[Reflection.Assembly]::LoadFrom("$politicsBin/ModifiedPolitics.dll")
@@ -42,6 +78,7 @@ Assert (!(@($assembly.GetReferencedAssemblies().Name) -contains 'ModifiedPolitic
 Assert (!(@($politics.GetReferencedAssemblies().Name) -contains 'ModifiedFamily')) 'Politics depends on Family'
 $harmony=Join-Path $env:USERPROFILE '.nuget/packages/lib.harmony/2.4.2/lib/net472/0Harmony.dll'
 [void][Reflection.Assembly]::LoadFrom($harmony)
+Assert ($null -eq $assembly.GetType('ModifiedFamily.Pregnancy.Models.PregnancyEligibilityModel')) 'Obsolete identity gate still compiled'
 $patch=T Patches.NativePregnancyChancePatch
 $attribute=@($patch.GetCustomAttributes($false) | Where-Object { $_.GetType().Name -eq 'HarmonyPatch' })
 Assert ($attribute.Count -eq 1) 'Pregnancy patch not attributed once'
@@ -63,5 +100,5 @@ foreach ($match in [regex]::Matches($source,'\{=(MF_Pregnancy_[^}]+)\}([^"\r\n]+
     Assert (($en -join ',') -eq ($cn -join ',')) "Placeholder mismatch: $id"
 }
 'PASS single compiled attributed pregnancy entry, unchanged native/Prefix signatures, no cross-module dependency and localization parity'
-'BLOCKED: live native pregnancy, player protection, third-party patch/model combinations and long-term demographics require game evidence.'
+'BLOCKED T11-T13,T17-T20,T22(live),T23: actual Prefix identities, native contact, saves, conflicts, runtime logging and demographics require game evidence.'
 

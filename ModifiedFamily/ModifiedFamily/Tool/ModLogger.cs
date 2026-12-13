@@ -37,6 +37,8 @@ namespace ModifiedFamily.Tool
         public static void Error(string message) => Display(LogLevel.Error, message, ErrorColor);
 
         /// <summary>Writes bounded diagnostics through the existing file threshold without creating campaign-feed messages.</summary>
+        internal static void FileInfo(string message) => WriteToFile(LogLevel.Info, message);
+
         internal static void FileWarn(string message) => WriteToFile(LogLevel.Warn, message);
 
         private static void Display(LogLevel level, string message, Color color)

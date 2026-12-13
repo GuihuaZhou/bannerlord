@@ -36,7 +36,7 @@ namespace ModifiedFamily.Pregnancy.Patches
             PregnancyDiagnosticsBehavior.Current?.ReportSystem(reason); return false;
         }
 
-        /// <summary>Valid protected players use native logic; incomplete default-model inputs return zero before unsafe native reads.</summary>
+        /// <summary>All valid female couples use one policy; incomplete default-model inputs return zero before unsafe native reads.</summary>
         private static bool Prefix(DefaultPregnancyModel __instance, Hero hero, ref float __result)
         {
             if (!CheckCompatibility()) return true;
@@ -50,27 +50,28 @@ namespace ModifiedFamily.Pregnancy.Patches
                 var spouse = hero.Spouse;
                 var character = hero.CharacterObject;
                 var spouseCharacter = spouse?.CharacterObject;
-                var spouseClan = spouse?.Clan;
                 var children = hero.Children;
                 float age = hero.Age;
+                // Spouse age is only an input-sanity check, never a fertility parameter.
                 float spouseAge = spouse?.Age ?? float.NaN;
                 var perk = DefaultPerks.Charm.Virile;
-                if (clan == null || spouse == null || spouseClan == null || character == null || spouseCharacter == null ||
+                if (spouse == null || character == null || spouseCharacter == null ||
                     children == null || !hero.IsAlive || !spouse.IsAlive || character.IsTemplate || spouseCharacter.IsTemplate ||
                     hero.HeroDeveloper == null || spouse.HeroDeveloper == null || perk == null ||
-                    clan.AliveLords == null || float.IsNaN(age) || float.IsInfinity(age) || age < 0 ||
+                    float.IsNaN(age) || float.IsInfinity(age) || age < 0 ||
                     float.IsNaN(spouseAge) || float.IsInfinity(spouseAge) || spouseAge < 0)
                 {
                     __result = 0; PregnancyDiagnosticsBehavior.Current?.ReportInput(clan, hero, "IncompletePregnancyInput"); return false;
                 }
-                if (hero == Hero.MainHero || spouse == Hero.MainHero || clan == Clan.PlayerClan || spouseClan == Clan.PlayerClan ||
-                    !hero.IsLord || !spouse.IsLord || hero.CompanionOf != null || spouse.CompanionOf != null ||
-                    !PregnancyEligibilityModel.IsEligible(clan) || !PregnancyEligibilityModel.IsEligible(spouseClan))
-                { PregnancyDiagnosticsBehavior.Current?.ClearInput(clan, hero); return true; }
-                int childCount = children.Count;
+                // Native daily ticks already select women; retain unrelated direct male-query semantics.
+                if (!hero.IsFemale) { PregnancyDiagnosticsBehavior.Current?.ClearInput(clan, hero); return true; }
+                int childCount = CurrentCoupleChildrenModel.Count(hero, spouse);
+                int historicalCount = children.Count(child => child != null);
                 bool virile = hero.GetPerkValue(perk) || spouse.GetPerkValue(perk);
                 __result = AiPregnancyChanceModel.Calculate(age, childCount, virile, perk.PrimaryBonus);
-                PregnancyDiagnosticsBehavior.Current?.ClearInput(clan, hero); return false;
+                PregnancyDiagnosticsBehavior.Current?.ClearInput(clan, hero);
+                PregnancyDiagnosticsBehavior.Current?.ReportCalculation(hero, spouse, age, historicalCount, childCount, virile, perk.PrimaryBonus, __result);
+                return false;
             }
             catch (Exception exception) when (exception is NullReferenceException || exception is InvalidOperationException || exception is ArgumentException)
             {

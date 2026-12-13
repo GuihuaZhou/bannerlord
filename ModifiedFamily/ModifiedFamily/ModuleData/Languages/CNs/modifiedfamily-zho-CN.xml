@@ -256,6 +256,8 @@
     <string id="MF_UI_OtherPaysShort" text="对方支付" />
     <string id="MF_Pregnancy_Unsupported" text="[生育] 生育概率调整暂不可用，保留本体逻辑；原因={REASON}。" />
     <string id="MF_Pregnancy_InputSkipped" text="[生育] {KINGDOM} / {CLAN} / {HERO}：输入暂时不可用，本次计算不新增怀孕；原因={REASON}。" />
+    <string id="MF_Pregnancy_Enabled" text="[生育] 全图统一生育模型已启用：基础系数=0.12，递减指数=2.5，子女口径=当前夫妻亲生子女。" />
+    <string id="MF_Pregnancy_Calculation" text="[生育] {MOTHER} / {SPOUSE}：年龄={AGE}，历史子女={TOTAL}，共同子女={COMMON}，排除条目={EXCLUDED}，技能加成={BONUS}%，每日概率={CHANCE}%。" />
   </strings>
 </base>
 

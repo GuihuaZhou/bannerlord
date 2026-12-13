@@ -8,6 +8,7 @@ namespace ModifiedFamily.Pregnancy.Behaviors
 {
     internal sealed class PregnancyDiagnosticsBehavior : CampaignBehaviorBase
     {
+        private readonly Dictionary<Hero, string> _calculations = new Dictionary<Hero, string>();
         private readonly HashSet<string> _systemProblems = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _inputProblems = new Dictionary<string, string>(StringComparer.Ordinal);
         internal static PregnancyDiagnosticsBehavior Current => TaleWorlds.CampaignSystem.Campaign.Current?.GetCampaignBehavior<PregnancyDiagnosticsBehavior>();
@@ -20,9 +21,26 @@ namespace ModifiedFamily.Pregnancy.Behaviors
         }
         /// <summary>Fertility migration has no persisted state or save identity changes.</summary>
         public override void SyncData(IDataStore store) { }
-        private void ClearRuntime() { _systemProblems.Clear(); _inputProblems.Clear(); }
+        /// <summary>Clear transient diagnostics at the existing load/session boundary; no persisted fields.</summary>
+        private void ClearRuntime()
+        {
+            _systemProblems.Clear(); _inputProblems.Clear(); _calculations.Clear();
+        }
+        /// <summary>Only discrete input changes trigger file output; age drift and random rolls never do.</summary>
+        internal void ReportCalculation(Hero mother, Hero spouse, float age, int total, int common, bool virile, float bonus, float chance)
+        {
+            try
+            {
+                if (!PregnancyDiagnostics.ShouldLog(mother.Clan) || (mother != Hero.MainHero && spouse != Hero.MainHero)) return;
+                string signature = spouse.StringId + "|" + total + "|" + common + "|" + virile + "|" + bonus;
+                if (_calculations.TryGetValue(mother, out var old) && old == signature) return;
+                _calculations[mother] = signature;
+                PregnancyDiagnostics.Calculation(mother, spouse, age, total, common, virile ? bonus : 0, chance);
+            }
+            catch (Exception) { /* Diagnostics cannot replace a computed result. */ }
+        }
         private void OnSessionLaunched(CampaignGameStarter starter)
-        { ClearRuntime(); NativePregnancyChancePatch.CheckCompatibility(); }
+        { ClearRuntime(); if (NativePregnancyChancePatch.CheckCompatibility()) PregnancyDiagnostics.Enabled(); }
 
         /// <summary>System compatibility failures are emitted once per campaign lifecycle.</summary>
         internal void ReportSystem(string reason)
