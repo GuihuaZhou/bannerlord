@@ -254,6 +254,8 @@
     <string id="MF_UI_NoGiftShort" text="无礼金" />
     <string id="MF_UI_WePayShort" text="我方支付" />
     <string id="MF_UI_OtherPaysShort" text="对方支付" />
+    <string id="MF_Pregnancy_Unsupported" text="[生育] 生育概率调整暂不可用，保留本体逻辑；原因={REASON}。" />
+    <string id="MF_Pregnancy_InputSkipped" text="[生育] {KINGDOM} / {CLAN} / {HERO}：输入暂时不可用，本次计算不新增怀孕；原因={REASON}。" />
   </strings>
 </base>
 

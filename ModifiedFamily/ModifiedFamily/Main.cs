@@ -53,6 +53,7 @@ namespace ModifiedFamily
             {
                 campaignStarter.AddModel(new ModifiedMarriageModel());
                 campaignStarter.AddBehavior(new FamilyCampaignBehavior());
+                campaignStarter.AddBehavior(new Pregnancy.Behaviors.PregnancyDiagnosticsBehavior());
             }
         }
     }
