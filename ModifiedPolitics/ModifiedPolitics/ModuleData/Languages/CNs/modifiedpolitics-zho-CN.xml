@@ -7,9 +7,9 @@
     <string id="MP_HearthMercy" text="宽恕" />
     <string id="MP_HearthPillage" text="洗劫" />
     <string id="MP_HearthDevastate" text="毁灭" />
-    <string id="MP_HearthSiege" text="[人口] 攻城处置户数结算：定居点={SITE}，ID={ID}，处置={ACTION}，原户数={BEFORE}，损失比例={RATIO}%，损失户数={LOSS}，剩余户数={AFTER}，攻城方={ATTACKER}，原所有者={OWNER}。" />
-    <string id="MP_HearthError" text="[人口] 攻城户数结算失败：定居点={SITE}，ID={ID}，处置={ACTION}，原因={ERROR}。" />
-    <string id="MP_HearthLogError" text="[人口] 攻城户数已扣减，日志记录失败：定居点={SITE}，ID={ID}，处置={ACTION}，原因={ERROR}。" />
+    <string id="MP_HearthSiege" text="[户数变化] {ATTACKER}从{OWNER}手中攻下{SITE}后选择了{ACTION}。当地损失了 {LOSS} 户（{RATIO}%），户数从 {BEFORE} 户降至 {AFTER} 户。" />
+    <string id="MP_HearthError" text="[户数变化] {SITE}在{ACTION}处置后未能完成户数结算，原因是{ERROR}。" />
+    <string id="MP_HearthLogError" text="[户数变化] {SITE}在{ACTION}处置后已扣减户数，但日志记录失败，原因是{ERROR}。" />
     <!-- MCM UI. -->
     <string id="MP_Settings_DisplayName" text="内政优化" />
     <string id="MP_Logging_Group" text="日志" />

@@ -240,12 +240,11 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             try
             {
                 Clan clan = attacker?.ActualClan ?? attacker?.LeaderHero?.Clan;
-                if (!IsPlayerSide(clan) && !IsPlayerSide(previousOwner) && !ShouldLog(settlement)) return;
+                // Record every actual siege loss worldwide, including AI-only captures.
                 string label = action == Aftermath.ShowMercy ? "{=MP_HearthMercy}Show mercy"
                     : action == Aftermath.Pillage ? "{=MP_HearthPillage}Pillage" : "{=MP_HearthDevastate}Devastate";
-                ModLogger.FileInfo(new TextObject("{=MP_HearthSiege}[Population] Siege aftermath: settlement={SITE}, id={ID}, action={ACTION}, before={BEFORE}, ratio={RATIO}%, loss={LOSS}, remaining={AFTER}, attacker={ATTACKER}, previous owner={OWNER}.")
+                ModLogger.FileInfo(new TextObject("{=MP_HearthSiege}[Hearth Changes] {ATTACKER} captured {SITE} from {OWNER} and chose {ACTION}. The settlement lost {LOSS} households ({RATIO}%), falling from {BEFORE} to {AFTER}.")
                     .SetTextVariable("SITE", settlement.Name?.ToString() ?? "-")
-                    .SetTextVariable("ID", settlement.StringId ?? "-")
                     .SetTextVariable("ACTION", new TextObject(label))
                     .SetTextVariable("BEFORE", before.ToString("F2"))
                     .SetTextVariable("RATIO", (ratio * 100f).ToString("0.##"))
@@ -288,10 +287,9 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             try
             {
                 ModLogger.FileError(new TextObject(committed
-                    ? "{=MP_HearthLogError}[Population] Siege loss committed but reporting failed: settlement={SITE}, id={ID}, action={ACTION}, reason={ERROR}."
-                    : "{=MP_HearthError}[Population] Siege loss failed: settlement={SITE}, id={ID}, action={ACTION}, reason={ERROR}.")
+                    ? "{=MP_HearthLogError}[Hearth Changes] Household losses at {SITE} were applied after {ACTION}, but logging failed. Reason: {ERROR}."
+                    : "{=MP_HearthError}[Hearth Changes] Failed to apply household losses at {SITE} after {ACTION}. Reason: {ERROR}.")
                     .SetTextVariable("SITE", site?.Name?.ToString() ?? "-")
-                    .SetTextVariable("ID", site?.StringId ?? "-")
                     .SetTextVariable("ACTION", action.ToString())
                     .SetTextVariable("ERROR", error.GetType().Name + ": " + error.Message).ToString());
             }
