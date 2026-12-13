@@ -44,9 +44,18 @@ namespace ModifiedPolitics.ClanCooperation.Models
         internal double TargetEconomy { get; }
         internal ClanPoliticalPower GetInputs(Clan clan) => _rows[clan];
 
+        /// <summary>Reads all current holdings without an election target or projected award.</summary>
+        internal static ClanPoliticalPowerSnapshot CaptureCurrent(IEnumerable<Clan> clans,
+            Func<Settlement, float> evaluateEconomy) =>
+            CaptureCore(clans, null, 0, site => RequireFinite(evaluateEconomy(site)));
+
         /// <summary>Captures existing ownership with the decision target excluded from every clan.</summary>
         internal static ClanPoliticalPowerSnapshot Capture(IEnumerable<Clan> clans, Settlement target,
-            double targetEconomy, Func<Settlement, float> evaluateEconomy)
+            double targetEconomy, Func<Settlement, float> evaluateEconomy) =>
+            CaptureCore(clans, target, targetEconomy, site => evaluateEconomy(site));
+
+        private static ClanPoliticalPowerSnapshot CaptureCore(IEnumerable<Clan> clans, Settlement target,
+            double targetEconomy, Func<Settlement, double> evaluateEconomy)
         {
             int adultAge = Campaign.Current.Models.AgeModel.HeroComesOfAge;
             var rows = clans.ToDictionary(clan => clan, clan => new ClanPoliticalPower(

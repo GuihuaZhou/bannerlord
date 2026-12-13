@@ -169,6 +169,7 @@ namespace ModifiedPolitics
                 campaignStarter.AddBehavior(new HeroOfficeBehavior());
                 campaignStarter.AddBehavior(new ClanInfluenceDiagnosticsBehavior());
                 campaignStarter.AddBehavior(new ModifiedPolitics.ClanDevelopment.Behaviors.ClanDevelopmentBehavior());
+                campaignStarter.AddBehavior(new ModifiedPolitics.PoliticalBloc.Behaviors.PoliticalBlocBehavior());
                 ArmyAuthorityProviderRegistry.Register(
                     new MarshalArmyAuthorityProvider());
                 campaignStarter.AddBehavior(new OfficeApplicationAiBehavior());

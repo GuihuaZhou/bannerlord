@@ -699,5 +699,37 @@
     <string id="MP_ClanDevelopment_TendencyStarted" text="[分家] {KINGDOM} / {CLAN}：开始累积分家倾向；成年={ADULTS}，未成年={MINORS}，封地={FIEFS}，倾向={OLD}-&gt;{NEW}，变化={DELTA}。" />
     <string id="MP_ClanDevelopment_TendencyReached" text="[分家] {KINGDOM} / {CLAN}：倾向达到上限；成年={ADULTS}，未成年={MINORS}，封地={FIEFS}，倾向={OLD}-&gt;{NEW}，变化={DELTA}。本期未启用实际分家。" />
     <string id="MP_ClanDevelopment_TendencyCleared" text="[分家] {KINGDOM} / {CLAN}：分家倾向衰减归零；成年={ADULTS}，未成年={MINORS}，封地={FIEFS}，倾向={OLD}-&gt;{NEW}，变化={DELTA}。" />
+    <string id="MP_PB_BlocCreated" text="[王国派系] {KINGDOM}的{LEADER}与{CLAN}共同组建派系。" />
+    <string id="MP_PB_ClanJoinedBloc" text="[王国派系] {KINGDOM}的{CLAN}加入了{LEADER}领导的派系。" />
+    <string id="MP_PB_ClanMembershipRemoved" text="[王国派系] {KINGDOM}的{CLAN}已退出{LEADER}领导的派系（{REASON}）。" />
+    <string id="MP_PB_BlocDissolved" text="[王国派系] {KINGDOM}的{LEADER}所领导的派系已解散，涉及家族为{CLAN}（{REASON}）。" />
+    <string id="MP_PB_Conflict" text="[王国派系] 已隔离 {COUNT} 个存在冲突或暂时无法解析的派系键，原记录已保留。" />
+    <string id="MP_PB_Decision" text="[王国派系] {KINGDOM} / {CLAN} 评估加入{LEADER}的派系 | {DETAIL}" />
+    <string id="MP_PB_Skip" text="[王国派系] {KINGDOM}的{LEADER}未创建派系（{REASON}）。" />
+    <string id="MP_PB_Failure" text="[王国派系] {KINGDOM}派系处理失败。{DETAIL}" />
+    <string id="MP_PB_Snapshot" text="[王国派系] 无法获取{KINGDOM}的政治实力快照。{DETAIL}" />
+    <string id="MP_PB_Outcome" text=" 成员共 {COUNT} 家，双方关系 {REL}，理念兼容度 {FIT}，派系实力占比 {OLD}% → {NEW}%，封地机会 {FIEF}，官职机会 {OFFICE}，共同制衡 {COUNTER}。" />
+    <string id="MP_PB_Summary" text="[王国派系] 第 {WEEK} 周，{KINGDOM}。评估前可创建派系的家族 {FOUNDERS} 家，评估后仍独立的 AI 家族 {FREE} 家，活跃派系 {COUNT} 个（各组首位为领袖）：{ROSTER}。候选评估结果：{RESULTS}。" />
+    <string id="MP_PB_AdmissionPassed" text="双方同意" />
+    <string id="MP_PB_LeaderClanRelationTooLow" text="与领袖关系过低" />
+    <string id="MP_PB_ExistingMemberRelationTooLow" text="与成员关系过低" />
+    <string id="MP_PB_PoliticalCompatibilityTooLow" text="与领袖理念不合" />
+    <string id="MP_PB_SevereMemberCompatibilityConflict" text="与成员性格严重冲突" />
+    <string id="MP_PB_TraitUnavailable" text="性格数据缺失" />
+    <string id="MP_PB_OfficeUnavailable" text="官职数据缺失" />
+    <string id="MP_PB_PoliticalPowerSnapshotUnavailable" text="政治实力数据缺失" />
+    <string id="MP_PB_NoExpectedBenefit" text="预期收益不足" />
+    <string id="MP_PB_LeadershipRiskTooHigh" text="领导权风险过高" />
+    <string id="MP_PB_AdmissionRejected" text="组织贡献不足" />
+    <string id="MP_PB_BlocLimitReached" text="派系数量已达上限" />
+    <string id="MP_PB_FoundingMemberNotFound" text="未找到双方均同意的创始成员" />
+    <string id="MP_PB_KingdomEliminated" text="王国灭亡" />
+    <string id="MP_PB_NoPartner" text="仅剩一个家族" />
+    <string id="MP_PB_ClanEliminated" text="家族灭亡" />
+    <string id="MP_PB_DifferentKingdom" text="家族已离开原王国" />
+    <string id="MP_PB_Mercenary" text="转为雇佣兵" />
+    <string id="MP_PB_PlayerClan" text="玩家家族保持独立" />
+    <string id="MP_PB_AlreadyMember" text="已有派系" />
+    <string id="MP_PB_ApplicantNotEligible" text="家族不符合条件" />
   </strings>
 </base>
