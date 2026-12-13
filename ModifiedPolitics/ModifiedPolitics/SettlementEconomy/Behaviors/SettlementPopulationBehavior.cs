@@ -11,6 +11,9 @@ using ModifiedPolitics.Tool;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.SaveSystem;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.Localization;
+using Aftermath = TaleWorlds.CampaignSystem.Actions.SiegeAftermathAction.SiegeAftermath;
 
 namespace ModifiedPolitics.SettlementEconomy.Behaviors
 {
@@ -124,6 +127,8 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                 .AddNonSerializedListener(this, OnSessionReady);
             CampaignEvents.OnGameLoadedEvent
                 .AddNonSerializedListener(this, OnGameLoaded);
+            CampaignEvents.OnSiegeAftermathAppliedEvent
+                .AddNonSerializedListener(this, OnSiegeAftermathApplied);
             CampaignEvents.DailyTickSettlementEvent
                 .AddNonSerializedListener(this, OnDailyTick);
         }
@@ -203,6 +208,94 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                     initializedCastles,
                     compatibleWallLevels));
             }
+        }
+
+        /// <summary>Each native decision is final, including repeat captures on the same day.
+        /// Only the saved Hearth ledger changes. Diagnostics run after the single write.</summary>
+        private void OnSiegeAftermathApplied(MobileParty attacker, Settlement settlement,
+            Aftermath action, Clan previousOwner, Dictionary<MobileParty, float> contributions)
+        {
+            float before, after, ratio;
+            try
+            {
+                if (settlement == null || (!settlement.IsTown && !settlement.IsCastle)) return;
+                if (settlement.Town == null || settlement.Village != null)
+                    throw new InvalidOperationException("InvalidFortification");
+
+                ratio = SiegeRatio(action, SettlementEconomyConfigManager.Instance.RequireActive());
+                if (!_hearth.ContainsKey(settlement)) EnsureFortifications();
+                if (!_hearth.TryGetValue(settlement, out before))
+                    throw new InvalidOperationException("MissingHearth");
+
+                after = RemainingHearth(before, ratio);
+                if (after == before) return;
+                SetHearth(settlement, after);
+            }
+            catch (Exception error)
+            {
+                LogSiegeFailure(settlement, action, error);
+                return;
+            }
+
+            try
+            {
+                Clan clan = attacker?.ActualClan ?? attacker?.LeaderHero?.Clan;
+                if (!IsPlayerSide(clan) && !IsPlayerSide(previousOwner) && !ShouldLog(settlement)) return;
+                string label = action == Aftermath.ShowMercy ? "{=MP_HearthMercy}Show mercy"
+                    : action == Aftermath.Pillage ? "{=MP_HearthPillage}Pillage" : "{=MP_HearthDevastate}Devastate";
+                ModLogger.FileInfo(new TextObject("{=MP_HearthSiege}[Population] Siege aftermath: settlement={SITE}, id={ID}, action={ACTION}, before={BEFORE}, ratio={RATIO}%, loss={LOSS}, remaining={AFTER}, attacker={ATTACKER}, previous owner={OWNER}.")
+                    .SetTextVariable("SITE", settlement.Name?.ToString() ?? "-")
+                    .SetTextVariable("ID", settlement.StringId ?? "-")
+                    .SetTextVariable("ACTION", new TextObject(label))
+                    .SetTextVariable("BEFORE", before.ToString("F2"))
+                    .SetTextVariable("RATIO", (ratio * 100f).ToString("0.##"))
+                    .SetTextVariable("LOSS", (before - after).ToString("F2"))
+                    .SetTextVariable("AFTER", after.ToString("F2"))
+                    .SetTextVariable("ATTACKER", clan?.Name?.ToString() ?? attacker?.Name?.ToString() ?? "-")
+                    .SetTextVariable("OWNER", previousOwner?.Name?.ToString() ?? "-").ToString());
+            }
+            catch (Exception error)
+            {
+                LogSiegeFailure(settlement, action, error, true);
+            }
+        }
+
+        private static float SiegeRatio(Aftermath action, SettlementEconomyConfig config) =>
+            action switch
+            {
+                Aftermath.ShowMercy => config.ShowMercyHearthLossRatio,
+                Aftermath.Pillage => config.PillageHearthLossRatio,
+                Aftermath.Devastate => config.DevastateHearthLossRatio,
+                _ => throw new ArgumentOutOfRangeException(nameof(action), action, "UnknownAftermath")
+            };
+
+        /// <summary>Use actual fractional households even above capacity. Never sanitize corrupted stock.</summary>
+        private static float RemainingHearth(float before, float ratio)
+        {
+            if (!ProfessionalPopulationMath.IsFiniteNonNegative(before))
+                throw new ArgumentOutOfRangeException(nameof(before), before, "InvalidHearth");
+            if (!ProfessionalPopulationMath.IsFiniteNonNegative(ratio) || ratio > 1f)
+                throw new ArgumentOutOfRangeException(nameof(ratio), ratio, "InvalidLossRatio");
+            float after = Math.Max(0f, before - before * ratio);
+            if (!ProfessionalPopulationMath.IsFiniteNonNegative(after))
+                throw new InvalidOperationException("InvalidRemainingHearth");
+            return after;
+        }
+
+        /// <summary>Do not interrupt native event dispatch or retry a committed loss on logging failure.</summary>
+        private static void LogSiegeFailure(Settlement site, Aftermath action, Exception error, bool committed = false)
+        {
+            try
+            {
+                ModLogger.FileError(new TextObject(committed
+                    ? "{=MP_HearthLogError}[Population] Siege loss committed but reporting failed: settlement={SITE}, id={ID}, action={ACTION}, reason={ERROR}."
+                    : "{=MP_HearthError}[Population] Siege loss failed: settlement={SITE}, id={ID}, action={ACTION}, reason={ERROR}.")
+                    .SetTextVariable("SITE", site?.Name?.ToString() ?? "-")
+                    .SetTextVariable("ID", site?.StringId ?? "-")
+                    .SetTextVariable("ACTION", action.ToString())
+                    .SetTextVariable("ERROR", error.GetType().Name + ": " + error.Message).ToString());
+            }
+            catch { /* Diagnostics must not escape into other campaign listeners. */ }
         }
 
         private void OnDailyTick(Settlement settlement)
@@ -782,7 +875,11 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
 
         private static bool ShouldLog(Settlement settlement)
         {
-            Clan owner = settlement?.OwnerClan;
+            return IsPlayerSide(settlement?.OwnerClan);
+        }
+
+        private static bool IsPlayerSide(Clan owner)
+        {
             Clan playerClan = Clan.PlayerClan;
             return owner != null && playerClan != null &&
                 (owner == playerClan ||

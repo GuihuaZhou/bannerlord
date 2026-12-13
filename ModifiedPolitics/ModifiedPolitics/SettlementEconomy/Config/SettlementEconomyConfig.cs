@@ -34,6 +34,9 @@ namespace ModifiedPolitics.SettlementEconomy.Config
         private readonly Dictionary<string, CulturePopulationCapacityConfig> _cultureCapacities = new Dictionary<string, CulturePopulationCapacityConfig>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, CultureFiscalConfig> _landTax = new Dictionary<string, CultureFiscalConfig>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, CultureFiscalConfig> _tariff = new Dictionary<string, CultureFiscalConfig>(StringComparer.OrdinalIgnoreCase);
+        public float ShowMercyHearthLossRatio { get; private set; }
+        public float PillageHearthLossRatio { get; private set; }
+        public float DevastateHearthLossRatio { get; private set; }
         public float PortCapacityFactor { get; private set; } = 1.20f;
 
         /// <summary>Returns optional fiscal weights; absent cultures contribute zero.</summary>
@@ -75,6 +78,7 @@ namespace ModifiedPolitics.SettlementEconomy.Config
         public override void Deserialize(MBObjectManager objectManager, XmlNode node)
         {
             base.Deserialize(objectManager, node);
+            ReadSiegeAftermath(node.SelectSingleNode("SiegeAftermath"));
             XmlNode port = node.SelectSingleNode("Population/PortCapacityFactor");
             PortCapacityFactor = port == null ? 1.20f : Number(port, "value");
             if (PortCapacityFactor < 1f) throw Error(port, "value must be at least 1");
@@ -222,6 +226,22 @@ namespace ModifiedPolitics.SettlementEconomy.Config
             if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) || value <= 0) throw Error(node, attribute + " must be a positive integer");
             return value;
         }
+        /// <summary>Legacy files may omit any ratio. Explicit invalid values reject the configuration.</summary>
+        private void ReadSiegeAftermath(XmlNode node)
+        {
+            float Ratio(string key, float fallback)
+            {
+                if (node?.Attributes?[key] == null) return fallback;
+                float value = Number(node, key);
+                if (value < 0f || value > 1f) throw Error(node, key + " must be in [0,1]");
+                return value;
+            }
+
+            ShowMercyHearthLossRatio = Ratio(nameof(ShowMercyHearthLossRatio), 0.10f);
+            PillageHearthLossRatio = Ratio(nameof(PillageHearthLossRatio), 0.30f);
+            DevastateHearthLossRatio = Ratio(nameof(DevastateHearthLossRatio), 0.60f);
+        }
+
         private static float Number(XmlNode node, string attribute)
         {
             string raw = node.Attributes?[attribute]?.Value;

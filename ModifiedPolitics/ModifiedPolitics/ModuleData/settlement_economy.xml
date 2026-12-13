@@ -5,6 +5,7 @@
       <!-- Civilian prosperity food demand equals Prosperity divided by this value. -->
       <ProsperityConsumptionDivisor value="34" />
     </Food>
+    <SiegeAftermath ShowMercyHearthLossRatio="0.10" PillageHearthLossRatio="0.30" DevastateHearthLossRatio="0.60" />
     <Population>
       <PortCapacityFactor value="1.20" />
       <NaturalGrowth seed="100" lowPopulationMultiplier="2.0" lowPopulationThreshold="0.5" />

@@ -4,6 +4,12 @@
     <tag language="简体中文" />
   </tags>
   <strings>
+    <string id="MP_HearthMercy" text="宽恕" />
+    <string id="MP_HearthPillage" text="洗劫" />
+    <string id="MP_HearthDevastate" text="毁灭" />
+    <string id="MP_HearthSiege" text="[人口] 攻城处置户数结算：定居点={SITE}，ID={ID}，处置={ACTION}，原户数={BEFORE}，损失比例={RATIO}%，损失户数={LOSS}，剩余户数={AFTER}，攻城方={ATTACKER}，原所有者={OWNER}。" />
+    <string id="MP_HearthError" text="[人口] 攻城户数结算失败：定居点={SITE}，ID={ID}，处置={ACTION}，原因={ERROR}。" />
+    <string id="MP_HearthLogError" text="[人口] 攻城户数已扣减，日志记录失败：定居点={SITE}，ID={ID}，处置={ACTION}，原因={ERROR}。" />
     <!-- MCM UI. -->
     <string id="MP_Settings_DisplayName" text="内政优化" />
     <string id="MP_Logging_Group" text="日志" />
@@ -688,5 +694,10 @@
     <string id="MP_InfluenceBandMild" text="轻度" />
     <string id="MP_InfluenceBandElevated" text="中度" />
     <string id="MP_InfluenceBandSevere" text="重度" />
+    <string id="MP_ClanDevelopment_SystemProblem" text="[氏族发展] 兼容性或存档数据异常；原因={REASON}。" />
+    <string id="MP_ClanDevelopment_InputSkipped" text="[氏族发展] {KINGDOM} / {CLAN} / {HERO}：输入暂时不可用，已跳过本次更新；原因={REASON}。" />
+    <string id="MP_ClanDevelopment_TendencyStarted" text="[分家] {KINGDOM} / {CLAN}：开始累积分家倾向；成年={ADULTS}，未成年={MINORS}，封地={FIEFS}，倾向={OLD}-&gt;{NEW}，变化={DELTA}。" />
+    <string id="MP_ClanDevelopment_TendencyReached" text="[分家] {KINGDOM} / {CLAN}：倾向达到上限；成年={ADULTS}，未成年={MINORS}，封地={FIEFS}，倾向={OLD}-&gt;{NEW}，变化={DELTA}。本期未启用实际分家。" />
+    <string id="MP_ClanDevelopment_TendencyCleared" text="[分家] {KINGDOM} / {CLAN}：分家倾向衰减归零；成年={ADULTS}，未成年={MINORS}，封地={FIEFS}，倾向={OLD}-&gt;{NEW}，变化={DELTA}。" />
   </strings>
 </base>
