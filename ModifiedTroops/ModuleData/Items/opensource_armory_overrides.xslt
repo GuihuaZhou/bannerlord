@@ -28,4 +28,6 @@
 	<xsl:template match="Item[@id='TV_khuzait_armor_o']"/>
 	<xsl:template match="Item[@id='AO_aserai_armor_c']"/>
 	<xsl:template match="Item[@id='AO_aserai_armor_d']"/>
+	<xsl:template match="Item[@id='tv_aserai_lamellar_b2']"/>
+	<xsl:template match="Item[@id='tv_aserai_lamellar_b']"/>
 </xsl:stylesheet>

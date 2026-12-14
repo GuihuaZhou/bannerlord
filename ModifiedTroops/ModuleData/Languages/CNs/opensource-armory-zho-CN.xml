@@ -133,5 +133,18 @@
     <string id="osa_ao_aserai_armor_d" text="布衬铁鳞甲背心"/>
     <string id="osa_ar_vlandia_armor_b" text="西方重型棉罩复合札甲"/>
     <string id="osa_tv_khuzait_armor_q" text="东方缝合式札甲背心"/>
+    <string id="osa_tv_aserai_lamellar_b2" text="南方钢制复合札甲背心"/>
+    <string id="osa_tv_aserai_lamellar_b" text="南方黄铜复合札甲背心"/>
+    <string id="osa_tv_aserai_lamellar_h" text="南方青铜锁甲衬札甲"/>
+    <string id="osa_tv_aserai_lamellar_h2" text="南方钢制锁甲衬札甲"/>
+    <string id="osa_ar_aserai_armor_c" text="南方黄铜鳞甲"/>
+    <string id="osa_ar_aserai_armor_b" text="南方双层锁甲"/>
+    <string id="osa_ar_aserai_lord_helmet_c" text="南方镀金缠巾锁甲高盔"/>
+    <string id="osa_ar_aserai_lord_helmet_d" text="南方缠巾锁甲高盔"/>
+    <string id="osa_ar_aserai_cataphract_helmet_a" text="南方具装骑兵盔"/>
+    <string id="osa_tv_aserai_lord_helmet_g" text="南方领主拼接盔"/>
+    <string id="osa_ar_aserai_archer_helmet_h" text="南方贵族圆顶弓手盔"/>
+    <string id="osa_tv_aserai_guard_helmet_f3" text="南方槽纹钢盔配覆面锁甲"/>
+    <string id="osa_tv_aserai_lord_helmet_h" text="南方镀金具装骑兵盔"/>
   </strings>
 </base>
