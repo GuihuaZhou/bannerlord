@@ -108,19 +108,19 @@ $gameRoot=if ($env:BANNERLORD_GAME_DIR) { $env:BANNERLORD_GAME_DIR } else { 'D:/
 [xml]$cultures=Get-Content (Join-Path $gameRoot 'Modules/SandBoxCore/ModuleData/spcultures.xml') -Raw
 
 $generateName=(T Services.ClanSplitPlanner).GetMethod('GenerateUniqueName',$static)
-function InvokeNameCheck($sequence,$used,[bool]$west,[int]$expected=1,[bool]$exhausted=$false) {
+function InvokeNameCheck($sequence,$used,[bool]$west,[int]$expected=1,[bool]$exhausted=$false,[bool]$castle=$false) {
     $counter=@{calls=0}
     $next=[Func[TaleWorlds.Localization.TextObject]]{
         $counter.calls++
         return $sequence[[Math]::Min($counter.calls-1,$sequence.Length-1)]
     }.GetNewClosure()
-    $arguments=@($next,$originName,$west,[TaleWorlds.Localization.TextObject[]]$used,$null)
+    $arguments=@($next,$originName,$west,$castle,[TaleWorlds.Localization.TextObject[]]$used,$null)
     $chosen=$generateName.Invoke($null,$arguments)
     Assert ($counter.calls -eq $expected) "Expected $expected calls, got $($counter.calls)"
     if ($exhausted) {
-        Assert ($null -eq $chosen -and $arguments[4] -eq 'ClanNameExhausted') 'Exhaustion must stop planning'
+        Assert ($null -eq $chosen -and $arguments[5] -eq 'ClanNameExhausted') 'Exhaustion must stop planning'
     } else {
-        Assert ($null -ne $chosen -and $null -eq $arguments[4]) 'Valid name rejected'
+        Assert ($null -ne $chosen -and $null -eq $arguments[5]) 'Valid name rejected'
     }
     return $chosen
 }
@@ -146,21 +146,52 @@ try {
         $culture.GetType().GetField('_clanNameList',$instance).SetValue($culture,$list)
         $candidate=$generator.GenerateClanName($culture,$originSite)
         $isWest=$culture.StringId -eq 'vlandia'
-        $result=InvokeNameCheck @($candidate) @() $isWest
+        $originalDisplay=$candidate.ToString()
+        $result=InvokeNameCheck @($candidate) @() $isWest -castle $true
+        Assert ($result.ToString() -eq $originalDisplay) 'Unchanged culture name expected'
         Assert ([object]::ReferenceEquals($candidate,$result)) 'Native TextObject lost'
         Assert ($result.ToString() -notmatch '[{}]' -and $result.ToString().Trim().Length -gt 0) 'Incomplete culture name'
         if ($isWest) {
             Assert ($result.ToString() -eq 'dey Pravend') 'Missing origin'
             $western=$result
+            $savedOrigin=$originName
+            foreach ($case in @(
+                @('塔利维尔堡',$true,'塔利维尔'),
+                @('萨哥特',$true,'萨哥特'),
+                @('某某堡',$false,'某某堡'),
+                @('堡中堡堡',$true,'堡中堡')
+            )) {
+                $originName=$textType::new($case[0])
+                $originSite.GetType().GetField('_name',$instance).SetValue($originSite,$originName)
+                $native=$generator.GenerateClanName($culture,$originSite)
+                $named=InvokeNameCheck @($native) @() $true -castle $case[1]
+                Assert ($named.ToString() -ceq ('dey '+$case[2])) "Native display: $named"
+                Assert ($named.Attributes['ORIGIN_SETTLEMENT'].ToString() -ceq $case[2]) 'Incorrect origin binding'
+                $cn=$textType::new('戴·{ORIGIN_SETTLEMENT}').SetTextVariable('ORIGIN_SETTLEMENT',$originName)
+                $localized=InvokeNameCheck @($cn) @() $true -castle $case[1]
+                Assert ($localized.ToString() -ceq ('戴·'+$case[2])) "Chinese display: $localized"
+                Assert ($originSite.Name.ToString() -ceq $case[0] -and [object]::ReferenceEquals($originSite.Name,$originName)) 'Settlement changed'
+                "PASS $($case[0]) castle=$($case[1]) -> $localized"
+            }
+            $originName=$textType::new('塔利维尔堡')
+            $taken=$textType::new('戴·塔利维尔')
+            $duplicate=$textType::new('戴·{ORIGIN_SETTLEMENT}').SetTextVariable('ORIGIN_SETTLEMENT',$originName)
+            $alternate=$textType::new('另一支·{ORIGIN_SETTLEMENT}')
+            $retry=InvokeNameCheck @($duplicate,$alternate) @($taken) $true 2 $false $true
+            Assert ($retry.ToString() -ceq '另一支·塔利维尔') 'Duplicate check must follow rebinding'
+            $null=InvokeNameCheck @($duplicate) @($taken) $true 20 $true $true
+            $null=InvokeNameCheck @($textType::new('戴·{ORIGIN_SETTLEMENT}{UNKNOWN}')) @() $true 20 $true $true
+            $originName=$savedOrigin
+            $originSite.GetType().GetField('_name',$instance).SetValue($originSite,$originName)
         }
         "PASS native clan name: $($culture.StringId) $result"
     }
 } finally { $currentField.SetValue($null,$null) }
 $missing=$textType::new($western.Value)
 $other=$textType::new($western.Value).SetTextVariable('ORIGIN_SETTLEMENT',$textType::new('{=otherSite}Sargot'))
-$null=InvokeNameCheck @($missing,$western) @($other) $true 2
+$null=InvokeNameCheck @($missing) @($other) $true
 $null=InvokeNameCheck @($western) @($western) $true 20 $true
-$null=InvokeNameCheck @($missing) @() $true 20 $true
+$null=InvokeNameCheck @($textType::new("戴·")) @() $true 20 $true
 $existing=$textType::new('{=taken}Existing')
 $fresh=$textType::new('{=fresh}New')
 $null=InvokeNameCheck @($null,$textType::new(' '),$textType::new('Prefix {UNKNOWN}'),$textType::new('{=taken}Other'),$textType::new('{=different}Existing'),$fresh) @($existing) $false 6

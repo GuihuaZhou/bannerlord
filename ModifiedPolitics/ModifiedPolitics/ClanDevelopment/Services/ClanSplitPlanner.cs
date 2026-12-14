@@ -96,8 +96,17 @@ namespace ModifiedPolitics.ClanDevelopment.Services
             return key;
         }
 
+        /// <summary>Strip one Chinese castle suffix only from the clan origin. Preserve localization IDs for unchanged names.</summary>
+        private static TextObject NormalizeOrigin(TextObject homeName, bool isCastle)
+        {
+            var display = homeName?.ToString();
+            return isCastle && display != null && display.EndsWith("\u5821", StringComparison.Ordinal)
+                ? new TextObject(display.Substring(0, display.Length - 1))
+                : homeName;
+        }
+
         /// <summary>Missing variables can render as empty strings. Check bindings before accepting the rendered name.</summary>
-        private static bool Complete(TextObject candidate, TextObject homeName, bool vlandian, out string display)
+        private static bool Complete(TextObject candidate, TextObject normalizedOrigin, bool vlandian, out string display)
         {
             display = null;
             if (candidate == null || string.IsNullOrWhiteSpace(candidate.Value)) return false;
@@ -106,7 +115,7 @@ namespace ModifiedPolitics.ClanDevelopment.Services
                 raw = raw.Substring(raw.IndexOf('}') + 1);
             if (vlandian || raw.Contains("{ORIGIN_SETTLEMENT}"))
             {
-                var origin = homeName?.ToString()?.Trim();
+                var origin = normalizedOrigin?.ToString()?.Trim();
                 if (string.IsNullOrWhiteSpace(origin) || candidate.Attributes == null ||
                     !candidate.Attributes.TryGetValue("ORIGIN_SETTLEMENT", out var bound) ||
                     !string.Equals(bound?.ToString()?.Trim(), origin, StringComparison.Ordinal)) return false;
@@ -121,14 +130,18 @@ namespace ModifiedPolitics.ClanDevelopment.Services
 
         /// <summary>Bound native retries before registration and retain the original localized object with its variables.</summary>
         internal static TextObject GenerateUniqueName(Func<TextObject> generate, TextObject homeName,
-            bool vlandian, TextObject[] existing, out string reason)
+            bool vlandian, bool isCastle, TextObject[] existing, out string reason)
         {
+            var normalizedOrigin = NormalizeOrigin(homeName, isCastle);
             var tokens = existing.Select(NameKey).ToArray();
             var names = existing.Select(n => n.ToString()?.Trim()).ToArray();
             for (int attempt = 0; attempt < 20; attempt++)
             {
                 var candidate = generate();
-                if (!Complete(candidate, homeName, vlandian, out var display) ||
+                // The native generator returns a copy. Only bind its variable, never edit the settlement or rendered clan name.
+                if (candidate?.Value?.Contains("{ORIGIN_SETTLEMENT}") == true && normalizedOrigin != null)
+                    candidate.SetTextVariable("ORIGIN_SETTLEMENT", normalizedOrigin);
+                if (!Complete(candidate, normalizedOrigin, vlandian, out var display) ||
                     !ClanSplitSelectionModel.Available(NameKey(candidate), display, tokens, names)) continue;
                 reason = null;
                 return candidate;
@@ -168,7 +181,7 @@ namespace ModifiedPolitics.ClanDevelopment.Services
             if (home == null) { reason = "MissingHome"; return null; }
             var used = Clan.All.Where(c => !c.IsEliminated && c.Culture == clan.Culture).ToArray();
             var name = GenerateUniqueName(() => NameGenerator.Current.GenerateClanName(clan.Culture, home),
-                home.Name, string.Equals(clan.Culture.StringId, "vlandia", StringComparison.OrdinalIgnoreCase),
+                home.Name, string.Equals(clan.Culture.StringId, "vlandia", StringComparison.OrdinalIgnoreCase), home.IsCastle,
                 used.Select(c => c.Name).Where(n => n != null).ToArray(), out reason);
             if (name == null) return null;
             int icon = ClanSplitSelectionModel.FreeIcon(clan.Culture.PossibleClanBannerIconsIDs.ToArray(),
