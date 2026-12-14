@@ -83,6 +83,60 @@ namespace ModifiedPolitics.ClanDevelopment.Services
             return graph;
         }
 
+        // Vlandian clans share one localization key. Its bound settlement distinguishes stable names.
+        private static string NameKey(TextObject name)
+        {
+            var key = name.GetID();
+            if (name.Attributes != null && name.Attributes.TryGetValue("ORIGIN_SETTLEMENT", out var value)
+                && value is TextObject origin)
+            {
+                var id = origin.GetID();
+                return key + ":" + (string.IsNullOrEmpty(id) ? origin.Value : id);
+            }
+            return key;
+        }
+
+        /// <summary>Missing variables can render as empty strings. Check bindings before accepting the rendered name.</summary>
+        private static bool Complete(TextObject candidate, TextObject homeName, bool vlandian, out string display)
+        {
+            display = null;
+            if (candidate == null || string.IsNullOrWhiteSpace(candidate.Value)) return false;
+            var raw = candidate.Value;
+            if (raw.StartsWith("{=", StringComparison.Ordinal) || raw.StartsWith("{!", StringComparison.Ordinal))
+                raw = raw.Substring(raw.IndexOf('}') + 1);
+            if (vlandian || raw.Contains("{ORIGIN_SETTLEMENT}"))
+            {
+                var origin = homeName?.ToString()?.Trim();
+                if (string.IsNullOrWhiteSpace(origin) || candidate.Attributes == null ||
+                    !candidate.Attributes.TryGetValue("ORIGIN_SETTLEMENT", out var bound) ||
+                    !string.Equals(bound?.ToString()?.Trim(), origin, StringComparison.Ordinal)) return false;
+                raw = raw.Replace("{ORIGIN_SETTLEMENT}", "");
+                display = candidate.ToString()?.Trim();
+                if (display == null || !display.Contains(origin)) return false;
+            }
+            if (raw.Contains("{") || raw.Contains("}")) return false;
+            display = display ?? candidate.ToString()?.Trim();
+            return !string.IsNullOrWhiteSpace(display) && !display.Contains("{") && !display.Contains("}");
+        }
+
+        /// <summary>Bound native retries before registration and retain the original localized object with its variables.</summary>
+        internal static TextObject GenerateUniqueName(Func<TextObject> generate, TextObject homeName,
+            bool vlandian, TextObject[] existing, out string reason)
+        {
+            var tokens = existing.Select(NameKey).ToArray();
+            var names = existing.Select(n => n.ToString()?.Trim()).ToArray();
+            for (int attempt = 0; attempt < 20; attempt++)
+            {
+                var candidate = generate();
+                if (!Complete(candidate, homeName, vlandian, out var display) ||
+                    !ClanSplitSelectionModel.Available(NameKey(candidate), display, tokens, names)) continue;
+                reason = null;
+                return candidate;
+            }
+            reason = "ClanNameExhausted";
+            return null;
+        }
+
         /// <summary>Resolve all scarce resources before CreateClan can publish an object.</summary>
         internal static ClanSplitPlan Build(Clan clan, HashSet<string> reserved, Diagnostics.SplitTrace trace, out string reason)
         {
@@ -113,12 +167,10 @@ namespace ModifiedPolitics.ClanDevelopment.Services
             var home = gift ?? clan.HomeSettlement ?? clan.InitialHomeSettlement;
             if (home == null) { reason = "MissingHome"; return null; }
             var used = Clan.All.Where(c => !c.IsEliminated && c.Culture == clan.Culture).ToArray();
-            var tokens = used.Select(c => c.Name.GetID()).ToArray();
-            var names = used.Select(c => c.Name.ToString()).ToArray();
-            var name = clan.Culture.ClanNameList.Where(n => n != null &&
-                ClanSplitSelectionModel.Available(n.GetID(), n.ToString(), tokens, names))
-                .OrderBy(n => n.GetID(), StringComparer.Ordinal).ThenBy(n => n.ToString(), StringComparer.Ordinal).FirstOrDefault();
-            if (name == null) { reason = "ClanNameExhausted"; return null; }
+            var name = GenerateUniqueName(() => NameGenerator.Current.GenerateClanName(clan.Culture, home),
+                home.Name, string.Equals(clan.Culture.StringId, "vlandia", StringComparison.OrdinalIgnoreCase),
+                used.Select(c => c.Name).Where(n => n != null).ToArray(), out reason);
+            if (name == null) return null;
             int icon = ClanSplitSelectionModel.FreeIcon(clan.Culture.PossibleClanBannerIconsIDs.ToArray(),
                 used.SelectMany(c => new[] { c.Banner, c.ClanOriginalBanner }).Where(b => b != null)
                     .Select(b => b.GetIconMeshId()).ToArray());

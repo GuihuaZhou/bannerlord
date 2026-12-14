@@ -101,3 +101,68 @@ foreach ($i in 1,1,2) {
 $counts=ReadFact $trace counts
 Assert ($counts.Count -eq 2 -and $counts['MemberBattle'] -eq 1 -and $counts['MemberPrisoner'] -eq 1) 'Household rejection aggregation'
 'PASS separate split rejection causes and household deduplication'
+# Test native culture pools with an empty Clan.All in this PowerShell process only.
+$textType=[TaleWorlds.Localization.TextObject]
+$originName=$textType::new('{=testOrigin}Pravend')
+$gameRoot=if ($env:BANNERLORD_GAME_DIR) { $env:BANNERLORD_GAME_DIR } else { 'D:/Steam/steamapps/common/Mount & Blade II Bannerlord' }
+[xml]$cultures=Get-Content (Join-Path $gameRoot 'Modules/SandBoxCore/ModuleData/spcultures.xml') -Raw
+
+$generateName=(T Services.ClanSplitPlanner).GetMethod('GenerateUniqueName',$static)
+function InvokeNameCheck($sequence,$used,[bool]$west,[int]$expected=1,[bool]$exhausted=$false) {
+    $counter=@{calls=0}
+    $next=[Func[TaleWorlds.Localization.TextObject]]{
+        $counter.calls++
+        return $sequence[[Math]::Min($counter.calls-1,$sequence.Length-1)]
+    }.GetNewClosure()
+    $arguments=@($next,$originName,$west,[TaleWorlds.Localization.TextObject[]]$used,$null)
+    $chosen=$generateName.Invoke($null,$arguments)
+    Assert ($counter.calls -eq $expected) "Expected $expected calls, got $($counter.calls)"
+    if ($exhausted) {
+        Assert ($null -eq $chosen -and $arguments[4] -eq 'ClanNameExhausted') 'Exhaustion must stop planning'
+    } else {
+        Assert ($null -ne $chosen -and $null -eq $arguments[4]) 'Valid name rejected'
+    }
+    return $chosen
+}
+$campaignType=[TaleWorlds.CampaignSystem.Campaign]
+$currentField=$campaignType.GetField('<Current>k__BackingField',$static)
+Assert ($null -eq $currentField.GetValue($null)) 'Requires isolated test process'
+function NewFixture([type]$type) { [Runtime.Serialization.FormatterServices]::GetUninitializedObject($type) }
+$campaign=NewFixture $campaignType
+$manager=NewFixture ([TaleWorlds.CampaignSystem.CampaignObjectManager])
+$manager.GetType().GetField('_clans',$instance).SetValue($manager,[TaleWorlds.Library.MBList[TaleWorlds.CampaignSystem.Clan]]::new())
+$campaignType.GetField('<CampaignObjectManager>k__BackingField',$instance).SetValue($campaign,$manager)
+$originSite=NewFixture ([TaleWorlds.CampaignSystem.Settlements.Settlement])
+$originSite.GetType().GetProperty('Party').SetValue($originSite,(NewFixture ([TaleWorlds.CampaignSystem.Party.PartyBase])))
+$originSite.GetType().GetField('_name',$instance).SetValue($originSite,$originName)
+try {
+    $currentField.SetValue($null,$campaign)
+    $generator=[TaleWorlds.CampaignSystem.NameGenerator]::new()
+    foreach ($pool in $cultures.SelectNodes('//clan_names')) {
+        $culture=NewFixture ([TaleWorlds.CampaignSystem.CultureObject])
+        $culture.GetType().GetProperty('StringId').SetValue($culture,$pool.ParentNode.id)
+        $list=[TaleWorlds.Library.MBList[TaleWorlds.Localization.TextObject]]::new()
+        foreach ($row in $pool.SelectNodes('name')) { $list.Add($textType::new($row.name)) }
+        $culture.GetType().GetField('_clanNameList',$instance).SetValue($culture,$list)
+        $candidate=$generator.GenerateClanName($culture,$originSite)
+        $isWest=$culture.StringId -eq 'vlandia'
+        $result=InvokeNameCheck @($candidate) @() $isWest
+        Assert ([object]::ReferenceEquals($candidate,$result)) 'Native TextObject lost'
+        Assert ($result.ToString() -notmatch '[{}]' -and $result.ToString().Trim().Length -gt 0) 'Incomplete culture name'
+        if ($isWest) {
+            Assert ($result.ToString() -eq 'dey Pravend') 'Missing origin'
+            $western=$result
+        }
+        "PASS native clan name: $($culture.StringId) $result"
+    }
+} finally { $currentField.SetValue($null,$null) }
+$missing=$textType::new($western.Value)
+$other=$textType::new($western.Value).SetTextVariable('ORIGIN_SETTLEMENT',$textType::new('{=otherSite}Sargot'))
+$null=InvokeNameCheck @($missing,$western) @($other) $true 2
+$null=InvokeNameCheck @($western) @($western) $true 20 $true
+$null=InvokeNameCheck @($missing) @() $true 20 $true
+$existing=$textType::new('{=taken}Existing')
+$fresh=$textType::new('{=fresh}New')
+$null=InvokeNameCheck @($null,$textType::new(' '),$textType::new('Prefix {UNKNOWN}'),$textType::new('{=taken}Other'),$textType::new('{=different}Existing'),$fresh) @($existing) $false 6
+$null=InvokeNameCheck ((@($existing)*19)+@($fresh)) @($existing) $false 20
+'PASS missing bindings, distinct origins, token/display duplicates, last attempt and exhaustion'
