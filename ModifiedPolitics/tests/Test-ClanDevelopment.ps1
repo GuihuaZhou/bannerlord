@@ -88,10 +88,13 @@ $attributes=@($dto.GetFields() | ForEach-Object { @($_.GetCustomAttributes($fals
 Assert ($attributes.Count -eq 4) 'Save fields missing'
 Get-ChildItem "$module/ClanDevelopment" -Filter '*.cs' -Recurse | ForEach-Object {
     $source=[IO.File]::ReadAllText($_.FullName)
-    Assert ($source -notmatch 'CreateClan\(|MakePregnantAction|GiveGoldAction|ChangeKingdomAction|ChangeOwnerOfSettlementAction|MBRandom|DailyTick.*AddNonSerializedListener') "Forbidden execution in $($_.Name)"
+    if ($_.Name -ne 'ClanSplitExecutor.cs') {
+        Assert ($source -notmatch 'CreateClan\(|GiveGoldAction|ChangeKingdomAction|ChangeOwnerOfSettlementAction') "Split writes outside executor: $($_.Name)"
+    }
+    Assert ($source -notmatch 'MakePregnantAction|MBRandom|DailyTick.*AddNonSerializedListener') "Forbidden execution in $($_.Name)"
 }
 [xml]$xml=[IO.File]::ReadAllText((Resolve-Path "$module/ModuleData/Languages/CNs/modifiedpolitics-zho-CN.xml"))
-$diagnostics=[IO.File]::ReadAllText((Resolve-Path "$module/ClanDevelopment/Diagnostics/ClanDevelopmentDiagnostics.cs"))
+$diagnostics=(Get-ChildItem "$module/ClanDevelopment/Diagnostics/*.cs" | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n"
 foreach ($match in [regex]::Matches($diagnostics,'\{=(MP_ClanDevelopment_[^}]+)\}([^"\r\n]+)')) {
     $id=$match.Groups[1].Value; $rows=@($xml.base.strings.string | Where-Object id -eq $id)
     Assert ($rows.Count -eq 1) "Localization ID missing/duplicated: $id"

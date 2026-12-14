@@ -24,11 +24,14 @@ namespace ModifiedPolitics.ClanDevelopment.Behaviors
         /// <summary>Only the native global weekly event settles tendencies; session events validate without backfill.</summary>
         public override void RegisterEvents()
         {
+            _observations.Register();
             CampaignEvents.WeeklyTickEvent.AddNonSerializedListener(this, OnWeeklyTick);
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
             CampaignEvents.OnGameLoadFinishedEvent.AddNonSerializedListener(this, ClearRuntime);
         }
-        private void ClearRuntime() { _systemProblems.Clear(); _inputProblems.Clear(); }
+        private readonly Dictionary<string, string> _waiting = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly SplitTrace.PartyObservation _observations = new SplitTrace.PartyObservation();
+        private void ClearRuntime() { _observations.Clear(); _waiting.Clear(); _systemProblems.Clear(); _inputProblems.Clear(); }
 
         /// <summary>Three independent v1 keys; loading restores ordinal dictionaries without accessing native world objects.</summary>
         public override void SyncData(IDataStore store)
@@ -56,6 +59,20 @@ namespace ModifiedPolitics.ClanDevelopment.Behaviors
             }
             if (repaired > 0) ReportSystem("LoadedTendenciesClamped: records=" + repaired + ", permittedRange=0..100");
             int invalid = Lineages.InvalidRecordIds().Length;
+            SplitTrace.Session(_lastProcessedWeek, _splitTendencies.Count, _clanLineages.Count, invalid);
+            if (_clanLineages.Count > 0)
+            {
+                var current = Clan.All.Where(c => !c.IsEliminated).ToLookup(c => c.StringId);
+                foreach (var id in _clanLineages.Keys)
+                {
+                    if (!Lineages.TryGetParentClanId(id, out var parent)) continue;
+                    var a = current[parent].FirstOrDefault();
+                    var b = current[id].FirstOrDefault();
+                    if (a == null || b == null) continue;
+                    try { Patches.ClanRelationPrecision.Observe(a, b, this); }
+                    catch (Exception ex) { ReportSystem("RelationProbeFailed: " + ex.GetType().Name); }
+                }
+            }
             if (invalid > 0) ReportSystem("InvalidSavedLineage: records=" + invalid + ", historyPreserved=true");
         }
 
@@ -123,6 +140,25 @@ namespace ModifiedPolitics.ClanDevelopment.Behaviors
                     int after = ClanSplitTendencyModel.CalculateNextTendency(before, snapshot.AdultCount, snapshot.FiefCount);
                     if (after == 0) _splitTendencies.Remove(id); else _splitTendencies[id] = after;
                     ClanDevelopmentDiagnostics.Transition(clan, snapshot, before, after);
+                    if (after != 100 || snapshot.AdultCount <= 8) { _waiting.Remove(id); continue; }
+                    var reserved = new HashSet<string>(_clanLineages.Keys, StringComparer.Ordinal);
+                    foreach (var link in _clanLineages.Values)
+                        if (link != null) reserved.Add(link.ParentClanId);
+                    if (!Lineages.TryGetRootClanId(id, out _)) { ReportInput(clan, null, "InvalidLineage"); continue; }
+                    var trace = new SplitTrace(clan, snapshot.AdultCount, snapshot.AdultCount + snapshot.MinorCount);
+                    var plan = ClanSplitPlanner.Build(clan, reserved, trace, out var rejection);
+                    if (plan == null)
+                    {
+                        trace.Wait(_waiting, id, rejection);
+                        continue;
+                    }
+                    _waiting.Remove(id);
+                    if (ClanSplitExecutor.Execute(plan, this, trace, _observations))
+                    {
+                        _splitTendencies.Remove(id);
+                        _splitTendencies.Remove(plan.Id);
+                        trace.Done(plan);
+                    }
                 }
                 catch (Exception exception)
                 {

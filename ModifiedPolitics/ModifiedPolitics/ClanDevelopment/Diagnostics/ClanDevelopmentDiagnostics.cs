@@ -1,5 +1,6 @@
 // Best-effort localized diagnostics consume snapshots only; logging never performs business writes.
 using System;
+using Names = ModifiedArmy.Tool.PartyLogFormatter;
 using ModifiedPolitics.ClanDevelopment.Domain;
 using ModifiedPolitics.Tool;
 using TaleWorlds.CampaignSystem;
@@ -28,9 +29,9 @@ namespace ModifiedPolitics.ClanDevelopment.Diagnostics
             try
             {
                 if (!ShouldLog(clan)) return;
-                var text = new TextObject("{=MP_ClanDevelopment_InputSkipped}[Clan development] {KINGDOM} / {CLAN} / {HERO}: input unavailable; this update was skipped. reason={REASON}.");
-                text.SetTextVariable("KINGDOM", clan.Kingdom.Name); text.SetTextVariable("CLAN", clan.Name);
-                text.SetTextVariable("HERO", hero?.Name ?? clan.Name); text.SetTextVariable("REASON", reason);
+                var text = new TextObject("{=MP_ClanDevelopment_InputSkipped}[Clan development] {CLAN} skipped this update because its input was unavailable. Reason: {REASON}.");
+                text.SetTextVariable("CLAN", Names.GetClanDisplayName(clan));
+                text.SetTextVariable("REASON", reason);
                 ModLogger.FileWarn(text.ToString());
             }
             catch (Exception) { /* Never repeat a business operation to construct diagnostics. */ }
@@ -42,14 +43,14 @@ namespace ModifiedPolitics.ClanDevelopment.Diagnostics
             {
                 if (!ShouldLog(clan)) return;
                 string template = before == 0 && after > 0 ?
-                    "{=MP_ClanDevelopment_TendencyStarted}[Clan split] {KINGDOM} / {CLAN}: tendency started; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency={OLD}->{NEW}, delta={DELTA}." :
+                    "{=MP_ClanDevelopment_TendencyStarted}[Clan split] {CLAN}: tendency started; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency={OLD}->{NEW}, delta={DELTA}." :
                     before < 100 && after == 100 ?
-                    "{=MP_ClanDevelopment_TendencyReached}[Clan split] {KINGDOM} / {CLAN}: tendency reached its limit; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency={OLD}->{NEW}, delta={DELTA}. Actual splitting is disabled." :
+                    "{=MP_ClanDevelopment_TendencyReached}[Clan split] {CLAN}: tendency reached its limit; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency={OLD}->{NEW}, delta={DELTA}." :
                     before > 0 && after == 0 ?
-                    "{=MP_ClanDevelopment_TendencyCleared}[Clan split] {KINGDOM} / {CLAN}: tendency cleared after decay; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency={OLD}->{NEW}, delta={DELTA}." : null;
+                    "{=MP_ClanDevelopment_TendencyCleared}[Clan split] {CLAN}: tendency cleared after decay; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency={OLD}->{NEW}, delta={DELTA}." : null;
                 if (template == null) return;
                 var text = new TextObject(template);
-                text.SetTextVariable("KINGDOM", clan.Kingdom.Name); text.SetTextVariable("CLAN", clan.Name);
+                text.SetTextVariable("CLAN", Names.GetClanDisplayName(clan));
                 text.SetTextVariable("ADULTS", snapshot.AdultCount); text.SetTextVariable("MINORS", snapshot.MinorCount);
                 text.SetTextVariable("FIEFS", snapshot.FiefCount); text.SetTextVariable("OLD", before);
                 text.SetTextVariable("NEW", after); text.SetTextVariable("DELTA", after - before);

@@ -65,8 +65,8 @@
     <string id="MP_MarshalAppointmentDecisionStarted" text="[官职系统] {KINGDOM}已发起大元帅任命决议; 统治者提名: {HERO}." />
     <string id="MP_MarshalCandidateScores" text="[官职系统] {KINGDOM}大元帅任命评分：{SCORES}。" />
     <string id="MP_MarshalSystemCandidates" text="系统生成候选人" />
-    <string id="ModifiedPolitics_PartyLogNameWithKingdom" text="{KINGDOM_NAME}{CLAN_NAME}家族的{PARTY_NAME}" />
-    <string id="ModifiedPolitics_PartyLogNameWithoutKingdom" text="{CLAN_NAME}家族的{PARTY_NAME}" />
+    <string id="ModifiedPolitics_PartyLogNameWithKingdom" text="{KINGDOM_NAME}{CLAN_NAME}的{PARTY_NAME}" />
+    <string id="ModifiedPolitics_PartyLogNameWithoutKingdom" text="{CLAN_NAME}的{PARTY_NAME}" />
     <string id="ModifiedPolitics_SubjectTypeVassal" text="附庸国" />
     <string id="ModifiedPolitics_SubjectTypePuppet" text="傀儡国" />
     <string id="ModifiedPolitics_SubjectEstablished" text="[王国外交] {SUBJECT}成为{OVERLORD}的{SUBJECT_TYPE}." />
@@ -694,11 +694,60 @@
     <string id="MP_InfluenceBandMild" text="轻度" />
     <string id="MP_InfluenceBandElevated" text="中度" />
     <string id="MP_InfluenceBandSevere" text="重度" />
-    <string id="MP_ClanDevelopment_SystemProblem" text="[氏族发展] 兼容性或存档数据异常；原因={REASON}。" />
-    <string id="MP_ClanDevelopment_InputSkipped" text="[氏族发展] {KINGDOM} / {CLAN} / {HERO}：输入暂时不可用，已跳过本次更新；原因={REASON}。" />
-    <string id="MP_ClanDevelopment_TendencyStarted" text="[分家] {KINGDOM} / {CLAN}：开始累积分家倾向；成年={ADULTS}，未成年={MINORS}，封地={FIEFS}，倾向={OLD}-&gt;{NEW}，变化={DELTA}。" />
-    <string id="MP_ClanDevelopment_TendencyReached" text="[分家] {KINGDOM} / {CLAN}：倾向达到上限；成年={ADULTS}，未成年={MINORS}，封地={FIEFS}，倾向={OLD}-&gt;{NEW}，变化={DELTA}。本期未启用实际分家。" />
-    <string id="MP_ClanDevelopment_TendencyCleared" text="[分家] {KINGDOM} / {CLAN}：分家倾向衰减归零；成年={ADULTS}，未成年={MINORS}，封地={FIEFS}，倾向={OLD}-&gt;{NEW}，变化={DELTA}。" />
+    <string id="MP_ClanDevelopment_SystemProblem" text="[氏族分家] 检查存档或游戏兼容性时发现异常。详情为 {REASON}。" />
+    <string id="MP_ClanDevelopment_InputSkipped" text="[氏族分家] {CLAN} 缺少本次结算所需的数据，已跳过。原因是 {REASON}。" />
+    <string id="MP_ClanDevelopment_TendencyStarted" text="[氏族分家] {CLAN} 开始产生分家倾向。家族有{ADULTS}名成年人、{MINORS}名未成年人和{FIEFS}座城镇或城堡。本周倾向从{OLD}变为{NEW}，变化量为{DELTA}。" />
+    <string id="MP_ClanDevelopment_TraceSession" text="[氏族分家] 战役已载入，上次结算到第{WEEK}周。共读取{COUNT}条分家倾向和{LINKS}条谱系记录，其中{INVALID}条谱系记录无效。" />
+    <string id="MP_ClanDevelopment_TraceNone" text="无" />
+    <string id="MP_ClanDevelopment_TraceYes" text="是" />
+    <string id="MP_ClanDevelopment_TraceNo" text="否" />
+    <string id="MP_ClanDevelopment_TraceStagePreflight" text="执行前检查" />
+    <string id="MP_ClanDevelopment_TraceStageCreateClan" text="创建家族" />
+    <string id="MP_ClanDevelopment_TraceStageTransfer" text="迁移成员" />
+    <string id="MP_ClanDevelopment_TraceStageClanCreated" text="初始化家族并通知本体" />
+    <string id="MP_ClanDevelopment_TraceStageJoin" text="加入王国" />
+    <string id="MP_ClanDevelopment_TraceStageGift" text="赠送封地" />
+    <string id="MP_ClanDevelopment_TraceStageGold" text="划拨金币" />
+    <string id="MP_ClanDevelopment_TraceStageRelations" text="设置成员关系" />
+    <string id="MP_ClanDevelopment_TraceStageHome" text="更新家乡" />
+    <string id="MP_ClanDevelopment_TraceStageLineage" text="登记谱系" />
+    <string id="MP_ClanDevelopment_TraceStageRelationCheck" text="核对家族关系" />
+    <string id="MP_ClanDevelopment_TraceHeader" text="[氏族分家] {SCOPE}：" />
+    <string id="MP_ClanDevelopment_TraceWait" text="本周暂缓分家，原因是{WHY}。家族成年人数/总人数为{POP}，共评估了{N}个不同的家庭。筛选结果为{COUNTS}。拟赠封地为{SITE}。" />
+    <string id="MP_ClanDevelopment_TraceCandidate" text="评估{ROOT}这一支。该支成年人数/总人数为{SIZE}，分家后主家为{LEFT}，成年人数与目标8人相差{DELTA}人。评估结果为{WHY}，相关成员为{ACTOR}。" />
+    <string id="MP_ClanDevelopment_TraceStart" text="决定由{ROOT}这一支另立{NEW}家族，首任族长为{FOUNDER}。主家族长为{LEADER}，主要继承人为{KEEP}。筛选结果为{COUNTS}。主家有{FIEFS}座城镇或城堡，拟赠封地为{SITE}，计划划拨{GRANT}金币。" />
+    <string id="MP_ClanDevelopment_TraceRoster" text="以下成员将随分家迁出。成年人为{ADULTS}，未成年人为{MINORS}。在任总督及任地为{GOV}，正在领兵的成员为{COMMAND}。" />
+    <string id="MP_ClanDevelopment_TraceParty" text="{OLD}，{PHASE}。部队现属{CLAN}，当前领袖为{LEADER}，军团长为{ARMY}。全队共{SIZE}人，其中{WOUNDED}人受伤，名册共{ENTRIES}项。部队编号为{ID}。" />
+    <string id="MP_ClanDevelopment_TraceDone" text="{FOUNDER}已担任{NEW}家族的族长。新家族共{SIZE}人，其中{ADULTS}人已成年。主家还剩{TOTAL}人，其中{LEFT}人已成年。所获封地为{SITE}，主家族长和新族长的金币变化依次为{GOLD}。已核对{PAIRS}对成员关系，两家关系为{VALUE}。双方分家倾向已清零。谱系编号为{IDS}。" />
+    <string id="MP_ClanDevelopment_TraceFailed" text="分家在“{STAGE}”环节中断。当时处理的对象为{ACTOR}，拟成立的家族为{NEW}。主家与分家编号为{IDS}。异常详情为 {ERROR}" />
+    <string id="MP_ClanDevelopment_TraceState" text="中断时，新家族的族长为{LEADER}，等级为{TIER}，所属王国为{KINGDOM}。已注册：{REGISTERED}，创建事件已执行完毕：{EVENT}。已迁出的成员为{MOVED}，已卸任的总督为{REMOVED}。拟赠封地及实际归属为{SITE}。双方金币变化为{GOLD}，已核对{PAIRS}对成员关系，家族关系为{VALUE}。主家分家倾向为{TENDENCY}。谱系已登记：{LINK}。" />
+    <string id="MP_ClanDevelopment_TraceMoved" text="成员归属已核对，实际迁出/计划迁出为{SIZE}人。已卸任的总督为{REMOVED}。已向本体发起{COUNT}次部队解散请求，最终结果以部队事件为准。" />
+    <string id="MP_ClanDevelopment_TraceAssets" text="{NEW}家族已成立，等级为{TIER}，所属王国为{KINGDOM}。封地及当前归属为{SITE}。计划拨款{PLAN}金币，实际拨付{AMOUNT}金币。主家族长和新族长的余额依次为{GOLD}。" />
+    <string id="MP_ClanDevelopment_TraceLand" text="主家共有{COUNT}座城镇或城堡。主家是否隶属有效王国：{VALID}。拟赠封地为{SITE}，是否为城堡：{CASTLE}，繁荣度为{PROS}，是否正被围攻：{SIEGE}。" />
+    <string id="MP_ClanDevelopment_TraceCodeProtectedHeir" text="涉及主家族长或主要继承人" />
+    <string id="MP_ClanDevelopment_TraceCodeFamilyClosureConflict" text="会让未成年子女与父母分开" />
+    <string id="MP_ClanDevelopment_TraceCodePopulationImbalance" text="分家后两家的人数不符合要求" />
+    <string id="MP_ClanDevelopment_TraceCodeMemberBattle" text="战斗或围城" />
+    <string id="MP_ClanDevelopment_TraceCodeMemberPrisoner" text="成员被俘" />
+    <string id="MP_ClanDevelopment_TraceCodeConflictingTravel" text="成员旅行中" />
+    <string id="MP_ClanDevelopment_TraceCodeNoFounder" text="无人能担任新族长" />
+    <string id="MP_ClanDevelopment_TraceCodeEligible" text="合格" />
+    <string id="MP_ClanDevelopment_TraceCodeFiefUnderSiege" text="封地被围" />
+    <string id="MP_ClanDevelopment_TraceCodeFiefPending" text="封地归属未定" />
+    <string id="MP_ClanDevelopment_TraceCodeMissingHome" text="缺少家乡" />
+    <string id="MP_ClanDevelopment_TraceCodeClanNameExhausted" text="本文化已无可用的家族名" />
+    <string id="MP_ClanDevelopment_TraceCodeBannerIconExhausted" text="旗帜图标耗尽" />
+    <string id="MP_ClanDevelopment_TraceCodeNoEligibleBranch" text="无合格支系" />
+    <string id="MP_ClanDevelopment_TraceCodeInvalidParent" text="主家条件不满足" />
+    <string id="MP_ClanDevelopment_TraceCodeBefore" text="退出前" />
+    <string id="MP_ClanDevelopment_TraceCodeStarted" text="原生解散流程已启动" />
+    <string id="MP_ClanDevelopment_TraceCodeCanceled" text="解散已取消" />
+    <string id="MP_ClanDevelopment_TraceCodeLeaderChanged" text="领袖变更" />
+    <string id="MP_ClanDevelopment_TraceCodeDisbanded" text="已解散" />
+    <string id="MP_ClanDevelopment_TraceCodeDestroyed" text="已销毁" />
+    <string id="MP_ClanDevelopment_TraceCodeReturned" text="原生调用已返回" />
+    <string id="MP_ClanDevelopment_TendencyReached" text="[氏族分家] {CLAN} 分家倾向已达到上限。家族有{ADULTS}名成年人、{MINORS}名未成年人和{FIEFS}座城镇或城堡。本周倾向从{OLD}变为{NEW}，变化量为{DELTA}。" />
+    <string id="MP_ClanDevelopment_TendencyCleared" text="[氏族分家] {CLAN} 分家倾向已降至零。家族有{ADULTS}名成年人、{MINORS}名未成年人和{FIEFS}座城镇或城堡。本周倾向从{OLD}变为{NEW}，变化量为{DELTA}。" />
     <string id="MP_PB_BlocCreated" text="[王国派系] {KINGDOM}的{LEADER}与{CLAN}共同组建派系。" />
     <string id="MP_PB_ClanJoinedBloc" text="[王国派系] {KINGDOM}的{CLAN}加入了{LEADER}领导的派系。" />
     <string id="MP_PB_ClanMembershipRemoved" text="[王国派系] {KINGDOM}的{CLAN}已退出{LEADER}领导的派系（{REASON}）。" />

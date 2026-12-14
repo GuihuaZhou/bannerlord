@@ -95,15 +95,15 @@
 
     <!-- Consistent party ownership names used by log messages. -->
     <string id="str_modifiedarmy_party_log_name_with_kingdom"
-        text="{=ModifiedArmy_PartyLogNameWithKingdom}{KINGDOM_NAME} — {CLAN_NAME} — {PARTY_NAME}" />
+        text="{=ModifiedArmy_PartyLogNameWithKingdom}{CLAN_NAME}'s {PARTY_NAME} of {KINGDOM_NAME}" />
     <string id="str_modifiedarmy_party_log_name_without_kingdom"
-        text="{=ModifiedArmy_PartyLogNameWithoutKingdom}{CLAN_NAME} — {PARTY_NAME}" />
+        text="{=ModifiedArmy_PartyLogNameWithoutKingdom}{CLAN_NAME}'s {PARTY_NAME}" />
     <string id="str_modifiedarmy_party_log_clan_with_kingdom"
-        text="{=ModifiedArmy_PartyLogClanWithKingdom}{KINGDOM_NAME} — {CLAN_NAME}" />
+        text="{=ModifiedArmy_PartyLogClanWithKingdom}Clan {CLAN_NAME} of {KINGDOM_NAME}" />
     <string id="str_modifiedarmy_party_log_clan_without_kingdom"
-        text="{=ModifiedArmy_PartyLogClanWithoutKingdom}{CLAN_NAME}" />
+        text="{=ModifiedArmy_PartyLogClanWithoutKingdom}Clan {CLAN_NAME}" />
     <string id="str_modifiedarmy_party_log_owner_unknown"
-        text="{=ModifiedArmy_PartyLogOwnerUnknown}无所属家族" />
+        text="{=ModifiedArmy_PartyLogOwnerUnknown}No affiliated clan" />
 
     <!-- Army finance: mobile-party wage limit diagnostics. -->
     <string id="str_modifiedarmy_party_wage_limit_evaluated"

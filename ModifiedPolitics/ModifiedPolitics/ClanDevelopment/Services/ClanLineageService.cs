@@ -1,4 +1,4 @@
-// Queries the behavior-owned parent ledger; registration is internal and has no campaign execution caller.
+// Queries the behavior-owned parent ledger; registration is internal and is used only after verified split writes.
 using System;
 using System.Collections.Generic;
 using System.Linq;
