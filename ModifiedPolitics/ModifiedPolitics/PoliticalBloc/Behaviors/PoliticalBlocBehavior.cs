@@ -15,6 +15,7 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
     {
         private List<PoliticalBlocRecord> _blocs = new List<PoliticalBlocRecord>();
         private List<PoliticalBlocMembershipRecord> _memberships = new List<PoliticalBlocMembershipRecord>();
+        private List<PoliticalBlocCooldownRecord> _cooldowns = new List<PoliticalBlocCooldownRecord>();
         private int _nextBlocSequence = 1;
         private int _lastProcessedWeek = -1;
         private bool _running;
@@ -34,6 +35,7 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
             {
                 _blocs = new List<PoliticalBlocRecord>();
                 _memberships = new List<PoliticalBlocMembershipRecord>();
+                _cooldowns = new List<PoliticalBlocCooldownRecord>();
                 _nextBlocSequence = 1;
                 _lastProcessedWeek = -1;
             }
@@ -42,6 +44,8 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
             store.SyncData("ModifiedPolitics.PoliticalBloc.NextBlocSequence.v1", ref _nextBlocSequence);
             if (!store.SyncData("ModifiedPolitics.PoliticalBloc.LastProcessedWeek.v1", ref _lastProcessedWeek) && store.IsLoading)
                 _lastProcessedWeek = -1;
+            store.SyncData("ModifiedPolitics.PoliticalBloc.Cooldowns.v1", ref _cooldowns);
+            _cooldowns ??= new List<PoliticalBlocCooldownRecord>();
             _blocs ??= new List<PoliticalBlocRecord>();
             _memberships ??= new List<PoliticalBlocMembershipRecord>();
             _nextBlocSequence = Math.Max(1, _nextBlocSequence);
@@ -57,7 +61,7 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
         /// <summary>Rebuild from both lists. Clean objective invalidity only, preserving unresolved and conflicting rows.</summary>
         private PoliticalBlocService Validate()
         {
-            var store = new PoliticalBlocService(_blocs, _memberships);
+            var store = new PoliticalBlocService(_blocs, _memberships, _cooldowns);
             var kingdoms = Kingdom.All.ToLookup(k => k.StringId);
             var clans = Clan.All.ToLookup(c => c.StringId);
             foreach (var b in store.Active.ToArray())
@@ -116,6 +120,7 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
                     catch (Exception ex) { _log.Failure(k, ex, true); }
                 }
                 _lastProcessedWeek = week;
+                store.BeginWeek(week);
                 foreach (var job in jobs)
                 {
                     try { job.Value.Run(ref _nextBlocSequence, week); }

@@ -1,4 +1,4 @@
-// Phase one bloc schema. Keep local IDs and list types stable for existing campaigns.
+// Append-only bloc schema. Keep local IDs and list types stable for existing campaigns.
 using System.Collections.Generic;
 using ModifiedPolitics.PoliticalBloc.Domain;
 using TaleWorlds.SaveSystem;
@@ -13,12 +13,14 @@ namespace ModifiedPolitics.PoliticalBloc.Persistence
         {
             AddClassDefinition(typeof(PoliticalBlocRecord), 1);
             AddClassDefinition(typeof(PoliticalBlocMembershipRecord), 2);
+            AddClassDefinition(typeof(PoliticalBlocCooldownRecord), 3);
         }
 
         protected override void DefineContainerDefinitions()
         {
             ConstructContainerDefinition(typeof(List<PoliticalBlocRecord>));
             ConstructContainerDefinition(typeof(List<PoliticalBlocMembershipRecord>));
+            ConstructContainerDefinition(typeof(List<PoliticalBlocCooldownRecord>));
         }
     }
 }

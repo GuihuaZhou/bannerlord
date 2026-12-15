@@ -49,6 +49,11 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 case "PlayerClan": return new TextObject("{=MP_PB_PlayerClan}Player Clan").ToString();
                 case "AlreadyMember": return new TextObject("{=MP_PB_AlreadyMember}Already Member").ToString();
                 case "ApplicantNotEligible": return new TextObject("{=MP_PB_ApplicantNotEligible}Applicant Not Eligible").ToString();
+                case "CounterFoundingInsufficient": return new TextObject("{=MP_PB_CounterFoundingInsufficient}Insufficient counter-founding leverage").ToString();
+                case "CounterFounding": return new TextObject("{=MP_PB_CounterFounding}Counter-founding").ToString();
+                case "Founding": return new TextObject("{=MP_PB_Founding}Regular founding").ToString();
+                case "Join": return new TextObject("{=MP_PB_Join}Joining").ToString();
+                case "RejoinCooldown": return new TextObject("{=MP_PB_RejoinCooldown}Rejoin cooldown").ToString();
                 default: return code;
             }
         }
@@ -79,6 +84,9 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                     .SetTextVariable("NEW", (decision.Power + decision.Applicant).ToString("F2"))
                     .SetTextVariable("FIEF", decision.Fief.ToString("F1")).SetTextVariable("OFFICE", decision.Office.ToString("F1"))
                     .SetTextVariable("COUNTER", decision.Counter.ToString("F1")).ToString();
+                message += new TextObject("{=MP_PB_Net} {PATH}, applicant net {NET}, leader net {LEADERNET}, dominant leader {TARGET}.")
+                    .SetTextVariable("PATH", Reason(decision.Path)).SetTextVariable("NET", decision.JoinNet.ToString("F1"))
+                    .SetTextVariable("LEADERNET", decision.LeaderNet.ToString("F1")).SetTextVariable("TARGET", decision.Dominant ?? "-").ToString();
             }
             if (OnScreen(k)) ModLogger.Info(message);
             else ModLogger.FileInfo(message);
@@ -108,18 +116,51 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
         /// <summary>Ignore passive share drift until a gate, conflict or benefit changes.</summary>
         internal void Decision(Kingdom k, Clan clan, Clan leader, int count, BlocDecisionResult d, Clan conflict)
         {
-            if (!Changed(k.StringId + "/" + clan.StringId + "/" + leader.StringId,
-                $"{count}/{d.Reason}/{d.BenefitReason}/{d.Conflict}")) return;
+            if (!Changed(d.Path + "/" + k.StringId + "/" + clan.StringId + "/" + leader.StringId,
+                $"{count}/{d.Reason}/{d.BenefitReason}/{d.Conflict}/{d.Dominant}")) return;
             string detail = $"members={count} stage={d.Stage} result={d.Status} reason={d.Reason} benefit={d.BenefitReason} " +
                 $"relation={d.Relation} worstMember={d.WorstMember} conflict={conflict?.Name} pairRelation={d.PairRelation} " +
                 $"compatibility={d.Compatibility} raw={d.Raw} different={d.Different} applicantShare={d.Applicant:F2} " +
                 $"leaderShare={d.Leader:F2} blocShare={d.Power:F2} projected={d.Power+d.Applicant:F2} " +
-                $"fief={d.Fief:F2} office={d.Office:F2} counter={d.Counter:F2} demand={d.DemandBands}";
+                $"fief={d.Fief:F2} office={d.Office:F2} counter={d.Counter:F2} demand={d.ApplicantDemand}/{d.MemberDemand} " + Evidence(d);
             string message = new TextObject("{=MP_PB_Decision}[Kingdom Bloc] {KINGDOM} / {CLAN} considering {LEADER} | {DETAIL}")
                 .SetTextVariable("KINGDOM", k.Name).SetTextVariable("CLAN", clan.Name).SetTextVariable("LEADER", leader.Name)
                 .SetTextVariable("DETAIL", detail).ToString();
             if (d.Status == "Unavailable") ModLogger.FileWarn(message);
             else ModLogger.FileDebug(message);
+        }
+
+        private static string Evidence(BlocDecisionResult d) =>
+            $"path={d.Path} scored={d.Scored} soloFief={d.IndependentFief:F2} soloOffice={d.IndependentOffice:F2} " +
+            $"fiefNet={d.FiefNet:F2} officeNet={d.OfficeNet:F2} joinNet={d.JoinNet:F2} dominant={d.Dominant} " +
+            $"opposition={d.Opposition:F2} pressure={d.Pressure:F2} viability={d.Viability:F2} counter={d.Counter:F2} " +
+            $"leaderScored={d.LeaderScored} marginal={d.Marginal:F2} counterGain={d.AlignmentGain:F2} stability={d.Stability:F2} " +
+            $"fiefCost={d.FiefCost:F2} officeCost={d.OfficeCost:F2} conflict={d.ConflictCost:F2} risk={d.RiskCost:F2} leaderNet={d.LeaderNet:F2}";
+
+        /// <summary>Record only changes to eligibility, including the first blocked week.</summary>
+        internal void Cooldown(Kingdom k, Clan c, int remaining)
+        {
+            if (!Changed("cool:" + c.StringId, remaining > 0 ? k.StringId : "-") || remaining == 0) return;
+            ModLogger.FileDebug(new TextObject("{=MP_PB_Cooldown}[Kingdom Bloc] {KINGDOM} / {CLAN} cannot found or join for {WEEKS} more weeks.")
+                .SetTextVariable("KINGDOM", k.Name).SetTextVariable("CLAN", c.Name).SetTextVariable("WEEKS", remaining).ToString());
+        }
+
+        /// <summary>Voluntary departures are recorded only after membership and cooldown have both changed.</summary>
+        internal void Retention(Kingdom k, Clan c, Clan leader, BlocDecisionResult d, double day, int streak,
+            bool left, bool dissolved, int until)
+        {
+            if (Changed($"stay:{k.StringId}/{c.StringId}/{leader.StringId}", $"{day}/{d.Scored}/{streak}/{left}"))
+            {
+                var message = new TextObject("{=MP_PB_Retention}[Kingdom Bloc] {KINGDOM} / {CLAN} under {LEADER}, joined day {DAY}, consecutive losses {STREAK}. {DETAIL}")
+                    .SetTextVariable("KINGDOM", k.Name).SetTextVariable("CLAN", c.Name).SetTextVariable("LEADER", leader.Name)
+                    .SetTextVariable("DAY", day.ToString("F1")).SetTextVariable("STREAK", streak)
+                    .SetTextVariable("DETAIL", $"fief={d.Fief:F2} office={d.Office:F2} reason={d.Reason} " + Evidence(d)).ToString();
+                if (d.Scored) ModLogger.FileDebug(message);
+                else ModLogger.FileWarn(message);
+            }
+            if (left) ModLogger.FileInfo(new TextObject("{=MP_PB_Exit}[Kingdom Bloc] {KINGDOM} / {CLAN} left the bloc of {LEADER} after sustained losses. Eligible again in week {UNTIL}. {STATE}")
+                .SetTextVariable("KINGDOM", k.Name).SetTextVariable("CLAN", c.Name).SetTextVariable("LEADER", leader.Name)
+                .SetTextVariable("UNTIL", until).SetTextVariable("STATE", dissolved ? new TextObject("{=MP_PB_Dissolved}Bloc dissolved.").ToString() : "").ToString());
         }
 
         /// <summary>Report failures worldwide once per distinct error transition.</summary>

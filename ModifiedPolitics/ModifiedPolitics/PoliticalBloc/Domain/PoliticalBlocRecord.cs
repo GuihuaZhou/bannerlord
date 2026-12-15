@@ -17,5 +17,13 @@ namespace ModifiedPolitics.PoliticalBloc.Domain
         [SaveableField(1)] public string BlocId;
         [SaveableField(2)] public string ClanId;
         [SaveableField(3)] public CampaignTime JoinedAt;
+        [SaveableField(4)] public int UnprofitableWeeks;
+        [SaveableField(5)] public int LastReviewedWeek;
+    }
+
+    public sealed class PoliticalBlocCooldownRecord
+    {
+        [SaveableField(1)] public string ClanId;
+        [SaveableField(2)] public int UntilWeek;
     }
 }

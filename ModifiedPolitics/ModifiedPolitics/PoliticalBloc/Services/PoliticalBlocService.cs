@@ -1,4 +1,4 @@
-// Sole writer over the behavior's two lists. Rebuilt indexes never replace save records.
+// Sole writer over the behavior's save records. Rebuilt indexes never replace save records.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,14 +13,19 @@ namespace ModifiedPolitics.PoliticalBloc.Services
     {
         private readonly List<PoliticalBlocRecord> _blocs;
         private readonly List<PoliticalBlocMembershipRecord> _members;
+        private readonly List<PoliticalBlocCooldownRecord> _cooldowns;
+        private int _week;
+        internal string Rejection { get; private set; }
         private readonly HashSet<string> _reserved = new HashSet<string>();
         private readonly HashSet<string> _blocked = new HashSet<string>();
 
         /// <summary>Rebuild occupancy even for isolated records. Never resolve duplicate claims by list order.</summary>
-        internal PoliticalBlocService(List<PoliticalBlocRecord> blocs, List<PoliticalBlocMembershipRecord> members)
+        internal PoliticalBlocService(List<PoliticalBlocRecord> blocs, List<PoliticalBlocMembershipRecord> members,
+            List<PoliticalBlocCooldownRecord> cooldowns)
         {
             _blocs = blocs;
             _members = members;
+            _cooldowns = cooldowns;
             var records = blocs.Where(b => b != null).ToArray();
             var rows = members.Where(m => m != null).ToArray();
             var byId = records.ToLookup(b => b.BlocId);
@@ -60,6 +65,49 @@ namespace ModifiedPolitics.PoliticalBloc.Services
         /// <summary>Includes unresolved claims in the uniqueness check.</summary>
         internal bool Independent(string id) => !Missing(id) && !_reserved.Contains(id);
 
+        /// <summary>Expire only resolved time limits after the weekly guard has been consumed.</summary>
+        internal void BeginWeek(int week)
+        {
+            _week = week;
+            _cooldowns.RemoveAll(c => c != null && !Missing(c.ClanId) && c.UntilWeek <= week);
+        }
+
+        /// <summary>Honor the longest active limit even if a duplicate cooldown was loaded.</summary>
+        internal int Remaining(string id) => _cooldowns.Where(c => c?.ClanId == id && c.UntilWeek > _week)
+            .Select(c => c.UntilWeek - _week).DefaultIfEmpty().Max();
+
+        /// <summary>Return the saved joining time without exposing a mutable membership.</summary>
+        internal CampaignTime Joined(PoliticalBlocRecord b, string id) =>
+            _members.Single(m => m?.BlocId == b.BlocId && m.ClanId == id).JoinedAt;
+
+        /// <summary>Only consecutive observed losses count. Voluntary departure alone starts cooldown.
+        /// No callbacks occur between removing membership and recording the expiry.</summary>
+        internal bool Review(PoliticalBlocRecord b, string id, double ageWeeks, bool loss, out int streak)
+        {
+            streak = 0;
+            if (!Active.Contains(b) || double.IsNaN(ageWeeks) || double.IsInfinity(ageWeeks) || ageWeeks < 0) return false;
+            var row = _members.SingleOrDefault(m => m?.BlocId == b.BlocId && m.ClanId == id);
+            if (row == null || row.LastReviewedWeek >= _week && (row.LastReviewedWeek != 0 || row.UnprofitableWeeks > 0)) return false;
+            int previous = row.LastReviewedWeek == _week - 1 ? Math.Max(0, row.UnprofitableWeeks) : 0;
+            streak = loss ? Math.Min(previous, PoliticalBlocRules.UnprofitableWeeksBeforeExit - 1) + 1 : 0;
+            if (!BlocRetentionModel.ShouldExit(ageWeeks, streak))
+            {
+                row.LastReviewedWeek = _week;
+                row.UnprofitableWeeks = streak;
+                return false;
+            }
+            var cooldown = new PoliticalBlocCooldownRecord { ClanId = id, UntilWeek = checked(_week + PoliticalBlocRules.RejoinCooldownWeeks) };
+            if (!TryRemoveMember(b, id)) return false;
+            _cooldowns.Add(cooldown);
+            return true;
+        }
+
+        private bool Reject(string reason)
+        {
+            Rejection = reason;
+            return false;
+        }
+
         /// <summary>Isolated records still occupy slots.</summary>
         internal bool HasRoom(string kingdom) => _blocs.Count(b => b != null && b.KingdomId == kingdom) < PoliticalBlocRules.MaxBlocCount;
 
@@ -67,9 +115,13 @@ namespace ModifiedPolitics.PoliticalBloc.Services
         internal bool TryCreateBloc(string kingdom, string leader, string applicant, CampaignTime now,
             ref int sequence, Func<string,bool> eligible, Func<string,bool> founder, Func<string[],bool> approve)
         {
-            if (Missing(kingdom) || leader == applicant || !Independent(leader) || !Independent(applicant) ||
-                !HasRoom(kingdom) || !eligible(leader) || !eligible(applicant) || !founder(leader) ||
-                !approve(new[] { leader })) return false;
+            Rejection = null;
+            if (Missing(kingdom) || leader == applicant) return Reject("InvalidFoundingPair");
+            if (!Independent(leader) || !Independent(applicant)) return Reject("AlreadyMember");
+            if (Remaining(leader) > 0 || Remaining(applicant) > 0) return Reject("RejoinCooldown");
+            if (!HasRoom(kingdom)) return Reject("BlocLimitReached");
+            if (!eligible(leader) || !eligible(applicant) || !founder(leader)) return Reject("ApplicantNotEligible");
+            if (!approve(new[] { leader })) return Reject("RecheckRejected");
 
             int next = Math.Max(1, sequence);
             string id;
@@ -97,15 +149,20 @@ namespace ModifiedPolitics.PoliticalBloc.Services
         internal bool TryJoinBloc(PoliticalBlocRecord b, string kingdom, string applicant, CampaignTime now,
             Func<string,bool> eligible, Func<string[],bool> approve)
         {
-            if (!Active.Contains(b) || b.KingdomId != kingdom || !Independent(applicant) || !eligible(applicant)) return false;
+            Rejection = null;
+            if (!Active.Contains(b)) return Reject("BlocInactive");
+            if (b.KingdomId != kingdom) return Reject("DifferentKingdom");
+            if (!Independent(applicant)) return Reject("AlreadyMember");
+            if (Remaining(applicant) > 0) return Reject("RejoinCooldown");
             var roster = Members(b);
-            if (roster.Length < 2 || !roster.All(eligible) || !approve(roster)) return false;
+            if (!eligible(applicant) || roster.Length < 2 || !roster.All(eligible)) return Reject("ApplicantNotEligible");
+            if (!approve(roster)) return Reject("RecheckRejected");
             _members.Add(Row(b.BlocId, applicant, now));
             _reserved.Add(applicant);
             return true;
         }
 
-        /// <summary>Cleanup only. A missing leader or last partner releases the whole organization.</summary>
+        /// <summary>Objective cleanup and voluntary exit. A missing leader or last partner releases the whole organization.</summary>
         internal bool TryRemoveMember(PoliticalBlocRecord b, string id)
         {
             if (!Active.Contains(b)) return false;
