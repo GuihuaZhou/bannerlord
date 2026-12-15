@@ -59,9 +59,19 @@ namespace ModifiedPolitics.ClanDevelopment.Models
             adults > 8 && moving >= 2 && size >= 3 && adults - moving >= Math.Max(3, moving)
             && total - size >= Math.Max(4, size);
 
+        internal const int MaxParentContribution = 150000;
+
+        /// <summary>Reject invalid plans before registration and limit payment to the current leader balance.</summary>
+        internal static int Payment(int planned, int balance)
+        {
+            if (planned < 0 || planned > MaxParentContribution)
+                throw new ArgumentOutOfRangeException(nameof(planned), planned, "InvalidParentContribution");
+            return Math.Min(planned, Math.Max(0, balance));
+        }
+
         /// <summary>Use the leader's available balance and truncate only after widening.</summary>
         internal static int Grant(int gold, int moving, int adults) =>
-            (int)Math.Min(150000L, (long)Math.Max(0, gold) * moving / adults / 2);
+            (int)Math.Min(MaxParentContribution, (long)Math.Max(0, gold) * moving / adults / 2);
 
         /// <summary>Walk only ancestral paths leading to living members. Breadth first distances survive pedigree collapse.</summary>
         internal static Family Select(Relative[] graph, out string reason) => Evaluate(graph, null, out reason);
@@ -118,8 +128,7 @@ namespace ModifiedPolitics.ClanDevelopment.Models
                 int moving = set.Count(x => x.Adult);
                 if (!Balanced(adults, people.Length, moving, set.Count)) { reason = "PopulationImbalance"; report?.Invoke(root, ordered, reason, null); continue; }
                 var members = ordered;
-                var blocked = members.FirstOrDefault(x => x.Block != null);
-                if (blocked != null) { reason = blocked.Block; report?.Invoke(root, ordered, reason, blocked); continue; }
+                // Temporary conflicts are checked only after ranking the complete structural candidates.
                 var leader = members.Where(x => x.Founder && x.Adult)
                     .OrderBy(x => depth.TryGetValue(x, out int d) ? d : int.MaxValue)
                     .ThenByDescending(x => x.Active).ThenByDescending(x => x.Score)

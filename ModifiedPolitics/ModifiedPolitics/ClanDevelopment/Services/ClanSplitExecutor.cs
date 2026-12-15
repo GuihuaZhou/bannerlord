@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using ModifiedPolitics.ClanDevelopment.Diagnostics;
+using ModifiedPolitics.ClanDevelopment.Models;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.Core;
@@ -20,6 +21,8 @@ namespace ModifiedPolitics.ClanDevelopment.Services
             int before = p.Payer.Gold, personal = p.Founder.Gold;
             try
             {
+                // Validate the plan before CreateClan can publish any state. Re-read funds at transfer time.
+                ClanSplitSelectionModel.Payment(p.Gold, before);
                 var tiers = Campaign.Current.Models.ClanTierModel;
                 int tier = tiers.CompanionToLordClanStartingTier;
                 int required = tiers.GetRequiredRenownForTier(tier);
@@ -70,7 +73,7 @@ namespace ModifiedPolitics.ClanDevelopment.Services
                 stage = "Gold";
                 before = p.Payer.Gold;
                 personal = p.Founder.Gold;
-                int amount = Math.Min(p.Gold, Math.Max(0, before));
+                int amount = ClanSplitSelectionModel.Payment(p.Gold, before);
                 if ((long)personal + amount > int.MaxValue) throw new OverflowException();
                 if (amount > 0) GiveGoldAction.ApplyBetweenCharacters(p.Payer, p.Founder, amount);
                 if (before - p.Payer.Gold != amount || p.Founder.Gold - personal != amount)

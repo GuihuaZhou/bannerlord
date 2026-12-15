@@ -150,6 +150,9 @@ namespace ModifiedPolitics.ClanDevelopment.Services
             return null;
         }
 
+        /// <summary>Members are sorted by ordinal ID. A conflict vetoes this week without revisiting lower ranks.</summary>
+        internal static Relative FirstBlock(Family winner) => winner.Members.FirstOrDefault(x => x.Block != null);
+
         /// <summary>Resolve all scarce resources before CreateClan can publish an object.</summary>
         internal static ClanSplitPlan Build(Clan clan, HashSet<string> reserved, Diagnostics.SplitTrace trace, out string reason)
         {
@@ -166,6 +169,13 @@ namespace ModifiedPolitics.ClanDevelopment.Services
             var family = ClanSplitSelectionModel.Evaluate(tree.Values.ToArray(),
                 (root, group, status, actor) => trace.Candidate(lookup, root, group, status, actor), out reason);
             if (family == null) return null;
+            var blocked = FirstBlock(family);
+            trace.Winner(family, lookup, blocked);
+            if (blocked != null)
+            {
+                reason = blocked.Block;
+                return null;
+            }
             var moving = family.Members.Select(x => lookup[x]).ToArray();
             var kingdom = clan.Kingdom;
             var sites = clan.Fiefs.Select(t => t.Settlement).Distinct().ToArray();

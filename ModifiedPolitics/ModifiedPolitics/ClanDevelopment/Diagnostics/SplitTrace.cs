@@ -135,6 +135,21 @@ namespace ModifiedPolitics.ClanDevelopment.Diagnostics
             });
         });
 
+        private string selection, blocker, selectionKey;
+
+        /// <summary>Retain only display data for this attempt. Defer emission until the wait has been deduplicated.</summary>
+        internal void Winner(Family family, Dictionary<Relative,Hero> lookup, Relative blocked) => Safe(() =>
+        {
+            int remaining = adults - family.Adults;
+            counts.TryGetValue("Eligible", out int eligible);
+            blocker = blocked == null ? null : lookup[blocked].Name.ToString();
+            selectionKey = family.Root.Id + "/" + family.Leader.Id + "/" + blocked?.Id + "/" +
+                family.Adults + "/" + family.Members.Length;
+            selection = Format("{=MP_ClanDevelopment_Ranked}Of {COUNT} eligible branches, {ROOT} ranks first. Founder: {LEADER}. Moving: {MOVING} adults of {SIZE}. Remaining: {LEFT} adults of {TOTAL}, distance from target 8: {DELTA}.",
+                eligible, lookup[family.Root].Name, lookup[family.Leader].Name, family.Adults,
+                family.Members.Length, remaining, total - family.Members.Length, Math.Abs(remaining - 8));
+        });
+
         /// <summary>Record the actual selected site even when siege or a pending vote blocks execution.</summary>
         internal void Land(Settlement gift, int count, bool affiliated) => Safe(() =>
         {
@@ -147,9 +162,14 @@ namespace ModifiedPolitics.ClanDevelopment.Diagnostics
         internal void Wait(Dictionary<string,string> waiting, string id, string reason) => Safe(() =>
         {
             if (seen.Count > 0 && !counts.ContainsKey("Eligible")) reason = "NoEligibleBranch";
-            var key = reason + "/" + Counts + "/" + site + "/" + adults + "/" + total;
+            var key = selectionKey + "/" + reason + "/" + Counts + "/" + site + "/" + adults + "/" + total;
             if (waiting.TryGetValue(id, out var previous) && previous == key) return;
-            Info("{=MP_ClanDevelopment_TraceWait}Deferred: {WHY}, adults/total={POP}, unique households={N}, outcomes={COUNTS}, site={SITE}", Label(reason), adults + "/" + total, seen.Count, Counts, site);
+            if (blocker != null)
+                Info("{=MP_ClanDevelopment_BranchBlocked}{RANK} Deferred because of {HERO}: {WHY}. No substitute branch. Tendency stays at 100.", selection, blocker, Label(reason));
+            else if (selection != null)
+                Info("{=MP_ClanDevelopment_PlanBlocked}{RANK} Members passed. Deferred: {WHY}. Selected holding: {SITE}. No substitution. Tendency stays at 100.", selection, Label(reason), site);
+            else
+                Info("{=MP_ClanDevelopment_TraceWait}Deferred: {WHY}, adults/total={POP}, unique households={N}, outcomes={COUNTS}, site={SITE}", Label(reason), adults + "/" + total, seen.Count, Counts, site);
             waiting[id] = key;
             foreach (var detail in details) detail();
         });
@@ -159,6 +179,7 @@ namespace ModifiedPolitics.ClanDevelopment.Diagnostics
         {
             governors.AddRange(p.Moving.Where(h => h.GovernorOf != null));
             int age = Campaign.Current.Models.AgeModel.HeroComesOfAge;
+            Info("{=MP_ClanDevelopment_BranchReady}{RANK} Member and holding checks passed.", selection);
             Info("{=MP_ClanDevelopment_TraceStart}Creating {NEW}, root={ROOT}, founder={FOUNDER}, leader={LEADER}, heir={KEEP}, candidates={COUNTS}, holdings={FIEFS}, gift={SITE}, grant={GRANT}", p.Name, p.Root.Name, p.Founder.Name, p.Payer.Name, keep, Counts, p.Parent.Fiefs.Count, site, p.Gold);
             Info("{=MP_ClanDevelopment_TraceRoster}Adults={ADULTS}, minors={MINORS}, governors={GOV}, commanders={COMMAND}", Names(p.Moving.Where(h => h.Age >= age)), Names(p.Moving.Where(h => h.Age < age)),
                 string.Join(", ", governors.Select(h => h.Name + "/" + h.GovernorOf.Settlement.Name).DefaultIfEmpty("-")),

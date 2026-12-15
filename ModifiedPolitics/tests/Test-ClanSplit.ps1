@@ -2,10 +2,10 @@
 . "$PSScriptRoot/Test-ClanDevelopment.ps1"
 $model = T 'Models.ClanSplitSelectionModel'
 $relative = T 'Models.Relative'
-foreach ($case in @(@(9,12,4,5,$true),@(9,12,5,5,$false),@(10,14,5,7,$true),@(10,16,4,9,$false),@(8,12,3,4,$false))) {
+foreach ($case in @(@(9,12,1,3,$false),@(9,12,2,2,$false),@(9,12,2,3,$true),@(9,12,4,5,$true),@(9,12,5,5,$false),@(10,14,5,7,$true),@(10,16,4,9,$false),@(8,12,3,4,$false))) {
     Assert ($model.GetMethod('Balanced',$static).Invoke($null,$case[0..3]) -eq $case[4]) 'Population limits'
 }
-foreach ($case in @(@(0,0),@(1,0),@(900,200),@([int]::MaxValue,150000))) {
+foreach ($case in @(@(-100,0),@(0,0),@(1,0),@(900,200),@(675000,150000),@(675005,150000),@([int]::MaxValue,150000))) {
     Assert ($model.GetMethod('Grant',$static).Invoke($null,@($case[0],4,9)) -eq $case[1]) 'Grant'
 }
 $nodes=[Array]::CreateInstance($relative,12)
@@ -42,7 +42,7 @@ TestFamily $false
 SetFact 2 Spouse $null
 foreach ($block in 'MemberPrisoner','MemberBattle','ConflictingTravel') {
     SetFact 3 Block $block
-    TestFamily $false
+    TestFamily $true
 }
 SetFact 3 Block $null
 SetFact 1 Founder $false
@@ -197,3 +197,94 @@ $fresh=$textType::new('{=fresh}New')
 $null=InvokeNameCheck @($null,$textType::new(' '),$textType::new('Prefix {UNKNOWN}'),$textType::new('{=taken}Other'),$textType::new('{=different}Existing'),$fresh) @($existing) $false 6
 $null=InvokeNameCheck ((@($existing)*19)+@($fresh)) @($existing) $false 20
 'PASS missing bindings, distinct origins, token/display duplicates, last attempt and exhaustion'
+
+# A has 4 adults of 8, B has 2 of 5, and the seven remaining adults have no descendants.
+$nodes=[Array]::CreateInstance($relative,20)
+foreach ($i in 0..19) {
+    $nodes[$i]=[Activator]::CreateInstance($relative,$true)
+    SetFact $i Id ('r{0:D2}' -f $i)
+    SetFact $i Member $true
+    SetFact $i Adult ($i -notin 4,5,6,7,10,11,12)
+    SetFact $i Founder $true
+}
+foreach ($i in 1..7) { (ReadFact $nodes[$i] Parents).Add($nodes[0]) }
+foreach ($i in 9..12) { (ReadFact $nodes[$i] Parents).Add($nodes[8]) }
+$firstBlock=(T Services.ClanSplitPlanner).GetMethod('FirstBlock',$static)
+function AssertRanking([int]$root,[int]$blocked=-1) {
+    $params=@($nodes,$null,$null)
+    $winner=$model.GetMethod('Evaluate',$static).Invoke($null,$params)
+    Assert ((ReadFact $winner Root) -eq $nodes[$root]) "Wrong structural winner, expected $root"
+    $conflict=$firstBlock.Invoke($null,@($winner))
+    if ($blocked -lt 0) { Assert ($null -eq $conflict) 'Unexpected wait' }
+    else {
+        Assert ($conflict -eq $nodes[$blocked]) 'Planner selected a fallback or wrong blocker'
+        Assert ((ReadFact $conflict Block) -eq (ReadFact $nodes[$blocked] Block)) 'Wrong reason'
+        Assert ((Next 100 13 2) -eq 100) 'Blocked tendency'
+    }
+}
+AssertRanking 0
+foreach ($reason in 'MemberPrisoner','MemberBattle','ConflictingTravel') {
+    SetFact 0 Block $reason
+    AssertRanking 0 0
+}
+SetFact 2 Block 'MemberBattle'
+AssertRanking 0 0
+SetFact 8 Block 'MemberPrisoner'
+AssertRanking 0 0
+SetFact 0 Block $null
+AssertRanking 0 2
+SetFact 2 Block $null
+AssertRanking 0
+SetFact 8 Block $null
+foreach ($i in 1..3) { SetFact $i Adult $false }
+AssertRanking 8
+foreach ($i in 1..3) { SetFact $i Adult $true }
+SetFact 0 Protected $true
+AssertRanking 8
+SetFact 0 Protected $false
+(ReadFact $nodes[4] Parents).Add($nodes[19])
+AssertRanking 8
+[void](ReadFact $nodes[4] Parents).Remove($nodes[19])
+foreach ($i in 0..3) { SetFact $i Founder $false }
+AssertRanking 8
+foreach ($i in 0..3) { SetFact $i Founder $true }
+# Equal adult counts, then equal sizes, then reversed ordinal root IDs.
+SetFact 10 Adult $true
+SetFact 11 Adult $true
+SetFact 8 Id 'a'
+AssertRanking 0
+foreach ($i in 5..7) { (ReadFact $nodes[$i] Parents).Clear() }
+AssertRanking 8
+SetFact 8 Id 'z'
+AssertRanking 0
+'PASS 13/20 structural ranking, stable blockers, no fallback, release, population change, closure and tie breaks'
+
+$payment=$model.GetMethod('Payment',$static)
+foreach ($invalid in -1,150001) {
+    Reject { $payment.Invoke($null,@($invalid,300000)) }
+}
+foreach ($case in @(@(150000,200000,150000),@(120000,350,350),@(120000,0,0),@(120000,-1,0),@(0,500,0))) {
+    Assert ($payment.Invoke($null,$case[0..1]) -eq $case[2]) 'Live payment bounds'
+}
+$weekly=Get-Content "$module/ClanDevelopment/Behaviors/ClanDevelopmentBehavior.cs" -Raw
+Assert ($weekly -match '(?s)ClanSplitPlanner\.Build.*?if \(plan == null\)\s*\{\s*trace\.Wait[^;]+;\s*continue;\s*\}\s*_waiting.Remove\(id\);\s*if \(ClanSplitExecutor.Execute.*?\{\s*_splitTendencies.Remove\(id\);\s*_splitTendencies.Remove\(plan.Id\);') 'Weekly wait/reset control flow'
+$plannerSource=Get-Content "$module/ClanDevelopment/Services/ClanSplitPlanner.cs" -Raw
+Assert (([regex]::Matches($plannerSource,'ClanSplitSelectionModel\.Evaluate\(')).Count -eq 1 -and
+    $plannerSource -match '(?s)FirstBlock\(family\).*?reason = blocked.Block;\s*return null;.*?ChooseLand') 'No alternative after veto'
+'PASS payment validation, reduced balance, weekly wait and success-only reset source checks'
+# The existing household counter must also deduplicate structurally eligible groups.
+$eligibleGroup=[Array]::CreateInstance($relative,3)
+[Array]::Copy($nodes,$eligibleGroup,3)
+foreach ($rootIndex in 0,1) {
+    [void]$traceCandidate.Invoke($trace,@($null,$nodes[$rootIndex],$eligibleGroup,'Eligible',$nodes[0]))
+}
+Assert ($counts['Eligible'] -eq 1) 'Repeated eligible member set'
+$executorSource=Get-Content "$module/ClanDevelopment/Services/ClanSplitExecutor.cs" -Raw
+Assert ($executorSource -match '(?s)Payment\(p.Gold, before\).*?Clan\.CreateClan.*?before = p.Payer.Gold;.*?Payment\(p.Gold, before\).*?if \(amount > 0\) GiveGoldAction.ApplyBetweenCharacters.*?before - p.Payer.Gold != amount \|\| p.Founder.Gold - personal != amount') 'Payment order and balance checks'
+foreach ($entry in [regex]::Matches($diagnostics,'\{=(MP_ClanDevelopment_[^}]+)\}([^"\r\n]+)')) {
+    $row=$xml.base.strings.string | Where-Object id -eq $entry.Groups[1].Value
+    $expectedTokens=[regex]::Matches($entry.Groups[2].Value,'\{[A-Z_]+\}').Value | Sort-Object
+    $actualTokens=[regex]::Matches($row.text,'\{[A-Z_]+\}').Value | Sort-Object
+    Assert (($expectedTokens -join ',') -eq ($actualTokens -join ',')) "Placeholder counts: $($row.id)"
+}
+'PASS eligible household deduplication, payment source order and localization counts'
