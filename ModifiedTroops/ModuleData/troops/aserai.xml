@@ -2279,7 +2279,7 @@
 					id="Item.rough_tied_bracers" />
 				<equipment
 					slot="Cape"
-					id="Item.aserai_scale_shoulder_d" />
+					id="Item.AR_aserai_scale_shoulder_e" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="aserai_troop_civilian_template_t2"
@@ -2417,7 +2417,7 @@
 					id="Item.mail_cavalier_boots" />
 				<equipment
 					slot="Cape"
-					id="Item.aserai_scale_shoulder_e" />
+					id="Item.AR_aserai_scale_shoulder_e" />
 			</EquipmentRoster>
 			<EquipmentSet
 				id="aserai_troop_civilian_template_t3"

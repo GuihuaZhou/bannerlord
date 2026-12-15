@@ -146,5 +146,19 @@
     <string id="osa_ar_aserai_archer_helmet_h" text="南方贵族圆顶弓手盔"/>
     <string id="osa_tv_aserai_guard_helmet_f3" text="南方槽纹钢盔配覆面锁甲"/>
     <string id="osa_tv_aserai_lord_helmet_h" text="南方镀金具装骑兵盔"/>
+    <string id="osa_ar_imperial_shoulders_b" text="帝国皮衬札甲护肩"/>
+    <string id="osa_ba_empire_shoulders_a" text="帝国黄铜铆钉锁甲护肩"/>
+    <string id="osa_ba_empire_shoulders_b" text="帝国铁制铆钉锁甲护肩"/>
+    <string id="osa_tv_sturgia_shoulders_i" text="大型黄铜札甲护肩"/>
+    <string id="osa_tv_sturgia_shoulders_l" text="诺德札甲披肩"/>
+    <string id="osa_tv_sturgia_shoulders_m" text="钢制札甲披肩"/>
+    <string id="osa_ar_vlandia_shoulders_a" text="西方加固皮札甲护肩"/>
+    <string id="osa_ar_aserai_scale_shoulder_e" text="精饰长袖铁鳞护肩"/>
+    <string id="osa_dz_empire_helmet_j" text="帝国具装骑兵翎饰尖顶盔"/>
+    <string id="osa_ar_empire_scale_armor_c" text="帝国锁甲衬长身钢鳞甲"/>
+    <string id="osa_tv_empire_armor_m" text="帝国锁甲衬长身鳞甲"/>
+    <string id="osa_dz_empire_helmet_i" text="帝国具装骑兵羽饰尖顶盔"/>
+    <string id="osa_ar_aserai_helmet_q" text="达西翎饰锁甲脊盔"/>
+    <string id="osa_ar_vlandia_armor_u" text="西方网格板片覆鳞甲"/>
   </strings>
 </base>
