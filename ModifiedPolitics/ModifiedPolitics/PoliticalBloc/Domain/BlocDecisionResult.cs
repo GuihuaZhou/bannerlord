@@ -1,26 +1,25 @@
-// Weekly decision evidence only. Never persisted or reused for a later write.
+// One hypothetical change. References are weekly projections, never authorization or saved state.
 namespace ModifiedPolitics.PoliticalBloc.Domain
 {
     internal sealed class BlocDecisionResult
     {
-        internal string Reason, BenefitReason, Conflict;
-        internal int MemberCount, Stage, Relation, Raw, Compatibility, PairRelation;
-        internal double Applicant, Leader, Power, Fief, Office, Counter;
-        internal string Dominant, Path;
-        internal double IndependentFief, IndependentOffice, FiefNet, OfficeNet, JoinNet;
-        internal double ApplicantDemand, MemberDemand, MeanSupport, MeanFit;
-        internal double Marginal, AlignmentGain, Stability, FiefCost, OfficeCost, ConflictCost, RiskCost, LeaderNet;
-        internal double Opposition, Pressure, Viability, OfficeOverlap;
-        internal bool Scored, LeaderScored;
-        internal int? WorstMember;
-        internal bool Different;
-        internal string Status => Accepted ? "Accepted" : Reason.EndsWith("Unavailable", System.StringComparison.Ordinal) ? "Unavailable" : "Rejected";
-        internal bool Accepted => Reason == "AdmissionPassed";
+        public string Path, Applicant, Leader, Key, Reason, Detail, Conflict, Stage, MinimumId;
+        public int? Relation, Compatibility, Worst;
+        public bool RiskVeto, Scored;
+        public double? RiskRatio;
+        public double Gain, Delta, Minimum;
+        public int ApplicantRank, LeaderRank;
+        public BlocScenario Before, After;
+        public bool Accepted => Reason == "AdmissionPassed";
+        public bool Founding => Path != "Join";
+        public string Identity => string.Join("/", Path, Applicant, Leader, Key);
+        public int WorstRank => System.Math.Max(ApplicantRank, LeaderRank);
 
-        /// <summary>Preserves the last reached gate together with its inputs.</summary>
-        internal BlocDecisionResult Finish(string reason)
+        /// <summary>Return the gate reached without manufacturing unobserved scores.</summary>
+        internal BlocDecisionResult Finish(string reason, string detail = null)
         {
             Reason = reason;
+            Detail = detail;
             return this;
         }
     }

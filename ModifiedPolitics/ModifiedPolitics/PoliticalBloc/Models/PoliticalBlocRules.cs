@@ -10,12 +10,13 @@ namespace ModifiedPolitics.PoliticalBloc.Models
         internal const int MaxBlocCount = 4, Tier = 4, Influence = 1000;
         internal const int LeaderFloor = -60, MemberFloor = -80, Enemy = -40;
         internal const int DifferencePenalty = 15, LeaderCompatibility = 50, MemberCompatibility = 20;
-        internal const double Benefit = 20, Majority = .5;
+        internal const double JoinUtilityThreshold = 4.0, FounderLeaderUtilityThreshold = .25;
+        internal const double CooperationHalfSaturation = .10, MembershipCoordinationCost = .50;
+        internal const double LeaderGroupWeight = .20, UtilityEpsilon = 1e-9;
+        internal const double Majority = .5;
         internal const int MinimumMembershipWeeks = 4, UnprofitableWeeksBeforeExit = 2, RejoinCooldownWeeks = 4;
         internal const double MinimumPairPower = 10, MinimumPressure = .25;
-        internal const double StabilityWeight = .12, ConflictWeight = .25, FiefWeight = .25,
-            OfficeWeight = .15, CounterWeight = .5, ChallengeWeight = .15;
-        internal const double Risk = 1.5, Trusted = 40, Epsilon = 1e-9;
+        internal const double Risk = 1.5, Trusted = 40;
         internal const double High = 1, Medium = .6, Low = .3, VeryLow = .1;
     }
 

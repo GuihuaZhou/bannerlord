@@ -790,9 +790,27 @@
     <string id="MP_PB_Join" text="加入" />
     <string id="MP_PB_RejoinCooldown" text="退出冷却中" />
     <string id="MP_PB_Exit" text="[王国派系] {KINGDOM}的{CLAN}因连续收益不利退出{LEADER}领导的派系，第 {UNTIL} 周可重新参与。{STATE}" />
-    <string id="MP_PB_Dissolved" text="派系随之解散。" />
+    <string id="MP_PB_Dissolved" text="派系随之解散，另有 {COUNT} 个家族恢复独立。" />
     <string id="MP_PB_Cooldown" text="[王国派系] {KINGDOM}的{CLAN}仍在退出冷却期，剩余 {WEEKS} 周，暂不能创建或加入派系。" />
-    <string id="MP_PB_Retention" text="[王国派系] {KINGDOM}的{CLAN}于第 {DAY} 天加入{LEADER}领导的派系，连续不利 {STREAK} 周。{DETAIL}" />
+    <string id="MP_PB_Retention" text="[王国派系] {KINGDOM}的{CLAN}于第 {WEEK} 周加入{LEADER}领导的派系，连续不利 {STREAK} 周。{DETAIL}" />
     <string id="MP_PB_Net" text=" {PATH}，申请方净收益 {NET}，领袖净收益 {LEADERNET}，最强派系领袖 {TARGET}。" />
+    <string id="MP_PB_FounderLeaderPersonalLoss" text="创始领袖个人亏损" />
+    <string id="MP_PB_FounderLeaderUtilityInsufficient" text="创始领袖综合效用不足" />
+    <string id="MP_PB_LeaderPersonalLoss" text="领袖个人亏损" />
+    <string id="MP_PB_LeaderUtilityLoss" text="领袖综合效用为负" />
+    <string id="MP_PB_LeaderUtilityDecreased" text="领袖综合效用下降" />
+    <string id="MP_PB_IncumbentUtilityLoss" text="原成员加入后将亏损" />
+    <string id="MP_PB_PairDataUnavailable" text="双向关系数据不可用" />
+    <string id="MP_PB_PoliticalPartitionUnavailable" text="政治归属无法确认" />
+    <string id="MP_PB_RetentionStable" text="留存稳定" />
+    <string id="MP_PB_RetentionLoss" text="留存亏损" />
+    <string id="MP_PB_VoluntaryExit" text="自愿退出" />
+    <string id="MP_PB_FounderIneligible" text="创始资格不符" />
+    <string id="MP_PB_BlocInactive" text="派系已失效" />
+    <string id="MP_PB_RecheckRejected" text="提交前复核未通过" />
+    <string id="MP_PB_ReviewMismatch" text="留存预览与写入不一致" />
+    <string id="MP_PB_Record" text="[王国派系] {KINGDOM} 回放" />
+    <string id="MP_PB_Mismatch" text="[王国派系] {KINGDOM}的{CLAN}留存预览与实际结果不一致，已停止评估该派系。" />
+    <string id="MP_PB_Incomplete" text="[王国派系] {KINGDOM}第 {WEEK} 周数据不完整，停止后续评估，不写入未评估的亏损计数。{WHY}" />
   </strings>
 </base>

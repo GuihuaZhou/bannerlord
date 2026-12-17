@@ -9,6 +9,14 @@ using TaleWorlds.CampaignSystem;
 
 namespace ModifiedPolitics.PoliticalBloc.Services
 {
+    internal sealed class ReviewPreview
+    {
+        public string Id, Reason;
+        public bool CanReview, ShouldExit, Loss;
+        public int Previous, Next, LastWeek;
+        public double Age;
+    }
+
     internal sealed class PoliticalBlocService
     {
         private readonly List<PoliticalBlocRecord> _blocs;
@@ -80,18 +88,38 @@ namespace ModifiedPolitics.PoliticalBloc.Services
         internal CampaignTime Joined(PoliticalBlocRecord b, string id) =>
             _members.Single(m => m?.BlocId == b.BlocId && m.ClanId == id).JoinedAt;
 
-        /// <summary>Only consecutive observed losses count. Voluntary departure alone starts cooldown.
-        /// No callbacks occur between removing membership and recording the expiry.</summary>
+        /// <summary>Read only. A gap in observed weeks breaks the streak without rewriting unavailable weeks.</summary>
+        public ReviewPreview PreviewReview(PoliticalBlocRecord b, string id, double ageWeeks, bool loss)
+        {
+            var p = new ReviewPreview { Id = id, Age = ageWeeks, Loss = loss, Reason = "InvalidMembership" };
+            if (!Active.Contains(b) || double.IsNaN(ageWeeks) || double.IsInfinity(ageWeeks) || ageWeeks < 0) return p;
+            var row = _members.SingleOrDefault(m => m?.BlocId == b.BlocId && m.ClanId == id);
+            if (row == null) return p;
+            p.Previous = row.UnprofitableWeeks;
+            p.LastWeek = row.LastReviewedWeek;
+            if (row.LastReviewedWeek >= _week && (row.LastReviewedWeek != 0 || row.UnprofitableWeeks > 0))
+            {
+                p.Reason = "AlreadyReviewed";
+                return p;
+            }
+            p.CanReview = true;
+            int prior = p.LastWeek == _week - 1 ? Math.Max(0, p.Previous) : 0;
+            p.Next = loss ? Math.Min(prior, PoliticalBlocRules.UnprofitableWeeksBeforeExit - 1) + 1 : 0;
+            p.ShouldExit = BlocRetentionModel.ShouldExit(ageWeeks, p.Next);
+            p.Reason = loss ? "RetentionLoss" : "RetentionStable";
+            return p;
+        }
+
+        /// <summary>Recheck the preview before writing. Only the initiating clan receives the cooldown.</summary>
         internal bool Review(PoliticalBlocRecord b, string id, double ageWeeks, bool loss, out int streak)
         {
-            streak = 0;
-            if (!Active.Contains(b) || double.IsNaN(ageWeeks) || double.IsInfinity(ageWeeks) || ageWeeks < 0) return false;
-            var row = _members.SingleOrDefault(m => m?.BlocId == b.BlocId && m.ClanId == id);
-            if (row == null || row.LastReviewedWeek >= _week && (row.LastReviewedWeek != 0 || row.UnprofitableWeeks > 0)) return false;
-            int previous = row.LastReviewedWeek == _week - 1 ? Math.Max(0, row.UnprofitableWeeks) : 0;
-            streak = loss ? Math.Min(previous, PoliticalBlocRules.UnprofitableWeeksBeforeExit - 1) + 1 : 0;
-            if (!BlocRetentionModel.ShouldExit(ageWeeks, streak))
+            var p = PreviewReview(b, id, ageWeeks, loss);
+            streak = p.Next;
+            Rejection = null;
+            if (!p.CanReview) return Reject(p.Reason);
+            if (!p.ShouldExit)
             {
+                var row = _members.Single(m => m?.BlocId == b.BlocId && m.ClanId == id);
                 row.LastReviewedWeek = _week;
                 row.UnprofitableWeeks = streak;
                 return false;

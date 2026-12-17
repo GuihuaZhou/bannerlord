@@ -1,5 +1,7 @@
-// The applicant reads ordered clan gates. Admission consumes the same immutable pair observations.
+// Common admission and retention policy. Only compares projections from the same input snapshot.
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using ModifiedPolitics.PoliticalBloc.Domain;
 using static ModifiedPolitics.PoliticalBloc.Models.PoliticalBlocRules;
 
@@ -7,123 +9,141 @@ namespace ModifiedPolitics.PoliticalBloc.Models
 {
     internal static class BlocJoinWillingnessModel
     {
-        /// <summary>Native clash is a raw penalty, not a percentage.</summary>
+        /// <summary>Native clash may be negative. Clamp only the resulting compatibility.</summary>
         internal static int Score(int raw, bool different) =>
-            Math.Max(0, Math.Min(100, 100 - Math.Min(100, raw) - (different ? DifferencePenalty : 0)));
+            (int)Math.Max(0, Math.Min(100, 100L - Math.Min(100, raw) - (different ? DifferencePenalty : 0)));
 
-        /// <summary>Leader is first. Providers are invoked lazily so rejection cannot read later inputs.</summary>
-        internal static BlocDecisionResult Evaluate(string applicant, string[] members, Func<string,int> relation,
-            Func<string,Tuple<int,bool>> traits, Func<string,double> share, Func<string,int> holdings,
-            Func<BlocDecisionResult,bool> opportunities, bool retaining)
+        /// <summary>Use a transitive ordinal tie key without rounding threshold comparisons.</summary>
+        public static double Order(double value) => Math.Round(value / UtilityEpsilon);
+
+        /// <summary>Centralized personal, leader and incumbent thresholds shared by both founder paths.</summary>
+        public static string Admission(bool founding, double gain, double personal, double utility, double delta, double min)
         {
-            var d = new BlocDecisionResult { MemberCount = members.Length };
-            var relations = new int[members.Length];
-            for (int i = 0; i < members.Length; i++)
-            {
-                d.Stage = i == 0 ? 1 : 2;
-                d.Conflict = members[i];
-                d.PairRelation = relations[i] = relation(members[i]);
-                if (i == 0) d.Relation = d.PairRelation;
-                else d.WorstMember = Math.Min(d.WorstMember ?? int.MaxValue, d.PairRelation);
-                if (!retaining && d.PairRelation <= (i == 0 ? LeaderFloor : MemberFloor))
-                    return d.Finish(i == 0 ? "LeaderClanRelationTooLow" : "ExistingMemberRelationTooLow");
-            }
-            d.Stage = 3;
-            for (int i = 0; i < members.Length; i++)
-            {
-                var id = members[i];
-                d.Conflict = id;
-                d.PairRelation = relations[i];
-                var pair = traits(id);
-                if (pair == null) return d.Finish("TraitUnavailable");
-                int compatibility = Score(pair.Item1, pair.Item2);
-                d.MeanFit += compatibility / (100d * members.Length);
-                if (i != 0 && (retaining || compatibility >= MemberCompatibility)) continue;
-                d.Different = pair.Item2;
-                d.Raw = pair.Item1;
-                d.Compatibility = compatibility;
-                if (!retaining && d.Compatibility < (id == members[0] ? LeaderCompatibility : MemberCompatibility))
-                    return d.Finish(id == members[0] ? "PoliticalCompatibilityTooLow" : "SevereMemberCompatibilityConflict");
-            }
-            d.Conflict = null;
-            d.PairRelation = d.Relation;
-            d.Stage = 4;
-            double support = 0;
-            if (share == null) return d.Finish("PoliticalPowerSnapshotUnavailable");
-            double Read(string id)
-            {
-                try { return share(id); }
-                catch (System.Collections.Generic.KeyNotFoundException) { return double.NaN; }
-            }
-            d.Applicant = Read(applicant);
-            for (int i = 0; i < members.Length; i++)
-            {
-                double value = Read(members[i]);
-                if (!Finite(value) || value < 0) return d.Finish("PoliticalPowerSnapshotUnavailable");
-                d.MemberDemand += BlocBenefitModel.Demand(holdings(members[i]));
-                d.MeanSupport += BlocBenefitModel.Support(relations[i]) / members.Length;
-                if (i == 0) d.Leader = value;
-                d.Power += value;
-                support += value * BlocBenefitModel.Support(relations[i]);
-            }
-            if (d.Applicant < 0 || !Finite(d.Applicant) || !Finite(d.Power)) return d.Finish("PoliticalPowerSnapshotUnavailable");
-            d.Stage = 5;
-            d.ApplicantDemand = BlocBenefitModel.Demand(holdings(applicant));
-            d.Fief = BlocBenefitModel.Fief(d.Applicant, support, d.ApplicantDemand, d.MemberDemand);
-            d.IndependentFief = BlocBenefitModel.Fief(d.Applicant, 0, d.ApplicantDemand, 0);
-            if (!opportunities(d) || !Finite(d.Office) || !Finite(d.IndependentOffice) || !Finite(d.OfficeOverlap))
-                return d.Finish("OfficeUnavailable");
-            if (!Finite(d.Counter) || !Finite(d.Fief)) return d.Finish("PoliticalPowerSnapshotUnavailable");
-            d.Scored = true;
-            d.FiefNet = d.Fief - d.IndependentFief;
-            d.OfficeNet = d.Office - d.IndependentOffice;
-            d.JoinNet = Math.Max(d.Counter, Math.Max(d.FiefNet, d.OfficeNet));
-            if (d.JoinNet < Benefit) return d.Finish("NoExpectedBenefit");
-            d.BenefitReason = d.JoinNet == d.Counter ? "CounterBlocAlignmentPassed" :
-                d.JoinNet == d.FiefNet ? "FiefOpportunityPassed" : "OfficeOpportunityPassed";
-            d.Stage = 6;
-            return d.Finish(d.BenefitReason);
+            if (gain + UtilityEpsilon < JoinUtilityThreshold) return "NoExpectedBenefit";
+            if (personal < -UtilityEpsilon) return founding ? "FounderLeaderPersonalLoss" : "LeaderPersonalLoss";
+            if (founding) return utility + UtilityEpsilon < FounderLeaderUtilityThreshold ?
+                "FounderLeaderUtilityInsufficient" : "AdmissionPassed";
+            if (utility < -UtilityEpsilon) return "LeaderUtilityLoss";
+            if (delta < -UtilityEpsilon) return "LeaderUtilityDecreased";
+            return min < -UtilityEpsilon ? "IncumbentUtilityLoss" : "AdmissionPassed";
         }
 
-        private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
-    }
-
-    internal static class BlocAdmissionWillingnessModel
-    {
-        /// <summary>Compare effective marginal leverage against dilution of current opportunities.
-        /// All members contribute to cohesion. An untrusted leadership challenge remains a hard veto.</summary>
-        internal static BlocDecisionResult Evaluate(BlocDecisionResult d)
+        /// <summary>Check role eligibility before constructing a new partition. Ineligible risk pairs are
+        /// never committed. A separate pure projection is available for retrospective fixture comparisons.</summary>
+        public static BlocDecisionResult Evaluate(BlocInputs x, BlocScenario before, string path,
+            string applicant, string leader, string key)
         {
-            if (d.BenefitReason == null) return d;
-            d.LeaderScored = true;
-            double current = BlocBenefitModel.Diminishing(d.Power / 100);
-            double projected = BlocBenefitModel.Diminishing((d.Power + d.Applicant * d.MeanSupport) / 100);
-            double cohesion = d.MeanFit * d.MeanSupport;
-            double ratio = d.Applicant / Math.Max(Epsilon, d.Leader);
-            d.Marginal = 100 * (projected - current);
-            d.AlignmentGain = CounterWeight * d.Counter * d.Applicant / Math.Max(Epsilon, d.Power + d.Applicant);
-            d.Stability = StabilityWeight * 100 * cohesion;
-            d.FiefCost = FiefWeight * 100 * current * d.ApplicantDemand / (d.ApplicantDemand + d.MemberDemand);
-            d.OfficeCost = OfficeWeight * current * d.OfficeOverlap;
-            d.ConflictCost = ConflictWeight * 100 * (1 - d.MeanFit + d.MeanFit * Math.Max(0, 1 - 2 * d.MeanSupport));
-            d.RiskCost = ChallengeWeight * 100 * Math.Min(1, ratio / Risk) * (1 - BlocBenefitModel.Support(d.Relation));
-            d.LeaderNet = d.Marginal + d.AlignmentGain + d.Stability - d.FiefCost - d.OfficeCost - d.ConflictCost - d.RiskCost;
-            d.Stage = 6;
-            if (ratio >= Risk && d.Relation < Trusted) return d.Finish("LeadershipRiskTooHigh");
-            if (d.LeaderNet < 0) return d.Finish("AdmissionRejected");
-            d.Stage = 7;
-            return d.Finish("AdmissionPassed");
+            var d = new BlocDecisionResult { Before = before, Path = path, Applicant = applicant,
+                Leader = leader, Key = key, Stage = "Eligibility" };
+            if (before.Error != null) return d.Finish(before.Error.Split(':')[0], before.Error);
+            if (applicant == leader || !x.Clans.ContainsKey(applicant) || !x.Clans.ContainsKey(leader))
+                return d.Finish("ApplicantNotEligible");
+            if (x.Player == applicant || x.Player == leader) return d.Finish("PlayerClan");
+            var a = x.Clans[applicant];
+            var l = x.Clans[leader];
+            if (a.Cooldown > 0 || d.Founding && l.Cooldown > 0) return d.Finish("RejoinCooldown");
+            if (before.Rosters.Any(r => r.Members.Contains(applicant) || d.Founding && r.Members.Contains(leader)))
+                return d.Finish("AlreadyMember");
+            bool counter = path == "CounterFounding";
+            if (d.Founding)
+            {
+                if (before.Groups.Count >= MaxBlocCount) return d.Finish("BlocLimitReached");
+                if (counter == l.Founder || path != "Founding" && !counter) return d.Finish("FounderIneligible");
+                if (counter && (before.Dominant == null || before.Pressure + UtilityEpsilon < MinimumPressure))
+                    return d.Finish("CounterFoundingInsufficient", "Pressure");
+                if (counter && a.Share + l.Share + UtilityEpsilon < MinimumPairPower / 100d)
+                    return d.Finish("CounterFoundingInsufficient", "PairPower");
+            }
+            else if (!before.Groups.TryGetValue(key, out var existing) || existing.Roster.Leader != leader)
+                return d.Finish("BlocInactive");
+            var members = d.Founding ? new[] { leader } : before.Groups[key].Roster.Members;
+            d.Stage = "Relation";
+            var pair = x.Pairs[(applicant,leader)];
+            d.Relation = pair.Relation;
+            foreach (var m in members)
+            {
+                int r = x.Pairs[(applicant,m)].Relation;
+                if (m != leader) d.Worst = Math.Min(d.Worst ?? int.MaxValue, r);
+                if (r > (m == leader ? LeaderFloor : MemberFloor)) continue;
+                d.Conflict = m;
+                return d.Finish(m == leader ? "LeaderClanRelationTooLow" : "ExistingMemberRelationTooLow");
+            }
+            if (d.Founding && x.Pairs[(leader,applicant)].Relation <= LeaderFloor)
+                return d.Finish("LeaderClanRelationTooLow", "Reverse");
+            d.Stage = "Compatibility";
+            d.Compatibility = pair.Fit;
+            foreach (var m in members)
+            {
+                if (x.Pairs[(applicant,m)].Fit >= (m == leader ? LeaderCompatibility : MemberCompatibility)) continue;
+                d.Conflict = m;
+                return d.Finish(m == leader ? "PoliticalCompatibilityTooLow" : "SevereMemberCompatibilityConflict");
+            }
+            if (d.Founding && x.Pairs[(leader,applicant)].Fit < LeaderCompatibility)
+                return d.Finish("PoliticalCompatibilityTooLow", "Reverse");
+            d.Stage = "Leadership";
+            if (l.Share > UtilityEpsilon) d.RiskRatio = a.Share / l.Share;
+            else if (d.Founding && a.Share <= UtilityEpsilon) return d.Finish("NoExpectedBenefit", "ZeroPower");
+            d.RiskVeto = (d.RiskRatio.HasValue ? d.RiskRatio.Value + UtilityEpsilon >= Risk : a.Share > UtilityEpsilon)
+                && pair.Relation < Trusted;
+            if (d.RiskVeto) return d.Finish("LeadershipRiskTooHigh");
+            if (counter && x.Cooperation(applicant,leader) <= 0)
+                return d.Finish("CounterFoundingInsufficient", "NoCooperation");
+
+            d.Stage = "Utility";
+            d.After = Project(x, before, key, leader, applicant);
+            if (d.After.Error != null) return d.Finish(d.After.Error.Split(':')[0], d.After.Error);
+            var after = d.After;
+            d.Scored = true;
+            d.Gain = after.Values[applicant].G - before.Values[applicant].G;
+            d.Delta = after.Groups[key].L - (d.Founding ? 0 : before.Groups[key].L);
+            d.MinimumId = members.OrderBy(id => after.Values[id].G).ThenBy(id => id, StringComparer.Ordinal).First();
+            d.Minimum = after.Values[d.MinimumId].G;
+            if (counter && before.Dominant != after.Dominant)
+                return d.Finish("CounterFoundingInsufficient", "DominantChanged");
+            if (counter && (after.Values[leader].Counter <= 0 || after.Values[applicant].Counter <= 0))
+                return d.Finish("CounterFoundingInsufficient", "NoSharedOpponent");
+            return d.Finish(Admission(d.Founding, d.Gain, after.Values[leader].G, after.Groups[key].L, d.Delta, d.Minimum));
+        }
+
+        /// <summary>Leave original records, sequence and every other political unit untouched.</summary>
+        public static BlocScenario Project(BlocInputs x, BlocScenario before, string key, string leader, string applicant)
+        {
+            var rows = before.Rosters.Where(b => b.Key != key).ToList();
+            string[] roster = before.Groups.TryGetValue(key, out var old) ? old.Roster.Members : new[] { leader };
+            rows.Add(new BlocRoster(key, leader, roster.Concat(new[] { applicant }).ToArray()));
+            return BlocScenarioModel.Evaluate(x, rows.ToArray());
+        }
+
+        /// <summary>Each free role ranks all viable options. Minimize worst rank to break cycles.</summary>
+        public static BlocDecisionResult Select(BlocInputs x, BlocDecisionResult[] choices)
+        {
+            var passed = choices.Where(d => d.Accepted).ToArray();
+            foreach (var id in x.Clans.Keys)
+            {
+                int rank = 0;
+                foreach (var d in passed.Where(v => v.Applicant == id || v.Founding && v.Leader == id)
+                    .OrderByDescending(v => Order(v.Applicant == id ? v.Gain : v.Delta))
+                    .ThenByDescending(v => x.Pairs[(id, v.Applicant == id ? v.Leader : v.Applicant)].Relation)
+                    .ThenByDescending(v => x.Pairs[(id, v.Applicant == id ? v.Leader : v.Applicant)].Fit)
+                    .ThenBy(v => v.Identity, StringComparer.Ordinal))
+                {
+                    if (id == d.Applicant) d.ApplicantRank = ++rank;
+                    else d.LeaderRank = ++rank;
+                }
+            }
+            return passed.OrderBy(d => d.WorstRank).ThenByDescending(d => Order(d.Gain))
+                .ThenByDescending(d => Order(d.Delta)).ThenByDescending(d => d.Relation)
+                .ThenByDescending(d => d.Compatibility).ThenBy(d => d.Identity, StringComparer.Ordinal).FirstOrDefault();
         }
     }
 
     internal static class BlocRetentionModel
     {
-        /// <summary>Compare best available opportunities, since a zero counter baseline masks losses in JoinNet.</summary>
-        internal static bool Unprofitable(double fief, double office, double independentFief,
-            double independentOffice, double counter) =>
-            counter < Benefit && Math.Max(fief, office) < Math.Max(independentFief, independentOffice);
+        /// <summary>Only strictly negative utility erodes membership. Leaders keep their true group role.</summary>
+        public static bool Loss(double personal, bool leader, double utility) =>
+            personal < -UtilityEpsilon || leader && utility < -UtilityEpsilon;
 
-        /// <summary>Use actual elapsed campaign time, not the number of callbacks since loading.</summary>
+        /// <summary>Use elapsed campaign weeks and consecutive observed losses.</summary>
         internal static bool ShouldExit(double weeks, int streak) =>
             weeks >= MinimumMembershipWeeks && streak >= UnprofitableWeeksBeforeExit;
     }

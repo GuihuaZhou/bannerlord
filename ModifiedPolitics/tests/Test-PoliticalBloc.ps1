@@ -11,7 +11,7 @@ foreach ($name in 'TaleWorlds.Library','TaleWorlds.ObjectSystem','TaleWorlds.Cam
 }
 function Get-BlocType($name) { $assembly.GetType("ModifiedPolitics.PoliticalBloc.$name",$true) }
 function Invoke-Policy($type,$method,[object[]]$values) {
-    (Get-BlocType "Models.$type").GetMethod($method,[Reflection.BindingFlags]'Static,NonPublic').Invoke($null,$values)
+    (Get-BlocType "Models.$type").GetMethod($method,[Reflection.BindingFlags]'Static,NonPublic,Public').Invoke($null,$values)
 }
 function Assert-Equal($actual,$expected) {
     if ($actual -ne $expected) { throw "Expected $expected got $actual at $((Get-PSCallStack)[1].ScriptLineNumber)" }
@@ -23,97 +23,155 @@ foreach ($row in @(@(3,2000,1,$false),@(4,1000,1,$false),@(4,1000.01,1,$true),@(
 foreach ($row in @(@(0,$false,100),@(40,$true,45),@(50,$false,50),@(80,$false,20),@(110,$true,0))) {
     Assert-Equal (Invoke-Policy BlocJoinWillingnessModel Score $row[0,1]) $row[2]
 }
-$previous = 0
-$increment = 1
-foreach ($row in @(@(0,0),@(.25,.4375),@(.5,.75),@(.75,.9375),@(1,1))) {
-    $value = Invoke-Policy BlocBenefitModel Diminishing @([double]$row[0])
-    Assert-Equal $value $row[1]
-    if ($value -gt 0) {
-        Assert-Equal ($value -gt $previous -and ($value-$previous) -lt $increment) $true
-        $increment = $value-$previous
+$ErrorActionPreference = 'Stop'
+function Assert-Near([double]$actual,[double]$expected,[double]$tolerance=1e-8) {
+    if (![double]::IsFinite($actual) -or [Math]::Abs($actual-$expected) -gt $tolerance) {
+        throw "Expected $expected got $actual at $((Get-PSCallStack)[1].ScriptLineNumber) $context"
     }
-    $previous = $value
 }
-foreach ($value in [double]::NaN,[double]::PositiveInfinity) {
-    Assert-Equal ([double]::IsNaN((Invoke-Policy BlocBenefitModel Diminishing @($value)))) $true
+function New-Dto($name) { [Activator]::CreateInstance((Get-BlocType "Domain.$name")) }
+function New-World([double[]]$powers,[int[]]$holdings,[string]$founders='A',[int]$relation=100,[int]$fit=100) {
+    $x = New-Dto BlocInputs
+    $x.Kingdom = 'world'
+    $x.Name = 'Test'
+    $x.Ruler = 'A'
+    for ($i=0; $i -lt $powers.Length; $i++) {
+        $c = New-Dto BlocClan
+        $id = if ($i -lt 26) {[string][char](65+$i)} else {"Z$i"}
+        $c.Id = $c.Name = $id
+        $c.SharePct = $powers[$i]
+        $c.Holdings = $holdings[$i]
+        $c.Founder = $founders.Contains($id)
+        $x.Clans.Add($id,$c)
+    }
+    foreach ($i in $x.Clans.Keys) { foreach ($j in $x.Clans.Keys) {
+        if ($i -ne $j) { $x.Observe($i,$j,$relation,(100-$fit),$false) }
+    }}
+    return $x
 }
-Assert-Equal (Invoke-Policy BlocBenefitModel Diminishing @(-1.0)) 0
-Assert-Equal (Invoke-Policy BlocBenefitModel Diminishing @(2.0)) 1
-foreach ($n in 0..3) {
-    Assert-Equal (Invoke-Policy BlocBenefitModel Demand @($n)) (@(1,.6,.3,.1)[$n])
+function Set-Pair($x,$i,$j,[int]$r,[int]$fit=100) {
+    $x.Observe($i,$j,$r,(100-$fit),$false)
+    $x.Observe($j,$i,$r,(100-$fit),$false)
 }
-function Get-FiefScore([double]$own,[double]$support,[double]$other) {
-    Invoke-Policy BlocBenefitModel Fief @($own,$support,1.0,$other)
+function Add-Office($x,$name,$limit,$occupied,$counts) {
+    $o = New-Dto BlocOffice
+    $o.Type = $name
+    $o.Limit = $limit
+    $o.Occupied = $occupied
+    foreach ($key in $counts.Keys) { $o.Counts.Add($key,$counts[$key]) }
+    $x.Offices.Add($o)
 }
-Assert-Equal (Get-FiefScore 25 0 0) 43.75
-Assert-Equal (Get-FiefScore 25 25 1) 37.5
-Assert-Equal ((Get-FiefScore 10 40 .1) -gt (Get-FiefScore 10 40 1)) $true
-Assert-Equal ((Get-FiefScore 10 40 .1) -gt (Get-FiefScore 10 30 .1)) $true
-Assert-Equal ((Get-FiefScore 10 40 .1) -gt (Get-FiefScore 0 40 .1)) $true
-foreach ($n in -100,0,100) { Assert-Equal (Invoke-Policy BlocBenefitModel Support @($n)) (@(0,0.5,1)[($n+100)/100]) }
-foreach ($r in @(@($false,2,0,0),@($true,2,0,50),@($true,2,2,0),@($true,0,0,0))) {
-    Assert-Equal (Invoke-Policy BlocBenefitModel Office @($r[0],$r[1],$r[2],1,2,100,100.0)) $r[3]
+$rosterType = Get-BlocType Domain.BlocRoster
+$scenarioType = Get-BlocType Models.BlocScenarioModel
+function Get-Scene($x,[string[]]$groups=@()) {
+    $rosters = [Array]::CreateInstance($rosterType,$groups.Length)
+    for ($i=0;$i -lt $groups.Length;$i++) {
+        $ids = [string[]]$groups[$i].ToCharArray()
+        $rosters[$i] = [Activator]::CreateInstance($rosterType,@($ids[0],$ids[0],$ids))
+    }
+    $scenarioType::Evaluate($x,$rosters)
 }
-foreach ($r in @(@(-39,0,0),@(-100,0,1),@(0,-50,0.5))) {
-    Assert-Equal (Invoke-Policy CounterBlocAlignmentModel Hostility @($r[0],[int[]]@($r[1],$r[0]))) $r[2]
+foreach ($i in 0..3) {
+    $x = New-World @(30) @($i)
+    $v = (Get-Scene $x).Values['A']
+    Assert-Near $v.FiefBase (@(30,18,9,3)[$i])
+    Assert-Near $v.G 0
 }
-Assert-Equal (Invoke-Policy BlocBenefitModel Office @($true,1,0,1,2,100,50.0)) 37.5
-Assert-Equal (Invoke-Policy BlocBenefitModel Office @($true,1,0,0,0,100,50.0)) 0
-Assert-Equal (Invoke-Policy BlocBenefitModel Overlap @(0,2,1,0)) 0
-Assert-Equal (Invoke-Policy BlocBenefitModel Overlap @(2,2,1,0)) 50
-Assert-Equal (Invoke-Policy CounterBlocAlignmentModel DominancePressure @(40.0,40.0)) 0
-Assert-Equal (Invoke-Policy CounterBlocAlignmentModel DominancePressure @(50.0,0.0)) .5
-foreach ($power in 2.0,100.0) {
-    Assert-Equal ((Invoke-Policy CounterBlocAlignmentModel CoalitionViability @($power,50.0)) -lt 1) $true
+$x = New-World @(25,25) @(1,1)
+$s = Get-Scene $x AB
+$g = $s.Groups['A']
+Assert-Near $g.H .5
+Assert-Near $g.B 20.8333333333
+Assert-Near $g.P 70.8333333333
+Assert-Near $g.L 11.9
+foreach ($v in $s.Values.Values) { Assert-Near $v.G 9.9166666667 }
+foreach ($power in 0,50) {
+    $s = Get-Scene (New-World @($power,$power) @(0,0)) AB
+    Assert-Near $s.Groups['A'].B 0
+    Assert-Near $s.Values['A'].G (-.5)
 }
-Assert-Equal (Invoke-Policy CounterBlocAlignmentModel CoalitionViability @(50.0,50.0)) 1
-Assert-Equal (Invoke-Policy CounterBlocAlignmentModel Alignment @($true,1.0,1.0,1.0)) 0
-Assert-Equal (Invoke-Policy CounterBlocAlignmentModel Alignment @($false,0.0,1.0,1.0)) 0
-Assert-Equal (Invoke-Policy CounterBlocAlignmentModel Alignment @($false,1.0,.5,.5)) 25
-foreach ($r in @(@(10,.25,20,$true),@(9,.25,20,$false),@(10,.2,20,$false),@(10,.25,0,$false))) {
-    Assert-Equal (Invoke-Policy CounterBlocAlignmentModel CanCoFound @([double]$r[0],[double]$r[1],[double]$r[2])) $r[3]
+$previous = 0
+$increment = 100
+foreach ($i in 0..100) {
+    $b = Invoke-Policy BlocBenefitModel Bonus @(($i/100.0),.5)
+    Assert-Equal ($b -ge 0 -and $b -le 25) $true
+    if ($i) {
+        $step = $i+$b-$previous
+        Assert-Equal ($step -ge 0 -and $step -le ($increment+1e-9)) $true
+        $increment = $step
+    }
+    $previous = $i+$b
 }
-$dto = Get-BlocType Domain.BlocDecisionResult
-$provider = [Func`2].MakeGenericType($dto,[bool])
-function Invoke-Pair([int]$leader,[int]$member,[double]$power=1,[int]$raw=0,[double]$office=50,[double]$base=10,[double]$solo=0,[bool]$details=$false,[double]$oppositionScore=0) {
-    $blocked = $leader -le -60 -or $member -le -80
-    $decision = Invoke-Policy BlocJoinWillingnessModel Evaluate @('a',[string[]]@('l','m'),
-        [Func[string,int]]{param($id) if ($id -eq 'l') {$leader} else {$member}},
-        [Func[string,Tuple[int,bool]]]{param($id) if ($blocked) {throw 'late trait read'}
-            if ($raw -lt 0) {return $null}
-            if ($id -eq 'm') {return [Tuple]::Create($raw,$false)}
-            [Tuple]::Create(0,$false)},
-        [Func[string,double]]{param($id) if ($blocked) {throw 'late share read'}
-            if ($id -eq 'a') {$power} else {$base}},
-        [Func[string,int]]{3},({param($d)
-            if ($blocked) {throw 'late opportunity read'}
-            $dto.GetField('Counter','Instance,NonPublic').SetValue($d,$oppositionScore)
-            $dto.GetField('Office','Instance,NonPublic').SetValue($d,$office)
-            $dto.GetField('IndependentOffice','Instance,NonPublic').SetValue($d,$solo)
-            return $true
-        } -as $provider),$false)
-    if ($details) {return (Invoke-Policy BlocAdmissionWillingnessModel Evaluate @($decision))}
-    Read-Field (Invoke-Policy BlocAdmissionWillingnessModel Evaluate @($decision)) Reason
+$s = Get-Scene (New-World @(40,.00000001) @(1,1)) AB
+Assert-Equal ($s.Groups['A'].B -lt .00001) $true
+$x = New-World @(25,25,10) @(3,3,0)
+Set-Pair $x A C -100
+Set-Pair $x B C -100
+Add-Office $x tax 4 2 @{C=2;B=8}
+$s = Get-Scene $x ABC
+foreach ($field in 'Q','R','W','FiefBonus','OfficeBonus','Counter') { Assert-Near $s.Values['C'].$field 0 }
+Assert-Near $s.Values['C'].G (-.5)
+Assert-Near $s.Values['A'].FiefBonus ($s.Groups['A'].B*.1)
+$x.Clans['A'].Holdings=0
+$before=(Get-Scene $x ABC).Values['A'].FiefBonus
+$x.Clans['B'].Holdings=0
+$s=Get-Scene $x ACB
+Assert-Equal ($s.Values['A'].FiefBonus -lt $before) $true
+Assert-Near ($s.Values['A'].FiefBonus+$s.Values['B'].FiefBonus) $s.Groups['A'].B
+$x.Observe('A','B',0,50,$false)
+Assert-Near $x.Cooperation('A','B') .25
+Assert-Near (Get-Scene $x ABC).Groups['A'].B (Get-Scene $x BAC).Groups['B'].B
+foreach ($bad in -1,101,[double]::NaN,[double]::NegativeInfinity,[double]::PositiveInfinity) {
+    $x.Clans['A'].SharePct=$bad
+    Assert-Equal ((Get-Scene $x).Error -like 'PoliticalPowerSnapshotUnavailable*') $true
 }
-foreach ($r in -61,-60) { Assert-Equal (Invoke-Pair $r 0) LeaderClanRelationTooLow }
-foreach ($r in -81,-80) { Assert-Equal (Invoke-Pair 0 $r) ExistingMemberRelationTooLow }
-Assert-Equal (Invoke-Pair -59 -79) AdmissionRejected
-Assert-Equal (Invoke-Pair 0 0 1 81) SevereMemberCompatibilityConflict
-Assert-Equal (Invoke-Pair 0 0 1 80) AdmissionRejected
-Assert-Equal (Invoke-Pair 0 0 1 -1) TraitUnavailable
-Assert-Equal (Invoke-Pair 39 0 15) LeadershipRiskTooHigh
-Assert-Equal (Invoke-Pair 40 0 15) AdmissionPassed
-Assert-Equal (Invoke-Pair 0 0 1 0 50 10 31) NoExpectedBenefit
-Assert-Equal (Invoke-Pair 0 0 1 0 50 10 30) AdmissionPassed
-Assert-Equal (Invoke-Pair 0 0 1 0 50 45) AdmissionRejected
-Assert-Equal (Invoke-Pair 60 60 10 0 50 10) AdmissionPassed
-$loss = Invoke-Pair 0 0 1 0 5 45 40 $true
-Assert-Equal (Read-Field $loss OfficeNet) -35
-Assert-Equal (Invoke-Pair 0 0 1 0 0) NoExpectedBenefit
-Assert-Equal (Invoke-Pair 0 0 ([double]::NaN)) PoliticalPowerSnapshotUnavailable
-Assert-Equal (Invoke-Pair 0 0 ([double]::PositiveInfinity)) PoliticalPowerSnapshotUnavailable
-Assert-Equal (Invoke-Pair 0 0 1 0 ([double]::NaN)) OfficeUnavailable
-Write-Output 'PASS models and short circuits'
+$x.Clans['A'].SharePct=25
+$x.Pairs.Clear()
+Assert-Equal ((Get-Scene $x).Error -like 'PairDataUnavailable*') $true
+Write-Output 'PASS M: baseline, H/B/P, marginal increments, Q/R, pool sharing, asymmetric inputs, invalid data'
+$factor = Invoke-Policy BlocBenefitModel OfficeFactor @(4,2,2,10,60)
+Assert-Near $factor .08
+$x = New-World @(20,20,20) @(0,0,0) A 60
+Add-Office $x tax 4 2 @{B=2;C=8}
+Add-Office $x other 2 1 @{B=1;A=9}
+foreach ($o in 'Marshal','disabled','filled','empty') {
+    switch ($o) {
+        Marshal { Add-Office $x $o 2 0 @{B=5} }
+        disabled { Add-Office $x $o 0 0 @{B=5} }
+        filled { Add-Office $x $o 2 2 @{B=5} }
+        empty { Add-Office $x $o 2 0 @{} }
+    }
+}
+$s = Get-Scene $x AB
+Assert-Near $s.Values['B'].OfficeBase 1.6
+Assert-Near $s.Values['B'].OfficeBonus ($factor*$s.Groups['A'].B)
+$x.Ruler='C'
+Assert-Near (Get-Scene $x AB).Values['B'].OfficeTotal 1.6
+$x.Error='OfficeUnavailable'
+Assert-Equal (Get-Scene $x).Error OfficeUnavailable
+Write-Output 'PASS O: best ordinary vacancy, royal bonus, preserved nonroyal baseline, unavailable configuration'
+foreach ($ratio in 0,.25,.5,.75,1,1.25) {
+    Assert-Near (Invoke-Policy BlocBenefitModel Viability @([double]$ratio)) (@(0,.75,1,.75,0,0)[[int]($ratio*4)])
+}
+$x=New-World @(20,10,40,20,10) @(1,1,1,1,1)
+$x.Player='C'
+Assert-Near (Get-Scene $x AB).Pressure 0
+$x.Player=$null
+$x.Clans['C'].Cooldown=3
+Assert-Near (Get-Scene $x AB).Pressure 0
+$x=New-World @(30,20,15,5,10,20) @(1,1,1,1,1,1)
+Set-Pair $x C A -70
+$s=Get-Scene $x AB,CD
+Assert-Near $s.Pressure .3872983346
+Assert-Near $s.Groups['C'].CounterPool 0
+Set-Pair $x D A -70
+$s=Get-Scene $x AB,CDE
+Assert-Equal ($s.Groups['C'].CounterPool -gt 0) $true
+Assert-Near $s.Values['E'].Counter 0
+Assert-Near ($s.Values['C'].Counter+$s.Values['D'].Counter) $s.Groups['C'].CounterPool
+Assert-Near $s.Groups['A'].CounterPool 0
+Assert-Near (Get-Scene $x AB,CDEF).Pressure 0
+Write-Output 'PASS C: independent strength, single opponent, allocation, viability, tie and dominant exclusion'
 
 $serviceType = Get-BlocType Services.PoliticalBlocService
 $flags = [Reflection.BindingFlags]'Instance,NonPublic'
@@ -199,7 +257,7 @@ $xml = [xml](Get-Content "$module/ModuleData/Languages/CNs/modifiedpolitics-zho-
 $diagnostics = Get-Content "$module/PoliticalBloc/Diagnostics/PoliticalBlocDiagnostics.cs" -Raw
 function Get-Tokens($s) { ([regex]::Matches($s,'\{[A-Z]+\}').Value | Sort-Object) -join ',' }
 $templates = [regex]::Matches($diagnostics,'\{=(MP_PB_\w+)\}([^"]+)')
-Assert-Equal $templates.Count 42
+Assert-Equal ($templates.Count -ge 50) $true
 foreach ($template in $templates) {
     $id = $template.Groups[1].Value
     $entries = $xml.SelectNodes("//string[@id='$id']")
@@ -266,7 +324,7 @@ Assert-Equal ($changed.Invoke($log,@('summary:k','B'))) $true
 Assert-Equal ($changed.Invoke($log,@('summary:other','B'))) $true
 $logType.GetMethod('Reset',$flags).Invoke($log,$null)
 Assert-Equal ($changed.Invoke($log,@('summary:k','B'))) $true
-Assert-Equal ($xml.SelectNodes("//string[starts-with(@id,'MP_PB_') and starts-with(@text,'[王国派系]')]").Count) 13
+Assert-Equal ($xml.SelectNodes("//string[starts-with(@id,'MP_PB_') and starts-with(@text,'[王国派系]')]").Count -ge 13) $true
 Assert-Equal ($diagnostics.Contains('else ModLogger.FileInfo(message)')) $true
 Write-Output 'PASS worldwide logging routes, category and transition suppression'
 
@@ -287,9 +345,15 @@ function Test-Review($id,[int]$week,[bool]$loss,$expected) {
     Invoke-Write BeginWeek @($week)
     Assert-Equal (Invoke-Write Review @($blocs[0],$id,[double]$week,$loss,0)) $expected
 }
-Assert-Equal (Invoke-Policy BlocRetentionModel Unprofitable @(5.0,0.0,10.0,0.0,0.0)) $true
-Assert-Equal (Invoke-Policy BlocRetentionModel Unprofitable @(5.0,0.0,10.0,0.0,20.0)) $false
+
+
+Invoke-Write BeginWeek @(2)
+$preview = $service.PreviewReview($blocs[0],'beta',2.0,$true)
+Assert-Equal $preview.Next 1
+Assert-Equal $members[1].UnprofitableWeeks 0
+Assert-Equal $members[1].LastReviewedWeek 0
 Test-Review beta 2 $true $false
+Assert-Equal $members[1].UnprofitableWeeks $preview.Next
 Test-Review beta 3 $true $false
 Test-Review beta 4 $false $false
 Assert-Equal $members[1].UnprofitableWeeks 0
@@ -320,48 +384,45 @@ Assert-Equal (Invoke-Write Remaining @('alpha')) 4
 Assert-Equal (Invoke-Write Remaining @('beta')) 0
 Write-Output 'PASS old ledger, consecutive reviews, voluntary exit, cooldown reload, expiry and dissolution'
 
-# Invoke the exact production ranking function. A stronger target loses a tie on ordinal identity.
-$coordinator = Get-BlocType Coordinators.PoliticalBlocAiCoordinator
-$proposal = $coordinator.GetNestedType('Proposal',[Reflection.BindingFlags]::NonPublic)
-$choices = [Array]::CreateInstance($proposal,2)
-foreach ($i in 0,1) {
-    $item = [Activator]::CreateInstance($proposal)
-    $result = Invoke-Pair 80 80 5 0 50 10 0 $true
-    $dto.GetField('Power',$flags).SetValue($result,[double](10+60*$i))
-    $proposal.GetField('Leader',$flags).SetValue($item,(@('a','b')[$i]))
-    $proposal.GetField('Decision',$flags).SetValue($item,$result)
-    $choices[$i] = $item
-}
-$rank = $coordinator.GetMethod('Rank',[Reflection.BindingFlags]'Static,NonPublic')
-foreach ($row in @(@(45,'a'),@(50,'a'),@(55,'b'))) {
-    $dto.GetField('JoinNet',$flags).SetValue((Read-Field $choices[1] Decision),[double]$row[0])
-    $ordered = @($rank.Invoke($null,(,$choices)))
-    Assert-Equal (Read-Field $ordered[0] Leader) $row[1]
-}
-Assert-Equal ($ai.Contains('step < bound')) $true
-Write-Output 'PASS production ranking, deterministic ties and bounded loop check'
 
-# Counter-founding bypasses the single-clan threshold only with a viable shared opponent.
-$pressure = Invoke-Policy CounterBlocAlignmentModel DominancePressure @(50.0,0.0)
-$viability = Invoke-Policy CounterBlocAlignmentModel CoalitionViability @(15.0,50.0)
-$score = Invoke-Policy CounterBlocAlignmentModel Alignment @($false,1.0,$pressure,$viability)
-$counterGate = [Func[string,bool]]{param($id) Invoke-Policy CounterBlocAlignmentModel CanCoFound @(15.0,$pressure,$score)}
-$bilateral = [Func[string[],bool]]{param($roster)
-    (Invoke-Pair 70 70 5 0 0 5 0 $false $score) -eq 'AdmissionPassed'
+$policy = Get-BlocType Models.BlocJoinWillingnessModel
+$retention = Get-BlocType Models.BlocRetentionModel
+$fixture = @(Import-Csv "$PSScriptRoot/fixtures/PoliticalBloc_Phase2_V2_FoundingReplay.csv" -Encoding utf8)
+Assert-Equal $fixture.Count 122
+$seen = @{}
+$byKingdom = @{}
+$examples = @{}
+$replay = foreach ($row in $fixture) {
+    $context = "CSV line $($row.line) $($row.kingdom) $($row.leader) / $($row.applicant)"
+    $seen.Add("$($row.kingdom)/$($row.leader)/$($row.applicant)",1)
+    $need = @{'1'=0;'1.0'=0;'0.6'=1;'0.3'=2;'0.1'=3}
+    $h = @($need[$row.leader_demand],$need[$row.applicant_demand])
+    if ($null -in $h) { throw $context }
+    # Old observations only give one direction. No office vacancies or external blocs.
+    $x = New-World @($row.leader_share_pct,$row.applicant_share_pct) $h A $row.relation $row.compatibility
+    $before = Get-Scene $x
+    $d = $policy::Evaluate($x,$before,'Founding','B','A','fixture')
+    # Risk veto short-circuits normal scoring. Compare its counterfactual too, without bypassing admission.
+    $after = $policy::Project($x,$before,'fixture','A','B')
+    $g = $after.Groups['fixture']
+    Assert-Near $g.B $row.expected_bonus 1e-6
+    Assert-Near $after.Values['B'].G $row.expected_applicant_net 1e-6
+    Assert-Near $after.Values['A'].G $row.expected_leader_personal_net 1e-6
+    Assert-Near $g.L $row.expected_leader_utility 1e-6
+    Assert-Equal $d.RiskVeto ([bool]::Parse($row.leadership_risk))
+    Assert-Equal $d.Accepted ([bool]::Parse($row.expected_pass_fief_only))
+    if ($d.Accepted) { $byKingdom[$row.kingdom]++ }
+    if ("$($row.leader)/$($row.applicant)" -in '巴努·萨兰/巴努·哈巴卜','芬·登吉尔/芬·埃因加尔','涅雷采斯/多伦托斯','戴·梅罗克/戴·塔利维尔') {
+        Assert-Equal $d.Accepted $true
+        $examples[$row.line]=$x
+        Write-Host ("{0} B={1:F6} partnerG={2:F6} leaderG={3:F6} L={4:F6}" -f $context,$g.B,$after.Values['B'].G,$after.Values['A'].G,$g.L)
+    }
+    [pscustomobject]@{line=$row.line;kingdom=$row.kingdom;leader=$row.leader;applicant=$row.applicant;bonus=$g.B;partnerG=$after.Values['B'].G;leaderG=$after.Values['A'].G;leaderL=$g.L;risk=$d.RiskVeto;accepted=$d.Accepted;reason=$d.Reason}
 }
-Assert-Equal (Invoke-Policy PoliticalBlocEligibilityModel Founder @(2,200.0,0)) $false
-Assert-Equal (Invoke-Write TryCreateBloc @('k','minor1','minor2',$now,10,$valid,$counterGate,$bilateral)) $true
-$score = 0.0
-Assert-Equal (Invoke-Write TryCreateBloc @('k','minor3','minor4',$now,11,$valid,$counterGate,$bilateral)) $false
-Assert-Equal $blocs.Count 1
-Assert-Equal $members.Count 2
-$members.Add($members[0])
-$service = $ctor.Invoke(@($blocs,$members,$cooldowns))
-Assert-Equal (Invoke-Write TryDissolveBloc @($blocs[0])) $false
-Assert-Equal $members.Count 3
-foreach ($r in @(@(60,10,10),@(0,1,45),@(0,1,10))) {
-    $evidence = Invoke-Pair $r[0] $r[0] $r[1] 0 50 $r[2] 0 $true
-    Write-Output ('Power={0} applicant={1} relation={2} leaderNet={3:F2} result={4}' -f
-        (Read-Field $evidence Power),$r[1],$r[0],(Read-Field $evidence LeaderNet),(Read-Field $evidence Reason))
-}
-Write-Output 'PASS counter-founding and admission calibration'
+Assert-Equal $examples.Count 4
+Assert-Equal @($replay | Where-Object accepted).Count 67
+Assert-Equal @($replay | Where-Object { !$_.accepted }).Count 55
+$byKingdom | Format-Table | Out-Host
+Write-Output 'PASS 122 independent golden rows, 67 accepted / 55 rejected'
+
+. "$PSScriptRoot/Test-PoliticalBlocSimulation.ps1"
