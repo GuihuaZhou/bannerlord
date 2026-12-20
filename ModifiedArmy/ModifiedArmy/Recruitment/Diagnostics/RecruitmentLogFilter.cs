@@ -24,13 +24,11 @@ namespace ModifiedArmy.Recruitment.Diagnostics
         internal static bool ShouldLogCreation(Clan clan) =>
             clan?.Kingdom != null && Campaign.Current != null && clan.Kingdom == Clan.PlayerClan?.Kingdom;
 
-        /// <summary>Includes the player's kingdom and its current wartime enemies.</summary>
+        /// <summary>Restricts routine military diagnostics to the player's current kingdom.</summary>
         public static bool ShouldLogKingdom(Kingdom kingdom)
         {
             Kingdom playerKingdom = Clan.PlayerClan?.Kingdom;
-            return playerKingdom != null && kingdom != null &&
-                (kingdom == playerKingdom || Campaign.Current != null &&
-                    FactionManager.IsAtWarAgainstFaction(playerKingdom, kingdom));
+            return playerKingdom != null && kingdom == playerKingdom;
         }
     }
 }

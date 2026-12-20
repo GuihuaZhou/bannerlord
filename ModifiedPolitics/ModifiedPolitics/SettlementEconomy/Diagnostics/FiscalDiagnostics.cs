@@ -64,20 +64,6 @@ namespace ModifiedPolitics.SettlementEconomy.Diagnostics
                 $"result=AssetEventFailed; net={net}; pool withdrawal already applied; no retry; exception={exception}");
         }
 
-        /// <summary>Records a bounded read-only town assessment; this is not evidence of a completed gold settlement.</summary>
-        internal void TaxAssessment(Clan clan, Settlement settlement, float gross, long shortfall, float net)
-        {
-            if (!CanLog(clan) || settlement == null) return;
-            double days = CampaignTime.Now.ToDays;
-            if (double.IsNaN(days) || double.IsInfinity(days) || days < 0d || days > int.MaxValue) return;
-            string key = "TaxAssessment:" + settlement.StringId;
-            int day = (int)days;
-            if (_settlementDays.TryGetValue(key, out int previous) && previous == day) return;
-            _settlementDays[key] = day;
-            ModLogger.FileDebug($"[Fiscal] Fortification {DisplayName(settlement)}; owner {clan.Name}; result=Assessed; " +
-                $"gross={gross}; villageShortfall={shortfall}; appliedRelief={gross - net}; net={net}; readOnly=true.");
-        }
-
         /// <summary>Reports one named binding mismatch per model lifetime without repairing or charging foreign records.</summary>
         internal void VillageMismatch(Clan clan, Village village, Settlement expected)
         {

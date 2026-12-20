@@ -126,39 +126,6 @@ namespace ModifiedArmy.Models
                 settlement.Party.MapEvent != null ||
                 settlement.Party.SiegeEvent != null)
             {
-                if (ModLogger.DetailedDiagnosticsEnabled && ModLogger.IsEnabled(LogLevel.Debug) && availableProfessionalOffers > 0 &&
-                    RecruitmentLogFilter.ShouldLog(settlement.OwnerClan))
-                {
-                    TextObject blockedMessage = GameTexts.FindText(
-                        "str_modifiedarmy_manpower_recruitment_blocked");
-                    blockedMessage.SetTextVariable("DAY", day);
-                    blockedMessage.SetTextVariable(
-                        "SETTLEMENT_NAME",
-                        settlement.Name);
-                    blockedMessage.SetTextVariable(
-                        "OFFERS",
-                        availableProfessionalOffers);
-                    blockedMessage.SetTextVariable(
-                        "GARRISON",
-                        GetBooleanLogText(town.GarrisonParty != null));
-                    blockedMessage.SetTextVariable(
-                        "OWNER",
-                        GetBooleanLogText(settlement.OwnerClan != null));
-                    blockedMessage.SetTextVariable(
-                        "AUTO_RECRUIT",
-                        GetBooleanLogText(
-                            town.GarrisonAutoRecruitmentIsEnabled));
-                    blockedMessage.SetTextVariable(
-                        "MAP_EVENT",
-                        GetBooleanLogText(
-                            settlement.Party.MapEvent != null));
-                    blockedMessage.SetTextVariable(
-                        "SIEGE",
-                        GetBooleanLogText(
-                            settlement.Party.SiegeEvent != null));
-                    ModLogger.Debug(blockedMessage.ToString());
-                }
-                SettlementCycleDiagnostics.Recruitment(settlement, 0, 0);
                 return;
             }
 
@@ -226,84 +193,6 @@ namespace ModifiedArmy.Models
                 .Where(evaluation => evaluation.Source ==
                     RecruitmentSource.ProfessionalProduction)
                 .Sum(evaluation => evaluation.RecruitableCount) ?? 0;
-            if (ModLogger.DetailedDiagnosticsEnabled && ModLogger.IsEnabled(LogLevel.Debug) && professionalOffered > 0 &&
-                RecruitmentLogFilter.ShouldLog(settlement.OwnerClan))
-            {
-                // Read capacity from the live roster after execution, but reuse the
-                // plan that was already evaluated. Logging must never rebuild the
-                // plan because evaluation can depend on mutable financial state.
-                int reservedEscorts = GarrisonRecruitmentCapacity
-                    .GetActiveSupplyEscortCount(settlement);
-                int hardFreeSlots = GarrisonRecruitmentCapacity.GetHardFreeSlots(
-                    town.GarrisonParty,
-                    reservedEscorts);
-                int softFreeSlots = GarrisonRecruitmentCapacity
-                    .GetSoftRecruitmentFreeSlots(
-                        town.GarrisonParty,
-                        reservedEscorts);
-                TextObject recruitmentMessage = GameTexts.FindText(
-                    professionalRecruited > 0
-                        ? "str_modifiedarmy_manpower_recruitment_completed"
-                        : "str_modifiedarmy_manpower_recruitment_skipped");
-                recruitmentMessage.SetTextVariable(
-                    "SETTLEMENT_NAME",
-                    settlement.Name);
-                recruitmentMessage.SetTextVariable(
-                    "GARRISON_BEFORE",
-                    town.GarrisonParty.MemberRoster.TotalManCount - recruited);
-                recruitmentMessage.SetTextVariable(
-                    "OFFERS",
-                    professionalOffered);
-                recruitmentMessage.SetTextVariable("DAILY_LIMIT", dailyLimit);
-                recruitmentMessage.SetTextVariable(
-                    "APPROVED",
-                    professionalApproved);
-                recruitmentMessage.SetTextVariable(
-                    "PROFESSIONAL_ACTUAL",
-                    professionalRecruited);
-                recruitmentMessage.SetTextVariable(
-                    "PRISONER_ACTUAL",
-                    prisonerRecruited);
-                recruitmentMessage.SetTextVariable(
-                    "GARRISON_AFTER",
-                    town.GarrisonParty.MemberRoster.TotalManCount);
-                recruitmentMessage.SetTextVariable("RESERVED_ESCORTS", reservedEscorts);
-                recruitmentMessage.SetTextVariable("HARD_FREE", hardFreeSlots);
-                recruitmentMessage.SetTextVariable("SOFT_FREE", softFreeSlots);
-                recruitmentMessage.SetTextVariable(
-                    "PRIMARY_LIMIT",
-                    GetProfessionalFinalLimit(
-                        plan,
-                        dailyLimit,
-                        professionalApproved,
-                        professionalRecruited,
-                        hardFreeSlots,
-                        softFreeSlots,
-                        executionResult));
-                ModLogger.Debug(recruitmentMessage.ToString());
-            }
-            SettlementCycleDiagnostics.Recruitment(settlement, professionalRecruited, prisonerRecruited);
-            if (ModLogger.DetailedDiagnosticsEnabled && plan != null && professionalOffered > 0)
-            {
-                LogProfessionalRecruitment(
-                    town,
-                    professionalOffered,
-                    professionalRecruited,
-                    plan);
-            }
-
-            if (prisonerEnabled && (initialPrisonerCount > 0 || sold > 0))
-            {
-                LogDailyResult(
-                    town,
-                    initialPrisonerCount,
-                    sold,
-                    targetCount,
-                    readyCount,
-                    dailyLimit,
-                    plan,
-                    prisonerRecruited);
-            }
         }
 
         /// <summary>
@@ -390,69 +279,7 @@ namespace ModifiedArmy.Models
                     pools, null);
             professionalRecruited = executionResult.ProfessionalRecruited;
             prisonerRecruited = executionResult.PrisonerRecruited;
-            int approvedProfessionals = plan?.Evaluations?.Where(item => item.Source == RecruitmentSource.ProfessionalProduction).Sum(item => System.Math.Max(0, item.RecruitableCount)) ?? 0;
-            if (professionalRecruited == 0 && approvedProfessionals > 0)
-            {
-                var sourceOutcome = executionResult.ForSource(RecruitmentSource.ProfessionalProduction);
-                string reason = sourceOutcome.Reason ?? "ApprovedWithoutCommitOrRejection";
-                bool expected = reason == "ModelApprovedZero" || reason == "SoftCapacityInsufficient" ||
-                    reason == "HardCapacityInsufficient" || reason == "DailyQuotaExhausted" ||
-                    reason == "InsufficientHearth" || reason == "InsufficientRecruitmentCapacity" ||
-                    reason == "OfferExpired" || reason == "OfferMissing" || reason == "OfferChanged" ||
-                    reason == "ProfessionalHearthInsufficient" || reason == "NoApprovedTroops";
-                if (RecruitmentLogFilter.ShouldLog(settlement?.OwnerClan))
-                {
-                    var message = new TextObject("{=MA_LogRecruitmentZero}[Recruitment] {SITE}: approved={APPROVED}, committed=0; stage={STAGE}, reason={REASON}, details={DETAILS}.");
-                    message.SetTextVariable("SITE", settlement?.Name ?? TextObject.GetEmpty());
-                    message.SetTextVariable("APPROVED", approvedProfessionals);
-                    message.SetTextVariable("STAGE", sourceOutcome.Stage ?? "NoRecordedRejection");
-                    message.SetTextVariable("REASON", reason);
-                    message.SetTextVariable("DETAILS", string.Join(",", executionResult.FailureReasonCounts.Select(pair => pair.Key + ":" + pair.Value)));
-                    if (expected) ModLogger.Debug(message.ToString());
-                    else ModLogger.Warn(message.ToString());
-                }
-            }
             return executionResult.TotalCommitted;
-        }
-
-        private static void LogProfessionalRecruitment(
-            Town town,
-            int offeredCount,
-            int recruitedCount,
-            RecruitmentPlan plan)
-        {
-            if (!RecruitmentLogFilter.ShouldLog(town.GarrisonParty) ||
-                recruitedCount <= 0)
-            {
-                return;
-            }
-
-            RecruitmentLimitReason reason = RecruitmentLimitReason.None;
-            foreach (RecruitmentEvaluationResult evaluation in plan.Evaluations)
-            {
-                if (evaluation.RecruitableCount < evaluation.RequestedCount)
-                {
-                    reason = evaluation.PrimaryLimit;
-                    break;
-                }
-            }
-
-            // This method is reached only after at least one professional troop
-            // was recruited. Zero-approval diagnostics are emitted earlier from
-            // the already-computed plan and must not rerun recruitment evaluation.
-            // A successful daily refill is routine file information, not a
-            // player-facing military Notice.
-            string textId = recruitedCount > 0
-                ? "str_modifiedarmy_ai_recruitment_garrison_plan"
-                : "str_modifiedarmy_garrison_professional_recruitment";
-            TextObject message = GameTexts.FindText(textId);
-            message.SetTextVariable("SETTLEMENT_NAME", town.Name);
-            message.SetTextVariable("OFFERED", offeredCount);
-            message.SetTextVariable("APPROVED", recruitedCount);
-            message.SetTextVariable("RECRUITED", recruitedCount);
-            message.SetTextVariable("LIMIT", GetLimitText(reason));
-
-            ModLogger.Info(message.ToString());
         }
 
         private static void OnWeeklyTick()
@@ -607,63 +434,6 @@ namespace ModifiedArmy.Models
         {
             return PrisonerGarrisonRecruitmentService.SelectAndPrepare(
                 settlement, out targetCount, out readyCount, out soldCount);
-        }
-
-        private static void LogDailyResult(
-            Town town,
-            int initialPrisonerCount,
-            int soldCount,
-            int targetCount,
-            int readyCount,
-            int dailyLimit,
-            RecruitmentPlan plan,
-            int recruitedCount)
-        {
-            if (!RecruitmentLogFilter.ShouldLog(town.GarrisonParty))
-            {
-                return;
-            }
-
-            if (recruitedCount > 0)
-            {
-                TextObject message = GameTexts.FindText(
-                    "str_modifiedarmy_garrison_prisoner_recruited");
-                message.SetTextVariable("SETTLEMENT_NAME", town.Name);
-                message.SetTextVariable("RECRUITED", recruitedCount);
-                message.SetTextVariable("SOLD", soldCount);
-                ModLogger.Info(message.ToString());
-                return;
-            }
-
-            TextObject reason;
-
-            if (targetCount <= 0)
-            {
-                reason = GameTexts.FindText(
-                    "str_modifiedarmy_garrison_prisoner_no_retention_target");
-            }
-            else if (readyCount <= 0)
-            {
-                reason = GameTexts.FindText(
-                    "str_modifiedarmy_garrison_prisoner_no_conformity");
-            }
-            else if (dailyLimit <= 0)
-            {
-                reason = GameTexts.FindText(
-                    "str_modifiedarmy_garrison_prisoner_no_daily_capacity");
-            }
-            else
-            {
-                reason = GetPlanLimitText(plan);
-            }
-
-            TextObject skippedMessage = GameTexts.FindText(
-                "str_modifiedarmy_garrison_prisoner_skipped");
-            skippedMessage.SetTextVariable("SETTLEMENT_NAME", town.Name);
-            skippedMessage.SetTextVariable("INITIAL", initialPrisonerCount);
-            skippedMessage.SetTextVariable("SOLD", soldCount);
-            skippedMessage.SetTextVariable("REASON", reason);
-            ModLogger.Debug(skippedMessage.ToString());
         }
 
         private static TextObject GetPlanLimitText(RecruitmentPlan plan)

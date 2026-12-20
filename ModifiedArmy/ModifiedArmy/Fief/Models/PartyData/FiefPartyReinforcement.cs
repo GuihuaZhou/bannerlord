@@ -585,28 +585,6 @@ namespace ModifiedArmy.Models.Fief
               }
             }
 
-            if (upgradedCount > 0 && RecruitmentLogFilter.ShouldLog(
-                    _settlement?.OwnerClan))
-            {
-                TextObject message = GameTexts.FindText(
-                    "str_modifiedarmy_fief_auto_upgrade");
-                message.SetTextVariable("MANIFEST",
-                    FormatUpgradeManifest(upgraded));
-                ModLogger.Debug(message.ToString());
-            }
-            if (skipped.Count > 0 && RecruitmentLogFilter.ShouldLog(
-                    _settlement?.OwnerClan))
-            {
-                TextObject summary = GameTexts.FindText(
-                    "str_modifiedarmy_fief_upgrade_skipped");
-                summary.SetTextVariable("FIEF_NAME", _settlement.Name);
-                summary.SetTextVariable("COUNT", skipped.Values.Sum());
-                summary.SetTextVariable("REASONS", string.Join(
-                    GameTexts.FindText("str_modifiedarmy_log_list_separator")
-                        .ToString(), skipped.OrderBy(pair => pair.Key)
-                        .Select(pair => pair.Key + "=" + pair.Value)));
-                ModLogger.Debug(summary.ToString());
-            }
         }
 
         private static string FormatTroopManifest(
@@ -625,28 +603,6 @@ namespace ModifiedArmy.Models.Fief
                         return entry.ToString();
                     }));
         }
-
-        private static string FormatUpgradeManifest(
-            IReadOnlyDictionary<
-                (CharacterObject From, CharacterObject To), int> upgrades)
-        {
-            return string.Join(GameTexts.FindText(
-                    "str_modifiedarmy_log_list_separator").ToString(),
-                upgrades.Where(item => item.Key.From != null &&
-                        item.Key.To != null && item.Value > 0)
-                    .OrderBy(item => item.Key.From.StringId)
-                    .ThenBy(item => item.Key.To.StringId)
-                    .Select(item =>
-                    {
-                        TextObject entry = GameTexts.FindText(
-                            "str_modifiedarmy_fief_auto_upgrade_entry");
-                        entry.SetTextVariable("COUNT", item.Value);
-                        entry.SetTextVariable("FROM_NAME", item.Key.From.Name);
-                        entry.SetTextVariable("TO_NAME", item.Key.To.Name);
-                        return entry.ToString();
-                    }));
-        }
-
 
         /// <summary>
         /// 每周调用一次，处理封邑军队的自动恢复与补员。

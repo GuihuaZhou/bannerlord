@@ -106,31 +106,6 @@ namespace ModifiedArmy.Recruitment.Services
                     {
                         result.Reject("PopulationAffordability",
                             affordability.ReasonCode);
-                        if (ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter
-                            .ShouldLog(settlement?.OwnerClan))
-                            ModLogger.FileDebug(string.Format(
-                                "Professional recruitment capacity rejected: " +
-                                "path=ProfessionalOffer, dayIndex={0}, " +
-                                "settlement={1}, id={2}, troop={3}, tier={4}, " +
-                                "sourceOfferCount={5}, modelApproved={6}, " +
-                                "dailyQuotaRemaining={7}, hardFree={8}, " +
-                                "softFree={9}, reservedEscorts={10}, " +
-                                "requestedBeforePopulation={11}, hearthBefore={12:F2}, " +
-                                "reserveHearth={13:F2}, availableHearth={14:F2}, " +
-                                "hearthCostPerTroop={15:F2}, affordableCount={16}, " +
-                                "firstFailedStage=PopulationAffordability, reasonCode={17}.",
-                                (int)CampaignTime.Now.ToDays,
-                                settlement?.Name, settlement?.StringId,
-                                evaluation.Troop.Name, evaluation.Troop.Tier,
-                                evaluation.RequestedCount,
-                                evaluation.RecruitableCount, quotaRemaining,
-                                hardFree, softFree, reservedReturningMembers,
-                                requested, affordability.HearthBefore,
-                                affordability.ReserveHearth,
-                                affordability.EffectiveCapacityBefore,
-                                affordability.HearthCostPerTroop,
-                                affordability.AffordableCount,
-                                affordability.ReasonCode));
                         continue;
                     }
                 }

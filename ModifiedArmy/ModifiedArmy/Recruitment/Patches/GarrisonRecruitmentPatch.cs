@@ -54,17 +54,7 @@ namespace ModifiedArmy.Recruitment.Patches
                 int approved = population.GetMaxAffordableProfessionalCount(
                     settlement, troop, requested);
                 if (approved <= 0)
-                {
-                    if (RecruitmentLogFilter.ShouldLog(settlement.OwnerClan))
-                        ModLogger.FileDebug(string.Format(
-                            "Native garrison growth rejected: settlement={0}, " +
-                            "settlementId={1}, troop={2}, tier={3}, " +
-                            "requested={4}, approved=0, reason={5}.",
-                            settlement.Name, settlement.StringId, troop.Name,
-                            troop.Tier, requested,
-                            "InsufficientRecruitmentCapacity"));
                     return false;
-                }
                 PopulationTransactionResult result =
                     population.TryRecruitProfessional(settlement, troop,
                         approved, operationId);
@@ -75,17 +65,6 @@ namespace ModifiedArmy.Recruitment.Patches
                 town.GarrisonParty.MemberRoster.AddToCounts(troop,
                     approved, false, 0, 0, true, -1);
 
-                if (ModLogger.DetailedDiagnosticsEnabled && RecruitmentLogFilter.ShouldLog(settlement.OwnerClan))
-                    ModLogger.FileDebug(string.Format(
-                        "Native garrison growth committed: settlement={0}, " +
-                        "settlementId={1}, troop={2}, tier={3}, " +
-                        "requested={4}, approved={5}, hearthCostPerTroop={6:F2}, " +
-                        "operationId={7}.", settlement.Name,
-                        settlement.StringId, troop.Name, troop.Tier,
-                        requested, approved,
-                        MilitaryConfigManager.Instance.RequireActiveConfig()
-                            .HearthEconomy.GetProfessionalHearthCost(troop),
-                        operationId));
             }
             catch (Exception exception)
             {

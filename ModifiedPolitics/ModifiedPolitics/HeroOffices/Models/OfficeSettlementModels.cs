@@ -84,10 +84,8 @@ namespace ModifiedPolitics.HeroOffices.Models
             if (finance != null && Campaign.Current.Models.SettlementTaxModel == this)
             {
                 long shortfall = FeudalTaxReliefModel.CalculateFortShortfall(town, finance);
-                float gross = result.ResultNumber;
                 FiscalExplainedNumber.DeductRelief(ref result,
                     shortfall);
-                _fiscalDiagnostics.TaxAssessment(settlement.OwnerClan, settlement, gross, shortfall, result.ResultNumber);
             }
             else
                 _fiscalDiagnostics.ModelConflict();
