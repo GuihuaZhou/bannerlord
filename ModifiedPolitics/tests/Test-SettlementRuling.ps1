@@ -130,6 +130,12 @@ $support = $politics.GetMethod('Support',$static)
 Assert-Near ($support.Invoke($null,[object[]]@([double]800,[double]0.5,[double]1,[double]0,[double]1))) 200
 Assert-Near ($support.Invoke($null,[object[]]@([double]800,[double]0.5,[double]1,[double]1,[double]1))) 40
 Assert-Near ($support.Invoke($null,[object[]]@([double]800,[double]1,[double]1,[double]0,[double]1))) 0
+$capacityIndex = $politics.GetMethod('CapacityIndex',$static)
+$capacityAdjustment = $politics.GetMethod('CapacityAdjustment',$static)
+foreach($case in @(@(0,-1),@(1,-0.5),@(1.5,-0.25),@(2,0),@(3,0.5),@(4,1))){
+    $index=$capacityIndex.Invoke($null,[object[]]@([double]$case[0])); Assert-Near $index $case[1]
+    Assert-Near ($capacityAdjustment.Invoke($null,[object[]]@([double]800,[double]$index))) (400*$case[1])
+}
 'PASS loyalty, noble weighting, support and projected threat'
 
 $native = [TaleWorlds.CampaignSystem.Clan]
@@ -146,13 +152,19 @@ $cooperationArray = [Array]::CreateInstance((Get-Domain SettlementCooperationVot
 $resolve = Get-Model SettlementResolutionModel
 $legal = $resolve.GetMethod('GetLegalRecipients',$static)
 foreach ($case in @(
-    @([TaleWorlds.CampaignSystem.Clan[]]@(), $ruler),
+    @([TaleWorlds.CampaignSystem.Clan[]]@(), $null),
     @([TaleWorlds.CampaignSystem.Clan[]]@($applicant), $applicant)
 )) {
     $election = $electionCtor.Invoke([object[]]@($null,$eligible,$voters,$case[0],$voteArray,$false,$claimArray,$null,$cooperationArray,$ruler))
     $choices = @($legal.Invoke($null,[object[]]@($election,$ruler)))
-    Assert-Equal $choices.Count 1
-    Assert-Equal ([object]::ReferenceEquals($choices[0],$case[1])) $true
+    if($case[0].Count -eq 0){
+        Assert-Equal $choices.Count 2
+        Assert-Equal ($choices -contains $applicant) $true
+        Assert-Equal ($choices -contains $other) $true
+    } else {
+        Assert-Equal $choices.Count 1
+        Assert-Equal ([object]::ReferenceEquals($choices[0],$case[1])) $true
+    }
     Assert-Equal @($legal.Invoke($null,[object[]]@($election,$null))).Count 0
 }
 $evaluationType = Get-Domain SettlementRulingEvaluation

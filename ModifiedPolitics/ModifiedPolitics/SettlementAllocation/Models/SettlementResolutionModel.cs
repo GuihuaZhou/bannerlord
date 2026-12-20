@@ -31,7 +31,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 return Array.Empty<Clan>();
 
             if (election.ClaimantClans.Count == 0)
-                return new[] { ruler };
+                return Campaign.Current != null && ruler == Clan.PlayerClan ? new[] { ruler } : election.EligibleClans.Distinct().ToArray();
 
             return election.ClaimantClans.Where(election.EligibleClans.Contains).Distinct().ToArray();
         }
@@ -61,7 +61,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
 
             var evaluation = Evaluate(election, ruler, player);
             var selected = player ? evaluation.Rows.FirstOrDefault(row => row.Candidate == explicitRecipient && row.Blocked == null)
-                : SelectAi(election, evaluation.Rows);
+                : election.ClaimantClans.Count == 0 ? SelectCapacityFallback(election, evaluation.Rows) : SelectAi(election, evaluation.Rows);
             if (selected == null)
             {
                 failure = evaluation.Rows.Length == 0 ? "NoLegalRecipient" : "NoSelectableRuling: " +
@@ -84,7 +84,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     selected.OrdinaryRelief > 0 ? "LowInfluenceOrdinaryRelief" : rulerCharge.Reason);
             var costs = BuildCosts(charges.ToDictionary(charge => charge.Key, charge => charge.Value.Amount), ruler, selected);
 
-            string kind = election.ClaimantClans.Count == 0 ? "NoApplicantsFallback" :
+            string kind = election.ClaimantClans.Count == 0 ? "NoApplicantsCapacityFallback" :
                 evaluation.Recommended == null ? "NoEffectiveVotes" : selected.IsOverride ? "Override" : "CouncilChoice";
             return new SettlementResolutionResult(election, ruler, evaluation.Recommended, selected.Candidate,
                 outcomes.Values.ToArray(), outcomes[selected.Candidate], evaluation.Rows, selected,
@@ -96,6 +96,13 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             rows.Where(row => row.Blocked == null).OrderByDescending(row => row.Net)
                 .ThenByDescending(row => election.HighestVoteClans.Contains(row.Candidate))
                 .ThenByDescending(row => election.GetVoteCount(row.Candidate))
+                .ThenBy(row => row.Candidate.StringId, StringComparer.Ordinal).FirstOrDefault();
+
+        /// <summary>Ranks administrative recipients without inventing ballots, charges, or opposition.</summary>
+        internal static SettlementRulingEvaluation SelectCapacityFallback(SettlementElectionResult election, IEnumerable<SettlementRulingEvaluation> rows) =>
+            rows.Where(row => row.Blocked == null).OrderByDescending(row => election.Power.ProjectedAdultsPerFief(row.Candidate))
+                .ThenBy(row => election.Power.GetInputs(row.Candidate).Holdings)
+                .ThenBy(row => election.Power.GetInputs(row.Candidate).Economy)
                 .ThenBy(row => row.Candidate.StringId, StringComparer.Ordinal).FirstOrDefault();
 
         private static (SettlementRulingEvaluation[] Rows, Dictionary<Clan, DecisionOutcome> Outcomes,
@@ -132,7 +139,6 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var rulerVote = votes.FirstOrDefault(vote => vote.Voter == ruler);
             double stock = SettlementClaimValueModel.NonNegativeFinite(ruler.Influence);
             var leader = ruler.Leader;
-            double selfValue = election.AiClaimEvaluations.FirstOrDefault(row => row.Clan == ruler)?.Value.ClanValue ?? 0;
             bool scorePolitics = !player && election.ClaimantClans.Count != 0;
             var relations = scorePolitics && assessRelations
                 ? SettlementRulerRelationCostModel.Evaluate(election.EligibleVoters, election.ClaimantClans, votes, ruler, candidates,
@@ -158,7 +164,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 rulerCharges.Add(candidate, charge);
                 int ordinary = charge.Item1;
                 string blocked = SettlementOverrideCostModel.Blocked(overriding, allowed, player, extra, ordinary, stock, increment);
-                var interest = scorePolitics ? RulerPoliticalInterestModel.Evaluate(election, ruler, candidate, selfValue,
+                var interest = scorePolitics ? RulerPoliticalInterestModel.Evaluate(election, ruler, candidate,
                     authoritarian, oligarchic, egalitarian, FactionManager.GetRelationBetweenClans) : null;
                 double subjective = !player && blocked == null ?
                     SettlementOverrideCostModel.SubjectiveCost(increment, stock, honor, valor, calculating) : 0;

@@ -31,16 +31,36 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         internal static double DirectThreat(double candidate, double ruler) =>
             ruler > 0 ? 0.8 * SettlementOverrideCostModel.Smooth(candidate / ruler - 0.5) : candidate > 0 ? 0.8 : 0;
 
+        internal static double CapacityIndex(double adultsPerFief)
+        {
+            if (double.IsNaN(adultsPerFief) || double.IsInfinity(adultsPerFief) || adultsPerFief < 0)
+                throw new ArgumentOutOfRangeException(nameof(adultsPerFief));
+            return Math.Max(-1, Math.Min(1, adultsPerFief / 2 - 1));
+        }
+
+        internal static double CapacityAdjustment(double targetEconomy, double capacityIndex)
+        {
+            if (double.IsNaN(targetEconomy) || double.IsInfinity(targetEconomy) || targetEconomy < 0 ||
+                double.IsNaN(capacityIndex) || double.IsInfinity(capacityIndex) || capacityIndex < -1 || capacityIndex > 1)
+                throw new ArgumentException("Invalid royal capacity input.");
+            return 0.5 * targetEconomy * capacityIndex;
+        }
+
         /// <summary>Compares ruler and recipient in the same hypothetical award and reads native ties to other nobles.</summary>
         internal static RulerPoliticalInterest Evaluate(SettlementElectionResult election, Clan ruler, Clan candidate,
-            double selfValue, bool authoritarian, bool oligarchic, bool egalitarian, Func<Clan, Clan, int> relationship)
+            bool authoritarian, bool oligarchic, bool egalitarian, Func<Clan, Clan, int> relationship)
         {
             var power = election.Power;
+            var inputs = power.GetInputs(candidate);
+            double adultsPerFief = power.ProjectedAdultsPerFief(candidate);
+            double capacityIndex = CapacityIndex(adultsPerFief);
+            double capacityAdjustment = CapacityAdjustment(power.TargetEconomy, capacityIndex);
             double current = power.Relative(candidate);
             double projected = power.Relative(candidate, candidate);
             double projectedRuler = power.Relative(ruler, candidate);
             if (candidate == ruler)
-                return new RulerPoliticalInterest(current, projected, projectedRuler, 0, 0, 0, 0, 0, 0, selfValue);
+                return new RulerPoliticalInterest(current, projected, projectedRuler, 0, 0, 0, 0, 0, 0,
+                    capacityAdjustment, inputs.Adults, inputs.Holdings, adultsPerFief, capacityIndex, capacityAdjustment);
 
             int relation = relationship(candidate, ruler);
             var leader = candidate.Leader;
@@ -68,7 +88,8 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 ClanCooperationModel.RelationFactor(relation) *
                 (authoritarian ? 1.3 : 1) * (oligarchic ? 0.8 : 1) * (egalitarian ? 1.1 : 1);
             return new RulerPoliticalInterest(current, projected, projectedRuler, relation, loyalty, affinity, opposition,
-                support, threat, support - threat);
+                support, threat, support - threat + capacityAdjustment, inputs.Adults, inputs.Holdings,
+                adultsPerFief, capacityIndex, capacityAdjustment);
         }
     }
 }

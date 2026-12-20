@@ -39,9 +39,12 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             }
 
             float economicValue = EvaluateEconomy(decision.Settlement);
+            var power = voters.Length == 0 ? null : ClanPoliticalPowerSnapshot.Capture(voters, decision.Settlement,
+                economicValue, EvaluateEconomy);
             var evaluations = eligible.Where(clan => clan != player).ToDictionary(clan => clan,
                 clan => _applications.Evaluate(decision, clan,
-                    _claimValue.CalculateSettlementValueForClan(decision.Settlement, clan, economicValue, EvaluateEconomy)));
+                    _claimValue.CalculateSettlementValueForClan(decision.Settlement, clan, economicValue, EvaluateEconomy),
+                    power.GetInputs(clan).Adults));
             var claimants = eligible.Where(clan => clan == player
                 ? playerClaim == PlayerClaimState.Claim
                 : evaluations[clan].ShouldApply).ToArray();
@@ -55,8 +58,6 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             if (fixedPlayer != null) votes.Add(fixedPlayer);
             var remaining = voters.Where(clan => clan != player && clan != ruler)
                 .OrderBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
-            var power = voters.Length == 0 ? null : ClanPoliticalPowerSnapshot.Capture(voters, decision.Settlement,
-                economicValue, EvaluateEconomy);
             var cooperation = SettlementCooperationVoteModel.Run(decision, remaining, claimants, power, votes.ToArray(), evaluations,
                 count => MBRandom.RandomInt(count));
             return new SettlementElectionResult(decision, eligible, voters, claimants,

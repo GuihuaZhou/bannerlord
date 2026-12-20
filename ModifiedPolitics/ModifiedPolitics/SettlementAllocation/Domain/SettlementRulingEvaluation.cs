@@ -6,7 +6,8 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class RulerPoliticalInterest
     {
         internal RulerPoliticalInterest(double current, double projected, double ruler, int relation, double loyalty,
-            double affinity, double opposition, double support, double threat, double benefit)
+            double affinity, double opposition, double support, double threat, double benefit,
+            int adults, int holdings, double adultsPerFief, double capacityIndex, double capacityAdjustment)
         {
             Current = current;
             Projected = projected;
@@ -18,6 +19,8 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             Support = support;
             Threat = threat;
             Benefit = benefit;
+            Adults = adults; Holdings = holdings; ProjectedHoldings = holdings + 1;
+            AdultsPerFief = adultsPerFief; CapacityIndex = capacityIndex; CapacityAdjustment = capacityAdjustment;
         }
 
         internal double Current { get; }
@@ -30,6 +33,12 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal double Support { get; }
         internal double Threat { get; }
         internal double Benefit { get; }
+        internal int Adults { get; }
+        internal int Holdings { get; }
+        internal int ProjectedHoldings { get; }
+        internal double AdultsPerFief { get; }
+        internal double CapacityIndex { get; }
+        internal double CapacityAdjustment { get; }
     }
 
     internal sealed class SettlementRulingEvaluation

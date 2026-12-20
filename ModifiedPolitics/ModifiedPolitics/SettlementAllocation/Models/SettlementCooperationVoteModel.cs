@@ -45,7 +45,12 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                         double ideology = ClanCooperationModel.IdeologyFactor(candidate == decision.Kingdom.RulingClan,
                             authoritarian, oligarchic, egalitarian);
                         return new CooperationThreat(power.Relative(voter, candidate), power.Relative(candidate, candidate), relation, ideology);
-                    }, weight => SettlementVoteQuoteModel.QuoteForCommitment(decision, voter, weight),
+                    }, weight => SettlementVoteQuoteModel.QuoteForCommitment(decision, voter, weight), candidate =>
+                    {
+                        double kingdom = power.KingdomProjectedAdultsPerFief();
+                        double relative = ClanPoliticalPowerSnapshot.RelativeCapacity(power.ProjectedAdultsPerFief(candidate), kingdom);
+                        return ClanPoliticalPowerSnapshot.CooperationCapacityAdjustment(relative);
+                    },
                     applications.TryGetValue(voter, out var application) ? application.Value.ClanValue : 0);
             }, nextExclusive);
         }
@@ -53,7 +58,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         private sealed class Strategy
         {
             internal ClanVote Vote;
-            internal double Benefit, Limit;
+            internal double Benefit, Limit, PoliticalBenefit, CapacityAdjustment;
         }
 
         /// <summary>Replaces one local ballot per turn, excluding its old weight before comparing all strategies.</summary>
@@ -107,21 +112,28 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 for (int index = 0; index < sortedCandidates.Length; index++)
                 {
                     var candidate = sortedCandidates[index];
-                    double benefit = candidate == voter ? 0.5 * input.SelfValue : Math.Max(0, maxThreat - threats[index].Value);
+                    double political = candidate == voter ? 0.5 * input.SelfValue : Math.Max(0, maxThreat - threats[index].Value);
+                    double adjustment = candidate == voter ? 0 : input.CapacityAdjustment(candidate);
+                    if (!Finite(adjustment)) throw new InvalidOperationException("InvalidCooperationCapacityAdjustment");
+                    double benefit = candidate == voter ? political : Math.Max(0, political + adjustment);
                     double limit = candidate == voter ? SettlementVoteTierModel.Investment(initial.Target == voter ? initial.VoteWeight : 0)
                         : InvestmentLimit(input.Influence, benefit, input.Personality);
                     int desired = SettlementVoteTierModel.TierForLimit(limit);
                     var payable = PayableTier(desired, input.Influence, weight => quotes[weight]);
                     if (input.Influence > 0 && benefit > 0 && payable.Weight > 0)
-                        options.Add(new Strategy { Vote = new ClanVote(voter, candidate, payable.Cost, payable.Weight), Benefit = benefit, Limit = limit });
+                        options.Add(new Strategy { Vote = new ClanVote(voter, candidate, payable.Cost, payable.Weight), Benefit = benefit,
+                            Limit = limit, PoliticalBenefit = political, CapacityAdjustment = adjustment });
                 }
                 // Preserve a valid lower incumbent as an additional strategy, never inflate its original self budget.
                 if (initial.VoteWeight > 0 && input.Influence >= initial.Influence && quotes[initial.VoteWeight] == initial.Influence &&
                     options.All(option => !Same(option.Vote, initial)))
                 {
                     int index = Array.IndexOf(sortedCandidates, initial.Target);
-                    double benefit = initial.Target == voter ? 0.5 * input.SelfValue : Math.Max(0, maxThreat - threats[index].Value);
-                    options.Add(new Strategy { Vote = initial, Benefit = benefit, Limit = SettlementVoteTierModel.Investment(initial.VoteWeight) });
+                    double political = initial.Target == voter ? 0.5 * input.SelfValue : Math.Max(0, maxThreat - threats[index].Value);
+                    double adjustment = initial.Target == voter ? 0 : input.CapacityAdjustment(initial.Target);
+                    double benefit = initial.Target == voter ? political : Math.Max(0, political + adjustment);
+                    options.Add(new Strategy { Vote = initial, Benefit = benefit, Limit = SettlementVoteTierModel.Investment(initial.VoteWeight),
+                        PoliticalBenefit = political, CapacityAdjustment = adjustment });
                 }
                 choices.Add(voter, options.ToArray());
             }
@@ -164,7 +176,8 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                         oldUtility, bestUtility, best?.Benefit ?? 0, best == null ? 0 : Competitiveness(
                             totals[best.Vote.Target] - (chosen.Target == best.Vote.Target ? chosen.VoteWeight : 0), best.Vote.VoteWeight, maximum),
                         best == null ? 0 : 20d * best.Vote.Influence / input.Influence, best?.Limit ?? 0, reason,
-                        input.Influence, maxThreats[voter], string.Join(",", Enumerable.Range(1, 4).Select(weight => $"{weight}:{quoteSnapshots[voter][weight]}"))));
+                        input.Influence, maxThreats[voter], string.Join(",", Enumerable.Range(1, 4).Select(weight => $"{weight}:{quoteSnapshots[voter][weight]}")),
+                        best?.PoliticalBenefit ?? 0, best?.CapacityAdjustment ?? 0));
                 }
                 rounds.Add(new SettlementCooperationRound(round, order, before, sortedCandidates.Select(clan => totals[clan]).ToArray(), changed));
                 if (changed == 0) return Finish("NoChanges");

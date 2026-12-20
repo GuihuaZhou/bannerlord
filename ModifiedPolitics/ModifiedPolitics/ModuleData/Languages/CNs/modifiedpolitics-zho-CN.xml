@@ -595,14 +595,14 @@
     <string id="MP_ClaimNotApplicable" text="不适用" />
     <string id="MP_ClaimApply" text="申请" />
     <string id="MP_ClaimDecline" text="不申请" />
-    <string id="MP_ClaimEvaluation" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{CLAN}的影响力={INFLUENCE}，精于算计={TRAIT}，已有封地={HOLDINGS}，可达封地={REACHABLE}，预计行程天数={DAYS}，经济价值={ECONOMY}，文化系数={CULTURE}，距离系数={DISTANCE}，氏族价值={VALUE}，门槛={THRESHOLD}，决定={DECISION}，档位={TIER}，报价={COST}，原因={REASON}，存在异常报价={INVALID}，已有领地价值={HOLDINGS_ECONOMY}，基础门槛={BASE_THRESHOLD}，影响力系数={INFLUENCE_FACTOR}，性格系数={CALCULATING_FACTOR}，领地数量系数={HOLDINGS_FACTOR}，数量修正前门槛={BEFORE_HOLDINGS}，门槛余量={MARGIN}，投入上限={LIMIT}，名义档位={NOMINAL_TIER}，报价尝试={QUOTES}。" />
+    <string id="MP_ClaimEvaluation" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配中，{CLAN}的影响力={INFLUENCE}，精于算计={TRAIT}，成年贵族={ADULTS}，有效成年贵族={EFFECTIVE_ADULTS}，已有封地={HOLDINGS}，可达封地={REACHABLE}，预计行程天数={DAYS}，经济价值={ECONOMY}，文化系数={CULTURE}，距离系数={DISTANCE}，氏族价值={VALUE}，门槛={THRESHOLD}，决定={DECISION}，档位={TIER}，报价={COST}，原因={REASON}，存在异常报价={INVALID}，已有领地价值={HOLDINGS_ECONOMY}，人均价值={PER_ADULT}，人口封地密度={DENSITY}，价值门槛={VALUE_THRESHOLD}，数量门槛={COUNT_THRESHOLD}，采用项={SELECTED}，影响力系数={INFLUENCE_FACTOR}，性格系数={CALCULATING_FACTOR}，门槛余量={MARGIN}，投入上限={LIMIT}，名义档位={NOMINAL_TIER}，报价尝试={QUOTES}。" />
     <string id="MP_ClaimThresholdSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：目标经济价值={ECONOMY}，AI评估={COUNT}，无地申请={LANDLESS}，有地申请={LANDED}，价值不足={BELOW}，无可支付档位={UNPAYABLE}，异常报价氏族={INVALID}，玩家申请={PLAYER}，全部申请={CLAIMANTS}，剩余AI合作氏族={REMAINING}，最接近门槛={CLOSEST}（{MARGIN}）。" />
     <string id="MP_ClaimYes" text="是" />
     <string id="MP_ClaimNo" text="否" />
     <string id="MP_NoClaimantsCooperationSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：无人申请，合作投票无候选，已有AI弃权记录={COUNT}，有效票数={VOTES}。" />
     <string id="MP_ElectionCooperation" text="政治合作净收益 {VALUE}" />
     <string id="MP_PoliticalPowerSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：有效氏族={COUNT}，目标经济价值={ECONOMY}，当前平均实力={CURRENT}，预期平均实力={PROJECTED}。" />
-    <string id="MP_ClanPoliticalPower" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，封地价值={ECONOMY}，影响力={INFLUENCE}，成年领主={ADULTS}，综合实力={POWER}，相对实力={RELATIVE}，实力等级={STRENGTH}。" />
+    <string id="MP_ClanPoliticalPower" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，封地价值={ECONOMY}，已有封地={HOLDINGS}，影响力={INFLUENCE}，成年贵族={ADULTS}，综合实力={POWER}，相对实力={RELATIVE}，实力等级={STRENGTH}。" />
     <string id="MP_PowerVeryWeak" text="非常弱小" />
     <string id="MP_PowerWeak" text="弱小" />
     <string id="MP_PowerAverage" text="一般" />
@@ -610,8 +610,8 @@
     <string id="MP_PowerVeryStrong" text="非常强大" />
     <string id="MP_CooperationEvaluation" text="[封地分配] {KINGDOM} / {SETTLEMENT}：合作顺序={ORDER}/{COUNT}，投票氏族={VOTER}，最佳候选={BEST}，最高威胁氏族={HIGHEST}（{MAX}），预期自身实力={OBSERVER}，预期候选实力={CANDIDATE}，基础威胁={BASE}，氏族关系={RELATION}，关系系数={RELATION_FACTOR}，威权／寡头／平等={TRAITS}，政治倾向系数={IDEOLOGY}，政治威胁={THREAT}，制衡收益={BALANCE}，自身票={SELF}，已有外部支持氏族={SUPPORTERS}，外部票={EXTERNAL}，竞争力={COMPETITION}，合作收益={SCORE}，影响力={INFLUENCE}，慷慨={GENEROSITY}，精于算计={CALCULATING}，性格系数={PERSONALITY}，投入上限={LIMIT}，名义档位={NOMINAL}，实际档位={TIER}，报价={COST}，原因={REASON}，异常报价={INVALID}。 尝试={ATTEMPTS}。" />
     <string id="MP_ResolutionPlanned" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{RULER}选择{RECIPIENT}，议会代表={COUNCIL}，支持率={RATE}%，裁决费={COST}，类型={KIND}，候选数={CANDIDATES}，投票氏族数={VOTERS}，有效票数={VOTES}，标准投入={INVESTMENT}，投入率={PARTICIPATION}，普通费用={ORDINARY}，合计={TOTAL}，君主库存={STOCK}。" />
-    <string id="MP_ResolutionCandidate" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{CLAN}，票数={VOTES}，标准投入={INVESTMENT}，当前实力={CURRENT}，获封后实力={PROJECTED}，同情景君主实力={RULER_POWER}，关系={RELATION}，忠诚倾向={LOYALTY}，亲近大贵族={AFFINITY}，敌对大贵族={OPPOSITION}，扶持收益={SUPPORT}，威胁成本={THREAT}，政治收益={BENEFIT}，原始裁决费={RAW}，实际裁决费={EXTRA}，普通费用={ORDINARY}，君主库存={STOCK}，主观成本={SUBJECTIVE}，净收益={NET}，限制={RESTRICTION}。" />
-    <string id="MP_ResolutionFallback" text="[封地裁决] {KINGDOM}无人申请{SETTLEMENT}，由统治氏族{RECIPIENT}接收。 类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
+    <string id="MP_ResolutionCandidate" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{CLAN}，票数={VOTES}，标准投入={INVESTMENT}，当前实力={CURRENT}，获封后实力={PROJECTED}，同情景君主实力={RULER_POWER}，成年贵族={ADULTS}，已有封地={HOLDINGS}，获封后封地={PROJECTED_HOLDINGS}，获封后每地成年贵族={ADULTS_PER_FIEF}，承接指数={CAPACITY_INDEX}，承接修正={CAPACITY_ADJUSTMENT}，关系={RELATION}，忠诚倾向={LOYALTY}，亲近大贵族={AFFINITY}，敌对大贵族={OPPOSITION}，扶持收益={SUPPORT}，威胁成本={THREAT}，政治收益={BENEFIT}，原始裁决费={RAW}，实际裁决费={EXTRA}，普通费用={ORDINARY}，君主库存={STOCK}，主观成本={SUBJECTIVE}，净收益={NET}，限制={RESTRICTION}。" />
+    <string id="MP_ResolutionFallback" text="[封地裁决] {KINGDOM}的{SETTLEMENT}无人申请，按承接能力排序授予{RECIPIENT}。类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
     <string id="MP_ResolutionNoVotes" text="[封地裁决] {KINGDOM}在议会无有效票时将{SETTLEMENT}授予{RECIPIENT}。 类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
     <string id="MP_ElectionRulingQuoteChanged" text="裁决条件已变化，请查看当前选项后重新确认。" />
     <string id="MP_ElectionOverridesCouncil" text="推翻议会推荐" />
@@ -679,7 +679,7 @@
     <string id="MP_RulerRelationCost" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：议会基准={COUNCIL}，候选={CANDIDATE}，关系机会成本={RELATION_COST}，影响力主观成本={INFLUENCE_COST}，净收益={NET}。" />
     <string id="MP_FixedPlayerIntent" text="[封地合作] {KINGDOM} / {SETTLEMENT}：玩家={PLAYER}，固定意向={VOTE}，等待确认={WAITING}。" />
     <string id="MP_ElectionFixedIntentChanged" text="投票条件已变化，请重新进入决议以准备当前意向；尚未扣除影响力。" />
-    <string id="MP_CooperationDecision" text="[封地合作] {KINGDOM} / {SETTLEMENT}：轮次={ROUND}，顺序={ORDER}，氏族={VOTER}，原意向={OLD}，最佳={BEST}，采用={CHOSEN}，原策略净收益={OLD_U}，最佳净收益={BEST_U}，基础收益={BENEFIT}，竞争力={COMPETITION}，影响力主观成本={SUBJECTIVE}，预算={LIMIT}，原因={REASON}。 库存={STOCK}，最高威胁={MAX_THREAT}，缓存报价={QUOTES}。" />
+    <string id="MP_CooperationDecision" text="[封地合作] {KINGDOM} / {SETTLEMENT}：轮次={ROUND}，顺序={ORDER}，氏族={VOTER}，原意向={OLD}，最佳={BEST}，采用={CHOSEN}，原策略净收益={OLD_U}，最佳净收益={BEST_U}，政治收益={POLITICAL}，承接修正={CAPACITY}，最终收益={BENEFIT}，竞争力={COMPETITION}，影响力主观成本={SUBJECTIVE}，预算={LIMIT}，原因={REASON}。库存={STOCK}，最高威胁={MAX_THREAT}，缓存报价={QUOTES}。" />
     <string id="MP_RulerRelationDetail" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：君主={RULER}，对方={OTHER}，候选={CANDIDATE}，评估期关系={BEFORE}，普通={ORDINARY}，裁决={ROYAL}，授封={GRANT}，基准有效变化={BASELINE}，候选有效变化={EFFECTIVE}，实力权重={WEIGHT}，加权关系损失={LOSS}。" />
     <string id="MP_CooperationRound" text="[封地合作] {KINGDOM} / {SETTLEMENT}：轮次={ROUND}，顺序={ORDER}，起始计票={BEFORE}，结束计票={AFTER}，策略变化={CHANGES}。" />
     <string id="MP_InfluenceNaturalDecay" text="影响力自然衰减" />

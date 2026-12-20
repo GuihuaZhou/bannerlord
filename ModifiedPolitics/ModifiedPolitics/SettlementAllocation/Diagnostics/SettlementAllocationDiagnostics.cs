@@ -15,7 +15,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         /// <summary>Formats the recorded AI inputs and outcome without querying the campaign models again.</summary>
         private static void LogApplication(SettlementClaimantDecision decision, SettlementClaimEvaluation evaluation)
         {
-            var text = ElectionText(decision, "{=MP_ClaimEvaluation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, influence={INFLUENCE}, calculating={TRAIT}, holdings={HOLDINGS}, reachable={REACHABLE}, travelDays={DAYS}, economicValue={ECONOMY}, culture={CULTURE}, distance={DISTANCE}, clanValue={VALUE}, threshold={THRESHOLD}, decision={DECISION}, tier={TIER}, cost={COST}, reason={REASON}, invalidQuote={INVALID}, existing economy={HOLDINGS_ECONOMY}, base threshold={BASE_THRESHOLD}, influence factor={INFLUENCE_FACTOR}, calculating factor={CALCULATING_FACTOR}, holdings factor={HOLDINGS_FACTOR}, threshold before holdings={BEFORE_HOLDINGS}, margin={MARGIN}, investment limit={LIMIT}, nominal tier={NOMINAL_TIER}, quotes={QUOTES}");
+            var text = ElectionText(decision, "{=MP_ClaimEvaluation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, influence={INFLUENCE}, calculating={TRAIT}, adults={ADULTS}, effective adults={EFFECTIVE_ADULTS}, holdings={HOLDINGS}, reachable={REACHABLE}, travelDays={DAYS}, economicValue={ECONOMY}, culture={CULTURE}, distance={DISTANCE}, clanValue={VALUE}, threshold={THRESHOLD}, decision={DECISION}, tier={TIER}, cost={COST}, reason={REASON}, invalidQuote={INVALID}, existing economy={HOLDINGS_ECONOMY}, per-adult economy={PER_ADULT}, fief density={DENSITY}, value threshold={VALUE_THRESHOLD}, count threshold={COUNT_THRESHOLD}, selected={SELECTED}, influence factor={INFLUENCE_FACTOR}, calculating factor={CALCULATING_FACTOR}, margin={MARGIN}, investment limit={LIMIT}, nominal tier={NOMINAL_TIER}, quotes={QUOTES}");
             var value = evaluation.Value;
             string unavailable = new TextObject("{=MP_ClaimNotApplicable}Not applicable").ToString();
             text.SetTextVariable("CLAN", evaluation.Clan.Name);
@@ -29,11 +29,15 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             text.SetTextVariable("DISTANCE", value.DistanceMultiplier.ToString("0.####"));
             text.SetTextVariable("VALUE", value.ClanValue.ToString("0.####"));
             text.SetTextVariable("HOLDINGS_ECONOMY", FormatPoliticalValue(value.ExistingHoldingsEconomicValue));
-            text.SetTextVariable("BASE_THRESHOLD", FormatPoliticalValue(evaluation.ThresholdDetails?.Base));
+            text.SetTextVariable("ADULTS", evaluation.ThresholdDetails?.Adults ?? 0);
+            text.SetTextVariable("EFFECTIVE_ADULTS", evaluation.ThresholdDetails?.EffectiveAdults ?? 0);
+            text.SetTextVariable("PER_ADULT", FormatPoliticalValue(evaluation.ThresholdDetails?.PerAdultEconomy));
+            text.SetTextVariable("DENSITY", FormatPoliticalValue(evaluation.ThresholdDetails?.FiefDensity));
+            text.SetTextVariable("VALUE_THRESHOLD", FormatPoliticalValue(evaluation.ThresholdDetails?.ValueThreshold));
+            text.SetTextVariable("COUNT_THRESHOLD", FormatPoliticalValue(evaluation.ThresholdDetails?.CountThreshold));
+            text.SetTextVariable("SELECTED", evaluation.ThresholdDetails?.SelectedSource ?? unavailable);
             text.SetTextVariable("INFLUENCE_FACTOR", FormatPoliticalValue(evaluation.ThresholdDetails?.InfluenceMultiplier));
             text.SetTextVariable("CALCULATING_FACTOR", FormatPoliticalValue(evaluation.ThresholdDetails?.CalculatingMultiplier));
-            text.SetTextVariable("HOLDINGS_FACTOR", FormatPoliticalValue(evaluation.ThresholdDetails?.HoldingsMultiplier));
-            text.SetTextVariable("BEFORE_HOLDINGS", FormatPoliticalValue(evaluation.ThresholdDetails?.BeforeHoldings));
             text.SetTextVariable("MARGIN", evaluation.Margin?.ToString("+0.0000;-0.0000;0.0000") ?? unavailable);
             text.SetTextVariable("LIMIT", FormatPoliticalValue(evaluation.InvestmentLimit));
             text.SetTextVariable("NOMINAL_TIER", evaluation.NominalWeight);
@@ -87,10 +91,11 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 {
                     var row = power.GetInputs(clan);
                     double relative = power.Relative(clan);
-                    var text = ElectionText(decision, "{=MP_ClanPoliticalPower}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, economy={ECONOMY}, influence={INFLUENCE}, adults={ADULTS}, power={POWER}, relative={RELATIVE}, strength={STRENGTH}");
+                    var text = ElectionText(decision, "{=MP_ClanPoliticalPower}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, economy={ECONOMY}, holdings={HOLDINGS}, influence={INFLUENCE}, adults={ADULTS}, power={POWER}, relative={RELATIVE}, strength={STRENGTH}");
                     text.SetTextVariable("CLAN", clan.Name);
                     text.SetTextVariable("ECONOMY", FormatPoliticalValue(row.Economy));
                     text.SetTextVariable("INFLUENCE", FormatPoliticalValue(row.Influence));
+                    text.SetTextVariable("HOLDINGS", row.Holdings);
                     text.SetTextVariable("ADULTS", row.Adults);
                     text.SetTextVariable("POWER", FormatPoliticalValue(power.Share(clan)));
                     text.SetTextVariable("RELATIVE", FormatPoliticalValue(relative));
@@ -131,7 +136,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             }
             foreach (var row in run.Decisions)
             {
-                var text = ElectionText(result.Decision, "{=MP_CooperationDecision}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: round={ROUND}, order={ORDER}, voter={VOTER}, old={OLD}, best={BEST}, chosen={CHOSEN}, old utility={OLD_U}, best utility={BEST_U}, base benefit={BENEFIT}, competition={COMPETITION}, influence subjective={SUBJECTIVE}, budget={LIMIT}, stock={STOCK}, maximum threat={MAX_THREAT}, cached quotes={QUOTES}, reason={REASON}.");
+                var text = ElectionText(result.Decision, "{=MP_CooperationDecision}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: round={ROUND}, order={ORDER}, voter={VOTER}, old={OLD}, best={BEST}, chosen={CHOSEN}, old utility={OLD_U}, best utility={BEST_U}, political benefit={POLITICAL}, capacity adjustment={CAPACITY}, final benefit={BENEFIT}, competition={COMPETITION}, influence subjective={SUBJECTIVE}, budget={LIMIT}, stock={STOCK}, maximum threat={MAX_THREAT}, cached quotes={QUOTES}, reason={REASON}.");
                 text.SetTextVariable("STOCK", row.Influence.ToString("F6"));
                 text.SetTextVariable("MAX_THREAT", row.MaxThreat.ToString("F6"));
                 text.SetTextVariable("QUOTES", row.Quotes);
@@ -141,6 +146,8 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 text.SetTextVariable("CHOSEN", Intent(row.Vote));
                 text.SetTextVariable("OLD_U", row.OldUtility.ToString("F6")); text.SetTextVariable("BEST_U", row.BestUtility.ToString("F6"));
                 text.SetTextVariable("BENEFIT", row.Benefit.ToString("F6")); text.SetTextVariable("COMPETITION", row.Competition.ToString("F6"));
+                text.SetTextVariable("POLITICAL", row.PoliticalBenefit.ToString("F6"));
+                text.SetTextVariable("CAPACITY", row.CapacityAdjustment.ToString("F6"));
                 text.SetTextVariable("SUBJECTIVE", row.Subjective.ToString("F6")); text.SetTextVariable("LIMIT", row.Limit.ToString("F6"));
                 text.SetTextVariable("REASON", row.Reason);
                 ModLogger.FileDebug(text.ToString());
@@ -293,13 +300,26 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             RulingResistance(plan);
             foreach (var row in plan.Evaluations)
             {
-                var detail = ElectionText(decision, "{=MP_ResolutionCandidate}[Fief ruling] {KINGDOM} / {SETTLEMENT}: {CLAN}, votes={VOTES}, standard investment={INVESTMENT}, current strength={CURRENT}, projected strength={PROJECTED}, ruler strength={RULER_POWER}, relation={RELATION}, loyalty={LOYALTY}, affinity={AFFINITY}, opposition={OPPOSITION}, support={SUPPORT}, threat={THREAT}, benefit={BENEFIT}, raw ruling={RAW}, ruling={EXTRA}, ordinary={ORDINARY}, stock={STOCK}, subjective cost={SUBJECTIVE}, net={NET}, restriction={RESTRICTION}");
+                var capacityInputs = plan.Election.Power?.GetInputs(row.Candidate);
+                double? adultsPerFief = row.Interest?.AdultsPerFief ??
+                    (plan.Election.Power == null ? (double?)null : plan.Election.Power.ProjectedAdultsPerFief(row.Candidate));
+                double? capacityIndex = row.Interest?.CapacityIndex ??
+                    (adultsPerFief.HasValue ? RulerPoliticalInterestModel.CapacityIndex(adultsPerFief.Value) : (double?)null);
+                double? capacityAdjustment = row.Interest?.CapacityAdjustment ??
+                    (capacityIndex.HasValue ? RulerPoliticalInterestModel.CapacityAdjustment(plan.Election.Power.TargetEconomy, capacityIndex.Value) : (double?)null);
+                var detail = ElectionText(decision, "{=MP_ResolutionCandidate}[Fief ruling] {KINGDOM} / {SETTLEMENT}: {CLAN}, votes={VOTES}, standard investment={INVESTMENT}, current strength={CURRENT}, projected strength={PROJECTED}, ruler strength={RULER_POWER}, adults={ADULTS}, holdings={HOLDINGS}, projected holdings={PROJECTED_HOLDINGS}, adults per fief={ADULTS_PER_FIEF}, capacity index={CAPACITY_INDEX}, capacity adjustment={CAPACITY_ADJUSTMENT}, relation={RELATION}, loyalty={LOYALTY}, affinity={AFFINITY}, opposition={OPPOSITION}, support={SUPPORT}, threat={THREAT}, benefit={BENEFIT}, raw ruling={RAW}, ruling={EXTRA}, ordinary={ORDINARY}, stock={STOCK}, subjective cost={SUBJECTIVE}, net={NET}, restriction={RESTRICTION}");
                 detail.SetTextVariable("CLAN", row.Candidate.Name);
                 detail.SetTextVariable("VOTES", plan.Election.GetVoteCount(row.Candidate));
                 detail.SetTextVariable("INVESTMENT", row.Investment.ToString());
                 detail.SetTextVariable("CURRENT", FormatPoliticalValue(row.Interest?.Current));
                 detail.SetTextVariable("PROJECTED", FormatPoliticalValue(row.Interest?.Projected));
                 detail.SetTextVariable("RULER_POWER", FormatPoliticalValue(row.Interest?.Ruler));
+                detail.SetTextVariable("ADULTS", (row.Interest?.Adults ?? capacityInputs?.Adults)?.ToString() ?? FormatPoliticalValue(null));
+                detail.SetTextVariable("HOLDINGS", (row.Interest?.Holdings ?? capacityInputs?.Holdings)?.ToString() ?? FormatPoliticalValue(null));
+                detail.SetTextVariable("PROJECTED_HOLDINGS", (row.Interest?.ProjectedHoldings ?? (capacityInputs == null ? (int?)null : capacityInputs.Holdings + 1))?.ToString() ?? FormatPoliticalValue(null));
+                detail.SetTextVariable("ADULTS_PER_FIEF", FormatPoliticalValue(adultsPerFief));
+                detail.SetTextVariable("CAPACITY_INDEX", FormatPoliticalValue(capacityIndex));
+                detail.SetTextVariable("CAPACITY_ADJUSTMENT", FormatPoliticalValue(capacityAdjustment));
                 detail.SetTextVariable("RELATION", FormatPoliticalValue(row.Interest?.Relation));
                 detail.SetTextVariable("LOYALTY", FormatPoliticalValue(row.Interest?.Loyalty));
                 detail.SetTextVariable("AFFINITY", FormatPoliticalValue(row.Interest?.Affinity));
@@ -495,7 +515,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
 
             var template = plan.Kind switch
             {
-                "NoApplicantsFallback" => "{=MP_ResolutionFallback}[Fief ruling] {KINGDOM} awarded {SETTLEMENT} to its ruler {RECIPIENT} because nobody applied. type={KIND}, listed ruling={LISTED}, ruling paid={RULING}, ordinary paid={ORDINARY}, total relief={RELIEF}, ruler charge={TOTAL}.",
+                "NoApplicantsCapacityFallback" => "{=MP_ResolutionFallback}[Fief ruling] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT} by the no-applicant capacity ranking. type={KIND}, listed ruling={LISTED}, ruling paid={RULING}, ordinary paid={ORDINARY}, total relief={RELIEF}, ruler charge={TOTAL}.",
                 "NoEffectiveVotes" => "{=MP_ResolutionNoVotes}[Fief ruling] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT} without a weighted council vote. type={KIND}, listed ruling={LISTED}, ruling paid={RULING}, ordinary paid={ORDINARY}, total relief={RELIEF}, ruler charge={TOTAL}.",
                 _ => "{=MP_ResolutionCompleted}[Settlement Allocation] {KINGDOM} awarded {SETTLEMENT} to {RECIPIENT}. type={KIND}, listed ruling={LISTED}, ruling paid={RULING}, ordinary paid={ORDINARY}, total relief={RELIEF}, ruler charge={TOTAL}."
             };

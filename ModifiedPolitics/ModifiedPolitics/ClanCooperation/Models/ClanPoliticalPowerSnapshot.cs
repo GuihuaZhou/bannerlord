@@ -9,16 +9,18 @@ namespace ModifiedPolitics.ClanCooperation.Models
 {
     internal sealed class ClanPoliticalPower
     {
-        internal ClanPoliticalPower(double economy, double influence, int adults)
+        internal ClanPoliticalPower(double economy, double influence, int adults, int holdings)
         {
             Economy = economy;
             Influence = influence;
             Adults = adults;
+            Holdings = holdings;
         }
 
         internal double Economy { get; }
         internal double Influence { get; }
         internal int Adults { get; }
+        internal int Holdings { get; }
     }
 
     internal sealed class ClanPoliticalPowerSnapshot
@@ -58,13 +60,45 @@ namespace ModifiedPolitics.ClanCooperation.Models
             double targetEconomy, Func<Settlement, double> evaluateEconomy)
         {
             int adultAge = Campaign.Current.Models.AgeModel.HeroComesOfAge;
-            var rows = clans.ToDictionary(clan => clan, clan => new ClanPoliticalPower(
-                clan.Settlements.Where(site => site != target && site.OwnerClan == clan && (site.IsTown || site.IsCastle))
-                    .Distinct().Sum(site => (double)evaluateEconomy(site)),
-                Math.Max(0, RequireFinite(clan.Influence)),
-                clan.AliveLords.Distinct().Count(hero => hero.Clan == clan && !hero.IsDead && RequireFinite(hero.Age) >= adultAge)));
+            var rows = clans.ToDictionary(clan => clan, clan =>
+            {
+                var holdings = clan.Settlements.Where(site => site != target && site.OwnerClan == clan && (site.IsTown || site.IsCastle))
+                    .GroupBy(site => site.StringId, StringComparer.Ordinal).Select(group => group.Single()).ToArray();
+                return new ClanPoliticalPower(holdings.Sum(site => (double)evaluateEconomy(site)),
+                    Math.Max(0, RequireFinite(clan.Influence)),
+                    clan.AliveLords.Distinct().Count(hero => hero.Clan == clan && !hero.IsDead && RequireFinite(hero.Age) >= adultAge),
+                    holdings.Length);
+            });
             return new ClanPoliticalPowerSnapshot(rows, targetEconomy);
         }
+
+        /// <summary>Returns the candidate's adult nobles per holding after this award.</summary>
+        internal double ProjectedAdultsPerFief(Clan clan)
+        {
+            var row = _rows[clan];
+            if (row.Holdings < 0) throw new InvalidOperationException("Political power requires non-negative holdings.");
+            return RequireFinite(row.Adults / (double)(row.Holdings + 1));
+        }
+
+        /// <summary>Returns the kingdom-wide adult-per-fief baseline after the same single award.</summary>
+        internal double KingdomProjectedAdultsPerFief()
+        {
+            double denominator = _rows.Values.Sum(row => (double)row.Holdings) + 1;
+            double value = _totalAdults / denominator;
+            if (denominator <= 0 || value <= 0 || double.IsNaN(value) || double.IsInfinity(value))
+                throw new InvalidOperationException("Political power requires a positive projected adult-per-fief baseline.");
+            return value;
+        }
+
+        internal static double RelativeCapacity(double candidate, double kingdom)
+        {
+            if (candidate < 0 || kingdom <= 0 || double.IsNaN(candidate) || double.IsInfinity(candidate) ||
+                double.IsNaN(kingdom) || double.IsInfinity(kingdom)) throw new ArgumentException("Invalid projected capacity.");
+            return candidate / kingdom;
+        }
+
+        internal static double CooperationCapacityAdjustment(double relative) =>
+            20 * Math.Max(-1, Math.Min(1, relative - 1));
 
         /// <summary>Uses the same projected denominator for every clan in a hypothetical award.</summary>
         internal double Share(Clan clan, Clan recipient = null)
@@ -95,6 +129,13 @@ namespace ModifiedPolitics.ClanCooperation.Models
         {
             if (float.IsNaN(value) || float.IsInfinity(value))
                 throw new InvalidOperationException("Political power requires finite native inputs.");
+            return value;
+        }
+
+        private static double RequireFinite(double value)
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value))
+                throw new InvalidOperationException("Political power requires finite calculated inputs.");
             return value;
         }
     }

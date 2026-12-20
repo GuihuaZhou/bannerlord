@@ -38,7 +38,7 @@ $economy = @(4000, 5000, 2000, 1000, 500, 0)
 $influence = @(2000, 3000, 1000, 500, 300, 200)
 $adults = @(6, 8, 4, 3, 2, 1)
 for ($i = 0; $i -lt $clans.Count; $i++) {
-    $rows.Add($clans[$i], $rowCtor.Invoke([object[]]@([double]$economy[$i], [double]$influence[$i], $adults[$i])))
+    $rows.Add($clans[$i], $rowCtor.Invoke([object[]]@([double]$economy[$i], [double]$influence[$i], $adults[$i], [int]($i+1))))
 }
 $power = $powerType.GetConstructors($instance)[0].Invoke([object[]]@($rows, [double]1000))
 $share = $powerType.GetMethod('Share', $instance)
@@ -47,12 +47,21 @@ Assert-Near ($share.Invoke($power, [object[]]@($clans[0], $null))) 30.271429
 Assert-Near ($relative.Invoke($power, [object[]]@($clans[0], $clans[1]))) 1.730952
 Assert-Near ($relative.Invoke($power, [object[]]@($clans[1], $clans[1]))) 2.571429
 $emptyEconomy = [Activator]::CreateInstance($dictionaryType)
-$emptyEconomy.Add($clans[0], $rowCtor.Invoke([object[]]@([double]0, [double]0, [int]1)))
-$emptyEconomy.Add($clans[1], $rowCtor.Invoke([object[]]@([double]0, [double]0, [int]3)))
+$emptyEconomy.Add($clans[0], $rowCtor.Invoke([object[]]@([double]0, [double]0, [int]1, [int]0)))
+$emptyEconomy.Add($clans[1], $rowCtor.Invoke([object[]]@([double]0, [double]0, [int]3, [int]1)))
 $power = $powerType.GetConstructors($instance)[0].Invoke([object[]]@($emptyEconomy, [double]1000))
 Assert-Near ($relative.Invoke($power, [object[]]@($clans[0], $null))) 0.5
 Assert-Near ($relative.Invoke($power, [object[]]@($clans[1], $null))) 1.5
 Assert-Near ($relative.Invoke($power, [object[]]@($clans[0], $clans[1]))) (2.5 / 35)
+$projectedAdults=$powerType.GetMethod('ProjectedAdultsPerFief',$instance)
+$kingdomAdults=$powerType.GetMethod('KingdomProjectedAdultsPerFief',$instance)
+$relativeCapacity=$powerType.GetMethod('RelativeCapacity',$static)
+$capacityAdjustment=$powerType.GetMethod('CooperationCapacityAdjustment',$static)
+Assert-Near ($projectedAdults.Invoke($power,[object[]]@($clans[0]))) 1
+Assert-Near ($kingdomAdults.Invoke($power,@())) 2
+Assert-Near ($relativeCapacity.Invoke($null,[object[]]@([double]1,[double]2))) 0.5
+Assert-Near ($capacityAdjustment.Invoke($null,[object[]]@([double]0.5))) -10
+Assert-Near ($capacityAdjustment.Invoke($null,[object[]]@([double]2))) 20
 'PASS political power and same-scenario projection'
 
 $cooperation = Get-ModelType ClanCooperationModel
@@ -122,7 +131,8 @@ $provider=[System.Management.Automation.LanguagePrimitives]::ConvertTo({
         $threatCtor.Invoke([object[]]@([double]0,[double]$candidatePower,0,[double]1))
     },$voterCtor.GetParameters()[6].ParameterType)
     $quote=[Func[int,int]]{param($w) $script:quotes++;@(0,20,60,100,150)[$w]}
-    $voterCtor.Invoke([object[]]@([double]$script:stock,0,0,0,0,0,$threatDelegate,$quote,[double]$script:selfValue))
+    $capacity=[System.Management.Automation.LanguagePrimitives]::ConvertTo({param($candidate) 0.0},$voterCtor.GetParameters()[8].ParameterType)
+    $voterCtor.Invoke([object[]]@([double]$script:stock,0,0,0,0,0,$threatDelegate,$quote,$capacity,[double]$script:selfValue))
 },$run.GetParameters()[3].ParameterType)
 $script:bounds=[Collections.Generic.List[int]]::new()
 $next=[Func[int,int]]{param($n) $script:bounds.Add($n);return $n-1}
@@ -187,8 +197,9 @@ $thresholdThreat=[System.Management.Automation.LanguagePrimitives]::ConvertTo({
 },$voterCtor.GetParameters()[6].ParameterType)
 $thresholdProvider=[System.Management.Automation.LanguagePrimitives]::ConvertTo({
     param($voter)
+    $capacity=[System.Management.Automation.LanguagePrimitives]::ConvertTo({param($candidate) 0.0},$voterCtor.GetParameters()[8].ParameterType)
     $voterCtor.Invoke([object[]]@([double]$script:thresholdStock,0,0,0,0,0,$thresholdThreat,
-        [Func[int,int]]{param($w)@(0,14,42,70,105)[$w]},[double]0))
+        [Func[int,int]]{param($w)@(0,14,42,70,105)[$w]},$capacity,[double]0))
 },$run.GetParameters()[3].ParameterType)
 foreach($boundary in @(@((280.0/(1.875-0.999)),0),@(320.0,1))){
     $script:thresholdStock=$boundary[0]

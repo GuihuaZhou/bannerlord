@@ -32,7 +32,8 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class CooperationVoter
     {
         internal CooperationVoter(double influence, int generosity, int calculating, int authoritarian,
-            int oligarchic, int egalitarian, Func<Clan, CooperationThreat> threat, Func<int, int> quote, double selfValue = 0)
+            int oligarchic, int egalitarian, Func<Clan, CooperationThreat> threat, Func<int, int> quote,
+            Func<Clan, double> capacityAdjustment, double selfValue = 0)
         {
             if (double.IsNaN(influence) || double.IsInfinity(influence))
                 throw new ArgumentOutOfRangeException(nameof(influence));
@@ -46,6 +47,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             Egalitarian = egalitarian;
             Threat = threat;
             Quote = quote;
+            CapacityAdjustment = capacityAdjustment;
         }
 
         internal double SelfValue { get; }
@@ -58,6 +60,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal double Personality => 1 + 0.1 * Generosity - 0.1 * Calculating;
         internal Func<Clan, CooperationThreat> Threat { get; }
         internal Func<int, int> Quote { get; }
+        internal Func<Clan, double> CapacityAdjustment { get; }
     }
 
     // One frozen decision observation per voter per round, never a persistent ballot ledger.
@@ -65,12 +68,14 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     {
         internal SettlementCooperationVote(int round, int order, ClanVote oldVote, ClanVote vote, ClanVote best,
             double oldUtility, double bestUtility, double benefit, double competition, double subjective,
-            double limit, string reason, double influence, double maxThreat, string quotes)
+            double limit, string reason, double influence, double maxThreat, string quotes,
+            double politicalBenefit = 0, double capacityAdjustment = 0)
         {
             Round = round; Order = order; OldVote = oldVote; Vote = vote; Best = best;
             OldUtility = oldUtility; BestUtility = bestUtility; Benefit = benefit;
             Competition = competition; Subjective = subjective; Limit = limit; Reason = reason;
             Influence = influence; MaxThreat = maxThreat; Quotes = quotes;
+            PoliticalBenefit = politicalBenefit; CapacityAdjustment = capacityAdjustment;
         }
         internal int Round { get; }
         internal int Order { get; }
@@ -87,6 +92,8 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal double Influence { get; }
         internal double MaxThreat { get; }
         internal string Quotes { get; }
+        internal double PoliticalBenefit { get; }
+        internal double CapacityAdjustment { get; }
     }
 
     internal sealed class SettlementCooperationRound
