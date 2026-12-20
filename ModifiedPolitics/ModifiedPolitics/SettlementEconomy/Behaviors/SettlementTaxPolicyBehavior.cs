@@ -65,20 +65,22 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
         private Dictionary<Settlement, int> _levels = new();
         private Dictionary<Settlement, bool> _protection = new();
         private Dictionary<Settlement, int> _safeDays = new();
+        // Retained only for save compatibility with the historical daily
+        // evaluation marker. Weekly scheduling is owned by the native event.
         private Dictionary<Settlement, int> _lastEvaluation = new();
 
-        /// <summary>Registers daily evaluation, ownership reset, and load recovery.</summary>
+        /// <summary>Registers weekly evaluation, ownership reset, and load recovery.</summary>
         public override void RegisterEvents()
         {
             SettlementTaxPolicyRegistry.Register(this);
-            CampaignEvents.DailyTickSettlementEvent.AddNonSerializedListener(this, OnDailyTick);
+            CampaignEvents.WeeklyTickEvent.AddNonSerializedListener(this, OnWeeklyTick);
             CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OnOwnerChanged);
             CampaignEvents.OnGameLoadedEvent.AddNonSerializedListener(this, _ => SettlementTaxPolicyRegistry.Register(this));
         }
 
         /// <summary>
-        /// Preserves same-day evaluation identity across save/load so a reload
-        /// cannot apply a second AI decision for the same fief and day.
+        /// Preserves historical save data while active scheduling is delegated
+        /// entirely to the native weekly campaign event.
         /// </summary>
         public override void SyncData(IDataStore store)
         {
@@ -132,13 +134,20 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             };
         }
 
-        private void OnDailyTick(Settlement settlement)
+        /// <summary>
+        /// Uses the native campaign week boundary as the sole tax-decision
+        /// schedule and evaluates each eligible fortification exactly once.
+        /// </summary>
+        private void OnWeeklyTick()
+        {
+            foreach (Settlement settlement in Settlement.All)
+                EvaluateSettlement(settlement);
+        }
+
+        private void EvaluateSettlement(Settlement settlement)
         {
             if (settlement?.IsFortification != true || settlement.OwnerClan == null ||
                 settlement.OwnerClan == Clan.PlayerClan || settlement.Town == null) return;
-            int day = (int)CampaignTime.Now.ToDays;
-            if (_lastEvaluation.TryGetValue(settlement, out int previous) && previous == day) return;
-            _lastEvaluation[settlement] = day;
             var loyaltyModel = Campaign.Current.Models.SettlementLoyaltyModel;
             float r = loyaltyModel.RebelliousStateStartLoyaltyThreshold;
             float m = loyaltyModel.LoyaltyDriftMedium;
@@ -152,21 +161,23 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             if (danger) { protection = true; _safeDays[settlement] = 0; }
             else if (protection)
             {
-                int safe = loyalty >= m ? (_safeDays.TryGetValue(settlement, out int value) ? value : 0) + 1 : 0;
+                int safe = loyalty >= m
+                    ? (_safeDays.TryGetValue(settlement, out int value) ? value : 0) + 7
+                    : 0;
                 _safeDays[settlement] = safe;
                 if (safe >= SettlementEconomyConfigManager.Instance.RequireActive().TaxProtectionSafeDays) protection = false;
             }
             _protection[settlement] = protection;
             if (!ClanFiscalStateModel.TryGetState(settlement.OwnerClan, out ClanFiscalState fiscal))
             {
-                LogDecisionDebug(settlement, "UnavailableFiscalState", day);
+                LogDecisionDebug(settlement, "UnavailableFiscalState");
                 return;
             }
 
             if (!(Campaign.Current.Models.SettlementLoyaltyModel is OfficeSettlementLoyaltyModel officeLoyalty) ||
                 !(Campaign.Current.Models.SettlementProsperityModel is SettlementEconomyProsperityModel economyProsperity))
             {
-                LogDecisionDebug(settlement, "CandidateModelUnavailable", day);
+                LogDecisionDebug(settlement, "CandidateModelUnavailable");
                 return;
             }
 
@@ -208,17 +219,17 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             if (target == current)
             {
                 LogDecisionDebug(settlement, civil == CivilRecoveryNeed.None
-                    ? "AlreadyAtTarget" : "CivilRecoveryStillNeeded", day);
+                    ? "AlreadyAtTarget" : "CivilRecoveryStillNeeded");
                 return;
             }
             if (target > current && protection)
             {
-                LogDecisionDebug(settlement, "RebellionProtection", day);
+                LogDecisionDebug(settlement, "RebellionProtection");
                 return;
             }
 
             // Rebellion danger alone may cross bands immediately. Every other
-            // correction moves one band so old saves normalize without jumps.
+            // weekly correction moves one band so old saves normalize without jumps.
             SettlementTaxLevel next = current;
             if (target < current) next = danger ? target : (SettlementTaxLevel)((int)current - 1);
             else next = (SettlementTaxLevel)((int)current + 1);
@@ -226,18 +237,20 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                 (Math.Abs((int)current - (int)target) - Math.Abs((int)next - (int)target));
             if (!danger && nextStepAdvantage < config.TaxSwitchThreshold)
             {
-                LogDecisionDebug(settlement, "SwitchThresholdNotMet", day);
+                LogDecisionDebug(settlement, "SwitchThresholdNotMet");
                 return;
             }
             if (next != current && TrySetLevel(settlement, next, false, out _))
                 ModLogger.FileInfo(string.Format(
-                    "[TaxPolicy] changed settlement={0}, settlementId={1}, ownerClan={2}, " +
-                    "day={3}, gold={4}, fiscalState={5}, loyalty={6:F2}, loyaltyNormalDaily={7:F2}, " +
-                    "prosperity={8:F2}, prosperitySupported={9:F2}, prosperityNormalDaily={10:F2}, " +
-                    "prosperityLowDaily={11:F2}, prosperityVeryLowDaily={12:F2}, civilNeed={13}, " +
-                    "civilReason={14}, danger={15}, protection={16}, from={17}, target={18}, to={19}, reason={20}.",
-                    settlement.Name, settlement.StringId, ClanName(settlement),
-                    day, Math.Max(0, settlement.OwnerClan.Leader.Gold), snapshot.FiscalState,
+                    "[TaxPolicy] {0}, managed by {1}, changed its tax level from {15} to {17}; " +
+                    "the target level was {16}, and the reason was {18}. The clan held {2} gold and its " +
+                    "fiscal state was {3}. Loyalty was {4:F2}, with a normal-tax daily change of {5:F2}. " +
+                    "Prosperity was {6:F2}, while population supported {7:F2}. The daily prosperity changes " +
+                    "under normal, low, and very low taxation were {8:F2}, {9:F2}, and {10:F2}. " +
+                    "Civil recovery need was {11}, based on {12}. Rebellion danger was {13}, and tax-increase " +
+                    "protection was {14}.",
+                    settlement.Name, ClanName(settlement),
+                    Math.Max(0, settlement.OwnerClan.Leader.Gold), snapshot.FiscalState,
                     snapshot.CurrentLoyalty, snapshot.NormalLoyaltyDailyChange,
                     snapshot.CurrentProsperity, snapshot.SupportedProsperity,
                     snapshot.NormalProsperityDailyChange, snapshot.LowProsperityDailyChange,
@@ -259,12 +272,12 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             return "FiscalNeed";
         }
 
-        private static void LogDecisionDebug(Settlement settlement, string reason, int day)
+        private static void LogDecisionDebug(Settlement settlement, string reason)
         {
             if (settlement?.OwnerClan?.Kingdom != Clan.PlayerClan?.Kingdom) return;
             ModLogger.FileDebug(string.Format(
-                "[TaxPolicy] unchanged settlement={0}, settlementId={1}, ownerClan={2}, day={3}, reason={4}.",
-                settlement.Name, settlement.StringId, ClanName(settlement), day, reason));
+                "[TaxPolicy] {0}, managed by {1}, retained its current tax level because {2}.",
+                settlement.Name, ClanName(settlement), reason));
         }
 
         private static string ClanName(Settlement settlement) =>

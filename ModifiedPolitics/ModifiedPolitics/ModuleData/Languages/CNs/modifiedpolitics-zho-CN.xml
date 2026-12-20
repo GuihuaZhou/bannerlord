@@ -812,5 +812,13 @@
     <string id="MP_PB_Record" text="[王国派系] {KINGDOM} 回放" />
     <string id="MP_PB_Mismatch" text="[王国派系] {KINGDOM}的{CLAN}留存预览与实际结果不一致，已停止评估该派系。" />
     <string id="MP_PB_Incomplete" text="[王国派系] {KINGDOM}第 {WEEK} 周数据不完整，停止后续评估，不写入未评估的亏损计数。{WHY}" />
+    <string id="MP_PopulationCompatibleWall" text="[人口] {SETTLEMENT}报告的城墙等级为{ACTUAL}；兼容处理采用等级{USED}。" />
+    <string id="MP_PopulationDailySettlement" text="[人口] {SETTLEMENT}完成人口结算。结算前人口为{BEFORE}，自然容量为{CAPACITY}。自然增长、食物影响和繁荣度影响依次为{NATURAL}、{FOOD}和{PROSPERITY}，合计变化为{RAW}；边界修正为{BOUNDARY}，实际变化为{APPLIED}。结算后人口为{AFTER}，可支撑繁荣度为{SUPPORTED}。" />
+    <string id="MP_PopulationDailyFailure" text="[人口] {SETTLEMENT}的人口结算失败。人口账目已冻结在{HEARTH}。原因代码：{REASON}。错误：{ERROR}。" />
+    <string id="MP_PopulationRecruitmentFailure" text="[人口] {SETTLEMENT}的职业兵招募失败，相关变更已回滚。本次请求招募{REQUESTED}人，并尝试从原有人口{BEFORE}中消耗{CONSUMED}。原因代码：{REASON}。错误：{ERROR}。" />
+    <string id="MP_PopulationCompensationFailure" text="[人口] {SETTLEMENT}的人口补偿失败，人口账目已冻结。本次事务尝试向原有人口{BEFORE}返还{AMOUNT}。原因代码：{REASON}。错误：{ERROR}。" />
+    <string id="MP_PopulationInvalidTransaction" text="[人口] 收到针对{SETTLEMENT}的无效人口事务请求，请求变更人口{AMOUNT}。" />
+    <string id="MP_PopulationTransactionRejected" text="[人口] {SETTLEMENT}的人口事务被拒绝。本次请求从当前人口{HEARTH}中变更{AMOUNT}。结果状态为{STATUS}；原因代码：{REASON}。" />
+    <string id="MP_PopulationTransactionCommitted" text="[人口] {SETTLEMENT}完成{KIND}类人口事务。人口变更{AMOUNT}，由{BEFORE}变为{AFTER}。" />
   </strings>
 </base>

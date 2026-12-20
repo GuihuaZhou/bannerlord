@@ -118,7 +118,6 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
         private readonly Dictionary<string, int> _lastRejectionLogDay = new();
         private readonly Dictionary<Settlement, PopulationDailyDiagnostics>
             _dailyDiagnostics = new();
-        private bool _initializationSummaryLogged;
 
         public override void RegisterEvents()
         {
@@ -166,9 +165,6 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
 
         private void EnsureFortifications()
         {
-            int initializedTowns = 0;
-            int initializedCastles = 0;
-            int compatibleWallLevels = 0;
             foreach (Settlement settlement in Settlement.All)
             {
                 if (settlement?.Town == null ||
@@ -183,30 +179,14 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                 SettlementEconomyConfig config =
                     SettlementEconomyConfigManager.Instance.RequireActive();
                 _hearth.Add(settlement, config.GetInitialHearth(settlement));
-                if (settlement.IsCastle) initializedCastles++;
-                else initializedTowns++;
                 if (rawLevel < 1 || rawLevel > 3)
                 {
-                    compatibleWallLevels++;
-                    ModLogger.FileWarn(string.Format(
-                        "[Population] Compatible wall level used: " +
-                        "settlement={0}, id={1}, actual={2}, used={3}.",
-                        settlement.Name,
-                        settlement.StringId,
-                        rawLevel,
-                        level));
+                    ModLogger.FileWarn(new TextObject(
+                        "{=MP_PopulationCompatibleWall}[Population] {SETTLEMENT} reported wall level {ACTUAL}; compatibility processing used level {USED}.")
+                        .SetTextVariable("SETTLEMENT", settlement.Name)
+                        .SetTextVariable("ACTUAL", rawLevel)
+                        .SetTextVariable("USED", level).ToString());
                 }
-            }
-            if (!_initializationSummaryLogged &&
-                (initializedTowns > 0 || initializedCastles > 0))
-            {
-                _initializationSummaryLogged = true;
-                ModLogger.FileInfo(string.Format(
-                    "[Population] Initialization summary: towns={0}, " +
-                    "castles={1}, compatibleWallLevels={2}.",
-                    initializedTowns,
-                    initializedCastles,
-                    compatibleWallLevels));
             }
         }
 
@@ -237,26 +217,6 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                 return;
             }
 
-            try
-            {
-                Clan clan = attacker?.ActualClan ?? attacker?.LeaderHero?.Clan;
-                // Record every actual siege loss worldwide, including AI-only captures.
-                string label = action == Aftermath.ShowMercy ? "{=MP_HearthMercy}Show mercy"
-                    : action == Aftermath.Pillage ? "{=MP_HearthPillage}Pillage" : "{=MP_HearthDevastate}Devastate";
-                ModLogger.FileInfo(new TextObject("{=MP_HearthSiege}[Hearth Changes] {ATTACKER} captured {SITE} from {OWNER} and chose {ACTION}. The settlement lost {LOSS} households ({RATIO}%), falling from {BEFORE} to {AFTER}.")
-                    .SetTextVariable("SITE", settlement.Name?.ToString() ?? "-")
-                    .SetTextVariable("ACTION", new TextObject(label))
-                    .SetTextVariable("BEFORE", before.ToString("F2"))
-                    .SetTextVariable("RATIO", (ratio * 100f).ToString("0.##"))
-                    .SetTextVariable("LOSS", (before - after).ToString("F2"))
-                    .SetTextVariable("AFTER", after.ToString("F2"))
-                    .SetTextVariable("ATTACKER", clan?.Name?.ToString() ?? attacker?.Name?.ToString() ?? "-")
-                    .SetTextVariable("OWNER", previousOwner?.Name?.ToString() ?? "-").ToString());
-            }
-            catch (Exception error)
-            {
-                LogSiegeFailure(settlement, action, error, true);
-            }
         }
 
         private static float SiegeRatio(Aftermath action, SettlementEconomyConfig config) =>
@@ -300,7 +260,7 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
         {
             if (settlement == null) return;
             int day = (int)CampaignTime.Now.ToDays;
-            LogAndResetDailyDiagnostics(settlement, day);
+            ResetDailyDiagnostics(settlement);
             if (settlement?.Town == null ||
                 (!settlement.IsTown && !settlement.IsCastle))
             {
@@ -341,29 +301,31 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                 _hearth[settlement] = hearthAfter;
                 _lastDailyTick[settlement] = day;
                 if (ShouldLog(settlement))
-                    ModLogger.FileDebug(string.Format(
-                        "[Population] Daily settlement update: settlement={0}, " +
-                        "id={1}, hearthBefore={2:F2}, capacity={3:F2}, " +
-                        "natural={4:F3}, food={5:F3}, prosperity={6:F3}, " +
-                        "raw={7:F3}, boundary={8:F3}, applied={9:F3}, " +
-                        "hearthAfter={10:F2}, supportProsperity={11:F2}, day={12}.",
-                        settlement.Name, settlement.StringId, hearthBefore,
-                        forecast.Capacity, forecast.Natural, forecast.Food,
-                        forecast.Prosperity, forecast.RawTotal,
-                        forecast.CapacityAdjustment, forecast.AppliedTotal,
-                        hearthAfter, forecast.SupportProsperity, day));
+                    ModLogger.FileDebug(new TextObject(
+                        "{=MP_PopulationDailySettlement}[Population] {SETTLEMENT} completed its population settlement. The population before settlement was {BEFORE}; natural capacity was {CAPACITY}. Natural growth, the food effect, and the prosperity effect were {NATURAL}, {FOOD}, and {PROSPERITY}, respectively. Their combined change was {RAW}; the boundary adjustment was {BOUNDARY}; and the applied change was {APPLIED}. The population after settlement was {AFTER}, supporting prosperity of {SUPPORTED}.")
+                        .SetTextVariable("SETTLEMENT", settlement.Name)
+                        .SetTextVariable("BEFORE", hearthBefore.ToString("F2"))
+                        .SetTextVariable("CAPACITY", forecast.Capacity.ToString("F2"))
+                        .SetTextVariable("NATURAL", forecast.Natural.ToString("F3"))
+                        .SetTextVariable("FOOD", forecast.Food.ToString("F3"))
+                        .SetTextVariable("PROSPERITY", forecast.Prosperity.ToString("F3"))
+                        .SetTextVariable("RAW", forecast.RawTotal.ToString("F3"))
+                        .SetTextVariable("BOUNDARY", forecast.CapacityAdjustment.ToString("F3"))
+                        .SetTextVariable("APPLIED", forecast.AppliedTotal.ToString("F3"))
+                        .SetTextVariable("AFTER", hearthAfter.ToString("F2"))
+                        .SetTextVariable("SUPPORTED", forecast.SupportProsperity.ToString("F2")).ToString());
                 return true;
             }
             catch (Exception exception)
             {
                 _hearth[settlement] = hearthBefore;
                 _recovery[settlement] = true;
-                ModLogger.FileError(string.Format(
-                    "[Population] Daily update failed; settlement frozen: " +
-                    "settlement={0}, id={1}, day={2}, hearth={3:F2}, " +
-                    "reason={4}, error={5}.", settlement.Name,
-                    settlement.StringId, day, hearthBefore,
-                    "DailyPopulationUpdateFailed", exception.Message));
+                ModLogger.FileError(new TextObject(
+                    "{=MP_PopulationDailyFailure}[Population] Population settlement failed for {SETTLEMENT}. The population ledger was frozen at {HEARTH}. Reason code: {REASON}. Error: {ERROR}.")
+                    .SetTextVariable("SETTLEMENT", settlement.Name)
+                    .SetTextVariable("HEARTH", hearthBefore.ToString("F2"))
+                    .SetTextVariable("REASON", "DailyPopulationUpdateFailed")
+                    .SetTextVariable("ERROR", exception.Message).ToString());
                 return false;
             }
         }
@@ -499,14 +461,14 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             {
                 _hearth[settlement] = hearthBefore;
                 _transactions.Remove(operationId);
-                ModLogger.FileError(string.Format(
-                    "[ProfessionalRecruitment] transaction failed and " +
-                    "rolled back: settlementName={0}, settlementId={1}, " +
-                    "operationId={2}, requested={3}, hearthBefore={4:F2}, " +
-                    "hearthConsumed={5:F2}, reason={6}, error={7}.",
-                    settlement.Name, settlement.StringId, operationId, count,
-                    hearthBefore, consumed,
-                    "ProfessionalTransactionFailed", exception.Message));
+                ModLogger.FileError(new TextObject(
+                    "{=MP_PopulationRecruitmentFailure}[Population] Professional recruitment at {SETTLEMENT} failed and was rolled back. The request covered {REQUESTED} recruits and attempted to consume {CONSUMED} population from the previous total of {BEFORE}. Reason code: {REASON}. Error: {ERROR}.")
+                    .SetTextVariable("SETTLEMENT", settlement.Name)
+                    .SetTextVariable("REQUESTED", count)
+                    .SetTextVariable("CONSUMED", consumed.ToString("F2"))
+                    .SetTextVariable("BEFORE", hearthBefore.ToString("F2"))
+                    .SetTextVariable("REASON", "ProfessionalTransactionFailed")
+                    .SetTextVariable("ERROR", exception.Message).ToString());
                 return ProfessionalResult(operationId,
                     PopulationTransactionStatus.Rejected, 0,
                     "ProfessionalTransactionFailed", hearthBefore,
@@ -660,15 +622,6 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                 SetHearth(settlement, Math.Max(0f, after));
                 record.MarkCompensated(Math.Max(0f, after));
                 GetDiagnostics(settlement).CompensatedCount++;
-                ModLogger.FileInfo(string.Format(
-                    "[Population] Compensation committed: settlement={0}, " +
-                    "id={1}, operation={2}, amount={3:F2}, " +
-                    "hearthBefore={4:F2}, hearthAfter={5:F2}, kind={6}.",
-                    settlement.Name,
-                    settlement.StringId,
-                    operationId,
-                    compensation, before, Math.Max(0f, after),
-                    record.TransactionKind));
                 return ProfessionalResult(operationId,
                     PopulationTransactionStatus.Compensated,
                     (int)Math.Abs(record.Amount), null, before,
@@ -678,17 +631,13 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             {
                 record.MarkRecoveryRequired();
                 _recovery[settlement] = true;
-                ModLogger.FileError(string.Format(
-                    "[Population] Compensation failed; settlement frozen: " +
-                    "settlement={0}, id={1}, operation={2}, amount={3:F2}, " +
-                    "hearthBefore={4:F2}, reason={5}, error={6}.",
-                    settlement.Name,
-                    settlement.StringId,
-                    operationId,
-                    Math.Abs(record.Amount),
-                    before,
-                    "CompensationFailed",
-                    exception.Message));
+                ModLogger.FileError(new TextObject(
+                    "{=MP_PopulationCompensationFailure}[Population] Compensation failed at {SETTLEMENT}, so its population ledger was frozen. The transaction attempted to restore {AMOUNT} population to the previous total of {BEFORE}. Reason code: {REASON}. Error: {ERROR}.")
+                    .SetTextVariable("SETTLEMENT", settlement.Name)
+                    .SetTextVariable("AMOUNT", Math.Abs(record.Amount).ToString("F2"))
+                    .SetTextVariable("BEFORE", before.ToString("F2"))
+                    .SetTextVariable("REASON", "CompensationFailed")
+                    .SetTextVariable("ERROR", exception.Message).ToString());
                 return ProfessionalResult(operationId,
                     PopulationTransactionStatus.RecoveryRequired,
                     0, exception.Message, before, before, 0f);
@@ -721,12 +670,10 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             if (settlement == null || amount <= 0f ||
                 string.IsNullOrWhiteSpace(operationId))
             {
-                ModLogger.FileError(string.Format(
-                    "[Population] Invalid transaction request: " +
-                    "settlement={0}, operation={1}, amount={2:F2}.",
-                    settlement?.Name?.ToString() ?? "missing",
-                    operationId ?? "missing",
-                    amount));
+                ModLogger.FileError(new TextObject(
+                    "{=MP_PopulationInvalidTransaction}[Population] An invalid population transaction was requested for {SETTLEMENT}, with a population change of {AMOUNT}.")
+                    .SetTextVariable("SETTLEMENT", settlement?.Name?.ToString() ?? "missing")
+                    .SetTextVariable("AMOUNT", amount.ToString("F2")).ToString());
                 return Result(operationId,
                     PopulationTransactionStatus.Rejected,
                     amount, "InvalidRequest", 0f, 0f);
@@ -759,17 +706,13 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             if (settlement != null) GetDiagnostics(settlement).RejectedCount++;
             if (ShouldLogRejection(settlement, reason))
             {
-                ModLogger.FileWarn(string.Format(
-                    "[Population] Transaction rejected: settlement={0}, " +
-                    "id={1}, operation={2}, amount={3:F2}, " +
-                    "hearth={4:F2}, status={5}, reason={6}.",
-                    settlement?.Name?.ToString() ?? "missing",
-                    settlement?.StringId ?? "missing",
-                    operationId ?? "missing",
-                    amount,
-                    hearth,
-                    status,
-                    reason));
+                ModLogger.FileWarn(new TextObject(
+                    "{=MP_PopulationTransactionRejected}[Population] The population transaction for {SETTLEMENT} was rejected. It requested a change of {AMOUNT} from the current population of {HEARTH}. The resulting status was {STATUS}; reason code: {REASON}.")
+                    .SetTextVariable("SETTLEMENT", settlement?.Name?.ToString() ?? "missing")
+                    .SetTextVariable("AMOUNT", amount.ToString("F2"))
+                    .SetTextVariable("HEARTH", hearth.ToString("F2"))
+                    .SetTextVariable("STATUS", status.ToString())
+                    .SetTextVariable("REASON", reason).ToString());
             }
             return Result(operationId, status, amount, reason, hearth, hearth);
         }
@@ -783,17 +726,13 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             float after)
         {
             if (!ShouldLog(settlement)) return;
-            ModLogger.FileDebug(string.Format(
-                "[Population] Transaction committed: settlement={0}, id={1}, " +
-                "operation={2}, kind={3}, amount={4:F2}, " +
-                "hearthBefore={5:F2}, hearthAfter={6:F2}.",
-                settlement.Name,
-                settlement.StringId,
-                operationId,
-                kind,
-                amount,
-                before,
-                after));
+            ModLogger.FileDebug(new TextObject(
+                "{=MP_PopulationTransactionCommitted}[Population] {SETTLEMENT} completed a {KIND} population transaction. The population changed by {AMOUNT}, from {BEFORE} to {AFTER}.")
+                .SetTextVariable("SETTLEMENT", settlement.Name)
+                .SetTextVariable("KIND", kind)
+                .SetTextVariable("AMOUNT", amount.ToString("F2"))
+                .SetTextVariable("BEFORE", before.ToString("F2"))
+                .SetTextVariable("AFTER", after.ToString("F2")).ToString());
         }
 
         private bool ShouldLogRejection(Settlement settlement, string reason)
@@ -834,42 +773,8 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             return diagnostics;
         }
 
-        private void LogAndResetDailyDiagnostics(
-            Settlement settlement,
-            int day)
-        {
-            if (!_dailyDiagnostics.TryGetValue(
-                    settlement,
-                    out PopulationDailyDiagnostics diagnostics))
-            {
-                return;
-            }
-            if (ShouldLog(settlement) &&
-                (diagnostics.CommittedCount > 0 ||
-                 diagnostics.CompensatedCount > 0 ||
-                 diagnostics.RejectedCount > 0 ||
-                 diagnostics.ProfessionalRecruited > 0))
-            {
-                ModLogger.FileInfo(string.Format(
-                    "[Population] Daily transaction summary: " +
-                    "settlement={0}, id={1}, committed={2}, " +
-                    "compensated={3}, rejected={4}, consumed={5:F2}, " +
-                    "restored={6:F2}, professionalRecruited={7}, " +
-                    "hearth={8:F2}, supportedProsperity={9:F2}, day={10}.",
-                    settlement.Name,
-                    settlement.StringId,
-                    diagnostics.CommittedCount,
-                    diagnostics.CompensatedCount,
-                    diagnostics.RejectedCount,
-                    diagnostics.Consumed,
-                    diagnostics.Restored,
-                    diagnostics.ProfessionalRecruited, GetHearth(settlement),
-                    GetHearth(settlement) *
-                        (settlement.IsCastle ? 3f : 5f),
-                    day));
-            }
+        private void ResetDailyDiagnostics(Settlement settlement) =>
             _dailyDiagnostics.Remove(settlement);
-        }
 
         private static bool ShouldLog(Settlement settlement)
         {
