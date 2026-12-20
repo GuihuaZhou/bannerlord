@@ -177,7 +177,7 @@
       - dailyRate：封邑兵每日基础补员能力，支持小数并通过每日进度累计。
       - prosperityCostPerTroop：征召繁荣度成本基数。
       Fief/FeudalSupply：该文化封建兵按 Tier 持续占用的 Hearth 供养额。
-      MilitaryDoctrine 的 fief/professional 权重也决定长期封建供养配额。
+      封建供养配额使用村庄全部有效户数，按兵种分支权重分配。
       TownPort 为可选覆盖；未配置时港口城镇继承 Town。
     -->
     <Cultures>

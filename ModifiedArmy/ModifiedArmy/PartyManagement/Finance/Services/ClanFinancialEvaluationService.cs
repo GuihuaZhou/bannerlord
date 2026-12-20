@@ -93,7 +93,13 @@ namespace ModifiedArmy.PartyManagement.Finance.Services
                 MilitaryWageAllocationService.GetReserved(clan), null, false, previous.RequiresGlobalOptimization,
                 new HashSet<string>(previous.LocalPressureParties.Select(x => x.StableId)), false);
             return !live.RequiresGlobalOptimization && !live.RequiresLocalOptimization &&
-                (long)GetUnallocatedWageBudget(clan) + Math.Max(0, ownedReservation) >= ClanMilitaryManagementModel.NewPartyInitialWageLimit;
+                HasCreationBudget(GetUnallocatedWageBudget(clan), ownedReservation);
+        }
+
+        /// <summary>Only the existing token owner may count its reservation during revalidation.</summary>
+        internal static bool HasCreationBudget(int free, int ownedReservation)
+        {
+            return (long)free + Math.Max(0, ownedReservation) >= ClanMilitaryManagementModel.NewPartyInitialWageLimit;
         }
 
         public static void ResetRuntimeState()

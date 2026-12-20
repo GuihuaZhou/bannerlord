@@ -87,7 +87,16 @@ namespace ModifiedArmy.PartyManagement.Services
             }
             result.ApprovedGarrisonCount =
                 result.GarrisonManifest.TotalCount;
-            return result;
+            return Finish(result);
+        }
+
+        /// <summary>Only a completed single-site simulation may qualify for spawning.</summary>
+        internal static InitialMobilizationPreview Finish(InitialMobilizationPreview result)
+        {
+            if (!string.IsNullOrEmpty(result.RejectReason)) return result;
+            result.Completed = true;
+            return result.ApprovedTotal < InitialMobilizationPreview.MinimumInitialRegulars
+                ? Reject(result, "InsufficientInitialRegulars") : result;
         }
 
         private static InitialMobilizationPreview Reject(

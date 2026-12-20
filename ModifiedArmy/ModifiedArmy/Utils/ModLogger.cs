@@ -116,6 +116,19 @@ namespace ModifiedArmy.Tool
         public static void FileError(string message) =>
             WriteToFile(LogLevel.Error, message);
 
+        /// <summary>Route creation logs through the standard timestamp and severity format.</summary>
+        internal static void Creation(LogLevel level, string message, bool fileOnly = false)
+        {
+            string text = FormatCreationMessage(message);
+            if (fileOnly) WriteToFile(level, text);
+            else Display(level, text, level == LogLevel.Error ? ErrorColor :
+                level == LogLevel.Warn ? WarnColor : level == LogLevel.Debug ? DebugColor : InfoColor);
+        }
+
+        /// <summary>Keep localized punctuation and category labels intact, including in file logs.</summary>
+        internal static string FormatCreationMessage(string message) =>
+            System.Text.RegularExpressions.Regex.Replace(message ?? string.Empty, @"[+＋()（）\r\n\t ]+", " ").Trim();
+
         private static void Display(
             LogLevel level,
             string message,

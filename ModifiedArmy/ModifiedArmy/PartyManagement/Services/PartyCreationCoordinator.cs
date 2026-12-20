@@ -26,9 +26,17 @@ namespace ModifiedArmy.PartyManagement.Services
     {
         private readonly PartyCreationSettlementModel _sites = new PartyCreationSettlementModel();
 
+        /// <summary>Recheck the live cap even for calls outside the native loop.</summary>
+        internal static bool HasVacancy(Clan clan) => clan != null &&
+            clan.WarPartyComponents.Count < Campaign.Current.Models.ClanTierModel.GetPartyLimitForTier(clan, clan.Tier);
+
+        /// <summary>Reserve once before site discovery and retain any live partial recruitment.</summary>
         public MobileParty TryCreateManagedLordParty(Hero leader, bool isNewGame)
         {
-            if (!ManagedPartyPolicy.IsModManagedAiLeader(leader)) return null;
+            if (!ManagedPartyPolicy.IsModManagedAiLeader(leader) || !HasVacancy(leader.Clan) ||
+                !leader.IsActive || leader.PartyBelongedTo != null || leader.PartyBelongedToAsPrisoner != null ||
+                leader.Age <= Campaign.Current.Models.AgeModel.HeroComesOfAge ||
+                leader.CharacterObject?.Occupation != Occupation.Lord) return null;
             string attemptId = Guid.NewGuid().ToString("N");
             PartySettlementBindingBehavior bindings = Campaign.Current?.GetCampaignBehavior<PartySettlementBindingBehavior>();
             AiForcePlanningBehavior planning = Campaign.Current?.GetCampaignBehavior<AiForcePlanningBehavior>();
@@ -69,9 +77,6 @@ namespace ModifiedArmy.PartyManagement.Services
 
                 var rejectionReasons = PartyCreationDiagnostics.TraceEnabled(leader?.Clan)
                     ? new List<string>() : null;
-                if (rejectionReasons != null)
-                    foreach (PartyCreationSiteResult site in evaluations.Where(item => item?.Settlement?.IsFortification == true))
-                        PartyCreationDiagnostics.Site(leader, attemptId, site);
 
                 PendingPartyCreation selectedToken = null;
                 PartyCreationSiteResult selectedSite = null;
@@ -96,7 +101,7 @@ namespace ModifiedArmy.PartyManagement.Services
                     {
                         rejectionReasons?.Add(preview?.RejectReason ?? "PreviewUnavailable");
                         if (rejectionReasons != null && preview != null)
-                            PartyCreationDiagnostics.PreviewRejected(leader, preview);
+                            PartyCreationDiagnostics.PreviewRejected(leader, preview, candidate);
                         bindings.CancelCreationReservation(token);
                         continue;
                     }
@@ -280,15 +285,19 @@ namespace ModifiedArmy.PartyManagement.Services
             return noMutation && string.IsNullOrEmpty(failure) ? first : null;
         }
 
+        /// <summary>Compare only qualified sites, keeping distance and ordinal ID deterministic.</summary>
         private static bool IsBetter(InitialMobilizationPreview candidate,
             PartyCreationSiteResult candidateSite, InitialMobilizationPreview current,
             PartyCreationSiteResult currentSite) =>
-            candidate.ApprovedTotal > current.ApprovedTotal ||
-            candidate.ApprovedTotal == current.ApprovedTotal &&
-            (candidateSite.Distance < currentSite.Distance ||
-             candidateSite.Distance.Equals(currentSite.Distance) &&
-             string.Compare(candidateSite.Settlement.StringId,
-                 currentSite.Settlement.StringId, StringComparison.Ordinal) < 0);
+            PreferSite(candidate.ApprovedTotal, candidateSite.Distance, candidateSite.Settlement.StringId,
+                current.ApprovedTotal, currentSite.Distance, currentSite.Settlement.StringId);
+
+        /// <summary>Prefer more approved regulars, then nearer bases, then the smaller ID.</summary>
+        internal static bool PreferSite(int count, float distance, string id,
+            int previousCount, float previousDistance, string previousId) =>
+            count > previousCount || count == previousCount &&
+            (distance < previousDistance || distance.Equals(previousDistance) &&
+             string.CompareOrdinal(id, previousId) < 0);
 
         private static MobileParty Fail(PartySettlementBindingBehavior bindings,
             AiForcePlanningBehavior planning, Hero leader, MobileParty party,

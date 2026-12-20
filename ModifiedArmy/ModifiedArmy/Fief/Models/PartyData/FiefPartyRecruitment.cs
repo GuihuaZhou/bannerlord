@@ -684,6 +684,9 @@ namespace ModifiedArmy.Models.Fief
                     : result;
         }
 
+        /// <summary>Reject undersized approvals before adopting the simulated branch.</summary>
+        internal static bool MeetsCreationBatch(int approved, int minimum) => approved >= minimum;
+
         /// <summary>
         /// Builds a creation-time fief plan from healthy weighted candidates,
         /// shared admission state, and exact per-village Hearth availability.
@@ -734,7 +737,7 @@ namespace ModifiedArmy.Models.Fief
             int minimum = MilitaryConfigManager.Instance
                 .RequireActiveConfig().AiRecruitment.ForceManagement
                 .MinimumFiefRecruitBatch;
-            if (approved < minimum)
+            if (!MeetsCreationBatch(approved, minimum))
             {
                 reason = approved > 0
                     ? "FiefBelowMinimumBatch"

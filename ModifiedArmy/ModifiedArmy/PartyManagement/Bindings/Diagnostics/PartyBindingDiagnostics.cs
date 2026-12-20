@@ -24,27 +24,15 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
             // A refused creation reservation is routine and remains silent even in detailed mode.
             if (rejected) return;
             if (!ModLogger.DetailedDiagnosticsEnabled || !ModLogger.IsEnabled(LogLevel.Debug)) return;
-            if (!RecruitmentLogFilter.ShouldLog(leader?.Clan)) return;
+            if (!RecruitmentLogFilter.ShouldLogCreation(leader?.Clan)) return;
             TextObject message = GameTexts.FindText(
                 "str_modifiedarmy_party_binding_reservation");
-            message.SetTextVariable("ACTION", action ?? "Unknown");
-            message.SetTextVariable("PARTY_NAME",
-                leader?.Name ?? new TextObject("unknown"));
-            message.SetTextVariable("HERO_NAME",
-                leader?.Name ?? new TextObject("unknown"));
-            message.SetTextVariable("HERO_ID", leader?.StringId ?? "unknown");
-            message.SetTextVariable("CLAN_NAME",
-                PartyLogFormatter.GetClanDisplayName(leader?.Clan));
-            message.SetTextVariable(
-                "CLAN_ID", leader?.Clan?.StringId ?? "unknown");
-            message.SetTextVariable("SETTLEMENT_NAME",
-                primary?.Name ?? new TextObject("unknown"));
-            message.SetTextVariable(
-                "SETTLEMENT_ID", primary?.StringId ?? "none");
-            message.SetTextVariable("TOKEN_ID", tokenId ?? "none");
-            message.SetTextVariable("REASON", reason ?? "None");
-            // if (rejected) ModLogger.Debug(message.ToString()); // Disabled by user request.
-            ModLogger.Debug(message.ToString());
+            message.SetTextVariable("ACTION", new TextObject(action == "Reserved"
+                ? "{=MA_CreateReserveAction}reserved" : "{=MA_CreateCancelAction}stopped reserving"));
+            message.SetTextVariable("HERO_NAME", leader?.Name ?? TextObject.GetEmpty());
+            message.SetTextVariable("CLAN_NAME", leader?.Clan?.Name ?? TextObject.GetEmpty());
+            message.SetTextVariable("SETTLEMENT_NAME", primary?.Name ?? TextObject.GetEmpty());
+            ModLogger.Creation(LogLevel.Debug, message.ToString());
         }
 
         internal static void LogBindingRejected(
@@ -70,6 +58,15 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
             bool conflict = reason?.StartsWith("SourceBoundToOtherParty", StringComparison.Ordinal) == true ||
                 reason?.StartsWith("DuplicateBindingSlot", StringComparison.Ordinal) == true ||
                 reason == "SourceHasConflictingServingParties" || reason == "InvalidTokenPartyOrClan";
+            if (operation == "CommitCreation")
+            {
+                if (!RecruitmentLogFilter.ShouldLogCreation(party?.ActualClan)) return;
+                var failed = new TextObject("{=MA_CreateBindFailed}[Party binding] {PARTY} could not use {SITE} as its base.");
+                failed.SetTextVariable("PARTY", party?.Name ?? TextObject.GetEmpty());
+                failed.SetTextVariable("SITE", settlement?.Name ?? TextObject.GetEmpty());
+                ModLogger.Creation(conflict ? LogLevel.Warn : LogLevel.Debug, failed.ToString());
+                return;
+            }
             if (conflict) ModLogger.Warn(message.ToString());
             else if (RecruitmentLogFilter.ShouldLog(party)) ModLogger.Debug(message.ToString());
         }
@@ -79,17 +76,11 @@ namespace ModifiedArmy.PartyManagement.Bindings.Diagnostics
             Settlement primary,
             int version)
         {
-            if (!RecruitmentLogFilter.ShouldLog(party)) return;
-            TextObject message = GameTexts.FindText(
-                "str_modifiedarmy_party_binding_committed");
-            message.SetTextVariable(
-                "PARTY_NAME", PartyLogFormatter.GetDisplayName(party));
-            message.SetTextVariable("PARTY_ID", party.StringId ?? "unknown");
-            message.SetTextVariable(
-                "SETTLEMENT_ID", primary?.StringId ?? "none");
+            if (!RecruitmentLogFilter.ShouldLogCreation(party?.ActualClan)) return;
+            TextObject message = GameTexts.FindText("str_modifiedarmy_party_binding_committed");
+            message.SetTextVariable("PARTY_NAME", party.Name);
             message.SetTextVariable("SETTLEMENT_NAME", primary?.Name ?? TextObject.GetEmpty());
-            message.SetTextVariable("VERSION", version);
-            ModLogger.Info(message.ToString());
+            ModLogger.Creation(LogLevel.Info, message.ToString());
         }
 
         internal static void LogReleased(MobileParty party, string reason)

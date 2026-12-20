@@ -24,13 +24,11 @@ namespace ModifiedArmy.Models.Fief
     public sealed class VillageFiefData
     {
         // Campaign-scoped derived quota snapshot. It is intentionally not
-        // saveable: the authoritative inputs remain village Hearth, doctrine
-        // weights and the XML template, and the snapshot is rebuilt on load.
+        // saveable: the authoritative inputs remain effective village Hearth
+        // and the XML template, and the snapshot is rebuilt on load.
         private int _supplyQuotaCampaignDay = int.MinValue;
         private FiefPartyTemplate _supplyQuotaTemplate;
         private int _supplyQuotaEffectiveHearth = int.MinValue;
-        private int _supplyQuotaFiefWeight = int.MinValue;
-        private int _supplyQuotaProfessionalWeight = int.MinValue;
         private IReadOnlyDictionary<TroopProductionEntry, int>
             _dailySupplyBranchQuotas;
 
@@ -144,9 +142,12 @@ namespace ModifiedArmy.Models.Fief
         public int GetTotalFiefTroopCount(FiefPartyTemplate template) =>
             QueryFeudalTroops(template).TotalCount;
 
-        public int GetEffectiveSupplyHearth() => Math.Max(0,
-            (int)Math.Floor((VillageSettlement?.Village?.Hearth ?? 0f) +
-                MobilizedHearth));
+        public int GetEffectiveSupplyHearth() =>
+            EffectiveHearth(VillageSettlement?.Village?.Hearth ?? 0f, MobilizedHearth);
+
+        /// <summary>Restore mobilized households exactly once before rounding.</summary>
+        internal static int EffectiveHearth(float current, int mobilized) =>
+            Math.Max(0, (int)Math.Floor(current + mobilized));
 
         public int GetOccupiedSupplyHearth(FiefPartyTemplate template,
             CulturalMilitaryDoctrine doctrine)
@@ -180,25 +181,14 @@ namespace ModifiedArmy.Models.Fief
             CulturalMilitaryDoctrine doctrine) => Math.Max(0,
                 -GetFreeSupplyHearth(template, doctrine));
 
+        /// <summary>All effective Hearth supports feudal branches, irrespective of doctrine mix.</summary>
         public int GetFeudalBudgetHearth(
             CulturalMilitaryDoctrine doctrine)
         {
             if (doctrine == null)
                 throw new InvalidOperationException(
                     "Fief budget calculation requires a doctrine.");
-            // Doctrine weights allocate the effective Hearth pool between
-            // feudal support policy and the professional branch. They no
-            // longer scale either branch's daily production rate.
-            int denominator = checked(doctrine.FiefWeight +
-                doctrine.ProfessionalWeight);
-            if (doctrine.FiefWeight < 0 || doctrine.ProfessionalWeight < 0 ||
-                denominator <= 0)
-                throw new InvalidOperationException(
-                    "Invalid doctrine Hearth allocation weights.");
-            int allocatable = GetEffectiveSupplyHearth();
-            return checked((int)Math.Floor(
-                (double)allocatable * doctrine.FiefWeight /
-                (doctrine.FiefWeight + doctrine.ProfessionalWeight)));
+            return GetEffectiveSupplyHearth();
         }
 
         public int GetFeudalBudgetRemainingHearth(
@@ -251,18 +241,29 @@ namespace ModifiedArmy.Models.Fief
             if (_dailySupplyBranchQuotas != null &&
                 _supplyQuotaCampaignDay == campaignDay &&
                 _supplyQuotaTemplate == template &&
-                _supplyQuotaEffectiveHearth == effectiveHearth &&
-                _supplyQuotaFiefWeight == doctrine.FiefWeight &&
-                _supplyQuotaProfessionalWeight == doctrine.ProfessionalWeight)
+                _supplyQuotaEffectiveHearth == effectiveHearth)
                 return;
             List<TroopProductionEntry> branches = template.SupplyBranches
                 .OrderBy(entry => entry.Troop.StringId,
                     StringComparer.Ordinal).ToList();
+            int budget = GetFeudalBudgetHearth(doctrine);
+            var quotas = AllocateQuotas(branches, budget);
+            _dailySupplyBranchQuotas = new ReadOnlyDictionary<
+                TroopProductionEntry, int>(quotas);
+            _supplyQuotaCampaignDay = campaignDay;
+            _supplyQuotaTemplate = template;
+            _supplyQuotaEffectiveHearth = effectiveHearth;
+            LogDailySupplyBranchQuotas(template, doctrine, budget, quotas);
+        }
+
+        /// <summary>Split the full budget by largest remainder in stable troop ID order.</summary>
+        internal static Dictionary<TroopProductionEntry, int> AllocateQuotas(
+            List<TroopProductionEntry> branches, int budget)
+        {
             long totalWeight = branches.Sum(entry => (long)entry.Weight);
             if (totalWeight <= 0)
                 throw new InvalidOperationException(
                     "Fief template has no positive supply branch weight.");
-            int budget = GetFeudalBudgetHearth(doctrine);
             var quotas = branches.ToDictionary(entry => entry,
                 entry => (int)((long)budget * entry.Weight / totalWeight));
             int remainder = budget - quotas.Values.Sum();
@@ -271,17 +272,9 @@ namespace ModifiedArmy.Models.Fief
                 .Where(entry => entry.Weight > 0)
                 .OrderByDescending(entry =>
                     (long)budget * entry.Weight % totalWeight)
-                .ThenBy(entry => entry.Troop.StringId,
-                    StringComparer.Ordinal).Take(remainder))
+                .Take(remainder))
                 quotas[entry]++;
-            _dailySupplyBranchQuotas = new ReadOnlyDictionary<
-                TroopProductionEntry, int>(quotas);
-            _supplyQuotaCampaignDay = campaignDay;
-            _supplyQuotaTemplate = template;
-            _supplyQuotaEffectiveHearth = effectiveHearth;
-            _supplyQuotaFiefWeight = doctrine.FiefWeight;
-            _supplyQuotaProfessionalWeight = doctrine.ProfessionalWeight;
-            LogDailySupplyBranchQuotas(template, doctrine, budget, quotas);
+            return quotas;
         }
 
         /// <summary>Clears only the derived daily view during runtime repair.</summary>
@@ -290,8 +283,6 @@ namespace ModifiedArmy.Models.Fief
             _supplyQuotaCampaignDay = int.MinValue;
             _supplyQuotaTemplate = null;
             _supplyQuotaEffectiveHearth = int.MinValue;
-            _supplyQuotaFiefWeight = int.MinValue;
-            _supplyQuotaProfessionalWeight = int.MinValue;
             _dailySupplyBranchQuotas = null;
         }
 

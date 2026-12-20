@@ -158,7 +158,7 @@ namespace ModifiedArmy.PartyManagement.Bindings
             if (!primary.IsFortification) return "NotFortification";
             if (primary.IsUnderSiege) return "UnderSiege";
             if (primary.OwnerClan != clan) return "OwnershipMismatch";
-            if (primary.StringId == null) return "MissingSettlementId";
+            if (string.IsNullOrWhiteSpace(primary.StringId)) return "MissingSettlementId";
             if (_reservations.ContainsKey(primary.StringId)) return "AlreadyReserved";
             if (_settlementOwners.TryGetValue(primary.StringId, out string owner) && owner != null)
                 return "AlreadyBound";

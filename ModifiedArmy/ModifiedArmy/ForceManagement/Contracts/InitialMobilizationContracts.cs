@@ -35,7 +35,10 @@ namespace ModifiedArmy.ForceManagement.Contracts
         public IReadOnlyList<PlannedVillageWithdrawal> FiefByVillage { get; set; }
         public TroopExchangeManifest GarrisonManifest { get; set; }
         public string RejectReason { get; set; }
-        public bool Approved => string.IsNullOrEmpty(RejectReason);
+        public const int MinimumInitialRegulars = 50;
+        internal bool Completed { get; set; }
+        public bool Approved => Completed && string.IsNullOrEmpty(RejectReason) &&
+            ApprovedTotal >= MinimumInitialRegulars;
     }
 
     public enum InitialMobilizationCommitStatus
@@ -57,6 +60,8 @@ namespace ModifiedArmy.ForceManagement.Contracts
         public string ReasonCode { get; set; }
         public int CommittedFiefCount { get; set; }
         public int CommittedGarrisonCount { get; set; }
+        public int Regulars => CommittedFiefCount + CommittedGarrisonCount;
+        public int Shortfall => Math.Max(0, InitialMobilizationPreview.MinimumInitialRegulars - Regulars);
         public int CommittedMercenaryCount { get; set; }
         internal PartyForceTargetResult LiveTarget { get; set; }
         internal IReadOnlyList<InitialMobilizationObservation> Observations { get; set; } =

@@ -20,6 +20,10 @@ namespace ModifiedArmy.Recruitment.Diagnostics
 
         public static bool ShouldLog(Clan clan) => ShouldLogKingdom(clan?.Kingdom);
 
+        /// <summary>Creation traces exclude wartime enemies and must be safe during teardown.</summary>
+        internal static bool ShouldLogCreation(Clan clan) =>
+            clan?.Kingdom != null && Campaign.Current != null && clan.Kingdom == Clan.PlayerClan?.Kingdom;
+
         /// <summary>Includes the player's kingdom and its current wartime enemies.</summary>
         public static bool ShouldLogKingdom(Kingdom kingdom)
         {

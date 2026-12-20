@@ -117,13 +117,12 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
             if (!PartyCreationDiagnostics.ShouldLog(leader) ||
                 (noMutation && string.IsNullOrEmpty(failure))) return;
             var text = new TaleWorlds.Localization.TextObject(failure == null
-                ? "{=MA_CreatePreviewMutation}[Party creation] {LEADER} of {CLAN} at {SITE}: preview changed the resource snapshot. {CHANGES} Attempt: {ATTEMPT}."
-                : "{=MA_CreatePreviewException}[Party creation] {LEADER} of {CLAN} at {SITE}: preflight or preview raised an exception. {FAILURE} {CHANGES} Attempt: {ATTEMPT}.");
+                ? "{=MA_CreatePreviewMutation}[Party creation] {LEADER} of {CLAN} at {SITE}: preview changed the resource snapshot. {CHANGES}"
+                : "{=MA_CreatePreviewException}[Party creation] {LEADER} of {CLAN} at {SITE}: preflight or preview raised an exception. {FAILURE} {CHANGES}");
             var unknown = new TaleWorlds.Localization.TextObject("{=MA_CreateUnknown}unknown");
             text.SetTextVariable("LEADER", leader?.Name ?? unknown);
             text.SetTextVariable("CLAN", leader?.Clan?.Name ?? unknown);
             text.SetTextVariable("SITE", settlement?.Name ?? unknown);
-            text.SetTextVariable("ATTEMPT", attemptId);
             text.SetTextVariable("FAILURE", failure ?? string.Empty);
             var changes = new TaleWorlds.Localization.TextObject(before != null && after != null
                 ? "{=MA_CreatePreviewSnapshot}Clan gold: from {CLAN_BEFORE} to {CLAN_AFTER}. Leader gold: from {LEADER_BEFORE} to {LEADER_AFTER}. Purchase budget: from {PURCHASE_BEFORE} to {PURCHASE_AFTER}. Commitment budget: from {COMMIT_BEFORE} to {COMMIT_AFTER}."
@@ -140,8 +139,7 @@ namespace ModifiedArmy.PartyManagement.Diagnostics
                 changes.SetTextVariable("COMMIT_AFTER", after.CommitmentBudget.ToString());
             }
             text.SetTextVariable("CHANGES", changes);
-            ModLogger.Error(text.ToString().Replace('=', '：').Replace(';', '，')
-                .Replace("->", " to ").Replace('\r', ' ').Replace('\n', ' '));
+            ModLogger.Creation(LogLevel.Error, text.ToString());
         }
 
         private static void AppendRoster(

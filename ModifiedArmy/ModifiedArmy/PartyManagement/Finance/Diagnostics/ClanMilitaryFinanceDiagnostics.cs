@@ -318,19 +318,13 @@ namespace ModifiedArmy.PartyManagement.Finance.Diagnostics
             string attemptId, string templateId, int amount, int available,
             string reason, bool warning)
         {
-            if (!CanWrite(clan)) return;
+            if (!RecruitmentLogFilter.ShouldLogCreation(clan)) return;
             TextObject text = GameTexts.FindText(templateId);
-            text.SetTextVariable("CLAN_NAME",
-                PartyLogFormatter.GetClanDisplayName(clan));
-            text.SetTextVariable("PARTY_NAME", party == null
-                ? GameTexts.FindText("str_modifiedarmy_common_none")
-                : PartyLogFormatter.GetDisplayName(party));
+            text.SetTextVariable("CLAN_NAME", clan.Name);
+            text.SetTextVariable("PARTY_NAME", party?.Name ?? TextObject.GetEmpty());
             text.SetTextVariable("AMOUNT", amount);
             text.SetTextVariable("AVAILABLE", available);
-            text.SetTextVariable("REASON", reason);
-            text.SetTextVariable("ATTEMPT_ID", attemptId ?? "none");
-            if (warning) ModLogger.FileWarn(text.ToString());
-            else ModLogger.FileInfo(text.ToString());
+            ModLogger.Creation(warning ? LogLevel.Warn : LogLevel.Info, text.ToString(), true);
         }
 
         private static bool CanWrite(Clan clan) =>

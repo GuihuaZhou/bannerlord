@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" type="string">
   <tags>
     <tag language="简体中文" />
@@ -346,8 +346,8 @@
     <string id="ModifiedArmy_DisbandOrdinaryLost" text="{COUNT}名普通士兵无法安置并离队" />
     <string id="ModifiedArmy_DisbandNoTroops" text="没有士兵需要安置" />
     <string id="ModifiedArmy_NoValidDestination" text="没有合法目的地的地点" />
-    <string id="ModifiedArmy_PartyBindingReservation" text="[部队绑定] 操作={ACTION}；待创建部队=由{PARTY_NAME}率领的领主部队；领队={HERO_NAME}（{HERO_ID}）；家族={CLAN_NAME}（{CLAN_ID}）；定居点={SETTLEMENT_NAME}（{SETTLEMENT_ID}）；预留令牌={TOKEN_ID}；原因={REASON}。创建成功前尚不存在MobileParty ID。" />
-    <string id="ModifiedArmy_PartyBindingCommitted" text="[部队绑定] {PARTY_NAME}已绑定到{SETTLEMENT_NAME}（定居点ID={SETTLEMENT_ID}，部队ID={PARTY_ID}，版本={VERSION}）。" />
+    <string id="ModifiedArmy_PartyBindingReservation" text="[部队绑定] {CLAN_NAME}的{HERO_NAME}{ACTION}{SETTLEMENT_NAME}作为驻地。" />
+    <string id="ModifiedArmy_PartyBindingCommitted" text="[部队绑定] {PARTY_NAME}的驻地已定在{SETTLEMENT_NAME}。" />
     <string id="ModifiedArmy_PartyBindingReleased" text="[部队绑定] 已解除{PARTY_NAME}的定居点绑定。该部队的内部标识为{PARTY_ID}，记录原因为{REASON}。" />
     <string id="ModifiedArmy_PartyBindingRejected" text="[部队绑定] {PARTY_NAME}在{SETTLEMENT_NAME}绑定被拒绝。操作={OPERATION}，原因={REASON}，部队ID={PARTY_ID}，定居点ID={SETTLEMENT_ID}。" />
     <string id="ModifiedArmy_PartyBindingRecovery" text="[部队绑定] 本次恢复检查了{RECORDS}条记录，恢复了{BOUND}项定居点绑定，发现{UNBOUND}支部队尚未绑定定居点，并检测到{CONFLICTS}项冲突。" />
@@ -500,52 +500,52 @@
     <string id="MA_LogExchangeDone" text="[统一调兵] {PARTY}在{SITE}完成调兵：类型={OPERATION}，请求{REQUESTED}人、审批{APPROVED}人、实际调拨{ACTUAL}人。状态={STATUS}，原因={REASON}，事务编号={OPERATION_ID}。" />
     <string id="MA_LogExchangeRejected" text="[统一调兵] {PARTY}在{SITE}未完成调兵：类型={OPERATION}，请求{REQUESTED}人、审批{APPROVED}人，状态={STATUS}，原因={REASON}。事务编号={OPERATION_ID}。" />
     <string id="ModifiedArmy_ForceDiagDaily" text="[兵力规划] {PARTY_NAME}当前{CURRENT}人，目标{TARGET}人，缺额{GAP}人，需求评分{SCORE}，来源={SOURCE}，原因={REASON}。追踪编号={TRACE_ID}。" />
-    <string id="MA_CreateCreated" text="{CLAN}的{LEADER}在{SITE}创建部队，征召封邑兵{FIEF}人、职业兵{PRO}人、雇佣兵{MERC}人，部队共{TOTAL}人。尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateShort" text="{CLAN}的{LEADER}在{SITE}创建部队后初始征兵后兵力不足。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateNoSources" text="{CLAN}的{LEADER}在{SITE}创建部队后没有合格的实时兵源。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateNoTransfers" text="{CLAN}的{LEADER}在{SITE}创建部队后尝试征兵后未获得士兵。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateCapacity" text="{CLAN}的{LEADER}在{SITE}创建部队后实际部队容量不足。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateTarget" text="{CLAN}的{LEADER}在{SITE}创建部队后实际目标兵力不足。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateNotExecuted" text="{CLAN}的{LEADER}在{SITE}创建部队后未执行初始征兵。保留部队，现有{TOTAL}人，最低要求{MINIMUM}人。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateBinding" text="{CLAN}的{LEADER}：正式绑定提交失败。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateSite" text="{CLAN}的{LEADER}：初始化所在定居点不匹配。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateClan" text="{CLAN}的{LEADER}：初始化氏族不匹配。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreatePreview" text="{CLAN}的{LEADER}：初始化预演状态不匹配。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateServices" text="{CLAN}的{LEADER}：缺少创建服务。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateNull" text="{CLAN}的{LEADER}：本体未返回部队。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateBefore" text="{CLAN}的{LEADER}：取得部队前发生异常。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateInit" text="{CLAN}的{LEADER}：部队初始化异常。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateLive" text="{CLAN}的{LEADER}：初始征兵异常。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateCleanup" text="{CLAN}的{LEADER}：创建清理异常。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateNumbers" text="地点：{SITE}。预演容量{LIMIT}人、目标{TARGET}人，获批封邑兵{FIEF}人、职业兵{PRO}人。实时容量{LIVE_LIMIT}、目标{LIVE_TARGET}。{SOURCES}" />
+    <string id="MA_CreateCreated" text="[部队创建] {CLAN}的{LEADER}在{SITE}建队成功。预计可调{APPROVED}人，实到封邑兵{FIEF}人，职业兵{PRO}人，共{REGULAR}人。另有雇佣兵{MERC}人，含队长全队{TOTAL}人。" />
+    <string id="MA_CreateShort" text="[部队创建] {CLAN}的{LEADER}在{SITE}建队后兵力不足，已保留部队。预计可调{APPROVED}人，实到封邑兵{FIEF}人，职业兵{PRO}人，共{REGULAR}人，还差{GAP}人。另有雇佣兵{MERC}人，含队长全队{TOTAL}人。" />
+    <string id="MA_CreateNoSources" text="[部队创建] {CLAN}的{LEADER}在{SITE}没有可用兵源，已保留部队。预计可调{APPROVED}人，实到封邑兵{FIEF}人，职业兵{PRO}人，共{REGULAR}人，还差{GAP}人。另有雇佣兵{MERC}人，含队长全队{TOTAL}人。" />
+    <string id="MA_CreateNoTransfers" text="[部队创建] {CLAN}的{LEADER}在{SITE}未招到士兵，已保留部队。预计可调{APPROVED}人，实到封邑兵{FIEF}人，职业兵{PRO}人，共{REGULAR}人，还差{GAP}人。另有雇佣兵{MERC}人，含队长全队{TOTAL}人。" />
+    <string id="MA_CreateCapacity" text="[部队创建] {CLAN}的{LEADER}在{SITE}部队容量不足，已保留部队。预计可调{APPROVED}人，实到封邑兵{FIEF}人，职业兵{PRO}人，共{REGULAR}人，还差{GAP}人。另有雇佣兵{MERC}人，含队长全队{TOTAL}人。" />
+    <string id="MA_CreateNotExecuted" text="[部队创建] {CLAN}的{LEADER}在{SITE}尚未征兵，已保留部队。预计可调{APPROVED}人，实到封邑兵{FIEF}人，职业兵{PRO}人，共{REGULAR}人，还差{GAP}人。另有雇佣兵{MERC}人，含队长全队{TOTAL}人。" />
+    <string id="MA_CreateBinding" text="[部队绑定] {CLAN}的{LEADER}未能确定部队驻地。" />
+    <string id="MA_CreateSite" text="[部队创建] {CLAN}的{LEADER}所在地点与预定驻地不符，{DETAILS}。" />
+    <string id="MA_CreateClan" text="[部队创建] {CLAN}的{LEADER}所属氏族与建队计划不符，{DETAILS}。" />
+    <string id="MA_CreatePreview" text="[部队创建] {CLAN}的{LEADER}建队计划已失效，{DETAILS}。" />
+    <string id="MA_CreateServices" text="[部队创建] {CLAN}的{LEADER}暂时无法使用建队服务。" />
+    <string id="MA_CreateNull" text="[部队创建] {CLAN}的{LEADER}未能生成部队。" />
+    <string id="MA_CreateBefore" text="[部队创建] {CLAN}的{LEADER}建队前出现异常，{DETAILS}。" />
+    <string id="MA_CreateInit" text="[部队创建] {CLAN}的{LEADER}准备部队时出现异常，{DETAILS}。" />
+    <string id="MA_CreateLive" text="[部队创建] {CLAN}的{LEADER}首次征兵时出现异常，{DETAILS}。" />
+    <string id="MA_CreateCleanup" text="[部队创建] {CLAN}的{LEADER}清理建队预留时出现异常，{DETAILS}。" />
     <string id="MA_CreateUnknown" text="未取得" />
-    <string id="MA_CreateFief" text="封邑兵" />
-    <string id="MA_CreateProfessional" text="职业兵" />
-    <string id="MA_CreateMercenary" text="雇佣兵" />
-    <string id="MA_CreateNoCandidate" text="{SOURCE}无候选，具体拒绝原因未取得。" />
-    <string id="MA_CreateSkipped" text="{SOURCE}候选{COUNT}人，部队已达到容量，未执行。" />
-    <string id="MA_CreateMissing" text="{SOURCE}候选{COUNT}人，执行结果未取得。" />
-    <string id="MA_CreateTransfer" text="{SOURCE}候选{COUNT}人，申请：{REQUESTED}，审批：{APPROVED}，实际转移{MOVED}人。状态：{STATUS}。原因：{REASON}。" />
-    <string id="MA_CreateCategory" text="[部队创建]" />
-    <string id="MA_CreatePreviewMutation" text="[部队创建] {CLAN}的{LEADER}在{SITE}预演后资源快照发生变化。{CHANGES}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreatePreviewException" text="[部队创建] {CLAN}的{LEADER}在{SITE}执行前置检查或预演时发生异常。{FAILURE}。{CHANGES}尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateLow" text="可调兵力不足" />
+    <string id="MA_CreateSiege" text="正在被围攻" />
+    <string id="MA_CreateReserved" text="已被预留" />
+    <string id="MA_CreateOccupied" text="已有部队驻扎" />
+    <string id="MA_CreateServing" text="已为其他部队供兵" />
+    <string id="MA_CreateOwner" text="领主已变更" />
+    <string id="MA_CreateSmall" text="部队容量不足" />
+    <string id="MA_CreateExpired" text="驻地预留已失效" />
+    <string id="MA_CreateInvalid" text="暂不可用" />
+    <string id="MA_CreateReserveAction" text="已预留" />
+    <string id="MA_CreateCancelAction" text="不再预留" />
+    <string id="MA_CreateBindFailed" text="[部队绑定] {PARTY}无法将{SITE}设为驻地。" />
+    <string id="MA_CreatePreviewMutation" text="[部队创建] {CLAN}的{LEADER}在{SITE}核算兵力后资源发生变化。{CHANGES}" />
+    <string id="MA_CreatePreviewException" text="[部队创建] {CLAN}的{LEADER}在{SITE}核算兵力时出错，{FAILURE}。{CHANGES}" />
     <string id="MA_CreatePreviewSnapshot" text="氏族金钱由{CLAN_BEFORE}变为{CLAN_AFTER}，领队金钱由{LEADER_BEFORE}变为{LEADER_AFTER}，采购预算由{PURCHASE_BEFORE}变为{PURCHASE_AFTER}，承诺预算由{COMMIT_BEFORE}变为{COMMIT_AFTER}。" />
     <string id="MA_CreatePreviewSnapshotMissing" text="未取得完整资源快照，无法比较。" />
-    <string id="MA_CreateBlockedLimit" text="[创建检查] {KINGDOM}的{CLAN}等级{TIER}，拥有{FIEFS}座封邑，现有部队{COUNT}支，已达到实际部队上限{LIMIT}支。新游戏初始化：{INITIAL}。" />
-    <string id="MA_CreateOpenLimit" text="[创建检查] {KINGDOM}的{CLAN}等级{TIER}，拥有{FIEFS}座封邑，现有部队{COUNT}支，实际部队上限{LIMIT}支，空缺{SLOTS}支。新游戏初始化：{INITIAL}。" />
-    <string id="MA_CreateNoCommander" text="[创建检查] {KINGDOM}的{CLAN}本轮没有可用领队。" />
-    <string id="MA_CreateSiteTrace" text="[创建基地] {KINGDOM}的{CLAN}成员{LEADER}评估{SITE}，所属氏族：{OWNER}。结果：{REASON}。符合模板的封邑兵{STOCK}人，最低批次{BATCH}人，批次后估算{FIEF}人，职业兵安全调拨估算{PRO}人。尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreatePreviewTrace" text="[创建预演] {KINGDOM}的{CLAN}成员{LEADER}在{SITE}未通过预演。原因：{REASON}。{DETAILS}尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreatePreviewCapacity" text="预估容量{LIMIT}人，初始成员{STARTING}人。" />
-    <string id="MA_CreateScorePass" text="[创建检查] {KINGDOM}的{CLAN}综合评分{SCORE}，超过100分，通过创建评分检查。" />
-    <string id="MA_CreateScoreFail" text="[创建检查] {KINGDOM}的{CLAN}综合评分{SCORE}，未超过100分，未通过创建评分检查。" />
-    <string id="MA_CreateLifecycleDestroyed" text="[部队销毁] {KINGDOM}的{CLAN}所属{PARTY}收到销毁事件，事件发生时{MEMBERS}人。销毁方：{DESTROYER}。部队ID：{ID}。" />
-    <string id="MA_CreateLifecycleDisband" text="[部队解散] {KINGDOM}的{CLAN}所属{PARTY}开始解散，现有{MEMBERS}人。部队ID：{ID}。" />
+    <string id="MA_CreateBlockedLimit" text="[创建检查] {KINGDOM}的{CLAN}已有{COUNT}支部队，已达到{LIMIT}支的上限。" />
+    <string id="MA_CreateOpenLimit" text="[创建检查] {KINGDOM}的{CLAN}已有{COUNT}支部队，上限{LIMIT}支，还能组建{SLOTS}支。" />
+    <string id="MA_CreateNoCommander" text="[创建检查] {KINGDOM}的{CLAN}暂无合适的队长。" />
+    <string id="MA_CreateRecovery" text="[部队创建] {CLAN}的{LEADER}在{SITE}调兵出错，已保留部队。预计可调{APPROVED}人，实到封邑兵{FIEF}人，职业兵{PRO}人，共{REGULAR}人，还差{GAP}人。另有雇佣兵{MERC}人，含队长全队{TOTAL}人。" />
+    <string id="MA_CreatePreviewTrace" text="[创建预演] {KINGDOM}的{CLAN}成员{LEADER}未能在{SITE}建队，{REASON}。{DETAILS}" />
+    <string id="MA_CreatePreviewCapacity" text="封邑兵现有{STOCK}人，至少{BATCH}人才能征召。可调封邑兵{FIEF}人，职业兵{PRO}人，共{SUM}人，建队至少需要{MINIMUM}人。" />
+    <string id="MA_CreateLifecycleDestroyed" text="[部队销毁] {KINGDOM}的{CLAN}所属{PARTY}被{DESTROYER}消灭，当时有{MEMBERS}人。" />
+    <string id="MA_CreateLifecycleDisband" text="[部队解散] {KINGDOM}的{CLAN}所属{PARTY}开始解散，现有{MEMBERS}人。" />
     <string id="MA_CreateRecruitmentBlock" text="[兵力规划] {KINGDOM}的{PARTY}当前{CURRENT}人，目标{TARGET}人，缺额{GAP}人。补员需求评分：{SCORE}。门槛：{THRESHOLD}。结果：{REASON}。部队ID：{ID}。" />
-    <string id="MA_CreateNoFiefs" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}没有可预留的氏族封邑。尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateNoBindableBase" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}检查了{SITES}座封邑，没有可绑定基地。原因：{REASONS}。尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateNoReservation" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}尝试预留{OUTCOMES}座封邑，均未成功。尝试编号：{ATTEMPT}。" />
-    <string id="MA_CreateNoPreview" text="[部队创建] {KINGDOM}的{CLAN}成员{LEADER}检查了{SITES}座封邑，没有基地通过预演。结果：{REASONS}。尝试编号：{ATTEMPT}。" />
+    <string id="MA_CreateNoFiefs" text="[部队创建] {CLAN}的{LEADER}没有可用封地，无法建队。" />
+    <string id="MA_CreateNoBindableBase" text="[部队绑定] {CLAN}的{LEADER}检查了{SITES}座封地，都无法作为驻地。{REASONS}。" />
+    <string id="MA_CreateNoReservation" text="[部队创建] {CLAN}的{LEADER}未能预留驻地，已尝试{OUTCOMES}座封地。" />
+    <string id="MA_CreateNoPreview" text="[部队创建] {CLAN}的{LEADER}检查了{SITES}座封地，都不符合建队条件。" />
     <string id="MA_MilitaryBudgetClosed" text="[军费] {CLAN_NAME}已关闭付薪招募：实际工资{ACTUAL_WAGE}，氏族工资上限{WAGE_BUDGET}，有效招募余额{REMAINING_BUDGET}。" />
     <string id="MA_MilitaryBudgetReopened" text="[军费] {CLAN_NAME}已恢复付薪招募：实际工资{ACTUAL_WAGE}，氏族工资上限{WAGE_BUDGET}，有效招募余额{REMAINING_BUDGET}。" />
     <string id="MA_MilitaryOptimizationTriggered" text="[兵力规划] {CLAN_NAME}触发{SCOPE}工资优化：实际/预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，上限{WAGE_BUDGET}，实际/预测目标{ACTUAL_TARGET}/{FORECAST_TARGET}。" />
@@ -555,17 +555,17 @@
     <string id="MA_WageAllocationFieldEntry" text="野战部队{NAME}：上限{PREVIOUS}-&gt;{APPROVED}，实际/预测工资{ACTUAL}/{FORECAST}，每日增长={GROWTH}" />
     <string id="MA_WageAllocationGarrisonEntry" text="{NAME}驻军：上限{PREVIOUS}-&gt;{APPROVED}，实际/预测工资{ACTUAL}/{FORECAST}，每日增长={GROWTH}" />
     <string id="MA_MilitaryOptimizationRecovered" text="[财政优化] {CLAN_NAME}已解除工资压力：实际/预测工资{ACTUAL_WAGE}/{FORECAST_WAGE}，预算{WAGE_BUDGET}，实际/预测目标{ACTUAL_TARGET}/{FORECAST_TARGET}。" />
-    <string id="MA_CreationWageReserved" text="[建军预留] {CLAN_NAME}为新部队预留工资上限{AMOUNT}；预留前可用额度{AVAILABLE}；尝试编号={ATTEMPT_ID}。" />
-    <string id="MA_CreationWageRejected" text="[建军预留] {CLAN_NAME}无法为{PARTY_NAME}预留或转换工资额度：申请{AMOUNT}，可用{AVAILABLE}，原因={REASON}，尝试编号={ATTEMPT_ID}。" />
-    <string id="MA_CreationWageConverted" text="[建军预留] {CLAN_NAME}已将工资预留{AMOUNT}转换为{PARTY_NAME}的实际工资上限；尝试编号={ATTEMPT_ID}。" />
-    <string id="MA_CreationWageReleased" text="[建军预留] {CLAN_NAME}已释放工资预留{AMOUNT}；状态={REASON}，尝试编号={ATTEMPT_ID}。" />
+    <string id="MA_CreationWageReserved" text="[建军预留] {CLAN_NAME}可用工资额度{AVAILABLE}，已为新部队预留{AMOUNT}。" />
+    <string id="MA_CreationWageRejected" text="[建军预留] {CLAN_NAME}未能分配工资额度，申请{AMOUNT}，可用{AVAILABLE}。" />
+    <string id="MA_CreationWageConverted" text="[建军预留] {CLAN_NAME}已将{PARTY_NAME}的工资上限定为{AMOUNT}。" />
+    <string id="MA_CreationWageReleased" text="[建军预留] {CLAN_NAME}已解除{AMOUNT}的工资预留。" />
     <string id="MA_FinancialOptimizationPlan" text="[财政优化] {PARTY_NAME}已建立前往{SETTLEMENT_NAME}的优化任务：来源代码={SOURCE}，要求节省实际/预测工资{REQUIRED_ACTUAL}/{REQUIRED_FORECAST}，批准返还封邑兵/转入驻军{APPROVED_RETURN}/{APPROVED_TRANSFER}人，可用封邑批次{BATCH_COUNT}个，任务={TASK_ID}。" />
     <string id="MA_FinancialOptimizationExecution" text="[财政优化] {PARTY_NAME}在{SETTLEMENT_NAME}执行优化事务：常规士兵{BEFORE}-&gt;{AFTER}，申请/批准/实际转移{REQUESTED}/{APPROVED}/{TRANSFERRED}人，状态={STATUS}，原因={REASON}，任务={TASK_ID}，操作={OPERATION_ID}。" />
     <string id="MA_FinancialImmediateExecution" text="[财政优化] {PARTY_NAME}完成即时优化：裁减普通士兵{REMOVED}人，工资{WAGE_BEFORE}-&gt;{WAGE_AFTER}，尚缺实际/预测节省{UNRESOLVED_ACTUAL}/{UNRESOLVED_FORECAST}，结果={REASON}。" />
     <string id="ModifiedArmy_ExchangeReasonOther" text="原因代码：{REASON_CODE}" />
     <string id="ModifiedArmy_ExchangeReasonExecuted" text="执行成功" />
     <string id="MA_ArmyLifecycle" text="[军团记录] {LEADER}（{CLAN}，{KINGDOM}）：军团={ARMY}，事件={EVENT}，类型={TYPE}，目标={TARGET}，部队数={PARTIES}，影响力={INFLUENCE}，时间={TIME}，持续时间={DURATION}，原因={REASON}。" />
-    <string id="MA_CreateWageCommit" text="{CLAN}的{LEADER}：工资额度提交遭拒。{DETAILS} 尝试：{ATTEMPT}。" />
+    <string id="MA_CreateWageCommit" text="[部队创建] {CLAN}的{LEADER}未能设置工资上限。" />
       <string id="ModifiedArmy_FiscalDailyOutcome" text="[财政日结] {CLAN_NAME}，第{DAY}日：预算={BUDGET}，实际工资={BEFORE0}→{AFTER0}，七日工资={BEFORE7}→{AFTER7}，已分配={ALLOCATED}，预留={RESERVED}，剩余缺口={NEED0}/{NEED7}，结果={REASON}。" />
     <string id="ModifiedArmy_FiscalNativeDisband" text="[财政解散] {PARTY_NAME}（{CLAN_NAME}）：{REASON}。目的地和最终结算由本体生命周期负责，未提前计入工资节省。" />
     <string id="ModifiedArmy_FiscalDailyInterrupted" text="[财政异常] {CLAN_NAME}：每日优化中断。保留已经提交的改动，不在同日重新启动优化。异常={ERROR}。" />

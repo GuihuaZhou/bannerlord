@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <strings>
     <string id="str_modifiedarmy_captured_service_detached" text="{=ModifiedArmy_CapturedServiceDetached}[Fief service] {FIEF_NAME} / {VILLAGE_NAME}: {TROOPS} soldiers lost their feudal supply after ownership changed and remain in their parties on ordinary wages. Released {MARKERS} mobilization markers without restoring Hearth; result={RESULT}." />
     <string id="str_modifiedarmy_captured_service_skipped" text="{=ModifiedArmy_CapturedServiceSkipped}[Fief service] {FIEF_NAME} / {VILLAGE_NAME}: old service records were retained because their saved counts or mobilization markers could not be verified; result={RESULT}." />
@@ -484,9 +484,9 @@
     <string id="str_modifiedarmy_force_diag_garrison_candidate"
         text="{=ModifiedArmy_ForceDiagGarrisonCandidate}[AI Party garrison withdrawal candidate] {SETTLEMENT_NAME} has {RESIDENT} resident troops, {RESERVED} supply escorts reserved, and {EFFECTIVE} effective defenders. Its reinforcement warning threshold is {MINIMUM}; the absolute resident floor for this withdrawal is {HARD_FLOOR}. SAFE={SAFE} is calculated from the resident floor, not directly from the warning threshold. Protected serving feudal troops={PROTECTED}; eligible ordinary troops offered={OFFERED}; {PARTY_NAME} gap={GAP}; recruitment approval={APPROVED}." />
     <string id="str_modifiedarmy_party_binding_reservation"
-        text="{=ModifiedArmy_PartyBindingReservation}[Party binding] Action={ACTION}; planned lord party led by {PARTY_NAME}; leader={HERO_NAME} ({HERO_ID}); clan={CLAN_NAME} ({CLAN_ID}); settlement={SETTLEMENT_NAME} ({SETTLEMENT_ID}); token={TOKEN_ID}; reason={REASON}. No MobileParty ID exists until creation succeeds." />
+        text="{=ModifiedArmy_PartyBindingReservation}[Party binding] {HERO_NAME} of {CLAN_NAME} {ACTION} {SETTLEMENT_NAME} as a base." />
     <string id="str_modifiedarmy_party_binding_committed"
-        text="{=ModifiedArmy_PartyBindingCommitted}[Party binding] {PARTY_NAME} is now bound to {SETTLEMENT_NAME} (SettlementId={SETTLEMENT_ID}, PartyId={PARTY_ID}, Version={VERSION})." />
+        text="{=ModifiedArmy_PartyBindingCommitted}[Party binding] {PARTY_NAME} is now based at {SETTLEMENT_NAME}." />
     <string id="str_modifiedarmy_party_binding_released"
         text="{=ModifiedArmy_PartyBindingReleased}[Party binding] The binding for {PARTY_NAME}, identified as {PARTY_ID}, was released. The recorded reason was {REASON}." />
     <string id="str_modifiedarmy_party_binding_rejected"
@@ -579,10 +579,10 @@
     <string id="str_modifiedarmy_wage_allocation_field_entry" text="{=MA_WageAllocationFieldEntry}field party {NAME}: limit {PREVIOUS}-&gt;{APPROVED}, actual/forecast {ACTUAL}/{FORECAST}, dailyGrowth={GROWTH}" />
     <string id="str_modifiedarmy_wage_allocation_garrison_entry" text="{=MA_WageAllocationGarrisonEntry}{NAME} garrison: limit {PREVIOUS}-&gt;{APPROVED}, actual/forecast {ACTUAL}/{FORECAST}, dailyGrowth={GROWTH}" />
     <string id="str_modifiedarmy_military_optimization_recovered" text="{=MA_MilitaryOptimizationRecovered}[Financial optimization] {CLAN_NAME} left wage pressure: actual/forecast {ACTUAL_WAGE}/{FORECAST_WAGE}, budget {WAGE_BUDGET}, actual/forecast targets {ACTUAL_TARGET}/{FORECAST_TARGET}." />
-    <string id="str_modifiedarmy_creation_wage_reserved" text="{=MA_CreationWageReserved}[Creation reserve] {CLAN_NAME} reserved wage limit {AMOUNT} for a new party; available before reservation {AVAILABLE}; attempt={ATTEMPT_ID}." />
-    <string id="str_modifiedarmy_creation_wage_rejected" text="{=MA_CreationWageRejected}[Creation reserve] {CLAN_NAME} could not reserve or convert wage capacity for {PARTY_NAME}: requested {AMOUNT}, available {AVAILABLE}, reason={REASON}, attempt={ATTEMPT_ID}." />
-    <string id="str_modifiedarmy_creation_wage_converted" text="{=MA_CreationWageConverted}[Creation reserve] {CLAN_NAME} converted wage reservation {AMOUNT} into the live limit for {PARTY_NAME}; attempt={ATTEMPT_ID}." />
-    <string id="str_modifiedarmy_creation_wage_released" text="{=MA_CreationWageReleased}[Creation reserve] {CLAN_NAME} released wage reservation {AMOUNT}; state={REASON}, attempt={ATTEMPT_ID}." />
+    <string id="str_modifiedarmy_creation_wage_reserved" text="{=MA_CreationWageReserved}[Creation reserve] {CLAN_NAME} reserved {AMOUNT} of {AVAILABLE} for new party wages." />
+    <string id="str_modifiedarmy_creation_wage_rejected" text="{=MA_CreationWageRejected}[Creation reserve] {CLAN_NAME} could not allocate wages. Requested {AMOUNT}. Available {AVAILABLE}." />
+    <string id="str_modifiedarmy_creation_wage_converted" text="{=MA_CreationWageConverted}[Creation reserve] {CLAN_NAME} set the wage limit for {PARTY_NAME} to {AMOUNT}." />
+    <string id="str_modifiedarmy_creation_wage_released" text="{=MA_CreationWageReleased}[Creation reserve] {CLAN_NAME} released a wage reservation of {AMOUNT}." />
     <string id="str_modifiedarmy_financial_optimization_plan" text="{=MA_FinancialOptimizationPlan}[Financial optimization] {PARTY_NAME} planned an optimization task for {SETTLEMENT_NAME}: sourceCode={SOURCE}, required actual/forecast saving {REQUIRED_ACTUAL}/{REQUIRED_FORECAST}, approved fief return/garrison transfer {APPROVED_RETURN}/{APPROVED_TRANSFER}, eligible fief batches {BATCH_COUNT}, task={TASK_ID}." />
     <string id="str_modifiedarmy_financial_optimization_execution" text="{=MA_FinancialOptimizationExecution}[Financial optimization] {PARTY_NAME} executed an optimization transaction at {SETTLEMENT_NAME}: regulars {BEFORE}-&gt;{AFTER}, requested/approved/transferred {REQUESTED}/{APPROVED}/{TRANSFERRED}, status={STATUS}, reason={REASON}, task={TASK_ID}, operation={OPERATION_ID}." />
     <string id="str_modifiedarmy_financial_immediate_execution" text="{=MA_FinancialImmediateExecution}[Financial optimization] {PARTY_NAME} completed an immediate optimization step: dismissed {REMOVED} ordinary soldiers, wage {WAGE_BEFORE}-&gt;{WAGE_AFTER}, unresolved actual/forecast saving {UNRESOLVED_ACTUAL}/{UNRESOLVED_FORECAST}, result={REASON}." />
