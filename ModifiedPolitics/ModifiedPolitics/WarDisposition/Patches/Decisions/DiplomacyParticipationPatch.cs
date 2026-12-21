@@ -12,7 +12,7 @@ namespace ModifiedPolitics.Patch.WarDisposition.Decisions
     {
         /// <summary>Restores minimum affordable support only after the mod has returned a positive preference.</summary>
         private static void Postfix(KingdomDecision __instance, Supporter supporter,
-            MBReadOnlyList<DecisionOutcome> possibleOutcomes,
+            MBReadOnlyList<DecisionOutcome> possibleOutcomes, bool calculateRelationshipEffect,
             ref Supporter.SupportWeights supportWeightOfSelectedOutcome, ref DecisionOutcome __result)
         {
             if (supporter.IsPlayer || !WarDispositionClanEligibility.IsEligible(supporter.Clan)
@@ -22,16 +22,30 @@ namespace ModifiedPolitics.Patch.WarDisposition.Decisions
             var manager = Campaign.Current?.GetCampaignBehavior<ModifiedPolitics.Models.WarDisposition.WarDispositionManager>();
             if (manager == null || !manager.TryGetData(supporter.Clan, out _)) return;
             // Native logic already leaves zero/zero outcomes neutral and selects positive outcomes.
-            if (__result != null) return;
+            if (__result != null)
+            {
+                manager.DecisionDiagnostics.Vote(__instance, supporter.Clan, __result,
+                    supportWeightOfSelectedOutcome, calculateRelationshipEffect, "Native");
+                return;
+            }
             foreach (var outcome in possibleOutcomes)
             {
                 if (__instance.DetermineSupport(supporter.Clan, outcome) <= 0f) continue;
                 int cost = __instance.GetInfluenceCostOfSupport(supporter.Clan, Supporter.SupportWeights.SlightlyFavor);
-                if (supporter.Clan.Influence < cost) return;
+                if (supporter.Clan.Influence < cost)
+                {
+                    manager.DecisionDiagnostics.Vote(__instance, supporter.Clan, null,
+                        supportWeightOfSelectedOutcome, calculateRelationshipEffect, "Funds");
+                    return;
+                }
                 supportWeightOfSelectedOutcome = Supporter.SupportWeights.SlightlyFavor;
                 __result = outcome;
+                manager.DecisionDiagnostics.Vote(__instance, supporter.Clan, __result,
+                    supportWeightOfSelectedOutcome, calculateRelationshipEffect, "Minimum");
                 return;
             }
+            manager.DecisionDiagnostics.Vote(__instance, supporter.Clan, null,
+                supportWeightOfSelectedOutcome, calculateRelationshipEffect, "Abstain");
         }
     }
 }

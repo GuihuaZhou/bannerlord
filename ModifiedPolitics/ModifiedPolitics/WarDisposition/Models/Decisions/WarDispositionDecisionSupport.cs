@@ -52,7 +52,9 @@ namespace ModifiedPolitics.Models.WarDisposition.Decisions
                 config.DecisionParticipationThreshold, config.DecisionSupportScale);
 
             manager.DecisionDiagnostics.Assessment(decision, clan, decisionType, combined, roll,
-                config.DecisionParticipationThreshold, config.DecisionSupportScale, data.Value, contribution);
+                config.DecisionParticipationThreshold, config.DecisionSupportScale, data.Value, contribution,
+                outcomeSupportsWar ? originalSupport : opposingSupport,
+                outcomeSupportsWar ? opposingSupport : originalSupport);
         }
     }
 }
