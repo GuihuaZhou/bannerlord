@@ -16,6 +16,8 @@
       <Event type="CastleGranted" baseValue="4" />
       <Event type="TownGranted" baseValue="6" />
     </Events>
+    <!-- Native scores contribute at most nativeWeight points to war disposition. -->
+    <DecisionSupport nativeHalfSaturation="200" nativeWeight="30" participationThreshold="50" supportScale="2" />
     <DailyReturn>
       <!-- Fraction of the remaining distance toward -100 applied per wartime day. -->
       <WarWeariness rate="0.004" timeMaxBonus="5" timeHalfSaturationDays="200" enemyMaxBonus="2" enemyHalfSaturationCount="3" />

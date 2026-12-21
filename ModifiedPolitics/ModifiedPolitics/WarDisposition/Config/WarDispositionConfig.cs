@@ -13,6 +13,11 @@ namespace ModifiedPolitics.WarDisposition.Config
         private readonly Dictionary<WarDispositionEventType, float> _eventBaseValues =
             new Dictionary<WarDispositionEventType, float>();
 
+        public float DecisionNativeHalfSaturation { get; private set; } = 200f;
+        public float DecisionParticipationThreshold { get; private set; } = 50f;
+        public float DecisionSupportScale { get; private set; } = 2f;
+        public float DecisionNativeWeight { get; private set; } = 30f;
+
         public float WarWearinessRate { get; private set; }
         public float WarWearinessTimeMaxBonus { get; private set; }
         public float WarWearinessTimeHalfSaturationDays { get; private set; }
@@ -37,6 +42,15 @@ namespace ModifiedPolitics.WarDisposition.Config
 
             RequireConfiguredEvents();
             ReadWeariness(Required(node, "DailyReturn/WarWeariness"));
+            XmlNode decision = node.SelectSingleNode("DecisionSupport");
+            DecisionNativeHalfSaturation = decision == null ? 200f
+                : Optional(decision, "nativeHalfSaturation", 200f, true);
+            DecisionNativeWeight = decision == null ? 30f
+                : Optional(decision, "nativeWeight", 30f, false);
+            DecisionParticipationThreshold = decision == null ? 50f : Optional(decision, "participationThreshold", 50f, true);
+            DecisionSupportScale = decision == null ? 2f : Optional(decision, "supportScale", 2f, true);
+            if (DecisionNativeWeight > 100f)
+                throw Error(decision, "nativeWeight must not exceed 100");
             WarDispositionConfigManager.Instance.Register(this);
         }
 

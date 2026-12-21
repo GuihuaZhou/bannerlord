@@ -1,3 +1,4 @@
+using System.Linq;
 using HarmonyLib;
 using ModifiedPolitics.Models.WarDisposition.Decisions;
 using TaleWorlds.CampaignSystem;
@@ -15,6 +16,7 @@ namespace ModifiedPolitics.Patch.WarDisposition.Decisions
     public static class DeclareWarDecisionPatch
     {
         private static void Postfix(
+            DeclareWarDecision __instance,
             Clan clan,
             DecisionOutcome possibleOutcome,
             ref float __result)
@@ -25,10 +27,14 @@ namespace ModifiedPolitics.Patch.WarDisposition.Decisions
             }
 
             WarDispositionDecisionSupport.Apply(
-                clan,
+                __instance, __instance.FactionToDeclareWarOn.StringId, clan,
                 outcome.ShouldWarBeDeclared,
                 "DeclareWar",
                 outcome.ShouldWarBeDeclared ? "SupportWar" : "OpposeWar",
+                () => __instance.DetermineSupport(clan,
+                    __instance.DetermineInitialCandidates().First(candidate =>
+                        ((DeclareWarDecision.DeclareWarDecisionOutcome)candidate).ShouldWarBeDeclared
+                            != outcome.ShouldWarBeDeclared)),
                 ref __result);
         }
     }

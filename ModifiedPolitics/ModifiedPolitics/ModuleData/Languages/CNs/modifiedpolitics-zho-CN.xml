@@ -828,5 +828,14 @@
     <string id="MP_Weariness_Started" text="已进入正式战争，参战日期已记录。" />
     <string id="MP_Weariness_War" text="[战争倾向] {KINGDOM}，{CLAN}：连续参战 {DAYS} 天；敌对王国 {ENEMIES} 个；基础速率 {BASE}；时间系数 {TIME}；敌国系数 {COUNT}；综合倍率 {MULT}；实际回归速率 {RATE}；变化前 {BEFORE}；实际变化 {CHANGE}；变化后 {AFTER}。" />
     <string id="MP_Weariness_Peace" text="[战争倾向] {KINGDOM}，{CLAN}：和平持续 {PEACE} 天；人格基准 {BASELINE}；恢复速率 {RATE}；变化前 {BEFORE}；实际变化 {CHANGE}；变化后 {AFTER}。" />
+    <string id="MP_WarVote_DeclareWar_Abstain" text="[战争倾向] {CLAN}在宣战表决中选择弃权。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}。" />
+    <string id="MP_WarVote_DeclareWar_War" text="[战争倾向] {CLAN}在宣战表决中支持宣战，支持力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}。" />
+    <string id="MP_WarVote_DeclareWar_Peace" text="[战争倾向] {CLAN}在宣战表决中反对宣战，支持力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}。" />
+    <string id="MP_WarVote_MakePeace_Abstain" text="[战争倾向] {CLAN}在和谈表决中选择弃权。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}。" />
+    <string id="MP_WarVote_MakePeace_War" text="[战争倾向] {CLAN}在和谈表决中支持继续战争，支持力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}。" />
+    <string id="MP_WarVote_MakePeace_Peace" text="[战争倾向] {CLAN}在和谈表决中支持和谈，支持力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}。" />
+    <string id="MP_WarVote_AcceptCallToWar_Abstain" text="[战争倾向] {CLAN}在参战表决中选择弃权。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}。" />
+    <string id="MP_WarVote_AcceptCallToWar_War" text="[战争倾向] {CLAN}在参战表决中支持参战，支持力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}。" />
+    <string id="MP_WarVote_AcceptCallToWar_Peace" text="[战争倾向] {CLAN}在参战表决中反对参战，支持力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}。" />
   </strings>
 </base>

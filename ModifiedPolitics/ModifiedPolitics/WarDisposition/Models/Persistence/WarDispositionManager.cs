@@ -13,6 +13,9 @@ namespace ModifiedPolitics.Models.WarDisposition
     /// <summary>Campaign owner of clan disposition and continuous kingdom war dates.</summary>
     public sealed class WarDispositionManager : CampaignBehaviorBase
     {
+        internal readonly Decisions.WarDispositionDecisionDiagnostics DecisionDiagnostics =
+            new Decisions.WarDispositionDecisionDiagnostics();
+
         private const string SaveKey =
             "_modifiedPoliticsWarDispositionData";
         private const string WarTrackingStartTimeSaveKey =

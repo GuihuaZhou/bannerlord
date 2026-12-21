@@ -1,3 +1,4 @@
+using System.Linq;
 using HarmonyLib;
 using ModifiedPolitics.Models.WarDisposition.Decisions;
 using TaleWorlds.CampaignSystem;
@@ -54,10 +55,14 @@ namespace ModifiedPolitics.Patch.WarDisposition.Decisions
             }
 
             WarDispositionDecisionSupport.Apply(
-                clan,
+                __instance, __instance.FactionToMakePeaceWith.StringId, clan,
                 !outcome.ShouldPeaceBeDeclared,
                 "MakePeace",
                 outcome.ShouldPeaceBeDeclared ? "MakePeace" : "ContinueWar",
+                () => __instance.DetermineSupport(clan,
+                    __instance.DetermineInitialCandidates().First(candidate =>
+                        ((MakePeaceKingdomDecision.MakePeaceDecisionOutcome)candidate).ShouldPeaceBeDeclared
+                            != outcome.ShouldPeaceBeDeclared)),
                 ref __result);
         }
 

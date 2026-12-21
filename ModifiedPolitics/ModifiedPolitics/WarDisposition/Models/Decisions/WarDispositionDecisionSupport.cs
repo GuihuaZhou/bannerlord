@@ -1,67 +1,58 @@
+// Diplomacy scoring reads Campaign-owned disposition; no persistent state is changed.
+using System;
+using System.Globalization;
+using ModifiedPolitics.WarDisposition.Config;
 using ModifiedPolitics.Tool;
 using ModifiedPolitics.Models.WarDisposition.Rules;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.Localization;
+using TaleWorlds.CampaignSystem.Election;
 
 namespace ModifiedPolitics.Models.WarDisposition.Decisions
 {
-    /// <summary>
-    /// 将 Clan 的战争倾向转换为战争类决议支持度修正.
-    /// 根据本体支持度的量级计算百分比修正, 支持战争时使用正值, 反对战争时使用相反值.
-    /// </summary>
+    /// <summary>Compares actual opposing support scores after disposition adjustments.</summary>
     public static class WarDispositionDecisionSupport
     {
-        // 本体停战决议主要使用 0 和 200 两档分数. 最低基数保证低分与零分结果也会受到倾向影响.
-        private const float MinimumSupportScale = 200f;
 
-        public static void Apply(
-            Clan clan,
-            bool outcomeSupportsWar,
-            string decisionType,
-            string outcomeType,
-            ref float support)
+
+        [ThreadStatic]
+        private static bool evaluatingOpponent;
+
+
+        /// <summary>Evaluates direction, stable participation and continuous support for both outcomes.</summary>
+        public static void Apply(KingdomDecision decision, string target, Clan clan, bool outcomeSupportsWar, string decisionType,
+            string outcomeType, Func<float> evaluateOpponent, ref float support)
         {
-            if (!WarDispositionClanEligibility.IsEligible(clan)
+            if (evaluatingOpponent || !WarDispositionClanEligibility.IsEligible(clan)
                 || Campaign.Current == null)
-            {
-                ModLogger.Info(
-                    $"[战争倾向] 跳过决议支持度修正 | 决议={decisionType} | " +
-                    $"家族={clan?.Name} | 原因=Clan无资格或Campaign不可用");
                 return;
-            }
 
-            WarDispositionManager manager = Campaign.Current
-                .GetCampaignBehavior<WarDispositionManager>();
-
-            if (manager == null
-                || !manager.TryGetData(clan, out WarDispositionData data))
-            {
-                ModLogger.Info(
-                    $"[战争倾向] 跳过决议支持度修正 | 决议={decisionType} | " +
-                    $"家族={clan.Name} | 原因=战争倾向数据不可用");
+            var manager = Campaign.Current.GetCampaignBehavior<WarDispositionManager>();
+            if (manager == null || !manager.TryGetData(clan, out WarDispositionData data))
                 return;
-            }
+
+            evaluatingOpponent = true;
+            float opposingSupport = evaluateOpponent();
+            evaluatingOpponent = false;
 
             float originalSupport = support;
-            float supportScale = System.Math.Max(
-                System.Math.Abs(originalSupport),
-                MinimumSupportScale);
-            float dispositionRate = data.Value / 100f;
-            float adjustment = supportScale * dispositionRate;
-            if (!outcomeSupportsWar)
-            {
-                adjustment = -adjustment;
-            }
+            var config = WarDispositionConfigManager.Instance.RequireActive();
+            double preference = WarDispositionDecisionScore.NativePreference(
+                outcomeSupportsWar ? originalSupport : opposingSupport,
+                outcomeSupportsWar ? opposingSupport : originalSupport,
+                config.DecisionNativeHalfSaturation);
+            double contribution = config.DecisionNativeWeight * preference;
+            double combined = WarDispositionDecisionScore.Combined(
+                data.Value, preference, config.DecisionNativeWeight);
+            string identity = decision.GetType().FullName + "|" + decision.Kingdom.StringId
+                + "|" + decision.ProposerClan?.StringId + "|" + target + "|" + clan.StringId
+                + "|" + decision.TriggerTime.ToDays.ToString("R", CultureInfo.InvariantCulture);
+            double roll = WarDispositionDecisionScore.Roll(identity);
+            support = WarDispositionDecisionScore.Outcome(combined, outcomeSupportsWar, roll,
+                config.DecisionParticipationThreshold, config.DecisionSupportScale);
 
-            support += adjustment;
-
-            ModLogger.Info(
-                $"[战争倾向] 决议支持度 | 决议={decisionType} | " +
-                $"家族={clan.Name} | 结果={outcomeType} | " +
-                $"本体分数={originalSupport:0.00} | " +
-                $"倾向={data.Value:+0.00;-0.00;0.00} | " +
-                $"修正基数={supportScale:0.00} | " +
-                $"修正={adjustment:+0.00;-0.00;0.00} | " +
-                $"最终分数={support:0.00}");
+            manager.DecisionDiagnostics.Assessment(decision, clan, decisionType, combined, roll,
+                config.DecisionParticipationThreshold, config.DecisionSupportScale, data.Value, contribution);
         }
     }
 }

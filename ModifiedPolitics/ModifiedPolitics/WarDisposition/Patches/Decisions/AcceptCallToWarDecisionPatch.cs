@@ -1,3 +1,4 @@
+using System.Linq;
 using HarmonyLib;
 using ModifiedPolitics.Models.WarDisposition.Decisions;
 using TaleWorlds.CampaignSystem;
@@ -15,6 +16,7 @@ namespace ModifiedPolitics.Patch.WarDisposition.Decisions
     public static class AcceptCallToWarDecisionPatch
     {
         private static void Postfix(
+            AcceptCallToWarAgreementDecision __instance,
             Clan clan,
             DecisionOutcome possibleOutcome,
             ref float __result)
@@ -25,10 +27,14 @@ namespace ModifiedPolitics.Patch.WarDisposition.Decisions
             }
 
             WarDispositionDecisionSupport.Apply(
-                clan,
+                __instance, __instance.KingdomToCallToWarAgainst.StringId, clan,
                 outcome.ShouldAcceptCallToWar,
                 "AcceptCallToWar",
                 outcome.ShouldAcceptCallToWar ? "Accept" : "Reject",
+                () => __instance.DetermineSupport(clan,
+                    __instance.DetermineInitialCandidates().First(candidate =>
+                        ((AcceptCallToWarAgreementDecision.AcceptCallToWarAgreementDecisionOutcome)candidate).ShouldAcceptCallToWar
+                            != outcome.ShouldAcceptCallToWar)),
                 ref __result);
         }
     }
