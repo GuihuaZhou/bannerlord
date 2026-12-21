@@ -51,11 +51,26 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
             _nextBlocSequence = Math.Max(1, _nextBlocSequence);
         }
 
+        /// <summary>Validate saved memberships first, then describe only the player's kingdom without historical counters.</summary>
         private void OnSessionLaunched(CampaignGameStarter starter)
         {
             _log.Reset();
-            try { Validate(); }
-            catch (Exception ex) { _log.Failure(null, ex); }
+            try
+            {
+                var store = Validate();
+                var kingdom = Clan.PlayerClan?.Kingdom;
+                if (kingdom != null)
+                {
+                    var active = store.Active.Where(b => b.KingdomId == kingdom.StringId).ToArray();
+                    double days = Campaign.Current.Models.CampaignTimeModel.CampaignStartTime.ElapsedDaysUntilNow;
+                    int week = checked((int)Math.Floor(days / CampaignTime.DaysInWeek));
+                    var clans = new HashSet<string>(kingdom.Clans.Select(c => c.StringId));
+                    int cooling = _cooldowns.Where(c => c != null && c.UntilWeek > week && clans.Contains(c.ClanId))
+                        .Select(c => c.ClanId).Distinct().Count();
+                    _log.Loaded(kingdom, active.Length, active.Sum(b => store.Members(b).Length), cooling);
+                }
+            }
+            catch (Exception ex) { _log.Failure(Clan.PlayerClan?.Kingdom, ex); }
         }
 
         /// <summary>Rebuild from both lists. Clean objective invalidity only, preserving unresolved and conflicting rows.</summary>
@@ -95,7 +110,13 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
                 }
                 catch (Exception ex) { store.Isolate(b); _log.Failure(k, ex); }
             }
-            _log.Conflicts(store.Conflicts);
+            var playerKingdom = Clan.PlayerClan?.Kingdom;
+            if (playerKingdom != null)
+            {
+                var active = new HashSet<PoliticalBlocRecord>(store.Active);
+                _log.Conflicts(playerKingdom, _blocs.Count(b => b != null &&
+                    b.KingdomId == playerKingdom.StringId && !active.Contains(b)));
+            }
             return store;
         }
 
@@ -127,7 +148,7 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
                     catch (Exception ex) { _log.Failure(job.Key, ex); }
                 }
             }
-            catch (Exception ex) { _log.Failure(null, ex); }
+            catch (Exception ex) { _log.Failure(Clan.PlayerClan?.Kingdom, ex); }
             finally { _running = false; }
         }
     }

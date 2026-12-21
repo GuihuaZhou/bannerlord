@@ -293,17 +293,7 @@ foreach ($size in 9,15,30) {
     $r=Invoke-Week $sim
     $elapsed=$watch.Elapsed.TotalMilliseconds
     Assert-Equal $r.Unavailable 0
-    $records=[Collections.Generic.List[string]]::new()
-    $sink=[Action[string,string]]{param($kind,$line) $records.Add("$kind $line")}
-    $matrix=$logType.GetMethod('Matrix',$flags)
-    $watch.Restart()
-    $matrix.Invoke($log,@($world,0,$sink))
-    $ms=$watch.Elapsed.TotalMilliseconds
-    Assert-Equal @($records -like 'Pair *').Count ($size*($size-1)/2)
-    $count=$records.Count
-    $matrix.Invoke($log,@($world,1,$sink))
-    Assert-Equal $records.Count $count
-    Write-Host ('PASS n={0} unique={1} calls={2} engine={3:F2}ms matrix={4:F2}ms rows={5}' -f $size,$r.Unique.Count,$r.Calls,$elapsed,$ms,$count)
+    Write-Host ('PASS n={0} unique={1} calls={2} engine={3:F2}ms' -f $size,$r.Unique.Count,$r.Calls,$elapsed)
 }
 
 $x=New-World @(10,15) @(1,1) A 39

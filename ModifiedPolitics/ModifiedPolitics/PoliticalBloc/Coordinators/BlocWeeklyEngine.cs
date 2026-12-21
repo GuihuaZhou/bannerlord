@@ -42,7 +42,6 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
         private readonly BlocWeekReport _report = new BlocWeekReport();
         private BlocInputs _x;
         private BlocScenario _current;
-        private double _time;
 
         /// <summary>Each instance represents exactly one kingdom and week, without global campaign state.</summary>
         public BlocWeeklyEngine(PoliticalBlocService store, Func<BlocInputs> capture,
@@ -82,7 +81,7 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
             if (_store.Rejection != null || left != p.ShouldExit || streak != p.Next)
             {
                 _report.Count("ReviewMismatch");
-                _log?.Mismatch(_x, p.Id);
+                _log?.Mismatch(_x, b.LeaderClanId, p, left, streak, _store.Rejection);
                 Refresh();
                 return false;
             }
@@ -97,7 +96,7 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                 if (dissolved) _report.Dissolved++;
                 _report.Released += released;
             }
-            _log?.Retention(_x, _current.Groups[b.BlocId], _current.Values[p.Id], p, (int)Math.Floor(_time - p.Age),
+            _log?.Retention(_x, _current.Groups[b.BlocId], _current.Values[p.Id], p,
                 left, dissolved, released);
             if (left) Refresh();
             return true;
@@ -151,13 +150,13 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
         private bool Commit(BlocDecisionResult offer, ref int sequence, CampaignTime now)
         {
             string applicant = offer.Applicant, leader = offer.Leader;
+            var offerInputs = _x;
             BlocDecisionResult fresh = null;
             bool Approve(string[] members)
             {
                 var old = _x;
                 _x = _capture();
                 Refresh();
-                _log?.Changes(old, _x, _report.Round);
                 if (_current.Error != null || old.Kingdom != _x.Kingdom || !Free(applicant) || !Eligible(leader)) return false;
                 if (offer.Founding && (!Free(leader) || !_store.HasRoom(_x.Kingdom))) return false;
                 if (!offer.Founding && (!_current.Groups.TryGetValue(offer.Key, out var group) ||
@@ -176,7 +175,8 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
             {
                 _report.Failed++;
                 _report.Count(fresh?.Reason ?? _store.Rejection ?? "RecheckRejected");
-                if (fresh != null) _log?.Decision(_x, fresh, _report.Round, true, true);
+                if (fresh != null && !fresh.Accepted) _log?.Decision(_x, fresh, _report.Round, true, true);
+                else _log?.Rejected(offerInputs, offer, _x.Error ?? _store.Rejection ?? "RecheckRejected");
                 return false;
             }
             _report.Verified++;
@@ -198,13 +198,11 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
         /// <summary>Bound successes by free clans. A failed key is exhausted until a real partition change.</summary>
         public BlocWeekReport Run(ref int sequence, CampaignTime now, double time)
         {
-            _time = time;
             _x = _capture();
             Refresh();
             _report.Start = _current;
             _report.Conflicts = _x.Clans.Values.Count(c => c.Opaque);
             _report.Founders = _x.Clans.Values.Count(c => c.Founder && Free(c.Id));
-            _log?.Snapshot(_x, _current, _store, _age, time);
             if (_current.Error == null) ReviewMembers();
             int n = _x.Clans.Count;
             _report.InitialFree = _x.Clans.Keys.Count(Free);
@@ -228,7 +226,7 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                 else failed.Add(best.Identity);
             }
             _report.End = _current;
-            _log?.Summary(_x, _report);
+            _log?.Incomplete(_x, _report);
             return _report;
         }
     }

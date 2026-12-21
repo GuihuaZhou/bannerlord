@@ -1,26 +1,28 @@
-// Campaign-local change suppression. No game mutations or business retries from diagnostics.
+// Read-only campaign-scoped diagnostics. Only PoliticalBlocService owns membership and save writes.
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Globalization;
-using ModifiedPolitics.PoliticalBloc.Coordinators;
-using ModifiedPolitics.PoliticalBloc.Services;
-using ModifiedPolitics.Utils;
-using MCM.Abstractions.Base.Global;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
 using ModifiedPolitics.PoliticalBloc.Domain;
+using ModifiedPolitics.PoliticalBloc.Models;
+using ModifiedPolitics.PoliticalBloc.Services;
+using ModifiedPolitics.PoliticalBloc.Coordinators;
 using ModifiedPolitics.Tool;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Localization;
+using static ModifiedPolitics.PoliticalBloc.Models.PoliticalBlocRules;
 
 namespace ModifiedPolitics.PoliticalBloc.Diagnostics
 {
     internal sealed class PoliticalBlocDiagnostics
     {
-        private readonly Dictionary<string,string> _last = new Dictionary<string,string>();
-        private static bool OnScreen(Kingdom k) => k != null && Clan.PlayerClan?.Kingdom == k;
+        private readonly Dictionary<string, string> _last = new Dictionary<string, string>();
+        private string _scope;
 
-        /// <summary>Invalidate prior campaign observations at launch.</summary>
-        internal void Reset() => _last.Clear();
+        /// <summary>Clear campaign observations without changing business state.</summary>
+        internal void Reset() { _last.Clear(); _scope = null; }
 
         private bool Changed(string key, string value)
         {
@@ -29,317 +31,391 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
             return true;
         }
 
-        private static string Reason(string code)
+        /// <summary>Null kingdoms never match. This filter never governs AI execution.</summary>
+        internal static bool ShouldLog(string kingdom, string playerKingdom) =>
+            !string.IsNullOrEmpty(kingdom) && !string.IsNullOrEmpty(playerKingdom) && kingdom == playerKingdom;
+
+        private bool Allowed(string kingdom)
         {
-            switch (code)
-            {
-                case "AdmissionPassed": return new TextObject("{=MP_PB_AdmissionPassed}Admission Passed").ToString();
-                case "LeaderClanRelationTooLow": return new TextObject("{=MP_PB_LeaderClanRelationTooLow}Leader Clan Relation Too Low").ToString();
-                case "ExistingMemberRelationTooLow": return new TextObject("{=MP_PB_ExistingMemberRelationTooLow}Existing Member Relation Too Low").ToString();
-                case "PoliticalCompatibilityTooLow": return new TextObject("{=MP_PB_PoliticalCompatibilityTooLow}Political Compatibility Too Low").ToString();
-                case "SevereMemberCompatibilityConflict": return new TextObject("{=MP_PB_SevereMemberCompatibilityConflict}Severe Member Compatibility Conflict").ToString();
-                case "TraitUnavailable": return new TextObject("{=MP_PB_TraitUnavailable}Trait Unavailable").ToString();
-                case "OfficeUnavailable": return new TextObject("{=MP_PB_OfficeUnavailable}Office Unavailable").ToString();
-                case "PoliticalPowerSnapshotUnavailable": return new TextObject("{=MP_PB_PoliticalPowerSnapshotUnavailable}Political Power Snapshot Unavailable").ToString();
-                case "NoExpectedBenefit": return new TextObject("{=MP_PB_NoExpectedBenefit}No Expected Benefit").ToString();
-                case "LeadershipRiskTooHigh": return new TextObject("{=MP_PB_LeadershipRiskTooHigh}Leadership Risk Too High").ToString();
-                case "AdmissionRejected": return new TextObject("{=MP_PB_AdmissionRejected}Admission Rejected").ToString();
-                case "BlocLimitReached": return new TextObject("{=MP_PB_BlocLimitReached}Bloc Limit Reached").ToString();
-                case "FoundingMemberNotFound": return new TextObject("{=MP_PB_FoundingMemberNotFound}Founding Member Not Found").ToString();
-                case "KingdomEliminated": return new TextObject("{=MP_PB_KingdomEliminated}Kingdom Eliminated").ToString();
-                case "NoPartner": return new TextObject("{=MP_PB_NoPartner}No Partner").ToString();
-                case "ClanEliminated": return new TextObject("{=MP_PB_ClanEliminated}Clan Eliminated").ToString();
-                case "DifferentKingdom": return new TextObject("{=MP_PB_DifferentKingdom}Different Kingdom").ToString();
-                case "Mercenary": return new TextObject("{=MP_PB_Mercenary}Mercenary").ToString();
-                case "PlayerClan": return new TextObject("{=MP_PB_PlayerClan}Player Clan").ToString();
-                case "AlreadyMember": return new TextObject("{=MP_PB_AlreadyMember}Already Member").ToString();
-                case "ApplicantNotEligible": return new TextObject("{=MP_PB_ApplicantNotEligible}Applicant Not Eligible").ToString();
-                case "CounterFoundingInsufficient": return new TextObject("{=MP_PB_CounterFoundingInsufficient}Insufficient counter-founding leverage").ToString();
-                case "CounterFounding": return new TextObject("{=MP_PB_CounterFounding}Counter-founding").ToString();
-                case "Founding": return new TextObject("{=MP_PB_Founding}Regular founding").ToString();
-                case "Join": return new TextObject("{=MP_PB_Join}Joining").ToString();
-                case "RejoinCooldown": return new TextObject("{=MP_PB_RejoinCooldown}Rejoin cooldown").ToString();
-                case "FounderLeaderPersonalLoss": return new TextObject("{=MP_PB_FounderLeaderPersonalLoss}Founder Leader Personal Loss").ToString();
-                case "FounderLeaderUtilityInsufficient": return new TextObject("{=MP_PB_FounderLeaderUtilityInsufficient}Founder Leader Utility Insufficient").ToString();
-                case "LeaderPersonalLoss": return new TextObject("{=MP_PB_LeaderPersonalLoss}Leader Personal Loss").ToString();
-                case "LeaderUtilityLoss": return new TextObject("{=MP_PB_LeaderUtilityLoss}Leader Utility Loss").ToString();
-                case "LeaderUtilityDecreased": return new TextObject("{=MP_PB_LeaderUtilityDecreased}Leader Utility Decreased").ToString();
-                case "IncumbentUtilityLoss": return new TextObject("{=MP_PB_IncumbentUtilityLoss}Incumbent Utility Loss").ToString();
-                case "PairDataUnavailable": return new TextObject("{=MP_PB_PairDataUnavailable}Pair Data Unavailable").ToString();
-                case "PoliticalPartitionUnavailable": return new TextObject("{=MP_PB_PoliticalPartitionUnavailable}Political Partition Unavailable").ToString();
-                case "RetentionStable": return new TextObject("{=MP_PB_RetentionStable}Retention Stable").ToString();
-                case "RetentionLoss": return new TextObject("{=MP_PB_RetentionLoss}Retention Loss").ToString();
-                case "VoluntaryExit": return new TextObject("{=MP_PB_VoluntaryExit}Voluntary Exit").ToString();
-                case "FounderIneligible": return new TextObject("{=MP_PB_FounderIneligible}Founder Ineligible").ToString();
-                case "BlocInactive": return new TextObject("{=MP_PB_BlocInactive}Bloc Inactive").ToString();
-                case "RecheckRejected": return new TextObject("{=MP_PB_RecheckRejected}Recheck Rejected").ToString();
-                case "ReviewMismatch": return new TextObject("{=MP_PB_ReviewMismatch}Review Mismatch").ToString();
-                default: return code;
-            }
+            string current = Clan.PlayerClan?.Kingdom?.StringId;
+            if (_scope != current) { _last.Clear(); _scope = current; }
+            return ShouldLog(kingdom, current);
         }
 
-        /// <summary>Report structural damage once per change without enumerating the world.</summary>
-        internal void Conflicts(int count)
-        {
-            if (Changed("schema", count.ToString()) && count > 0)
-                ModLogger.FileWarn(new TextObject("{=MP_PB_Conflict}[Kingdom Bloc] Isolated {COUNT} conflicting or unresolved bloc keys. Original records retained.").SetTextVariable("COUNT", count).ToString());
-        }
-
-        private bool _debug;
-        private readonly Dictionary<string,string> _records = new Dictionary<string,string>();
-
-        // File-only machine records are space-separated key=value fields with percent-escaped values.
-        private static string Encode(object value)
-        {
-            string raw = value is double d ? d.ToString("R", CultureInfo.InvariantCulture) :
-                Convert.ToString(value, CultureInfo.InvariantCulture);
-            return Uri.EscapeDataString(raw ?? "");
-        }
-
-        private static string Fields(params object[] values)
-        {
-            var items = new List<string>();
-            for (int i = 0; i < values.Length; i += 2)
-                if (values[i+1] != null) items.Add(values[i] + "=" + Encode(values[i+1]));
-            return string.Join(" ", items);
-        }
-
-        private static string Header(BlocInputs x) => Fields("model","Phase2V2","week",x.Week,"kingdom",x.Name,"kingdomId",x.Kingdom);
-        private static string Name(BlocInputs x, string id) => id != null && x.Clans.TryGetValue(id, out var c) ? c.Name : "-";
-
-        // Keep localization and optional output failures outside the business result.
+        // Logging or localization failures cannot interrupt or repeat a business write.
         private static void Observe(Action write)
         {
             try { write(); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
         }
 
-        private static void Event(bool screen, string message)
+        private static string T(string key, params object[] values)
         {
-            if (screen) ModLogger.Info(message);
-            else ModLogger.FileInfo(message);
-        }
-
-        /// <summary>Native validation cleanup, separate from voluntary reviews.</summary>
-        internal void Change(Kingdom k, Clan clan, Clan leader, string action, string reason) => Observe(() =>
-        {
-            var text = action == "ClanMembershipRemoved" ?
-                new TextObject("{=MP_PB_ClanMembershipRemoved}[Kingdom Bloc] {CLAN} left the bloc led by {LEADER} in {KINGDOM} ({REASON}).") :
-                new TextObject("{=MP_PB_BlocDissolved}[Kingdom Bloc] The bloc led by {LEADER} in {KINGDOM} dissolved after {CLAN} became ineligible ({REASON}).");
-            Event(OnScreen(k), text.SetTextVariable("KINGDOM", k.Name).SetTextVariable("LEADER", leader.Name)
-                .SetTextVariable("CLAN", clan.Name).SetTextVariable("REASON", Reason(reason)).ToString());
-        });
-
-        private static void Record(BlocInputs x, string kind, string detail)
-        {
-            ModLogger.FileDebug(new TextObject("{=MP_PB_Record}[Kingdom Bloc] {KINGDOM} replay")
-                .SetTextVariable("KINGDOM", x.Name) + " | " + Header(x) + " record=" + kind + " " + detail);
-        }
-
-        private void Matrix(BlocInputs x, int round, Action<string,string> output)
-        {
-            void Row(string kind, string key, string payload)
+            TextObject text;
+            switch (key)
             {
-                string index = kind + "/" + key;
-                if (round > 0 && _records.TryGetValue(index, out var old) && payload == old) return;
-                _records[index] = payload;
-                output(kind,"round=" + round + " " + payload);
+                case "Entry": text = new TextObject("{=MP_PBL_Entry}[Kingdom Bloc] {TEXT}"); break;
+                case "InputContext": text = new TextObject("{=MP_PBL_InputContext}{REASON} Related input {CONTEXT}."); break;
+                case "RosterChanged": text = new TextObject("{=MP_PBL_RosterChanged}kingdom clan roster changed"); break;
+                case "Configuration": text = new TextObject("{=MP_PBL_Configuration}office configuration"); break;
+                case "Ruler": text = new TextObject("{=MP_PBL_Ruler}ruling clan"); break;
+                case "Counts": text = new TextObject("{=MP_PBL_Counts}office candidate counts"); break;
+                case "Total": text = new TextObject("{=MP_PBL_Total}total political power"); break;
+                case "Inputs": text = new TextObject("{=MP_PBL_Inputs}kingdom inputs"); break;
+                case "Roster": text = new TextObject("{=MP_PBL_Roster}bloc membership roster"); break;
+                case "ClanInput": text = new TextObject("{=MP_PBL_ClanInput}clan political power"); break;
+                case "Unknown": text = new TextObject("{=MP_PBL_Unknown}unknown object"); break;
+                case "UnknownReason": text = new TextObject("{=MP_PBL_UnknownReason}Unrecognized diagnostic reason {CODE}."); break;
+                case "Join": text = new TextObject("{=MP_PBL_Join}{KINGDOM} clan {CLAN} applies to join the bloc led by {LEADER}."); break;
+                case "Founding": text = new TextObject("{=MP_PBL_Founding}{KINGDOM} clans {LEADER} and {CLAN} consider founding a bloc."); break;
+                case "CounterFounding": text = new TextObject("{=MP_PBL_CounterFounding}{KINGDOM} clans {LEADER} and {CLAN} consider founding a counterbalancing bloc."); break;
+                case "Rejected": text = new TextObject("{=MP_PBL_Rejected}Evaluation rejected. {DETAIL}"); break;
+                case "Selected": text = new TextObject("{=MP_PBL_Selected}Evaluation passed and selected. {DETAIL}"); break;
+                case "Passed": text = new TextObject("{=MP_PBL_Passed}Evaluation passed but another candidate was selected. Applicant rank {ARANK}, leader rank {LRANK}. {DETAIL}"); break;
+                case "RecheckPassed": text = new TextObject("{=MP_PBL_RecheckPassed}Final check passed. {DETAIL}"); break;
+                case "ExecutionRejected": text = new TextObject("{=MP_PBL_ExecutionRejected}Execution did not complete. {DETAIL}"); break;
+                case "Benefits": text = new TextObject("{=MP_PBL_Benefits}Applicant gain {GAIN}, required {THRESHOLD}, leader personal net {PERSONAL}, leader utility {UTILITY}, utility change {DELTA}, incumbent minimum {MINIMUM}, clan {MEMBER}."); break;
+                case "Gain": text = new TextObject("{=MP_PBL_Gain}Applicant gain {GAIN}, below the required {THRESHOLD}."); break;
+                case "Personal": text = new TextObject("{=MP_PBL_Personal}Leader {LEADER} personal net {VALUE}, must not be negative."); break;
+                case "FounderUtility": text = new TextObject("{=MP_PBL_FounderUtility}Founder utility {VALUE}, required {THRESHOLD}."); break;
+                case "UtilityLoss": text = new TextObject("{=MP_PBL_UtilityLoss}Leader utility {VALUE}, must not be negative."); break;
+                case "UtilityDecreased": text = new TextObject("{=MP_PBL_UtilityDecreased}Leader utility changed from {BEFORE} to {AFTER}, change {DELTA}, must not decrease."); break;
+                case "IncumbentLoss": text = new TextObject("{=MP_PBL_IncumbentLoss}Existing member {MEMBER} personal net {VALUE}, must not be negative."); break;
+                case "Relation": text = new TextObject("{=MP_PBL_Relation}Relation from {FROM} to {TO} is {VALUE}, must exceed {THRESHOLD}."); break;
+                case "Compatibility": text = new TextObject("{=MP_PBL_Compatibility}Political compatibility from {FROM} to {TO} is {VALUE}, required {THRESHOLD}."); break;
+                case "Risk": text = new TextObject("{=MP_PBL_Risk}Applicant to leader power ratio {RATIO}, risk threshold {THRESHOLD}, relation {RELATION}, trusted relation required {TRUSTED}."); break;
+                case "PairPower": text = new TextObject("{=MP_PBL_PairPower}Combined political power {VALUE} percentage points, required {THRESHOLD}."); break;
+                case "Pressure": text = new TextObject("{=MP_PBL_Pressure}Current dominant leader {TARGET}, pressure {VALUE}, required {THRESHOLD}."); break;
+                case "NoSharedOpponent": text = new TextObject("{=MP_PBL_NoSharedOpponent}No shared effective opponent, applicant counter benefit {APPLICANT}, leader counter benefit {LEADER}, dominant leader {TARGET}."); break;
+                case "DominantChanged": text = new TextObject("{=MP_PBL_DominantChanged}Projected dominant leader changed from {BEFORE} to {AFTER}, common counterbalancing condition no longer holds."); break;
+                case "NoCooperation": text = new TextObject("{=MP_PBL_NoCooperation}Cooperation coefficient {VALUE}, must be positive."); break;
+                case "ZeroPower": text = new TextObject("{=MP_PBL_ZeroPower}Both founding clans have zero political power."); break;
+                case "Cooldown": text = new TextObject("{=MP_PBL_Cooldown}{CLAN} remains in rejoin cooldown for {DAYS} days."); break;
+                case "FounderIneligible": text = new TextObject("{=MP_PBL_FounderIneligible}Leader {LEADER} no longer meets founding eligibility, tier {TIER}, required {TIERLIMIT}, influence {INFLUENCE}, must exceed {INFLUENCELIMIT}, holdings {HOLDINGS}, at least one required."); break;
+                case "Created": text = new TextObject("{=MP_PBL_Created}{KINGDOM} clan {LEADER} founded a bloc with {CLAN}, members {COUNT}, applicant gain {GAIN}, leader utility {UTILITY}."); break;
+                case "CounterCreated": text = new TextObject("{=MP_PBL_CounterCreated}{KINGDOM} clan {LEADER} founded a counterbalancing bloc with {CLAN}, members {COUNT}, applicant gain {GAIN}, leader utility {UTILITY}."); break;
+                case "Joined": text = new TextObject("{=MP_PBL_Joined}{KINGDOM} clan {CLAN} joined the bloc led by {LEADER}, members changed from {BEFORE} to {AFTER}."); break;
+                case "LeaderRetained": text = new TextObject("{=MP_PBL_LeaderRetained}{KINGDOM} clan {CLAN} continues leading the bloc, personal net {PERSONAL}, leader utility {UTILITY}. {DETAIL}"); break;
+                case "MemberRetained": text = new TextObject("{=MP_PBL_MemberRetained}{KINGDOM} clan {CLAN} remains in the bloc led by {LEADER}, personal net {PERSONAL}. {DETAIL}"); break;
+                case "Loss": text = new TextObject("{=MP_PBL_Loss}Consecutive loss observations changed from {BEFORE} to {AFTER}, required {LIMIT}, membership {AGE} days, minimum {MINIMUM} days."); break;
+                case "Recovered": text = new TextObject("{=MP_PBL_Recovered}Consecutive loss observations cleared from {BEFORE}."); break;
+                case "Stable": text = new TextObject("{=MP_PBL_Stable}No consecutive losses."); break;
+                case "Exit": text = new TextObject("{=MP_PBL_Exit}{KINGDOM} clan {CLAN} left the bloc led by {LEADER}, personal net {PERSONAL}, leader utility {UTILITY}, consecutive losses {STREAK}, membership {AGE} days, rejoin cooldown {DAYS} days."); break;
+                case "Dissolved": text = new TextObject("{=MP_PBL_Dissolved}{KINGDOM} bloc led by {LEADER} dissolved, released {COUNT} other clans without an exit cooldown."); break;
+                case "Removed": text = new TextObject("{=MP_PBL_Removed}{KINGDOM} clan {CLAN} left the bloc led by {LEADER}. {DETAIL}"); break;
+                case "InvalidDissolved": text = new TextObject("{=MP_PBL_InvalidDissolved}{KINGDOM} bloc led by {LEADER} dissolved after {CLAN} became ineligible. {DETAIL}"); break;
+                case "Loaded": text = new TextObject("{=MP_PBL_Loaded}{KINGDOM} bloc data loaded, active blocs {COUNT}, members {MEMBERS}, clans in cooldown {COOLING}."); break;
+                case "Conflicts": text = new TextObject("{=MP_PBL_Conflicts}{KINGDOM} has {COUNT} isolated or unresolved bloc records, original records retained."); break;
+                case "Incomplete": text = new TextObject("{=MP_PBL_Incomplete}{KINGDOM} bloc processing stopped because inputs are incomplete. {DETAIL} Completed creations {CREATED}, joins {JOINED}, exits {EXITED}, dissolutions {DISSOLVED}."); break;
+                case "Mismatch": text = new TextObject("{=MP_PBL_Mismatch}{KINGDOM} clan {CLAN} under {LEADER} had a review mismatch, expected exit {EXPECTED}, actual exit {ACTUAL}, expected loss count {NEXT}, actual count {STREAK}. {DETAIL} Further reviews of this bloc stopped."); break;
+                case "Failure": text = new TextObject("{=MP_PBL_Failure}{KINGDOM} bloc processing failed during {STAGE}, exception {TYPE}, message {MESSAGE}, call chain {STACK}."); break;
+                case "CaptureStage": text = new TextObject("{=MP_PBL_CaptureStage}input capture"); break;
+                case "ProcessStage": text = new TextObject("{=MP_PBL_ProcessStage}membership processing"); break;
+                case "Yes": text = new TextObject("{=MP_PBL_Yes}yes"); break;
+                case "No": text = new TextObject("{=MP_PBL_No}no"); break;
+                case "None": text = new TextObject("{=MP_PBL_None}none"); break;
+                case "ReasonKingdomEliminated": text = new TextObject("{=MP_PBL_ReasonKingdomEliminated}The kingdom was eliminated."); break;
+                case "ReasonNoPartner": text = new TextObject("{=MP_PBL_ReasonNoPartner}The bloc has too few partners."); break;
+                case "ReasonClanEliminated": text = new TextObject("{=MP_PBL_ReasonClanEliminated}The clan was eliminated."); break;
+                case "ReasonDifferentKingdom": text = new TextObject("{=MP_PBL_ReasonDifferentKingdom}The clan no longer belongs to the same kingdom."); break;
+                case "ReasonMercenary": text = new TextObject("{=MP_PBL_ReasonMercenary}The clan is serving as mercenaries."); break;
+                case "ReasonPlayerClan": text = new TextObject("{=MP_PBL_ReasonPlayerClan}The player clan does not participate in autonomous bloc actions."); break;
+                case "ReasonAlreadyMember": text = new TextObject("{=MP_PBL_ReasonAlreadyMember}A participating clan is already reserved by a bloc."); break;
+                case "ReasonApplicantNotEligible": text = new TextObject("{=MP_PBL_ReasonApplicantNotEligible}A participating clan no longer meets eligibility."); break;
+                case "ReasonBlocInactive": text = new TextObject("{=MP_PBL_ReasonBlocInactive}The target bloc is no longer active."); break;
+                case "ReasonBlocLimitReached": text = new TextObject("{=MP_PBL_ReasonBlocLimitReached}The kingdom has reached its bloc limit."); break;
+                case "ReasonRecheckRejected": text = new TextObject("{=MP_PBL_ReasonRecheckRejected}Live eligibility or roster changed during the final check."); break;
+                case "ReasonInvalidFoundingPair": text = new TextObject("{=MP_PBL_ReasonInvalidFoundingPair}The founding pair is invalid."); break;
+                case "ReasonTraitUnavailable": text = new TextObject("{=MP_PBL_ReasonTraitUnavailable}Clan leader personality inputs are unavailable."); break;
+                case "ReasonOfficeUnavailable": text = new TextObject("{=MP_PBL_ReasonOfficeUnavailable}Office inputs are unavailable."); break;
+                case "ReasonPairDataUnavailable": text = new TextObject("{=MP_PBL_ReasonPairDataUnavailable}Pair relation or compatibility inputs are unavailable."); break;
+                case "ReasonPoliticalPowerSnapshotUnavailable": text = new TextObject("{=MP_PBL_ReasonPoliticalPowerSnapshotUnavailable}Political power inputs are invalid or changed."); break;
+                case "ReasonPoliticalPartitionUnavailable": text = new TextObject("{=MP_PBL_ReasonPoliticalPartitionUnavailable}Bloc membership inputs are incomplete or conflicting."); break;
+                case "ReasonInvalidMembership": text = new TextObject("{=MP_PBL_ReasonInvalidMembership}Membership or joining time is invalid."); break;
+                case "ReasonAlreadyReviewed": text = new TextObject("{=MP_PBL_ReasonAlreadyReviewed}The membership has already been reviewed."); break;
+                case "ReasonAdmissionPassed": text = new TextObject("{=MP_PBL_ReasonAdmissionPassed}Final eligibility check passed."); break;
+                default: throw new ArgumentOutOfRangeException(nameof(key));
             }
-            foreach (var c in x.Clans.Values)
+            for (int i = 0; i < values.Length; i += 2)
+                text.SetTextVariable((string)values[i], Convert.ToString(values[i + 1], CultureInfo.InvariantCulture));
+            return text.ToString();
+        }
+
+        /// <summary>Show three decimals normally. Preserve small nonzero values near decision boundaries.</summary>
+        private static string N(double value, double? boundary = null) => value.ToString(
+            Math.Abs(value) > UtilityEpsilon && Math.Abs(value) < .0005 ||
+            boundary.HasValue && Math.Abs(value - boundary.Value) > UtilityEpsilon && Math.Abs(value - boundary.Value) < .0005
+                ? "0.000#########" : "F3",
+            CultureInfo.InvariantCulture);
+
+        /// <summary>Dynamic names and exception text follow the same punctuation contract as localized templates.</summary>
+        private static string Clean(string text)
+        {
+            var result = new StringBuilder();
+            string input = text ?? "";
+            for (int i = 0; i < input.Length; i++)
             {
-                Row("Clan", c.Id, Fields("name",c.Name,"id",c.Id,"sharePct",c.SharePct,"holdings",c.Holdings,"demand",c.Demand,
-                    "tier",c.Tier,"influence",c.Influence,"regularFounder",c.Founder,"eligible",c.Id != x.Player && !c.Opaque,
-                    "cooldownUntil",c.Cooldown == 0 ? 0 : x.Week+c.Cooldown,"opaqueReserved",c.Opaque));
-                foreach (var other in x.Clans.Keys.Where(id => StringComparer.Ordinal.Compare(c.Id,id) < 0))
+                char c = input[i];
+                bool numeric = (c == '.' || c == '-') && i + 1 < input.Length && char.IsDigit(input[i + 1])
+                    && (c == '-' || i > 0 && char.IsDigit(input[i - 1]));
+                if (char.IsLetterOrDigit(c) || numeric || c == ' ') result.Append(c);
+                else if (c == '\u3002' || c == '\uFF0C') result.Append(c);
+                else if (c == '\u00B7' || c == '_') continue;
+                else if (result.Length > 0 && result[result.Length - 1] != '\uFF0C') result.Append('\uFF0C');
+            }
+            return result.ToString().Trim(' ', '\uFF0C');
+        }
+
+        private static string Message(string text) => T("Entry", "TEXT", Clean(text));
+        private static string Name(BlocInputs x, string id) =>
+            id != null && x.Clans.TryGetValue(id, out var c) ? c.Name : T("Unknown");
+
+        /// <summary>Replace whole internal identities before punctuation is normalized. Unresolved identities never become labels.</summary>
+        private static string DisplayNames(string text, IDictionary<string, string> names)
+        {
+            string result = text ?? "";
+            foreach (var entry in names.Where(n => !string.IsNullOrEmpty(n.Key)).OrderByDescending(n => n.Key.Length))
+                result = Regex.Replace(result, @"(?<![\p{L}\p{N}_])" + Regex.Escape(entry.Key) + @"(?![\p{L}\p{N}_])",
+                    match => string.IsNullOrEmpty(entry.Value) ? T("Unknown") : entry.Value);
+            return Regex.Replace(result,
+                @"(?<![\p{L}\p{N}_])(?:(?:clan_|mp_branch_|lord_|kingdom_|settlement_|town_|castle_|village_|party_)[\w]+|player_faction|(?:bloc|proposed):[^\s,;()]+)",
+                match => T("Unknown"));
+        }
+
+        private static string Reason(string reason)
+        {
+            string code = reason?.Split(':')[0] ?? "";
+            switch (code)
+            {
+                case "KingdomEliminated": return T("ReasonKingdomEliminated");
+                case "NoPartner": return T("ReasonNoPartner");
+                case "ClanEliminated": return T("ReasonClanEliminated");
+                case "DifferentKingdom": return T("ReasonDifferentKingdom");
+                case "Mercenary": return T("ReasonMercenary");
+                case "PlayerClan": return T("ReasonPlayerClan");
+                case "AlreadyMember": return T("ReasonAlreadyMember");
+                case "ApplicantNotEligible": return T("ReasonApplicantNotEligible");
+                case "BlocInactive": return T("ReasonBlocInactive");
+                case "BlocLimitReached": return T("ReasonBlocLimitReached");
+                case "RecheckRejected": return T("ReasonRecheckRejected");
+                case "InvalidFoundingPair": return T("ReasonInvalidFoundingPair");
+                case "TraitUnavailable": return T("ReasonTraitUnavailable");
+                case "OfficeUnavailable": return T("ReasonOfficeUnavailable");
+                case "PairDataUnavailable": return T("ReasonPairDataUnavailable");
+                case "PoliticalPowerSnapshotUnavailable": return T("ReasonPoliticalPowerSnapshotUnavailable");
+                case "PoliticalPartitionUnavailable": return T("ReasonPoliticalPartitionUnavailable");
+                case "InvalidMembership": return T("ReasonInvalidMembership");
+                case "AlreadyReviewed": return T("ReasonAlreadyReviewed");
+                case "AdmissionPassed": return T("ReasonAdmissionPassed");
+                default: return T("UnknownReason", "CODE", code.Length == 0 ? T("None") : code);
+            }
+        }
+
+        private static string Proposal(BlocInputs x, BlocDecisionResult d) =>
+            T(d.Path, "KINGDOM", x.Name, "CLAN", Name(x, d.Applicant), "LEADER", Name(x, d.Leader));
+
+        /// <summary>Resolve validation context into names while keeping exception type names available for diagnosis.</summary>
+        private static string InputEvidence(BlocInputs x, string code)
+        {
+            int separator = code?.IndexOf(':') ?? -1;
+            if (separator < 0) return Reason(code);
+            var parts = code.Substring(separator + 1).Split('/').Select(part =>
+            {
+                if (x.Clans.TryGetValue(part, out var clan)) return clan.Name;
+                switch (part)
                 {
-                    if (!x.Pairs.TryGetValue((c.Id,other),out var ab) || !x.Pairs.TryGetValue((other,c.Id),out var ba)) continue;
-                    Row("Pair", c.Id + "/" + other, Fields("aName",c.Name,"bName",Name(x,other),"aId",c.Id,"bId",other,
-                        "relationAB",ab.Relation,"relationBA",ba.Relation,"rawAB",ab.Raw,"rawBA",ba.Raw,
-                        "differentAB",ab.Different,"differentBA",ba.Different,"fitAB",ab.Fit,"fitBA",ba.Fit,
-                        "cooperation",Math.Min(ab.Direction,ba.Direction)));
+                    case "rosterChanged": return T("RosterChanged");
+                    case "configuration": return T("Configuration");
+                    case "ruler": return T("Ruler");
+                    case "counts": return T("Counts");
+                    case "total": return T("Total");
+                    case "inputs": return T("Inputs");
+                    case "roster": return T("Roster");
+                    case "clan": return T("ClanInput");
+                    default:
+                        // Native exception type names are useful evidence. Unknown input tokens may be unresolved IDs.
+                        return part.EndsWith("Exception", StringComparison.Ordinal) ? part :
+                            part.Any(c => c >= '\u4e00' && c <= '\u9fff') && !part.Contains("_") ? part : T("Unknown");
                 }
-            }
-            foreach (var o in x.Offices)
-                Row("Office",o.Type,Fields("type",o.Type,"limit",o.Limit,"occupied",o.Occupied,"eligibleTotal",o.Total,
-                    "eligibleByClan",string.Join(",", o.Counts.Select(e => Encode(e.Key)+":"+e.Value))));
+            });
+            return T("InputContext", "REASON", Reason(code), "CONTEXT", string.Join("\uFF0C", parts));
         }
 
-        /// <summary>One full capture per weekly input. The observer never fetches additional pairs from Native.</summary>
-        internal void Snapshot(BlocInputs x, BlocScenario s, PoliticalBlocService store,
-            Func<PoliticalBlocRecord,string,double> age, double time) => Observe(() =>
+        /// <summary>Describe the gate that actually ran. Never substitute zero for an unobserved score.</summary>
+        private static string Evidence(BlocInputs x, BlocDecisionResult d)
         {
-            _records.Clear();
-            _debug = false;
-            var settings = GlobalSettings<Settings>.Instance;
-            _debug = (settings?.EnableFileLogging ?? true) && settings?.FileMinLogLevel?.SelectedValue == LogLevel.Debug;
-            if (!_debug) return;
-            Record(x,"SnapshotStart", Fields("valid",s.Error==null,"clanCount",x.Clans.Count,"rulerId",x.Ruler,
-                "playerId",x.Player,"weekTime",time));
-            string error = s.Error;
-            int rows = 0;
-            try
-            {
-                Matrix(x,0,(kind,data) => Record(x,kind,data));
-                foreach (var b in store.Active.Where(b => b.KingdomId == x.Kingdom).OrderBy(b => b.BlocId,StringComparer.Ordinal))
-                {
-                    var ids = store.Members(b);
-                    var previews = ids.Select(id => store.PreviewReview(b,id,age(b,id),false)).ToArray();
-                    Record(x,"Partition",Fields("leader",Name(x,b.LeaderClanId),"blocId",b.BlocId,"leaderId",b.LeaderClanId,
-                        "memberIds",string.Join(",",ids.Select(id => Encode(id))),
-                        "joinedWeeks",string.Join(",",previews.Select(p => Math.Floor(time-p.Age).ToString(CultureInfo.InvariantCulture))),
-                        "lossStreaks",string.Join(",",previews.Select(p => p.Previous)),
-                        "lastReviewedWeeks",string.Join(",",previews.Select(p => p.LastWeek))));
-                    rows++;
-                }
-            }
-            catch (Exception ex) { error = "CaptureIncomplete/" + ex.GetType().Name; }
-            Record(x,"SnapshotEnd",Fields("clanRecords",_records.Keys.Count(k => k.StartsWith("Clan/")),
-                "pairRecords",_records.Keys.Count(k => k.StartsWith("Pair/")),"officeRecords",_records.Keys.Count(k => k.StartsWith("Office/")),
-                "blocRecords",rows,"complete",error==null,"reason",error ?? "OK"));
-        });
-
-        /// <summary>Emit only changed observations at the service boundary.</summary>
-        internal void Changes(BlocInputs old, BlocInputs x, int round) => Observe(() =>
-        {
-            if (!_debug) return;
-            if (old.Ruler != x.Ruler || old.Player != x.Player || x.Error != null)
-                Record(x,"Update",Fields("round",round,"rulerId",x.Ruler,"playerId",x.Player,"reason",x.Error));
-            Matrix(x,round,(kind,data) => Record(x,kind,data));
-        });
-
-        private static string Unit(BlocInputs x, PoliticalUnit u) => u == null ? "-" :
-            (u.IsBloc ? "Bloc/" : "Clan/") + Name(x,u.Head) + "/" + u.Key;
-
-        private static string Politics(BlocInputs x, BlocScenario s, string key, string prefix)
-        {
-            s.Groups.TryGetValue(key,out var g);
-            return Fields(prefix+"S",g?.S ?? 0,prefix+"H",g?.H ?? 0,prefix+"B",g?.B ?? 0,prefix+"P",g?.P ?? 0,
-                prefix+"First",Unit(x,s.First),prefix+"S1",s.First?.Share,prefix+"Second",Unit(x,s.Second),prefix+"S2",s.Second?.Share ?? 0,
-                prefix+"Dominant",s.Dominant ?? "-",prefix+"Pressure",s.Pressure,prefix+"Opposition",g?.Opposition,
-                prefix+"Ratio",g?.Ratio,prefix+"Viability",g?.Viability,prefix+"CounterPool",g?.CounterPool);
-        }
-
-        private static string Personal(BlocClan c, ClanUtility v) => Fields("holdings",c.Holdings,"D",c.Demand,
-            "Q",v.Q,"R",v.R,"W",v.W,"fiefBase",v.FiefBase,"fiefBonus",v.FiefBonus,"officeBase",v.OfficeBase,
-            "officeBonus",v.OfficeBonus,"counterBonus",v.Counter,"counterWeight",v.CounterWeight,"hostility",v.Hostility,
-            "coordinationCost",v.Cost,"G",v.G);
-
-        /// <summary>Gate evidence excludes unobserved scores. Selection is a proposal until the service completes.</summary>
-        internal void Decision(BlocInputs x, BlocDecisionResult d, int round, bool selected, bool fresh) => Observe(() =>
-        {
-            if (!_debug) return;
-            if (!fresh && !Changed(x.Kingdom+"/"+d.Identity,
-                $"{d.Reason}/{d.Detail}/{d.Conflict}/{selected}/{d.ApplicantRank}/{d.LeaderRank}/{d.Before.Dominant}/{d.After?.Dominant}")) return;
             var a = x.Clans[d.Applicant];
             var l = x.Clans[d.Leader];
-            string detail = Header(x)+" "+Fields("round",round,"path",d.Path,"applicant",a.Name,"leader",l.Name,
-                "blocKey",d.Key,"candidateKey",d.Identity,"stage",d.Stage,"reason",d.Reason,"subreason",d.Detail,
-                "relation",d.Relation,"compatibility",d.Compatibility,"worstMember",d.Worst,"conflictingMember",Name(x,d.Conflict),
-                "founderEligible",l.Founder,"riskRatio",d.RiskRatio,"riskVeto",d.RiskVeto,"cooldownRemaining",a.Cooldown,
-                "applicantSharePct",a.SharePct,"leaderSharePct",l.SharePct,"scored",d.Scored,"selected",selected,
-                "fresh",fresh,"accepted",d.Accepted,"applicantRank",d.ApplicantRank,"leaderRank",d.LeaderRank,
-                "mutualFirst",d.WorstRank==1)+" "+Politics(x,d.Before,d.Key,"before");
-            if (d.Scored)
+            switch (d.Reason)
             {
-                var v = d.After.Values[a.Id];
-                var group = d.After.Groups[d.Key];
-                detail += " "+Politics(x,d.After,d.Key,"after")+" "+Personal(a,v)+" "+Fields("Wtotal",group.Wtotal,
-                    "applicantBeforeG",d.Before.Values[a.Id].G,"applicantAfterG",v.G,"applicantGain",d.Gain,
-                    "leaderBeforeG",d.Before.Values[l.Id].G,"leaderAfterG",d.After.Values[l.Id].G,
-                    "leaderBeforeL",d.Founding ? 0 : d.Before.Groups[d.Key].L,"leaderAfterL",group.L,"leaderDelta",d.Delta,
-                    "incumbentMinG",d.Minimum,"minClan",Name(x,d.MinimumId),"counterShare",v.Counter);
+                case "AdmissionPassed":
+                    return T("Benefits", "GAIN", N(d.Gain), "THRESHOLD", N(JoinUtilityThreshold),
+                        "PERSONAL", N(d.After.Values[l.Id].G), "UTILITY", N(d.After.Groups[d.Key].L),
+                        "DELTA", N(d.Delta), "MINIMUM", N(d.Minimum), "MEMBER", Name(x, d.MinimumId));
+                case "NoExpectedBenefit":
+                    return d.Detail == "ZeroPower" ? T("ZeroPower") : T("Gain", "GAIN", N(d.Gain, JoinUtilityThreshold), "THRESHOLD", N(JoinUtilityThreshold));
+                case "FounderLeaderPersonalLoss":
+                case "LeaderPersonalLoss":
+                    return T("Personal", "LEADER", l.Name, "VALUE", N(d.After.Values[l.Id].G));
+                case "FounderLeaderUtilityInsufficient":
+                    return T("FounderUtility", "VALUE", N(d.After.Groups[d.Key].L, FounderLeaderUtilityThreshold), "THRESHOLD", N(FounderLeaderUtilityThreshold));
+                case "LeaderUtilityLoss":
+                    return T("UtilityLoss", "VALUE", N(d.After.Groups[d.Key].L));
+                case "LeaderUtilityDecreased":
+                    return T("UtilityDecreased", "BEFORE", N(d.Before.Groups[d.Key].L),
+                        "AFTER", N(d.After.Groups[d.Key].L), "DELTA", N(d.Delta));
+                case "IncumbentUtilityLoss":
+                    return T("IncumbentLoss", "MEMBER", Name(x, d.MinimumId), "VALUE", N(d.Minimum));
+                case "LeaderClanRelationTooLow":
+                case "ExistingMemberRelationTooLow":
+                case "PoliticalCompatibilityTooLow":
+                case "SevereMemberCompatibilityConflict":
+                    bool reverse = d.Detail == "Reverse";
+                    string from = reverse ? l.Id : a.Id;
+                    string to = reverse ? a.Id : d.Conflict ?? l.Id;
+                    var pair = x.Pairs[(from, to)];
+                    bool relation = d.Stage == "Relation";
+                    bool leader = reverse || to == l.Id;
+                    return T(relation ? "Relation" : "Compatibility", "FROM", Name(x, from), "TO", Name(x, to),
+                        "VALUE", relation ? pair.Relation : pair.Fit,
+                        "THRESHOLD", relation ? (leader ? LeaderFloor : MemberFloor) : (leader ? LeaderCompatibility : MemberCompatibility));
+                case "LeadershipRiskTooHigh":
+                    return T("Risk", "RATIO", d.RiskRatio.HasValue ? N(d.RiskRatio.Value, Risk) : T("Unknown"),
+                        "THRESHOLD", N(Risk), "RELATION", d.Relation, "TRUSTED", Trusted);
+                case "CounterFoundingInsufficient":
+                    switch (d.Detail)
+                    {
+                        case "PairPower": return T("PairPower", "VALUE", N(a.SharePct + l.SharePct, MinimumPairPower), "THRESHOLD", N(MinimumPairPower));
+                        case "Pressure": return T("Pressure", "TARGET", Name(x, d.Before.First?.Head),
+                            "VALUE", N(d.Before.Pressure, MinimumPressure), "THRESHOLD", N(MinimumPressure));
+                        case "NoSharedOpponent": return T("NoSharedOpponent", "APPLICANT", N(d.After.Values[a.Id].Counter),
+                            "LEADER", N(d.After.Values[l.Id].Counter), "TARGET", Name(x, d.Before.First?.Head));
+                        case "DominantChanged": return T("DominantChanged", "BEFORE", Name(x, d.Before.First?.Head), "AFTER", Name(x, d.After.First?.Head));
+                        case "NoCooperation": return T("NoCooperation", "VALUE", N(x.Cooperation(a.Id, l.Id)));
+                    }
+                    return T("UnknownReason", "CODE", d.Detail);
+                case "RejoinCooldown":
+                    var c = a.Cooldown > 0 ? a : l;
+                    return T("Cooldown", "CLAN", c.Name, "DAYS", c.Cooldown * CampaignTime.DaysInWeek);
+                case "FounderIneligible":
+                    return T("FounderIneligible", "LEADER", l.Name, "TIER", l.Tier, "TIERLIMIT", Tier,
+                        "INFLUENCE", N(l.Influence), "INFLUENCELIMIT", Influence, "HOLDINGS", l.Holdings);
+                default: return InputEvidence(x, d.Detail ?? d.Reason);
             }
-            ModLogger.FileDebug(new TextObject("{=MP_PB_Decision}[Kingdom Bloc] {KINGDOM} / {CLAN} considering {LEADER} | {DETAIL}")
-                .SetTextVariable("KINGDOM",x.Name).SetTextVariable("CLAN",a.Name).SetTextVariable("LEADER",l.Name)
-                .SetTextVariable("DETAIL",Reason(d.Path)+" / "+Reason(d.Reason))+" | "+detail);
+        }
+
+        /// <summary>Suppress unchanged outcomes while retaining explicit final approval evidence.</summary>
+        internal void Decision(BlocInputs x, BlocDecisionResult d, int round, bool selected, bool fresh) => Observe(() =>
+        {
+            if (!Allowed(x.Kingdom)) return;
+            string signature = string.Join("/", d.Reason, d.Detail, d.Conflict, selected, d.ApplicantRank, d.LeaderRank);
+            if (!fresh && !Changed("decision/" + d.Identity, signature)) return;
+            string status = fresh ? (d.Accepted ? "RecheckPassed" : "ExecutionRejected") :
+                !d.Accepted ? "Rejected" : selected ? "Selected" : "Passed";
+            string body = Proposal(x, d) + T(status, "DETAIL", Evidence(x, d), "ARANK", d.ApplicantRank, "LRANK", d.LeaderRank);
+            if (fresh && !d.Accepted) ModLogger.FileWarn(Message(body));
+            else ModLogger.FileDebug(Message(body));
         });
 
-        /// <summary>Report only a published change, using the final approval evidence.</summary>
+        /// <summary>Cover service rejection before fresh scores exist, without misreporting a successful approval.</summary>
+        internal void Rejected(BlocInputs x, BlocDecisionResult offer, string reason) => Observe(() =>
+        {
+            if (!Allowed(x.Kingdom)) return;
+            string detail = InputEvidence(x, reason);
+            if (reason == "RejoinCooldown" && x.Clans.TryGetValue(offer.Applicant, out var a))
+                detail = T("Cooldown", "CLAN", a.Name, "DAYS", a.Cooldown * CampaignTime.DaysInWeek);
+            ModLogger.FileWarn(Message(Proposal(x, offer) + T("ExecutionRejected", "DETAIL", detail)));
+        });
+
+        /// <summary>Only confirmed ledger writes produce lifecycle messages.</summary>
         internal void Committed(BlocInputs x, BlocDecisionResult d, BlocScenario current) => Observe(() =>
         {
-            var text = d.Founding ? new TextObject("{=MP_PB_BlocCreated}[Kingdom Bloc] {LEADER} founded a bloc with {CLAN} in {KINGDOM}.") :
-                new TextObject("{=MP_PB_ClanJoinedBloc}[Kingdom Bloc] {CLAN} joined the bloc led by {LEADER} in {KINGDOM}.");
+            if (!Allowed(x.Kingdom)) return;
             var group = current.Groups.Values.Single(g => g.Roster.Leader == d.Leader);
-            string message = text.SetTextVariable("KINGDOM",x.Name).SetTextVariable("CLAN",Name(x,d.Applicant))
-                .SetTextVariable("LEADER",Name(x,d.Leader)).ToString() +
-                new TextObject("{=MP_PB_Net} {PATH}, applicant net {NET}, leader net {LEADERNET}, dominant leader {TARGET}.")
-                .SetTextVariable("PATH",Reason(d.Path)).SetTextVariable("NET",d.Gain.ToString("F3"))
-                .SetTextVariable("LEADERNET",group.L.ToString("F3")).SetTextVariable("TARGET",
-                    current.Dominant == null ? "-" : Name(x,current.First.Head)).ToString();
-            Event(x.Clans.ContainsKey(x.Player ?? ""), message);
-            if (_debug) Record(x,"Commit",Fields("candidateKey",d.Identity,"blocId",group.Roster.Key,"leaderId",d.Leader,
-                "applicantId",d.Applicant,"path",d.Path,"memberIds",string.Join(",",group.Roster.Members.Select(m => Encode(m)))));
+            int count = group.Roster.Members.Length;
+            string text = d.Founding ? T(d.Path == "CounterFounding" ? "CounterCreated" : "Created",
+                "KINGDOM", x.Name, "CLAN", Name(x, d.Applicant), "LEADER", Name(x, d.Leader),
+                "COUNT", count, "GAIN", N(d.Gain), "UTILITY", N(group.L)) :
+                T("Joined", "KINGDOM", x.Name, "CLAN", Name(x, d.Applicant), "LEADER", Name(x, d.Leader),
+                    "BEFORE", count - 1, "AFTER", count);
+            ModLogger.Info(Message(text));
         });
 
-        /// <summary>Only committed observations are emitted. Passive releases never receive a cooldown.</summary>
+        /// <summary>Observed loss counts and elapsed days do not imply an uninterrupted measured loss duration.</summary>
         internal void Retention(BlocInputs x, BlocUtility group, ClanUtility value, ReviewPreview p,
-            int joined, bool left, bool dissolved, int released) => Observe(() =>
+            bool left, bool dissolved, int released) => Observe(() =>
         {
-            string head = group.Roster.Leader;
-            int until = left ? x.Week + PoliticalBloc.Models.PoliticalBlocRules.RejoinCooldownWeeks : 0;
-            string reason = left ? "VoluntaryExit" : p.Reason;
-            if (_debug && Changed("review/"+group.Roster.Key+"/"+p.Id, $"{reason}/{p.Previous}/{p.Next}/{joined}"))
+            if (!Allowed(x.Kingdom)) return;
+            string leader = Name(x, group.Roster.Leader);
+            if (left)
             {
-                string detail = Header(x)+" "+Fields("role",head == p.Id ? "Leader" : "Member","blocKey",group.Roster.Key,
-                    "clanId",p.Id,"joinedWeek",joined,"tenureWeeks",p.Age,"previousStreak",p.Previous,"nextStreak",p.Next,
-                    "lastReviewedWeek",p.LastWeek,"L",group.L,"loss",p.Loss,"shouldExit",p.ShouldExit,"actualExit",left,
-                    "dissolved",dissolved,"passiveReleased",released,"cooldownUntilWeek",until,"reason",reason)+" "+Personal(x.Clans[p.Id],value);
-                ModLogger.FileDebug(new TextObject("{=MP_PB_Retention}[Kingdom Bloc] {KINGDOM} / {CLAN} under {LEADER}, joined week {WEEK}, consecutive losses {STREAK}. {DETAIL}")
-                    .SetTextVariable("KINGDOM",x.Name).SetTextVariable("CLAN",Name(x,p.Id)).SetTextVariable("LEADER",Name(x,head))
-                    .SetTextVariable("WEEK",joined).SetTextVariable("STREAK",p.Next).SetTextVariable("DETAIL",Reason(reason))+" | "+detail);
-            }
-            if (left) Event(x.Clans.ContainsKey(x.Player ?? ""), new TextObject("{=MP_PB_Exit}[Kingdom Bloc] {KINGDOM} / {CLAN} left the bloc of {LEADER} after sustained losses. Eligible again in week {UNTIL}. {STATE}")
-                .SetTextVariable("KINGDOM",x.Name).SetTextVariable("CLAN",Name(x,p.Id)).SetTextVariable("LEADER",Name(x,head))
-                .SetTextVariable("UNTIL",until).SetTextVariable("STATE",dissolved ?
-                    new TextObject("{=MP_PB_Dissolved}Bloc dissolved. Other clans released: {COUNT}.").SetTextVariable("COUNT",released).ToString() : "").ToString());
-        });
-
-        /// <summary>Preview disagreement stops the affected review without replaying it.</summary>
-        internal void Mismatch(BlocInputs x, string id) => Observe(() =>
-            ModLogger.FileError(new TextObject("{=MP_PB_Mismatch}[Kingdom Bloc] {KINGDOM} / {CLAN}: review mismatch. Stopped reviewing this bloc.")
-                .SetTextVariable("KINGDOM",x.Name).SetTextVariable("CLAN",Name(x,id)).ToString()));
-
-        /// <summary>Report the final partition once per kingdom, even in an unchanged week.</summary>
-        internal void Summary(BlocInputs x, BlocWeekReport report) => Observe(() =>
-        {
-            var start = report.Start;
-            var end = report.End;
-            if (end.Error != null)
-            {
-                ModLogger.FileWarn(new TextObject("{=MP_PB_Incomplete}[Kingdom Bloc] {KINGDOM} week {WEEK}: incomplete inputs. No further observations. {WHY}")
-                    .SetTextVariable("KINGDOM",x.Name).SetTextVariable("WEEK",x.Week).SetTextVariable("WHY",end.Error)
-                    + " | "+Header(x)+" "+Fields("unavailable",report.Unavailable,"opaque",report.Conflicts,"streakWritten",report.Reviewed.Count));
+                ModLogger.Info(Message(T("Exit", "KINGDOM", x.Name, "CLAN", Name(x, p.Id), "LEADER", leader,
+                    "PERSONAL", N(value.G), "UTILITY", N(group.L), "STREAK", p.Next,
+                    "AGE", N(p.Age * CampaignTime.DaysInWeek), "DAYS", RejoinCooldownWeeks * CampaignTime.DaysInWeek)));
+                if (dissolved) ModLogger.Info(Message(T("Dissolved", "KINGDOM", x.Name, "LEADER", leader, "COUNT", released)));
                 return;
             }
-            int ai = x.Clans.Count - (x.Clans.ContainsKey(x.Player ?? "") ? 1 : 0);
-            int Count(BlocScenario scene) => scene.Groups.Values.Sum(g => g.Roster.Members.Length);
-            var names = end.Groups.Values.Select(g => string.Join(" / ",g.Roster.Members.Select(id => Name(x,id)))+
-                " ("+Fields("n",g.Roster.Members.Length,"S",g.S,"H",g.H,"B",g.B,"P",g.P,
-                    "leaderG",end.Values[g.Roster.Leader].G,"L",g.L,"minG",g.Min,"meanG",g.Mean)+")");
-            string counts = string.Join(", ",report.Reasons.Select(e => Reason(e.Key.Split('/')[0])+"["+e.Key+"]="+e.Value));
-            string message = new TextObject("{=MP_PB_Summary}[Kingdom Bloc] Week {WEEK}, {KINGDOM}: eligible founders at start {FOUNDERS}, remaining independent AI clans {FREE}, active blocs {COUNT} (leader first): {ROSTER}. Candidate results: {RESULTS}.")
-                .SetTextVariable("WEEK",x.Week).SetTextVariable("KINGDOM",x.Name).SetTextVariable("FOUNDERS",report.Founders)
-                .SetTextVariable("FREE",ai-Count(end)).SetTextVariable("COUNT",end.Groups.Count)
-                .SetTextVariable("ROSTER",end.Groups.Count == 0 ? "-" : string.Join(" | ",names))
-                .SetTextVariable("RESULTS",counts.Length == 0 ? "-" : counts).ToString();
-            ModLogger.FileInfo(message+" | "+Header(x)+" "+Fields("valid",x.Clans.Count,"ai",ai,"playerIncluded",ai<x.Clans.Count,
-                "shareTotal",x.Clans.Values.Sum(c => c.Share),"beforeBlocs",start.Groups.Count,"afterBlocs",end.Groups.Count,
-                "beforeMembers",Count(start),"afterMembers",Count(end),"beforeFree",ai-Count(start),"afterFree",ai-Count(end),
-                "cooling",x.Clans.Values.Count(c => c.Cooldown>0),"opaque",report.Conflicts,"created",report.Created,
-                "joined",report.Joined,"exited",report.Exited,"dissolved",report.Dissolved,"released",report.Released,
-                "unique",report.Unique.Count,"calls",report.Calls,"selected",report.Selected,"failed",report.Failed,
-                "unavailable",report.Unavailable,"counterCreated",report.CounterCreated));
+            if (!Changed("review/" + group.Roster.Key + "/" + p.Id, string.Join("/", p.Loss, p.Previous, p.Next))) return;
+            string detail = p.Loss ? T("Loss", "BEFORE", p.Previous, "AFTER", p.Next, "LIMIT", UnprofitableWeeksBeforeExit,
+                "AGE", N(p.Age * CampaignTime.DaysInWeek), "MINIMUM", MinimumMembershipWeeks * CampaignTime.DaysInWeek) :
+                p.Previous > 0 ? T("Recovered", "BEFORE", p.Previous) : T("Stable");
+            ModLogger.FileDebug(Message(T(group.Roster.Leader == p.Id ? "LeaderRetained" : "MemberRetained",
+                "KINGDOM", x.Name, "CLAN", Name(x, p.Id), "LEADER", leader,
+                "PERSONAL", N(value.G), "UTILITY", N(group.L), "DETAIL", detail)));
         });
 
-        /// <summary>Report failures worldwide once per distinct error transition.</summary>
-        internal void Failure(Kingdom k, Exception ex, bool snapshot = false)
+        /// <summary>Keep both predicted and observed review results without retrying the write.</summary>
+        internal void Mismatch(BlocInputs x, string leader, ReviewPreview p, bool actual, int streak, string reason) => Observe(() =>
         {
-            if (!Changed("error:" + k?.StringId + snapshot, ex.Message)) return;
-            var text = snapshot ? new TextObject("{=MP_PB_Snapshot}[Kingdom Bloc] Political power unavailable in {KINGDOM}. {DETAIL}") : new TextObject("{=MP_PB_Failure}[Kingdom Bloc] Bloc processing failed in {KINGDOM}. {DETAIL}");
-            string message = text.SetTextVariable("KINGDOM", k?.Name?.ToString() ?? "Campaign")
-                .SetTextVariable("DETAIL", ex.ToString()).ToString();
-            if (snapshot) ModLogger.FileWarn(message);
-            else ModLogger.FileError(message);
-        }
+            if (!Allowed(x.Kingdom)) return;
+            ModLogger.FileError(Message(T("Mismatch", "KINGDOM", x.Name, "CLAN", Name(x, p.Id), "LEADER", Name(x, leader),
+                "EXPECTED", T(p.ShouldExit ? "Yes" : "No"), "ACTUAL", T(actual ? "Yes" : "No"),
+                "NEXT", p.Next, "STREAK", streak, "DETAIL", reason == null ? T("None") : Reason(reason))));
+        });
+
+        /// <summary>Report incomplete processing only. No successful periodic report is emitted.</summary>
+        internal void Incomplete(BlocInputs x, BlocWeekReport report) => Observe(() =>
+        {
+            if (!Allowed(x.Kingdom)) return;
+            if (report.End.Error == null) { _last.Remove("incomplete"); return; }
+            if (!Changed("incomplete", report.End.Error)) return;
+            ModLogger.FileWarn(Message(T("Incomplete", "KINGDOM", x.Name, "DETAIL", InputEvidence(x, report.End.Error),
+                "CREATED", report.Created, "JOINED", report.Joined, "EXITED", report.Exited, "DISSOLVED", report.Dissolved)));
+        });
+
+        /// <summary>Native eligibility cleanup reports the actual mutation and objective cause.</summary>
+        internal void Change(Kingdom k, Clan clan, Clan leader, string action, string reason) => Observe(() =>
+        {
+            if (!Allowed(k?.StringId)) return;
+            ModLogger.Info(Message(T(action == "ClanMembershipRemoved" ? "Removed" : "InvalidDissolved",
+                "KINGDOM", k.Name, "CLAN", clan.Name, "LEADER", leader.Name, "DETAIL", Reason(reason))));
+        });
+
+        /// <summary>Only count conflicting records attributable to the player's current kingdom.</summary>
+        internal void Conflicts(Kingdom k, int count) => Observe(() =>
+        {
+            if (!Allowed(k?.StringId) || !Changed("conflicts", count.ToString()) || count == 0) return;
+            ModLogger.FileWarn(Message(T("Conflicts", "KINGDOM", k.Name, "COUNT", count)));
+        });
+
+        /// <summary>One load observation without calendar or week indices.</summary>
+        internal void Loaded(Kingdom k, int count, int members, int cooling) => Observe(() =>
+        {
+            if (!Allowed(k?.StringId)) return;
+            ModLogger.FileInfo(Message(T("Loaded", "KINGDOM", k.Name, "COUNT", count, "MEMBERS", members, "COOLING", cooling)));
+        });
+
+        /// <summary>Keep exception type, message, call chain and source locations within the selected kingdom.</summary>
+        internal void Failure(Kingdom k, Exception ex, bool snapshot = false) => Observe(() =>
+        {
+            if (!Allowed(k?.StringId) || !Changed("error/" + snapshot, ex.ToString())) return;
+            var names = new Dictionary<string, string>();
+            foreach (var clan in Clan.All)
+                if (clan != null && !string.IsNullOrEmpty(clan.StringId)) names[clan.StringId] = clan.Name.ToString();
+            foreach (var kingdom in Kingdom.All)
+                if (kingdom != null && !string.IsNullOrEmpty(kingdom.StringId)) names[kingdom.StringId] = kingdom.Name.ToString();
+            ModLogger.FileError(Message(T("Failure", "KINGDOM", k.Name, "STAGE", T(snapshot ? "CaptureStage" : "ProcessStage"),
+                "TYPE", ex.GetType().FullName, "MESSAGE", DisplayNames(ex.Message, names), "STACK", DisplayNames(ex.ToString(), names))));
+        });
     }
 }

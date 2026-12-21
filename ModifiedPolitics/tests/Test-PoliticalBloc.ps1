@@ -256,7 +256,7 @@ foreach ($record in 'PoliticalBlocRecord','PoliticalBlocMembershipRecord','Polit
 $xml = [xml](Get-Content "$module/ModuleData/Languages/CNs/modifiedpolitics-zho-CN.xml" -Raw -Encoding utf8)
 $diagnostics = Get-Content "$module/PoliticalBloc/Diagnostics/PoliticalBlocDiagnostics.cs" -Raw
 function Get-Tokens($s) { ([regex]::Matches($s,'\{[A-Z]+\}').Value | Sort-Object) -join ',' }
-$templates = [regex]::Matches($diagnostics,'\{=(MP_PB_\w+)\}([^"]+)')
+$templates = [regex]::Matches($diagnostics,'\{=(MP_PBL_\w+)\}([^"]+)')
 Assert-Equal ($templates.Count -ge 50) $true
 foreach ($template in $templates) {
     $id = $template.Groups[1].Value
@@ -324,9 +324,8 @@ Assert-Equal ($changed.Invoke($log,@('summary:k','B'))) $true
 Assert-Equal ($changed.Invoke($log,@('summary:other','B'))) $true
 $logType.GetMethod('Reset',$flags).Invoke($log,$null)
 Assert-Equal ($changed.Invoke($log,@('summary:k','B'))) $true
-Assert-Equal ($xml.SelectNodes("//string[starts-with(@id,'MP_PB_') and starts-with(@text,'[王国派系]')]").Count -ge 13) $true
-Assert-Equal ($diagnostics.Contains('else ModLogger.FileInfo(message)')) $true
-Write-Output 'PASS worldwide logging routes, category and transition suppression'
+. "$PSScriptRoot/Test-PoliticalBlocDiagnostics.ps1"
+Write-Output 'PASS player kingdom logging and transition suppression'
 
 # Feed real service-created rows into the mock old schema and repeat across review boundaries.
 $blocs.Clear()
