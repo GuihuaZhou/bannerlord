@@ -260,7 +260,7 @@ namespace ModifiedPolitics.UI.KingdomClan
                 : WarDispositionDailyReturnCalculator.HasActiveFormalWar(clan);
             float warDuration = atWar
                 ? (manager != null
-                    ? manager.GetLongestActiveWarDurationDays(clan)
+                    ? clan.Kingdom != null ? manager.GetWarStateDurationDays(clan.Kingdom) : manager.GetLongestActiveWarDurationDays(clan)
                     : WarDispositionDailyReturnCalculator.GetLongestActiveWarDurationDays(clan))
                 : 0f;
             int peaceDays = !atWar && manager != null
@@ -291,7 +291,7 @@ namespace ModifiedPolitics.UI.KingdomClan
 
             WarDispositionText = FormatWarDisposition(data.Value);
             float dailyTrend = atWar
-                ? WarDispositionDailyReturnCalculator.GetWarDailyChange(data.Value)
+                ? WarDispositionDailyReturnCalculator.GetWarDailyChange(data.Value, warDuration, WarDispositionDailyReturnCalculator.GetActiveFormalEnemyCount(clan.Kingdom))
                 : WarDispositionDailyReturnCalculator.GetPeaceDailyChange(
                     data.Value,
                     baseline,

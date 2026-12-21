@@ -1,3 +1,4 @@
+// War-disposition configuration owns validated XML parameters; existing event values remain unchanged.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -13,6 +14,10 @@ namespace ModifiedPolitics.WarDisposition.Config
             new Dictionary<WarDispositionEventType, float>();
 
         public float WarWearinessRate { get; private set; }
+        public float WarWearinessTimeMaxBonus { get; private set; }
+        public float WarWearinessTimeHalfSaturationDays { get; private set; }
+        public float WarWearinessEnemyMaxBonus { get; private set; }
+        public float WarWearinessEnemyHalfSaturationCount { get; private set; }
 
         public override void Deserialize(MBObjectManager objectManager, XmlNode node)
         {
@@ -31,12 +36,23 @@ namespace ModifiedPolitics.WarDisposition.Config
             }
 
             RequireConfiguredEvents();
-            WarWearinessRate = NonNegative(
-                Required(node, "DailyReturn/WarWeariness"),
-                "rate");
+            ReadWeariness(Required(node, "DailyReturn/WarWeariness"));
             WarDispositionConfigManager.Instance.Register(this);
         }
 
+        /// <summary>Validates all fatigue inputs before the configuration is published.</summary>
+        internal void ReadWeariness(XmlNode weariness)
+        {
+            WarWearinessRate = NonNegative(weariness, "rate");
+            if (WarWearinessRate > 1f) throw Error(weariness, "rate must not exceed one");
+            WarWearinessTimeMaxBonus = Optional(weariness, "timeMaxBonus", 5f, false);
+            WarWearinessTimeHalfSaturationDays = Optional(weariness, "timeHalfSaturationDays", 200f, true);
+            WarWearinessEnemyMaxBonus = Optional(weariness, "enemyMaxBonus", 2f, false);
+            WarWearinessEnemyHalfSaturationCount = Optional(weariness, "enemyHalfSaturationCount", 3f, true);
+            double maximum = (1d + WarWearinessTimeMaxBonus) * (1d + WarWearinessEnemyMaxBonus);
+            if (double.IsInfinity(maximum) || maximum > float.MaxValue)
+                throw Error(weariness, "maximum multiplier exceeds the finite float range");
+        }
         public float GetEventBaseValue(WarDispositionEventType eventType)
         {
             if (!_eventBaseValues.TryGetValue(eventType, out float value))
@@ -100,6 +116,15 @@ namespace ModifiedPolitics.WarDisposition.Config
             float value = Number(node, attribute);
             if (value < 0f)
                 throw Error(node, attribute + " cannot be negative");
+            return value;
+        }
+
+        /// <summary>Old XML files inherit the agreed defaults only when an attribute is absent.</summary>
+        private static float Optional(XmlNode node, string attribute, float fallback, bool positive)
+        {
+            if (node.Attributes?[attribute] == null) return fallback;
+            float value = NonNegative(node, attribute);
+            if (positive && value <= 0f) throw Error(node, attribute + " must be positive");
             return value;
         }
 

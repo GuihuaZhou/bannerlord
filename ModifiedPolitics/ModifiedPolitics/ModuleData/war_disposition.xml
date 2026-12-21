@@ -18,7 +18,7 @@
     </Events>
     <DailyReturn>
       <!-- Fraction of the remaining distance toward -100 applied per wartime day. -->
-      <WarWeariness rate="0.004" />
+      <WarWeariness rate="0.004" timeMaxBonus="5" timeHalfSaturationDays="200" enemyMaxBonus="2" enemyHalfSaturationCount="3" />
     </DailyReturn>
   </WarDispositionConfig>
 </WarDispositionConfigs>

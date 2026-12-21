@@ -820,5 +820,13 @@
     <string id="MP_PopulationInvalidTransaction" text="[人口] 收到针对{SETTLEMENT}的无效人口事务请求，请求变更人口{AMOUNT}。" />
     <string id="MP_PopulationTransactionRejected" text="[人口] {SETTLEMENT}的人口事务被拒绝。本次请求从当前人口{HEARTH}中变更{AMOUNT}。结果状态为{STATUS}；原因代码：{REASON}。" />
     <string id="MP_PopulationTransactionCommitted" text="[人口] {SETTLEMENT}完成{KIND}类人口事务。人口变更{AMOUNT}，由{BEFORE}变为{AFTER}。" />
+      <string id="MP_Weariness_State" text="[战争倾向] {KINGDOM}：{MESSAGE}" />
+    <string id="MP_Weariness_Migrated" text="已根据最长有效战争或跟踪时长重建参战日期。" />
+    <string id="MP_Weariness_Ready" text="战役参战状态初始化完成。" />
+    <string id="MP_Weariness_Missing" text="参战日期缺失，暂按零天计算持续时间。" />
+    <string id="MP_Weariness_Ended" text="全部正式战争结束，已清除参战日期。" />
+    <string id="MP_Weariness_Started" text="已进入正式战争，参战日期已记录。" />
+    <string id="MP_Weariness_War" text="[战争倾向] {KINGDOM}，{CLAN}：连续参战 {DAYS} 天；敌对王国 {ENEMIES} 个；基础速率 {BASE}；时间系数 {TIME}；敌国系数 {COUNT}；综合倍率 {MULT}；实际回归速率 {RATE}；变化前 {BEFORE}；实际变化 {CHANGE}；变化后 {AFTER}。" />
+    <string id="MP_Weariness_Peace" text="[战争倾向] {KINGDOM}，{CLAN}：和平持续 {PEACE} 天；人格基准 {BASELINE}；恢复速率 {RATE}；变化前 {BEFORE}；实际变化 {CHANGE}；变化后 {AFTER}。" />
   </strings>
 </base>

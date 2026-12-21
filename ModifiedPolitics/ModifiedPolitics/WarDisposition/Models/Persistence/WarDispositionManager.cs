@@ -1,6 +1,7 @@
+// War disposition owns campaign-scoped clan values and kingdom war dates; diplomacy callbacks never alter clan values.
+using TaleWorlds.CampaignSystem.Actions;
 using System;
 using System.Collections.Generic;
-using ModifiedPolitics.Tool;
 using ModifiedPolitics.Models.WarDisposition.Calculation;
 using ModifiedPolitics.Models.WarDisposition.Events;
 using ModifiedPolitics.Models.WarDisposition.Rules;
@@ -9,10 +10,7 @@ using TaleWorlds.SaveSystem;
 
 namespace ModifiedPolitics.Models.WarDisposition
 {
-    /// <summary>
-    /// 管理所有 Clan 的战争倾向持久化数据。
-    /// 事件监听层通过统一入口提交事件，管理器负责计算、累计和保存。
-    /// </summary>
+    /// <summary>Campaign owner of clan disposition and continuous kingdom war dates.</summary>
     public sealed class WarDispositionManager : CampaignBehaviorBase
     {
         private const string SaveKey =
@@ -24,6 +22,10 @@ namespace ModifiedPolitics.Models.WarDisposition
         private Dictionary<Clan, WarDispositionData> _clanData =
             new Dictionary<Clan, WarDispositionData>();
 
+        private Dictionary<Kingdom, CampaignTime> _kingdomWarStateStartTimes = new Dictionary<Kingdom, CampaignTime>();
+        private bool _warStateInitialized;
+        private readonly HashSet<Kingdom> _missingDateWarnings = new HashSet<Kingdom>();
+
         private CampaignTime _warTrackingStartTime = CampaignTime.Zero;
 
         public override void RegisterEvents()
@@ -34,11 +36,16 @@ namespace ModifiedPolitics.Models.WarDisposition
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(
                 this,
                 OnDailyTick);
+            CampaignEvents.WarDeclared.AddNonSerializedListener(this, OnWarDeclared);
+            CampaignEvents.MakePeace.AddNonSerializedListener(this, OnMakePeace);
+            CampaignEvents.KingdomDestroyedEvent.AddNonSerializedListener(this, OnKingdomDestroyed);
         }
 
         public override void SyncData(IDataStore dataStore)
         {
             dataStore.SyncData(SaveKey, ref _clanData);
+            dataStore.SyncData("_modifiedPoliticsKingdomWarStateStartTimes", ref _kingdomWarStateStartTimes);
+            if (_kingdomWarStateStartTimes == null) _kingdomWarStateStartTimes = new Dictionary<Kingdom, CampaignTime>();
             dataStore.SyncData(
                 WarTrackingStartTimeSaveKey,
                 ref _warTrackingStartTime);
@@ -48,9 +55,9 @@ namespace ModifiedPolitics.Models.WarDisposition
                 _clanData = new Dictionary<Clan, WarDispositionData>();
             }
 
-            EnsureWarTrackingStartTime();
         }
 
+        /// <summary>Creates a single authoritative record only for eligible clans.</summary>
         public WarDispositionData GetOrCreateData(Clan clan)
         {
             if (!WarDispositionClanEligibility.IsEligible(clan))
@@ -73,6 +80,7 @@ namespace ModifiedPolitics.Models.WarDisposition
             return data;
         }
 
+        /// <summary>Reads existing eligible-clan data without initialization.</summary>
         public bool TryGetData(
             Clan clan,
             out WarDispositionData data)
@@ -85,10 +93,7 @@ namespace ModifiedPolitics.Models.WarDisposition
                 && data != null;
         }
 
-        /// <summary>
-        /// 获取当前政治势力持续最久的战争天数.
-        /// 旧存档缺少本体开战日期时, 从本 Mod 首次跟踪时间开始估算.
-        /// </summary>
+        /// <summary>Compatibility query for longest individual war, including the historical tracking fallback.</summary>
         public float GetLongestActiveWarDurationDays(Clan clan)
         {
             EnsureWarTrackingStartTime();
@@ -101,6 +106,7 @@ namespace ModifiedPolitics.Models.WarDisposition
                 .GetLongestActiveWarDurationDays(clan, fallbackDays);
         }
 
+        /// <summary>Preserves the original clan wartime eligibility rule.</summary>
         public bool IsInFormalWar(Clan clan)
         {
             return WarDispositionDailyReturnCalculator.HasActiveFormalWar(clan);
@@ -121,18 +127,7 @@ namespace ModifiedPolitics.Models.WarDisposition
                 : Math.Max(0, (int)Math.Floor(data.PeaceStartTime.ElapsedDaysUntilNow));
         }
 
-        /// <summary>
-        /// 将一次战争事件应用到指定 Clan。
-        /// 本方法是事件监听器唯一应调用的数值入口。
-        /// </summary>
-        /// <param name="targetClan">正在形成战争态度的 Clan。</param>
-        /// <param name="eventType">实际发生的事件类型。</param>
-        /// <param name="isOwnClanEvent">
-        /// true 表示事件发生在 targetClan；false 表示发生在同王国其他 Clan。
-        /// </param>
-        /// <param name="baseValueOverride">
-        /// 财富变化等动态事件使用的基础值；普通事件保持为 null。
-        /// </param>
+        /// <summary>Applies one event and records its actual clamped change in the existing category ledger.</summary>
         public WarDispositionCalculationResult ApplyEvent(
             Clan targetClan,
             WarDispositionEventType eventType,
@@ -157,8 +152,7 @@ namespace ModifiedPolitics.Models.WarDisposition
             data.Value = WarDispositionCalculator.ClampDisposition(
                 previousValue + result.CalculatedDelta);
 
-            // 靠近边界时，实际写入值可能小于公式结果。
-            // UI 分类汇总必须记录实际变化，不能记录被截断的部分。
+            // Category ledgers record only the actual change after boundary clamping.
             result.AppliedDelta = data.Value - previousValue;
             AddCategoryInfluence(data, result);
 
@@ -192,6 +186,7 @@ namespace ModifiedPolitics.Models.WarDisposition
         private void OnSessionLaunched(CampaignGameStarter starter)
         {
             EnsureWarTrackingStartTime();
+            InitializeKingdomWarStates();
 
             foreach (Clan clan in Clan.All)
             {
@@ -206,10 +201,10 @@ namespace ModifiedPolitics.Models.WarDisposition
             }
         }
 
+        /// <summary>Applies one trend per eligible clan; the per-day kingdom cache is read-only and ephemeral.</summary>
         private void OnDailyTick()
         {
-            int processedClanCount = 0;
-            float totalAbsoluteTrend = 0f;
+            var snapshots = new Dictionary<Kingdom, Tuple<float, int>>();
 
             foreach (Clan clan in Clan.All)
             {
@@ -225,13 +220,13 @@ namespace ModifiedPolitics.Models.WarDisposition
                     continue;
                 }
 
-                // DailyTick 表示新一天开始; 先清空上一日的 UI 分类汇总.
                 ResetDailyInfluences(data);
 
                 float previousValue = data.Value;
                 bool atWar = IsInFormalWar(clan);
                 float baseline = WarDispositionCalculator.CalculateBaseline(clan);
                 float warDuration = 0f;
+                int enemies = 0;
                 int peaceDays = 0;
                 float recoveryRate = 0f;
                 float requestedChange;
@@ -239,9 +234,20 @@ namespace ModifiedPolitics.Models.WarDisposition
                 if (atWar)
                 {
                     data.PeaceStartTime = CampaignTime.Zero;
-                    warDuration = GetLongestActiveWarDurationDays(clan);
+                    Kingdom kingdom = clan.Kingdom;
+                    if (kingdom != null)
+                    {
+                        if (!snapshots.TryGetValue(kingdom, out var snapshot))
+                        {
+                            snapshot = Tuple.Create(GetWarStateDurationDays(kingdom),
+                                WarDispositionDailyReturnCalculator.GetActiveFormalEnemyCount(kingdom));
+                            snapshots.Add(kingdom, snapshot);
+                        }
+                        warDuration = snapshot.Item1;
+                        enemies = snapshot.Item2;
+                    }
                     requestedChange = WarDispositionDailyReturnCalculator
-                        .GetWarDailyChange(previousValue);
+                        .GetWarDailyChange(previousValue, warDuration, enemies);
                 }
                 else
                 {
@@ -260,27 +266,91 @@ namespace ModifiedPolitics.Models.WarDisposition
                     data.Value = baseline;
 
                 float actualChange = data.Value - previousValue;
-                processedClanCount++;
-                totalAbsoluteTrend += Math.Abs(actualChange);
-
-                if (clan == Clan.PlayerClan)
-                {
-                    ModLogger.Info(
-                        $"[战争倾向] 每日趋势 | 家族={clan.Name} | " +
-                        $"状态={(atWar ? "战争" : "和平")} | " +
-                        $"战争持续={warDuration:0.0}天 | 和平持续={peaceDays}天 | " +
-                        $"人格基准={baseline:0.00} | 恢复比例={recoveryRate:P1} | " +
-                        $"变化前={previousValue:0.00} | " +
-                        $"实际变化={actualChange:+0.00;-0.00;0.00} | " +
-                        $"变化后={data.Value:0.00}");
-                }
+                WarWearinessDiagnostics.Daily(clan, atWar, warDuration, enemies, peaceDays,
+                    baseline, recoveryRate, previousValue, actualChange, data.Value);
             }
-
-            ModLogger.Info(
-                $"[战争倾向] 每日趋势完成 | 有效家族={processedClanCount} | " +
-                $"绝对变化总量={totalAbsoluteTrend:0.00}");
         }
 
+        /// <summary>Reconciles old saves once after native diplomacy has loaded; never changes disposition.</summary>
+        private void InitializeKingdomWarStates()
+        {
+            foreach (Kingdom saved in new List<Kingdom>(_kingdomWarStateStartTimes.Keys))
+                if (!Kingdom.All.Contains(saved) || saved.IsEliminated) _kingdomWarStateStartTimes.Remove(saved);
+            foreach (Kingdom kingdom in Kingdom.All)
+            {
+                int count = WarDispositionDailyReturnCalculator.GetActiveFormalEnemyCount(kingdom);
+                if (count == 0) { _kingdomWarStateStartTimes.Remove(kingdom); continue; }
+                if (!_kingdomWarStateStartTimes.TryGetValue(kingdom, out var start) || !ValidStart(start))
+                {
+                    float fallback = Math.Max(0f, _warTrackingStartTime.ElapsedDaysUntilNow);
+                    float days = WarDispositionDailyReturnCalculator.GetLongestActiveWarDurationDays((IFaction)kingdom, fallback);
+                    _kingdomWarStateStartTimes[kingdom] = CampaignTime.Now - CampaignTime.Days(days);
+                    WarWearinessDiagnostics.State(kingdom, "{=MP_Weariness_Migrated}War-state start reconstructed from the longest valid war or tracking fallback.");
+                }
+            }
+            _warStateInitialized = true;
+            WarWearinessDiagnostics.State(Clan.PlayerClan?.Kingdom, "{=MP_Weariness_Ready}Campaign war-state initialization completed.");
+        }
+
+        private static bool ValidStart(CampaignTime start)
+        {
+            float days = start.ElapsedDaysUntilNow;
+            return start != CampaignTime.Zero && !float.IsNaN(days) && !float.IsInfinity(days)
+                && days >= 0 && days <= Campaign.Current.Models.CampaignTimeModel.CampaignStartTime.ElapsedDaysUntilNow + 1f;
+        }
+
+        /// <summary>Read-only daily/UI lookup. Missing state is reported once and never repaired by polling.</summary>
+        public float GetWarStateDurationDays(Kingdom kingdom)
+        {
+            if (kingdom != null && _kingdomWarStateStartTimes.TryGetValue(kingdom, out var start) && ValidStart(start))
+                return Math.Max(0f, start.ElapsedDaysUntilNow);
+            if (kingdom != null && _missingDateWarnings.Add(kingdom))
+                WarWearinessDiagnostics.State(kingdom, "{=MP_Weariness_Missing}War-state start is unavailable; duration is temporarily zero.", true);
+            return 0f;
+        }
+
+        /// <summary>Records formal kingdom entry after native stances and enemy caches have changed.</summary>
+        private void OnWarDeclared(IFaction first, IFaction second, DeclareWarAction.DeclareWarDetail detail)
+        { if (first is Kingdom firstKingdom && second is Kingdom secondKingdom) { UpdateWarState(firstKingdom); UpdateWarState(secondKingdom); } }
+
+        /// <summary>Clears dates only after the last formal war has ended.</summary>
+        private void OnMakePeace(IFaction first, IFaction second, MakePeaceAction.MakePeaceDetail detail)
+        { if (first is Kingdom firstKingdom && second is Kingdom secondKingdom) { UpdateWarState(firstKingdom); UpdateWarState(secondKingdom); } }
+
+        /// <summary>Native destruction has removed stances already; reconcile survivors without resetting ongoing wars.</summary>
+        private void OnKingdomDestroyed(Kingdom kingdom)
+        {
+            if (!_warStateInitialized) return;
+            _kingdomWarStateStartTimes.Remove(kingdom);
+            foreach (Kingdom survivor in Kingdom.All) UpdateWarState(survivor);
+        }
+
+        /// <summary>Diplomatic callbacks run after native stance/cache updates and touch only kingdom dates.</summary>
+        private void UpdateWarState(Kingdom kingdom)
+        {
+            if (!_warStateInitialized || kingdom == null) return;
+            int count = WarDispositionDailyReturnCalculator.GetActiveFormalEnemyCount(kingdom);
+            bool changed = ApplyWarStateTransition(_kingdomWarStateStartTimes, kingdom, count, CampaignTime.Now);
+            if (!changed) return;
+            if (count == 0)
+            {
+                WarWearinessDiagnostics.State(kingdom, "{=MP_Weariness_Ended}All formal wars ended; war-state start cleared.");
+            }
+            else
+            {
+                _missingDateWarnings.Remove(kingdom);
+                WarWearinessDiagnostics.State(kingdom, "{=MP_Weariness_Started}Entered formal war; war-state start recorded.");
+            }
+        }
+        /// <summary>Single date mutation policy shared by diplomatic callbacks; repeated events are idempotent.</summary>
+        internal static bool ApplyWarStateTransition(Dictionary<Kingdom, CampaignTime> dates, Kingdom kingdom,
+            int enemies, CampaignTime now)
+        {
+            if (enemies == 0) return dates.Remove(kingdom);
+            if (dates.ContainsKey(kingdom)) return false;
+            dates.Add(kingdom, now);
+            return true;
+        }
         private static void ResetDailyInfluences(WarDispositionData data)
         {
             data.TodayBattleInfluence = 0f;

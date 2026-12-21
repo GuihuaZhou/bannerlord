@@ -23,6 +23,7 @@ namespace ModifiedPolitics.Models.WarDisposition
         {
             ConstructContainerDefinition(
                 typeof(Dictionary<Clan, WarDispositionData>));
+            ConstructContainerDefinition(typeof(Dictionary<Kingdom, CampaignTime>));
         }
     }
 }
