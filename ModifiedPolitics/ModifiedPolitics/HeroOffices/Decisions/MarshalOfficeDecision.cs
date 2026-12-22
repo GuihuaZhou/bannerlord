@@ -1,4 +1,6 @@
+// Marshal elections quote support here. Native elections own payments, perks and saved votes.
 using System.Collections.Generic;
+using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using System.Linq;
 using Helpers;
 using ModifiedPolitics.HeroOffices.Behaviors;
@@ -71,6 +73,23 @@ namespace ModifiedPolitics.HeroOffices.Decisions
         }
 
         public override int GetProposalInfluenceCost() => 0;
+
+        /// <summary>Price both appointment and dismissal before native perk and losing-side adjustments.</summary>
+        protected override int GetInfluenceCostOfSupportInternal(Supporter.SupportWeights weight) => weight switch
+        {
+            Supporter.SupportWeights.SlightlyFavor => 10,
+            Supporter.SupportWeights.StronglyFavor => 20,
+            Supporter.SupportWeights.FullyPush => 30,
+            _ => base.GetInfluenceCostOfSupportInternal(weight)
+        };
+
+        /// <summary>Keep native willingness thresholds, including the native discount and integer rounding.</summary>
+        internal int GetWillingnessThreshold(Clan clan, Supporter.SupportWeights weight)
+        {
+            var perk = DefaultPerks.Charm.FlexibleEthics;
+            float factor = clan.Leader.GetPerkValue(perk) ? 1f + perk.PrimaryBonus : 1f;
+            return (int)(base.GetInfluenceCostOfSupportInternal(weight) * factor);
+        }
 
         public override TextObject GetGeneralTitle() => _isDismissal
             ? new TextObject("{=MP_MarshalDismissTitle}Dismiss the Marshal")

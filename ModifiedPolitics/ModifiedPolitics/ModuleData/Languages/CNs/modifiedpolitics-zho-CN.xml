@@ -548,6 +548,7 @@
     <string id="MP_GovernorCultureNeutral" text="包容治理" />
     <!-- Election relation diagnostics. -->
     <string id="MP_RelationPatchReady" text="[氏族关系] 王国决议关系补丁已加载；已解除玩家氏族限制：2处。" />
+    <string id="MP_MarshalThresholdMismatch" text="元帅投票意愿判定未匹配，将使用投票费用判定支持力度。" />
     <string id="MP_RelationPatchRejected" text="[氏族关系] 王国决议关系补丁未应用；原因码=IL_PATTERN_MISMATCH；玩家氏族读取数={READS}；匹配限制数={MATCHES}；预期=2。已保留本体指令。" />
     <string id="MP_RelationBegin" text="[氏族关系] {KINGDOM}：开始结算决议“{DECISION}”；观察{PAIRS}对氏族关系。" />
     <string id="MP_RelationPair" text="{FIRST}（{FIRST_HERO}）／{SECOND}（{SECOND_HERO}）：{BEFORE} → {AFTER}" />

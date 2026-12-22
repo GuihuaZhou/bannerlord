@@ -7,7 +7,7 @@ namespace ModifiedPolitics.PoliticalBloc.Models
 {
     internal static class PoliticalBlocRules
     {
-        internal const int MaxBlocCount = 4, Tier = 4, Influence = 1000;
+        internal const int MaxBlocCount = 4, Tier = 3, Influence = 300;
         internal const int LeaderFloor = -60, MemberFloor = -80, Enemy = -40;
         internal const int DifferencePenalty = 15, LeaderCompatibility = 50, MemberCompatibility = 20;
         internal const double JoinUtilityThreshold = 4.0, FounderLeaderUtilityThreshold = .25;
@@ -48,7 +48,7 @@ namespace ModifiedPolitics.PoliticalBloc.Models
 
         /// <summary>Only prospective founders must qualify.</summary>
         internal static bool Founder(int tier, double influence, int holdings) =>
-            tier >= PoliticalBlocRules.Tier && influence > PoliticalBlocRules.Influence &&
+            tier >= PoliticalBlocRules.Tier && influence >= PoliticalBlocRules.Influence &&
             !double.IsInfinity(influence) && holdings > 0;
     }
 

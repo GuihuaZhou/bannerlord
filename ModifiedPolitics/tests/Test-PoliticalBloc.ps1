@@ -17,7 +17,7 @@ function Assert-Equal($actual,$expected) {
     if ($actual -ne $expected) { throw "Expected $expected got $actual at $((Get-PSCallStack)[1].ScriptLineNumber)" }
 }
 function Read-Field($obj,$name) { $obj.GetType().GetField($name,'Instance,NonPublic').GetValue($obj) }
-foreach ($row in @(@(3,2000,1,$false),@(4,1000,1,$false),@(4,1000.01,1,$true),@(4,2000,0,$false),@(4,2000,1,$true))) {
+foreach ($row in @(@(2,2000,1,$false),@(3,299.99,1,$false),@(3,300,1,$true),@(3,300,0,$false),@(4,1000,1,$true),@(3,[double]::PositiveInfinity,1,$false),@(3,[double]::NaN,1,$false))) {
     Assert-Equal (Invoke-Policy PoliticalBlocEligibilityModel Founder @($row[0],[double]$row[1],$row[2])) $row[3]
 }
 foreach ($row in @(@(0,$false,100),@(40,$true,45),@(50,$false,50),@(80,$false,20),@(110,$true,0))) {
