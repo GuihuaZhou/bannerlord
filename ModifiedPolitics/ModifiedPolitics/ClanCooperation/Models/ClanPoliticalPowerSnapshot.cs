@@ -40,10 +40,15 @@ namespace ModifiedPolitics.ClanCooperation.Models
             _totalEconomy = _rows.Values.Sum(row => row.Economy);
             _totalInfluence = _rows.Values.Sum(row => row.Influence);
             _totalAdults = _rows.Values.Sum(row => (double)row.Adults);
+            TotalHoldings = _rows.Values.Sum(row => (double)row.Holdings);
         }
 
 
         internal double TargetEconomy { get; }
+        private double TotalHoldings { get; }
+
+        /// <summary>Uses only existing holdings. The pending grant is excluded from the application baseline.</summary>
+        internal double CurrentFiefsPerAdult => _totalAdults > 0 ? TotalHoldings / _totalAdults : 0;
         internal ClanPoliticalPower GetInputs(Clan clan) => _rows[clan];
 
         /// <summary>Reads all current holdings without an election target or projected award.</summary>
@@ -83,7 +88,7 @@ namespace ModifiedPolitics.ClanCooperation.Models
         /// <summary>Returns the kingdom-wide adult-per-fief baseline after the same single award.</summary>
         internal double KingdomProjectedAdultsPerFief()
         {
-            double denominator = _rows.Values.Sum(row => (double)row.Holdings) + 1;
+            double denominator = TotalHoldings + 1;
             double value = _totalAdults / denominator;
             if (denominator <= 0 || value <= 0 || double.IsNaN(value) || double.IsInfinity(value))
                 throw new InvalidOperationException("Political power requires a positive projected adult-per-fief baseline.");

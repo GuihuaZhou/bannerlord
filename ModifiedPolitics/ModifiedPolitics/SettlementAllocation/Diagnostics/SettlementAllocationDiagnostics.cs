@@ -13,41 +13,18 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
     internal static class SettlementAllocationDiagnostics
     {
         /// <summary>Formats the recorded AI inputs and outcome without querying the campaign models again.</summary>
-        private static void LogApplication(SettlementClaimantDecision decision, SettlementClaimEvaluation evaluation)
+        private static void LogApplication(SettlementElectionResult result, SettlementClaimEvaluation evaluation)
         {
-            var text = ElectionText(decision, "{=MP_ClaimEvaluation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, influence={INFLUENCE}, calculating={TRAIT}, adults={ADULTS}, effective adults={EFFECTIVE_ADULTS}, holdings={HOLDINGS}, reachable={REACHABLE}, travelDays={DAYS}, economicValue={ECONOMY}, culture={CULTURE}, distance={DISTANCE}, clanValue={VALUE}, threshold={THRESHOLD}, decision={DECISION}, tier={TIER}, cost={COST}, reason={REASON}, invalidQuote={INVALID}, existing economy={HOLDINGS_ECONOMY}, per-adult economy={PER_ADULT}, fief density={DENSITY}, value threshold={VALUE_THRESHOLD}, count threshold={COUNT_THRESHOLD}, selected={SELECTED}, influence factor={INFLUENCE_FACTOR}, calculating factor={CALCULATING_FACTOR}, margin={MARGIN}, investment limit={LIMIT}, nominal tier={NOMINAL_TIER}, quotes={QUOTES}");
-            var value = evaluation.Value;
-            string unavailable = new TextObject("{=MP_ClaimNotApplicable}Not applicable").ToString();
+            var inputs = result.Power.GetInputs(evaluation.Clan);
+            var text = ElectionText(result.Decision, "{=MP_ClaimEvaluation}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, adults {ADULTS}, holdings {HOLDINGS}, influence {INFLUENCE}, willingness {WILLINGNESS}, decision {DECISION}, tier {TIER}, cost {COST}.");
             text.SetTextVariable("CLAN", evaluation.Clan.Name);
-            text.SetTextVariable("INFLUENCE", evaluation.Influence.ToString("0.####"));
-            text.SetTextVariable("TRAIT", evaluation.Calculating);
-            text.SetTextVariable("HOLDINGS", value.Holdings);
-            text.SetTextVariable("REACHABLE", value.ReachableHoldings);
-            text.SetTextVariable("DAYS", value.TravelDays?.ToString("0.####") ?? unavailable);
-            text.SetTextVariable("ECONOMY", value.EconomicValue.ToString("0.####"));
-            text.SetTextVariable("CULTURE", value.CultureMultiplier.ToString("0.####"));
-            text.SetTextVariable("DISTANCE", value.DistanceMultiplier.ToString("0.####"));
-            text.SetTextVariable("VALUE", value.ClanValue.ToString("0.####"));
-            text.SetTextVariable("HOLDINGS_ECONOMY", FormatPoliticalValue(value.ExistingHoldingsEconomicValue));
-            text.SetTextVariable("ADULTS", evaluation.ThresholdDetails?.Adults ?? 0);
-            text.SetTextVariable("EFFECTIVE_ADULTS", evaluation.ThresholdDetails?.EffectiveAdults ?? 0);
-            text.SetTextVariable("PER_ADULT", FormatPoliticalValue(evaluation.ThresholdDetails?.PerAdultEconomy));
-            text.SetTextVariable("DENSITY", FormatPoliticalValue(evaluation.ThresholdDetails?.FiefDensity));
-            text.SetTextVariable("VALUE_THRESHOLD", FormatPoliticalValue(evaluation.ThresholdDetails?.ValueThreshold));
-            text.SetTextVariable("COUNT_THRESHOLD", FormatPoliticalValue(evaluation.ThresholdDetails?.CountThreshold));
-            text.SetTextVariable("SELECTED", evaluation.ThresholdDetails?.SelectedSource ?? unavailable);
-            text.SetTextVariable("INFLUENCE_FACTOR", FormatPoliticalValue(evaluation.ThresholdDetails?.InfluenceMultiplier));
-            text.SetTextVariable("CALCULATING_FACTOR", FormatPoliticalValue(evaluation.ThresholdDetails?.CalculatingMultiplier));
-            text.SetTextVariable("MARGIN", evaluation.Margin?.ToString("+0.0000;-0.0000;0.0000") ?? unavailable);
-            text.SetTextVariable("LIMIT", FormatPoliticalValue(evaluation.InvestmentLimit));
-            text.SetTextVariable("NOMINAL_TIER", evaluation.NominalWeight);
-            text.SetTextVariable("QUOTES", evaluation.QuoteAttempts.Count == 0 ? new TextObject("{=MP_ElectionNone}None").ToString() : string.Join(", ", evaluation.QuoteAttempts.Select(attempt => $"{attempt.Weight}:{attempt.Cost}:{attempt.Result}")));
-            text.SetTextVariable("THRESHOLD", FormatPoliticalValue(evaluation.Threshold));
+            text.SetTextVariable("ADULTS", inputs.Adults);
+            text.SetTextVariable("HOLDINGS", inputs.Holdings);
+            text.SetTextVariable("INFLUENCE", FormatPoliticalValue(inputs.Influence));
+            text.SetTextVariable("WILLINGNESS", FormatPoliticalValue(evaluation.Willingness));
             text.SetTextVariable("DECISION", new TextObject(evaluation.ShouldApply ? "{=MP_ClaimApply}Apply" : "{=MP_ClaimDecline}Decline"));
             text.SetTextVariable("TIER", evaluation.Weight);
             text.SetTextVariable("COST", evaluation.Cost);
-            text.SetTextVariable("REASON", evaluation.Reason.ToString());
-            text.SetTextVariable("INVALID", evaluation.InvalidQuote ? 1 : 0);
             ModLogger.FileDebug(text.ToString());
         }
 
@@ -55,21 +32,17 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         private static void LogApplicationSummary(SettlementElectionResult result)
         {
             var assessments = result.AiClaimEvaluations;
-            var closest = assessments.Where(row => row.Margin.HasValue)
-                .OrderBy(row => Math.Abs(row.Margin.Value)).ThenBy(row => row.Clan.StringId, StringComparer.Ordinal).FirstOrDefault();
-            var summary = ElectionText(result.Decision, "{=MP_ClaimThresholdSummary}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: target economy={ECONOMY}, AI evaluated={COUNT}, landless applicants={LANDLESS}, landed applicants={LANDED}, below threshold={BELOW}, no payable tier={UNPAYABLE}, invalid quotes={INVALID}, player applicant={PLAYER}, applicants={CLAIMANTS}, remaining AI voters={REMAINING}, closest to threshold={CLOSEST} ({MARGIN}).");
-            summary.SetTextVariable("ECONOMY", FormatPoliticalValue(result.Power?.TargetEconomy ?? (double?)assessments.FirstOrDefault()?.Value.EconomicValue));
+            var summary = ElectionText(result.Decision, "{=MP_ClaimThresholdSummary}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: target economy={ECONOMY}, AI evaluated={COUNT}, landless applicants={LANDLESS}, landed applicants={LANDED}, unwilling={BELOW}, no payable tier={UNPAYABLE}, invalid quotes={INVALID}, player applicant={PLAYER}, applicants={CLAIMANTS}, remaining AI voters={REMAINING}.");
+            summary.SetTextVariable("ECONOMY", FormatPoliticalValue(result.Power?.TargetEconomy));
             summary.SetTextVariable("COUNT", assessments.Count);
             summary.SetTextVariable("LANDLESS", assessments.Count(row => row.Reason == SettlementClaimReason.Landless));
-            summary.SetTextVariable("LANDED", assessments.Count(row => row.Reason == SettlementClaimReason.ValueMeetsThreshold));
-            summary.SetTextVariable("BELOW", assessments.Count(row => row.Reason == SettlementClaimReason.ValueBelowThreshold));
+            summary.SetTextVariable("LANDED", assessments.Count(row => row.Reason == SettlementClaimReason.Applied));
+            summary.SetTextVariable("BELOW", assessments.Count(row => row.Reason == SettlementClaimReason.Unwilling));
             summary.SetTextVariable("UNPAYABLE", assessments.Count(row => row.Reason == SettlementClaimReason.NoPayablePositiveTier));
             summary.SetTextVariable("INVALID", assessments.Count(row => row.InvalidQuote));
             summary.SetTextVariable("PLAYER", new TextObject(result.ClaimantClans.Contains(Clan.PlayerClan) ? "{=MP_ClaimYes}Yes" : "{=MP_ClaimNo}No"));
             summary.SetTextVariable("CLAIMANTS", result.ClaimantClans.Count);
             summary.SetTextVariable("REMAINING", result.EligibleVoters.Count(clan => clan != Clan.PlayerClan && !result.ClaimantClans.Contains(clan)));
-            summary.SetTextVariable("CLOSEST", closest?.Clan.Name ?? new TextObject("{=MP_ClaimNotApplicable}Not applicable"));
-            summary.SetTextVariable("MARGIN", closest?.Margin?.ToString("+0.0000;-0.0000;0.0000") ?? FormatPoliticalValue(null));
             ModLogger.FileInfo(summary.ToString());
         }
 
@@ -196,7 +169,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         internal static void ElectionPrepared(SettlementElectionResult result)
         {
             var decision = result.Decision;
-            if (decision?.Kingdom == null || decision.Settlement == null)
+            if (!IsPlayerKingdom(decision) || decision.Settlement == null)
                 return;
 
             var status = new TextObject(result.RequiresPlayerVote
@@ -210,7 +183,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             ModLogger.FileInfo(prepared.ToString());
 
             foreach (var evaluation in result.AiClaimEvaluations)
-                LogApplication(decision, evaluation);
+                LogApplication(result, evaluation);
 
             LogApplicationSummary(result);
             if (result.ClaimantClans.Count > 0)
@@ -277,7 +250,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         internal static void ResolutionPlanned(SettlementResolutionResult plan)
         {
             var decision = plan.Election.Decision;
-            if (decision?.Kingdom == null || decision.Settlement == null)
+            if (!IsPlayerKingdom(decision) || decision.Settlement == null)
                 return;
 
             var text = ElectionText(decision, "{=MP_ResolutionPlanned}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {RULER} selected {RECIPIENT}. council={COUNCIL} support={RATE}% ruling cost={COST}, type={KIND}, candidates={CANDIDATES}, voters={VOTERS}, votes={VOTES}, investment={INVESTMENT}, participation={PARTICIPATION}, ordinary={ORDINARY}, total={TOTAL}, stock={STOCK}");
@@ -443,6 +416,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         /// <summary>Observes callback-driven stock changes after preflight; never adjusts or repeats a write.</summary>
         internal static void BalanceChangedAfterPreflight(SettlementResolutionResult plan, float before)
         {
+            if (!IsPlayerKingdom(plan.Election.Decision)) return;
             var text = ElectionText(plan.Election.Decision, "{=MP_RulingBalanceChanged}[Fief ruling] {KINGDOM} / {SETTLEMENT}: {CLAN}, reason=BalanceChangedAfterPreflight, preflight={PREFLIGHT}, before={BEFORE}, planned={PLANNED}.");
             text.SetTextVariable("CLAN", plan.Ruler.Name);
             text.SetTextVariable("PREFLIGHT", plan.Selected.Stock.ToString("G9"));
@@ -455,6 +429,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         internal static void Influence(SettlementResolutionResult plan, Clan clan, int cost,
             float? before = null, float? after = null)
         {
+            if (!IsPlayerKingdom(plan.Election.Decision)) return;
             var template = before.HasValue
                 ? "{=MP_ResolutionInfluenceApplied}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, target={TARGET}, weight={WEIGHT}, nominal={NOMINAL}, quote={QUOTE}, base={BASE}, ordinary={ORDINARY}, ruling={OVERRIDE}, planned={COST}, reason={REASON}, before={BEFORE}, actual={ACTUAL}, after={AFTER}, result={RESULT}."
                 : "{=MP_ResolutionCost}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {CLAN}, target={TARGET}, weight={WEIGHT}, nominal={NOMINAL}, quote={QUOTE}, base={BASE}, ordinary={ORDINARY}, ruling={OVERRIDE}, planned={COST}, reason={REASON}.";
@@ -491,6 +466,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         internal static void RelationApplied(SettlementClaimantDecision decision, SettlementRelationChange change,
             int before, int target, int? after)
         {
+            if (!IsPlayerKingdom(decision)) return;
             var detail = ElectionText(decision, "{=MP_ResolutionRelationApplied}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: {FIRST} and {SECOND}, before={BEFORE}, raw={RAW}, planned={PLANNED}, target={TARGET}, observed={AFTER}, applied={APPLIED}, reason={REASON}.");
             string reason = !after.HasValue ? "ObservedUnavailable" : after != target ? "ObservedMismatch" :
                 target == before ? (target == 100 ? "AtUpperBound" : "AtLowerBound") :
@@ -510,7 +486,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         /// <summary>Reports successful native completion after its callback returns.</summary>
         internal static void ResolutionCompleted(SettlementResolutionResult plan)
         {
-            if (plan.Election.Decision?.Kingdom == null || plan.Election.Decision.Settlement == null)
+            if (!IsPlayerKingdom(plan.Election.Decision) || plan.Election.Decision.Settlement == null)
                 return;
 
             var template = plan.Kind switch
@@ -535,16 +511,13 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             text.SetTextVariable("ORDINARY", plan.Selected.PayableOrdinaryCost);
             text.SetTextVariable("RELIEF", ((long)plan.Selected.RulingRelief + plan.Selected.OrdinaryRelief).ToString());
             text.SetTextVariable("TOTAL", plan.Selected.TotalCost.ToString());
-            if (IsPlayerKingdom(plan.Election.Decision))
-                ModLogger.Notice(text.ToString());
-            else
-                ModLogger.FileNotice(text.ToString());
+            ModLogger.Notice(text.ToString());
         }
 
         /// <summary>Reports a failed validation without repeating the attempt.</summary>
         internal static void ResolutionRejected(SettlementClaimantDecision decision, string reason)
         {
-            if (decision?.Kingdom == null || decision.Settlement == null)
+            if (!IsPlayerKingdom(decision) || decision.Settlement == null)
                 return;
 
             var text = ElectionText(decision, "{=MP_ResolutionRejected}[Settlement Allocation] {KINGDOM} could not resolve {SETTLEMENT}. reason={REASON}");
@@ -555,7 +528,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         /// <summary>Reports the last attempted native stage, which may have notified listeners before throwing.</summary>
         internal static void ResolutionFailed(SettlementClaimantDecision decision, string stage, Exception exception)
         {
-            if (decision?.Kingdom == null || decision.Settlement == null)
+            if (!IsPlayerKingdom(decision) || decision.Settlement == null)
                 return;
 
             var text = ElectionText(decision, "{=MP_ResolutionFailed}[Settlement Allocation] {KINGDOM} failed to resolve {SETTLEMENT}. stage={STAGE} error={ERROR}");
@@ -568,7 +541,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         /// <summary>Logs explicit player interactions and notification issuance once at their call sites.</summary>
         internal static void PlayerElectionAction(SettlementClaimantDecision decision, string action, Clan target, int cost, int weight)
         {
-            if (decision?.Kingdom == null || decision.Settlement == null)
+            if (!IsPlayerKingdom(decision) || decision.Settlement == null)
                 return;
 
             var text = ElectionText(decision, action switch
@@ -588,7 +561,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         }
 
         private static bool IsPlayerKingdom(SettlementClaimantDecision decision) =>
-            Clan.PlayerClan?.Kingdom != null && decision.Kingdom == Clan.PlayerClan.Kingdom;
+            Clan.PlayerClan?.Kingdom != null && decision?.Kingdom == Clan.PlayerClan.Kingdom;
 
         private static TextObject ElectionText(SettlementClaimantDecision decision, string template)
         {
@@ -601,7 +574,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
 
         private static void Write(SettlementClaimantDecision decision, string template, string reason = null, bool error = false)
         {
-            if (decision?.Kingdom == null || decision.Settlement == null)
+            if (!IsPlayerKingdom(decision) || decision.Settlement == null)
                 return;
 
             var text = new TextObject(template);

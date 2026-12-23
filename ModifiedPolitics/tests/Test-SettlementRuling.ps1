@@ -134,7 +134,7 @@ $capacityIndex = $politics.GetMethod('CapacityIndex',$static)
 $capacityAdjustment = $politics.GetMethod('CapacityAdjustment',$static)
 foreach($case in @(@(0,-1),@(1,-0.5),@(1.5,-0.25),@(2,0),@(3,0.5),@(4,1))){
     $index=$capacityIndex.Invoke($null,[object[]]@([double]$case[0])); Assert-Near $index $case[1]
-    Assert-Near ($capacityAdjustment.Invoke($null,[object[]]@([double]800,[double]$index))) (400*$case[1])
+    Assert-Near ($capacityAdjustment.Invoke($null,[object[]]@([double]800,[double]$index))) $(if ($index -gt 0) {80*$case[1]} else {400*$case[1]})
 }
 'PASS loyalty, noble weighting, support and projected threat'
 
@@ -167,6 +167,23 @@ foreach ($case in @(
     }
     Assert-Equal @($legal.Invoke($null,[object[]]@($election,$null))).Count 0
 }
+# The ruling must carry the prepared self score even with a negative projected capacity index.
+$powerType = $assembly.GetType('ModifiedPolitics.ClanCooperation.Models.ClanPoliticalPowerSnapshot',$true)
+$inputType = $assembly.GetType('ModifiedPolitics.ClanCooperation.Models.ClanPoliticalPower',$true)
+$dictionaryType = [Collections.Generic.Dictionary`2].MakeGenericType($native,$inputType)
+$inputs = [Activator]::CreateInstance($dictionaryType)
+$inputs.Add($ruler, $inputType.GetConstructors($instance)[0].Invoke([object[]]@([double]800,[double]2000,4,3)))
+$power = $powerType.GetConstructors($instance)[0].Invoke([object[]]@($inputs,[double]450))
+$claims = [Array]::CreateInstance((Get-Domain SettlementClaimEvaluation),1)
+$claims[0] = (Get-Domain SettlementClaimEvaluation).GetConstructors($instance)[0].Invoke([object[]]@(
+    $ruler,[double]185.75,4,150,[Enum]::Parse((Get-Domain SettlementClaimReason),'Applied'),$null))
+$royal = [TaleWorlds.CampaignSystem.Clan[]]@($ruler)
+$selfElection = $electionCtor.Invoke([object[]]@($null,$royal,$royal,$royal,$voteArray,$false,$claims,$power,$cooperationArray,$ruler))
+$interest = $politics.GetMethod('Evaluate',$static).Invoke($null,[object[]]@($selfElection,$ruler,$ruler,$false,$false,$false,$null))
+Assert-Near ($interest.GetType().GetProperty('Benefit',$instance).GetValue($interest)) 185.75
+Assert-Near ($interest.GetType().GetProperty('CapacityAdjustment',$instance).GetValue($interest)) 0
+'PASS ruler uses prepared willingness exactly once without an additional capacity penalty'
+
 $evaluationType = Get-Domain SettlementRulingEvaluation
 $rowCtor = $evaluationType.GetConstructors($instance)[0]
 $rows = [Array]::CreateInstance($evaluationType,2)

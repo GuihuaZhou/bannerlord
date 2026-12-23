@@ -33,13 +33,13 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     {
         internal CooperationVoter(double influence, int generosity, int calculating, int authoritarian,
             int oligarchic, int egalitarian, Func<Clan, CooperationThreat> threat, Func<int, int> quote,
-            Func<Clan, double> capacityAdjustment, double selfValue = 0)
+            Func<Clan, double> capacityAdjustment, double claimWillingness = 0)
         {
             if (double.IsNaN(influence) || double.IsInfinity(influence))
                 throw new ArgumentOutOfRangeException(nameof(influence));
             Influence = Math.Max(0, influence);
-            if (double.IsNaN(selfValue) || double.IsInfinity(selfValue) || selfValue < 0) throw new ArgumentOutOfRangeException(nameof(selfValue));
-            SelfValue = selfValue;
+            if (double.IsNaN(claimWillingness) || double.IsInfinity(claimWillingness) || claimWillingness < 0) throw new ArgumentOutOfRangeException(nameof(claimWillingness));
+            ClaimWillingness = claimWillingness;
             Generosity = Math.Max(-2, Math.Min(2, generosity));
             Calculating = Math.Max(-2, Math.Min(2, calculating));
             Authoritarian = authoritarian;
@@ -50,7 +50,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             CapacityAdjustment = capacityAdjustment;
         }
 
-        internal double SelfValue { get; }
+        internal double ClaimWillingness { get; }
         internal double Influence { get; }
         internal int Generosity { get; }
         internal int Calculating { get; }

@@ -51,7 +51,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                         double relative = ClanPoliticalPowerSnapshot.RelativeCapacity(power.ProjectedAdultsPerFief(candidate), kingdom);
                         return ClanPoliticalPowerSnapshot.CooperationCapacityAdjustment(relative);
                     },
-                    applications.TryGetValue(voter, out var application) ? application.Value.ClanValue : 0);
+                    applications.TryGetValue(voter, out var application) ? application.Willingness : 0);
             }, nextExclusive);
         }
 
@@ -112,7 +112,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 for (int index = 0; index < sortedCandidates.Length; index++)
                 {
                     var candidate = sortedCandidates[index];
-                    double political = candidate == voter ? 0.5 * input.SelfValue : Math.Max(0, maxThreat - threats[index].Value);
+                    double political = candidate == voter ? input.ClaimWillingness : Math.Max(0, maxThreat - threats[index].Value);
                     double adjustment = candidate == voter ? 0 : input.CapacityAdjustment(candidate);
                     if (!Finite(adjustment)) throw new InvalidOperationException("InvalidCooperationCapacityAdjustment");
                     double benefit = candidate == voter ? political : Math.Max(0, political + adjustment);
@@ -129,7 +129,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     options.All(option => !Same(option.Vote, initial)))
                 {
                     int index = Array.IndexOf(sortedCandidates, initial.Target);
-                    double political = initial.Target == voter ? 0.5 * input.SelfValue : Math.Max(0, maxThreat - threats[index].Value);
+                    double political = initial.Target == voter ? input.ClaimWillingness : Math.Max(0, maxThreat - threats[index].Value);
                     double adjustment = initial.Target == voter ? 0 : input.CapacityAdjustment(initial.Target);
                     double benefit = initial.Target == voter ? political : Math.Max(0, political + adjustment);
                     options.Add(new Strategy { Vote = initial, Benefit = benefit, Limit = SettlementVoteTierModel.Investment(initial.VoteWeight),
@@ -152,7 +152,8 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     if (totals.Values.Any(value => value < 0)) throw new InvalidOperationException("NegativeCooperationTally");
                     var incumbent = choices[voter].FirstOrDefault(option => Same(option.Vote, old));
                     double Utility(Strategy option) => option == null ? 0 : NetUtility(option.Benefit,
-                        totals[option.Vote.Target], option.Vote.VoteWeight, maximum, option.Vote.Influence, input.Influence);
+                        totals[option.Vote.Target], option.Vote.VoteWeight, maximum, option.Vote.Influence, input.Influence,
+                        option.Vote.Target == voter);
                     double oldUtility = Utility(incumbent);
                     Strategy best = incumbent != null && oldUtility > 0 ? incumbent : null;
                     double bestUtility = best == null ? 0 : oldUtility;
@@ -174,7 +175,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     if (chosen.VoteWeight > 0) totals[chosen.Target] = checked(totals[chosen.Target] + chosen.VoteWeight);
                     decisions.Add(new SettlementCooperationVote(round, index + 1, old, chosen, best?.Vote,
                         oldUtility, bestUtility, best?.Benefit ?? 0, best == null ? 0 : Competitiveness(
-                            totals[best.Vote.Target] - (chosen.Target == best.Vote.Target ? chosen.VoteWeight : 0), best.Vote.VoteWeight, maximum),
+                            totals[best.Vote.Target] - (chosen.Target == best.Vote.Target ? chosen.VoteWeight : 0), best.Vote.VoteWeight, maximum, best.Vote.Target == voter),
                         best == null ? 0 : 20d * best.Vote.Influence / input.Influence, best?.Limit ?? 0, reason,
                         input.Influence, maxThreats[voter], string.Join(",", Enumerable.Range(1, 4).Select(weight => $"{weight}:{quoteSnapshots[voter][weight]}")),
                         best?.PoliticalBenefit ?? 0, best?.CapacityAdjustment ?? 0));
@@ -195,20 +196,21 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
         /// <summary>Uses the common tally excluding the voter's previous ballot.</summary>
-        internal static double Competitiveness(int targetVotes, int weight, int maximum)
+        internal static double Competitiveness(int targetVotes, int weight, int maximum, bool self)
         {
             if (targetVotes < 0 || weight < 1 || weight > 4 || maximum < 0 || targetVotes > maximum)
                 throw new ArgumentOutOfRangeException(nameof(targetVotes));
             double relative = Math.Min(1, (targetVotes + (double)weight) / Math.Max(1, maximum));
-            return relative * relative;
+            // Self-claims retain a linear chance of competing. Allies still need credible support.
+            return self ? relative : relative * relative;
         }
 
         /// <summary>Evaluates real quote burden without consuming influence.</summary>
-        internal static double NetUtility(double benefit, int targetVotes, int weight, int maximum, int quote, double stock)
+        internal static double NetUtility(double benefit, int targetVotes, int weight, int maximum, int quote, double stock, bool self)
         {
             if (!Finite(benefit) || benefit < 0 || !Finite(stock) || stock <= 0 || quote <= 0 || quote > stock)
                 throw new ArgumentException("InvalidCooperationUtility");
-            return benefit * Competitiveness(targetVotes, weight, maximum) - 20d * quote / stock;
+            return benefit * Competitiveness(targetVotes, weight, maximum, self) - 20d * quote / stock;
         }
 
         /// <summary>Applies the minimum nominal budget at benefit 30, still subject to actual affordability.</summary>

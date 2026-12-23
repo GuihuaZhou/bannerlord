@@ -1,5 +1,6 @@
 // Royal political interest derives from the election power snapshot and native clan relationships.
 using System;
+using System.Linq;
 using ModifiedPolitics.ClanCooperation.Models;
 using ModifiedPolitics.SettlementAllocation.Domain;
 using TaleWorlds.CampaignSystem;
@@ -43,7 +44,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             if (double.IsNaN(targetEconomy) || double.IsInfinity(targetEconomy) || targetEconomy < 0 ||
                 double.IsNaN(capacityIndex) || double.IsInfinity(capacityIndex) || capacityIndex < -1 || capacityIndex > 1)
                 throw new ArgumentException("Invalid royal capacity input.");
-            return 0.5 * targetEconomy * capacityIndex;
+            return (capacityIndex > 0 ? 0.1 : 0.5) * targetEconomy * capacityIndex;
         }
 
         /// <summary>Compares ruler and recipient in the same hypothetical award and reads native ties to other nobles.</summary>
@@ -54,14 +55,19 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var inputs = power.GetInputs(candidate);
             double adultsPerFief = power.ProjectedAdultsPerFief(candidate);
             double capacityIndex = CapacityIndex(adultsPerFief);
-            double capacityAdjustment = CapacityAdjustment(power.TargetEconomy, capacityIndex);
             double current = power.Relative(candidate);
             double projected = power.Relative(candidate, candidate);
             double projectedRuler = power.Relative(ruler, candidate);
             if (candidate == ruler)
+            {
+                // A legal AI self-claim already priced land and adults at preparation.
+                // Reuse the same score even if influence has changed since the vote.
+                var claim = election.AiClaimEvaluations.Single(row => row.Clan == ruler);
                 return new RulerPoliticalInterest(current, projected, projectedRuler, 0, 0, 0, 0, 0, 0,
-                    capacityAdjustment, inputs.Adults, inputs.Holdings, adultsPerFief, capacityIndex, capacityAdjustment);
+                    claim.Willingness, inputs.Adults, inputs.Holdings, adultsPerFief, capacityIndex, 0);
+            }
 
+            double capacityAdjustment = CapacityAdjustment(power.TargetEconomy, capacityIndex);
             int relation = relationship(candidate, ruler);
             var leader = candidate.Leader;
             double loyalty = 0.75 * SignedRelation(relation) + 0.25 * LoyaltyTrait(

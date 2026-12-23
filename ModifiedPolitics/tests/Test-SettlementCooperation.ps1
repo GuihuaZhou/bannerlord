@@ -59,6 +59,7 @@ $relativeCapacity=$powerType.GetMethod('RelativeCapacity',$static)
 $capacityAdjustment=$powerType.GetMethod('CooperationCapacityAdjustment',$static)
 Assert-Near ($projectedAdults.Invoke($power,[object[]]@($clans[0]))) 1
 Assert-Near ($kingdomAdults.Invoke($power,@())) 2
+Assert-Near (Read-Property $power CurrentFiefsPerAdult) 0.25
 Assert-Near ($relativeCapacity.Invoke($null,[object[]]@([double]1,[double]2))) 0.5
 Assert-Near ($capacityAdjustment.Invoke($null,[object[]]@([double]0.5))) -10
 Assert-Near ($capacityAdjustment.Invoke($null,[object[]]@([double]2))) 20
@@ -95,8 +96,9 @@ foreach($bad in @(@(-1,30,1),@(100,-1,1),@(100,30,-1),@([double]::NaN,30,1),@(10
     Reject {$limit.Invoke($null,[object[]]@([double]$bad[0],[double]$bad[1],[double]$bad[2]))}
 }
 $competitive=$model.GetMethod('Competitiveness',$static)
-Assert-Near ($competitive.Invoke($null,[object[]]@(0,1,0))) 1
-Assert-Near ($competitive.Invoke($null,[object[]]@(2,2,8))) 0.25
+Assert-Near ($competitive.Invoke($null,[object[]]@(0,1,0,$false))) 1
+Assert-Near ($competitive.Invoke($null,[object[]]@(2,2,8,$false))) 0.25
+Assert-Near ($competitive.Invoke($null,[object[]]@(2,2,8,$true))) 0.5
 $pay=$model.GetMethod('PayableTier',$static)
 foreach($case in @(@(1,14,1,14),@(1,13.999,0,0),@(4,105,4,105),@(4,104,3,70),@(3,80,3,70))){
     $result=$pay.Invoke($null,[object[]]@([int]$case[0],[double]$case[1],[Func[int,int]]{param($w) @(0,14,42,70,105)[$w]}))
@@ -120,7 +122,7 @@ function Votes($items){$array=[Array]::CreateInstance($voteType,$items.Count);fo
 $voterCtor=(Get-DomainType CooperationVoter).GetConstructors($instance)[0]
 $threatCtor=(Get-DomainType CooperationThreat).GetConstructors($instance)[0]
 $script:inputs=0;$script:quotes=0;$script:threats=0
-$script:stock=1000.0;$script:selfValue=0.0
+$script:stock=1000.0;$script:claimWillingness=0.0
 $provider=[System.Management.Automation.LanguagePrimitives]::ConvertTo({
     param($clan)
     $script:inputs++
@@ -132,7 +134,7 @@ $provider=[System.Management.Automation.LanguagePrimitives]::ConvertTo({
     },$voterCtor.GetParameters()[6].ParameterType)
     $quote=[Func[int,int]]{param($w) $script:quotes++;@(0,20,60,100,150)[$w]}
     $capacity=[System.Management.Automation.LanguagePrimitives]::ConvertTo({param($candidate) 0.0},$voterCtor.GetParameters()[8].ParameterType)
-    $voterCtor.Invoke([object[]]@([double]$script:stock,0,0,0,0,0,$threatDelegate,$quote,$capacity,[double]$script:selfValue))
+    $voterCtor.Invoke([object[]]@([double]$script:stock,0,0,0,0,0,$threatDelegate,$quote,$capacity,[double]$script:claimWillingness))
 },$run.GetParameters()[3].ParameterType)
 $script:bounds=[Collections.Generic.List[int]]::new()
 $next=[Func[int,int]]{param($n) $script:bounds.Add($n);return $n-1}
@@ -158,17 +160,22 @@ foreach($round in (Read-Property $one Rounds)){
     Equal @((Read-Property $round Order)|ForEach-Object {$_.StringId}|Sort-Object -Unique).Count 2
 }
 # An applicant can abandon its own claim, yet remains in the immutable candidate set.
-$script:selfValue=0
+$script:claimWillingness=0
 $turn=Simulate @($a) @($a,$b) (Votes @((Vote $a $a 4 150),(Vote $b $b 4 150)))
 $final=(Read-Property $turn Votes)|Where-Object{[object]::ReferenceEquals((Read-Property $_ Voter),$a)}
 Equal (Read-Property $final Target) $b
 # Single candidate with high self benefit keeps its original self budget despite abundant influence.
-$script:selfValue=200
+$script:claimWillingness=200
+# Two votes against four: linear self utility is 98.8, ahead of switching to the leader.
+$contest=Simulate @($a) @($a,$b) (Votes @((Vote $a $a 2 60),(Vote $b $b 4 150)))
+$own=(Read-Property $contest Votes) | Where-Object { [object]::ReferenceEquals((Read-Property $_ Voter),$a) }
+Equal ([object]::ReferenceEquals((Read-Property $own Target),$a)) $true
+Assert-Near ([Math]::Round((Read-Property $own CooperationScore),3)) 98.8
 $self=Simulate @($a) @($a) (Votes @((Vote $a $a 1 20)))
 Equal (Read-Property (Read-Property $self Votes)[0] VoteWeight) 1
 Equal (Read-Property $self Reason) 'NoChanges'
 # With zero self benefit even a prior positive ballot must withdraw without hysteresis protection.
-$script:selfValue=0
+$script:claimWillingness=0
 $withdraw=Simulate @($a) @($a) (Votes @((Vote $a $a 4 150)))
 Equal (Read-Property (Read-Property $withdraw Votes)[0] VoteWeight) 0
 Equal (Read-Property (Read-Property $withdraw Votes)[0] Target) $null
@@ -213,7 +220,7 @@ foreach($boundary in @(@((280.0/(1.875-0.999)),0),@(320.0,1))){
 $largeCandidates=[TaleWorlds.CampaignSystem.Clan[]]@($a,$b)+@(foreach($i in 0..7){$clan=New-Clan;$clan.StringId="LClaim$i";$clan})
 $largeOrdinary=[TaleWorlds.CampaignSystem.Clan[]]@($largeCandidates[2..9])+@(foreach($i in 0..119){$clan=New-Clan;$clan.StringId="LVoter$i";$clan})
 $largeSeed=Votes @((Vote $a $a 4 150),(Vote $b $b 1 20);foreach($clan in $largeOrdinary){Vote $clan $null 0 0})
-$script:inputs=0;$script:quotes=0;$script:threats=0;$script:stock=1000;$script:selfValue=0
+$script:inputs=0;$script:quotes=0;$script:threats=0;$script:stock=1000;$script:claimWillingness=0
 $large=Simulate $largeOrdinary $largeCandidates $largeSeed
 Equal (Read-Property $large Votes).Count 130
 Equal $script:inputs 128;Equal $script:quotes 512;Equal $script:threats 1280

@@ -42,9 +42,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var power = voters.Length == 0 ? null : ClanPoliticalPowerSnapshot.Capture(voters, decision.Settlement,
                 economicValue, EvaluateEconomy);
             var evaluations = eligible.Where(clan => clan != player).ToDictionary(clan => clan,
-                clan => _applications.Evaluate(decision, clan,
-                    _claimValue.CalculateSettlementValueForClan(decision.Settlement, clan, economicValue, EvaluateEconomy),
-                    power.GetInputs(clan).Adults));
+                clan => _applications.Evaluate(decision, clan, power));
             var claimants = eligible.Where(clan => clan == player
                 ? playerClaim == PlayerClaimState.Claim
                 : evaluations[clan].ShouldApply).ToArray();
