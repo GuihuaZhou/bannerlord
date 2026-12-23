@@ -92,7 +92,7 @@ namespace ModifiedPolitics.ClanRelations.Patches
             _reported = true;
 
             if (success)
-                ModLogger.FileInfo(new TaleWorlds.Localization.TextObject("{=MP_RelationPatchReady}[Clan Relations] Election relation patch loaded; player-only gates removed: 2.").ToString());
+                MilitaryRelationPatchSupport.ReportInstallation(true, new TaleWorlds.Localization.TextObject("{=MP_RelationPatchReady}[Clan Relations] Election relation patch loaded; player-only gates removed: 2."));
             else
                 ModLogger.FileError(new TaleWorlds.Localization.TextObject("{=MP_RelationPatchRejected}[Clan Relations] Election relation patch rejected; reason=IL_PATTERN_MISMATCH; player clan reads={READS}; matched gates={MATCHES}; expected=2. Native instructions retained.")
                     .SetTextVariable("READS", playerReads).SetTextVariable("MATCHES", matches).ToString());

@@ -21,11 +21,11 @@ namespace ModifiedPolitics.SettlementEconomy.Models
             if (!TryRawWithdrawal(clan, village.Settlement, village.TradeTaxAccumulated, out _)) return 0;
             int native = base.CalculateVillageIncome(clan, village, false);
             if (native < 0)
-                _diagnostics.InvalidInput(clan, village.Settlement, "NegativeNativeVillageIncome", "income=" + native);
+                _diagnostics.InvalidInput(clan, village.Settlement, "NegativeNativeVillageIncome", native.ToString());
             float bonus = CulturalFiscalModel.GetLandTaxBonus(village.Settlement).Total;
             if (!FiscalMath.IsFinite(bonus) || bonus < 0f)
             {
-                _diagnostics.InvalidInput(clan, village.Settlement, "InvalidCulturalBonus", "bonus=" + bonus);
+                _diagnostics.InvalidInput(clan, village.Settlement, "InvalidCulturalBonus", bonus.ToString());
                 return 0;
             }
             return FiscalMath.CulturalIncome(Math.Max(0, native), bonus);
@@ -65,7 +65,7 @@ namespace ModifiedPolitics.SettlementEconomy.Models
                     return 0;
                 }
                 village.TradeTaxAccumulated -= raw;
-                _diagnostics.Withdrawal(clan, village.Settlement, "Village", before, village.TradeTaxAccumulated, gross, relief.Requested, net);
+                // _diagnostics.Withdrawal(clan, village.Settlement, "Village", before, village.TradeTaxAccumulated, gross, relief.Requested, net);
                 if (isPlayer)
                 {
                     try { dispatcher.OnPlayerEarnedGoldFromAsset(AssetIncomeType.Taxes, net); }
@@ -94,13 +94,13 @@ namespace ModifiedPolitics.SettlementEconomy.Models
             ExplainedNumber result = base.CalculateTownIncomeFromTariffs(clan, town, false);
             if (!FiscalExplainedNumber.IsValid(result))
             {
-                _diagnostics.InvalidInput(clan, settlement, "InvalidNativeTariff", "income=" + result.ResultNumber);
+                _diagnostics.InvalidInput(clan, settlement, "InvalidNativeTariff", result.ResultNumber.ToString());
                 return new ExplainedNumber(0f);
             }
             float bonus = CulturalFiscalModel.GetTariffBonus(town.Settlement).Total;
             if (!FiscalMath.IsFinite(bonus) || bonus < 0f)
             {
-                _diagnostics.InvalidInput(clan, settlement, "InvalidCulturalBonus", "bonus=" + bonus);
+                _diagnostics.InvalidInput(clan, settlement, "InvalidCulturalBonus", bonus.ToString());
                 return new ExplainedNumber(0f);
             }
             FiscalExplainedNumber.ApplyCulture(ref result, bonus, true);
@@ -118,7 +118,7 @@ namespace ModifiedPolitics.SettlementEconomy.Models
                 }
                 town.TradeTaxAccumulated -= raw;
                 int net = FiscalMath.Income(result.ResultNumber);
-                _diagnostics.Withdrawal(clan, settlement, "Tariff", before, town.TradeTaxAccumulated, net, 0, net);
+                // _diagnostics.Withdrawal(clan, settlement, "Tariff", before, town.TradeTaxAccumulated, net, 0, net);
                 if (isPlayer)
                 {
                     try { dispatcher.OnPlayerEarnedGoldFromAsset(AssetIncomeType.Taxes, net); }
@@ -139,20 +139,20 @@ namespace ModifiedPolitics.SettlementEconomy.Models
             float smoothing = RevenueSmoothenFraction();
             if (!FiscalMath.IsFinite(smoothing) || smoothing <= 0f)
             {
-                _diagnostics.InvalidInput(clan, settlement, "InvalidRevenueSmoothing", "smoothing=" + smoothing);
+                _diagnostics.InvalidInput(clan, settlement, "InvalidRevenueSmoothing", smoothing.ToString());
                 return false;
             }
             float value = (float)pool / smoothing;
             if (!FiscalMath.IsFinite(value) || (double)value < int.MinValue || (double)value > int.MaxValue)
             {
-                _diagnostics.InvalidInput(clan, settlement, "InvalidRawWithdrawal", "value=" + value);
+                _diagnostics.InvalidInput(clan, settlement, "InvalidRawWithdrawal", value.ToString());
                 return false;
             }
             raw = (int)value;
             long remaining = (long)pool - raw;
             if (remaining < int.MinValue || remaining > int.MaxValue)
             {
-                _diagnostics.InvalidInput(clan, settlement, "TaxPoolOverflow", "pool=" + pool + "; raw=" + raw);
+                _diagnostics.InvalidInput(clan, settlement, "TaxPoolOverflow", pool.ToString(), raw.ToString());
                 return false;
             }
             return true;

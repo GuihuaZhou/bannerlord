@@ -179,7 +179,7 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                 SettlementEconomyConfig config =
                     SettlementEconomyConfigManager.Instance.RequireActive();
                 _hearth.Add(settlement, config.GetInitialHearth(settlement));
-                if (rawLevel < 1 || rawLevel > 3)
+                if ((rawLevel < 1 || rawLevel > 3) && ShouldLog(settlement))
                 {
                     ModLogger.FileWarn(new TextObject(
                         "{=MP_PopulationCompatibleWall}[Population] {SETTLEMENT} reported wall level {ACTUAL}; compatibility processing used level {USED}.")
@@ -246,6 +246,7 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
         {
             try
             {
+                if (!ShouldLog(site)) return;
                 ModLogger.FileError(new TextObject(committed
                     ? "{=MP_HearthLogError}[Hearth Changes] Household losses at {SITE} were applied after {ACTION}, but logging failed. Reason: {ERROR}."
                     : "{=MP_HearthError}[Hearth Changes] Failed to apply household losses at {SITE} after {ACTION}. Reason: {ERROR}.")
@@ -300,32 +301,34 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                     hearthBefore + forecast.AppliedTotal);
                 _hearth[settlement] = hearthAfter;
                 _lastDailyTick[settlement] = day;
-                if (ShouldLog(settlement))
-                    ModLogger.FileDebug(new TextObject(
-                        "{=MP_PopulationDailySettlement}[Population] {SETTLEMENT} completed its population settlement. The population before settlement was {BEFORE}; natural capacity was {CAPACITY}. Natural growth, the food effect, and the prosperity effect were {NATURAL}, {FOOD}, and {PROSPERITY}, respectively. Their combined change was {RAW}; the boundary adjustment was {BOUNDARY}; and the applied change was {APPLIED}. The population after settlement was {AFTER}, supporting prosperity of {SUPPORTED}.")
-                        .SetTextVariable("SETTLEMENT", settlement.Name)
-                        .SetTextVariable("BEFORE", hearthBefore.ToString("F2"))
-                        .SetTextVariable("CAPACITY", forecast.Capacity.ToString("F2"))
-                        .SetTextVariable("NATURAL", forecast.Natural.ToString("F3"))
-                        .SetTextVariable("FOOD", forecast.Food.ToString("F3"))
-                        .SetTextVariable("PROSPERITY", forecast.Prosperity.ToString("F3"))
-                        .SetTextVariable("RAW", forecast.RawTotal.ToString("F3"))
-                        .SetTextVariable("BOUNDARY", forecast.CapacityAdjustment.ToString("F3"))
-                        .SetTextVariable("APPLIED", forecast.AppliedTotal.ToString("F3"))
-                        .SetTextVariable("AFTER", hearthAfter.ToString("F2"))
-                        .SetTextVariable("SUPPORTED", forecast.SupportProsperity.ToString("F2")).ToString());
+                // if (ShouldLog(settlement))
+                //     ModLogger.FileDebug(new TextObject(
+                //         "{=MP_PopulationDailySettlement}[Population] {SETTLEMENT} completed its population settlement. The population before settlement was {BEFORE}; natural capacity was {CAPACITY}. Natural growth, the food effect, and the prosperity effect were {NATURAL}, {FOOD}, and {PROSPERITY}, respectively. Their combined change was {RAW}; the boundary adjustment was {BOUNDARY}; and the applied change was {APPLIED}. The population after settlement was {AFTER}, supporting prosperity of {SUPPORTED}.")
+                //         .SetTextVariable("SETTLEMENT", settlement.Name)
+                //         .SetTextVariable("BEFORE", hearthBefore.ToString("F2"))
+                //         .SetTextVariable("CAPACITY", forecast.Capacity.ToString("F2"))
+                //         .SetTextVariable("NATURAL", forecast.Natural.ToString("F3"))
+                //         .SetTextVariable("FOOD", forecast.Food.ToString("F3"))
+                //         .SetTextVariable("PROSPERITY", forecast.Prosperity.ToString("F3"))
+                //         .SetTextVariable("RAW", forecast.RawTotal.ToString("F3"))
+                //         .SetTextVariable("BOUNDARY", forecast.CapacityAdjustment.ToString("F3"))
+                //         .SetTextVariable("APPLIED", forecast.AppliedTotal.ToString("F3"))
+                //         .SetTextVariable("AFTER", hearthAfter.ToString("F2"))
+                //         .SetTextVariable("SUPPORTED", forecast.SupportProsperity.ToString("F2")).ToString());
                 return true;
             }
             catch (Exception exception)
             {
                 _hearth[settlement] = hearthBefore;
                 _recovery[settlement] = true;
-                ModLogger.FileError(new TextObject(
-                    "{=MP_PopulationDailyFailure}[Population] Population settlement failed for {SETTLEMENT}. The population ledger was frozen at {HEARTH}. Reason code: {REASON}. Error: {ERROR}.")
-                    .SetTextVariable("SETTLEMENT", settlement.Name)
-                    .SetTextVariable("HEARTH", hearthBefore.ToString("F2"))
-                    .SetTextVariable("REASON", "DailyPopulationUpdateFailed")
-                    .SetTextVariable("ERROR", exception.Message).ToString());
+                if (ShouldLog(settlement))
+                {
+                    ModLogger.FileError(new TextObject(
+                        "{=MP_PopulationDailyFailure}[Population] Population settlement failed for {SETTLEMENT}. The population ledger was frozen at {HEARTH}. Error: {ERROR}.")
+                        .SetTextVariable("SETTLEMENT", settlement.Name)
+                        .SetTextVariable("HEARTH", hearthBefore.ToString("F2"))
+                        .SetTextVariable("ERROR", exception.Message).ToString());
+                }
                 return false;
             }
         }
@@ -461,14 +464,16 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             {
                 _hearth[settlement] = hearthBefore;
                 _transactions.Remove(operationId);
-                ModLogger.FileError(new TextObject(
-                    "{=MP_PopulationRecruitmentFailure}[Population] Professional recruitment at {SETTLEMENT} failed and was rolled back. The request covered {REQUESTED} recruits and attempted to consume {CONSUMED} population from the previous total of {BEFORE}. Reason code: {REASON}. Error: {ERROR}.")
-                    .SetTextVariable("SETTLEMENT", settlement.Name)
-                    .SetTextVariable("REQUESTED", count)
-                    .SetTextVariable("CONSUMED", consumed.ToString("F2"))
-                    .SetTextVariable("BEFORE", hearthBefore.ToString("F2"))
-                    .SetTextVariable("REASON", "ProfessionalTransactionFailed")
-                    .SetTextVariable("ERROR", exception.Message).ToString());
+                if (ShouldLog(settlement))
+                {
+                    ModLogger.FileError(new TextObject(
+                        "{=MP_PopulationRecruitmentFailure}[Population] Professional recruitment at {SETTLEMENT} failed and was rolled back. The request covered {REQUESTED} recruits and attempted to consume {CONSUMED} population from the previous total of {BEFORE}. Error: {ERROR}.")
+                        .SetTextVariable("SETTLEMENT", settlement.Name)
+                        .SetTextVariable("REQUESTED", count)
+                        .SetTextVariable("CONSUMED", consumed.ToString("F2"))
+                        .SetTextVariable("BEFORE", hearthBefore.ToString("F2"))
+                        .SetTextVariable("ERROR", exception.Message).ToString());
+                }
                 return ProfessionalResult(operationId,
                     PopulationTransactionStatus.Rejected, 0,
                     "ProfessionalTransactionFailed", hearthBefore,
@@ -631,13 +636,15 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             {
                 record.MarkRecoveryRequired();
                 _recovery[settlement] = true;
-                ModLogger.FileError(new TextObject(
-                    "{=MP_PopulationCompensationFailure}[Population] Compensation failed at {SETTLEMENT}, so its population ledger was frozen. The transaction attempted to restore {AMOUNT} population to the previous total of {BEFORE}. Reason code: {REASON}. Error: {ERROR}.")
-                    .SetTextVariable("SETTLEMENT", settlement.Name)
-                    .SetTextVariable("AMOUNT", Math.Abs(record.Amount).ToString("F2"))
-                    .SetTextVariable("BEFORE", before.ToString("F2"))
-                    .SetTextVariable("REASON", "CompensationFailed")
-                    .SetTextVariable("ERROR", exception.Message).ToString());
+                if (ShouldLog(settlement))
+                {
+                    ModLogger.FileError(new TextObject(
+                        "{=MP_PopulationCompensationFailure}[Population] Compensation failed at {SETTLEMENT}, so its population ledger was frozen. The transaction attempted to restore {AMOUNT} population to the previous total of {BEFORE}. Error: {ERROR}.")
+                        .SetTextVariable("SETTLEMENT", settlement.Name)
+                        .SetTextVariable("AMOUNT", Math.Abs(record.Amount).ToString("F2"))
+                        .SetTextVariable("BEFORE", before.ToString("F2"))
+                        .SetTextVariable("ERROR", exception.Message).ToString());
+                }
                 return ProfessionalResult(operationId,
                     PopulationTransactionStatus.RecoveryRequired,
                     0, exception.Message, before, before, 0f);
@@ -670,10 +677,13 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             if (settlement == null || amount <= 0f ||
                 string.IsNullOrWhiteSpace(operationId))
             {
-                ModLogger.FileError(new TextObject(
-                    "{=MP_PopulationInvalidTransaction}[Population] An invalid population transaction was requested for {SETTLEMENT}, with a population change of {AMOUNT}.")
-                    .SetTextVariable("SETTLEMENT", settlement?.Name?.ToString() ?? "missing")
-                    .SetTextVariable("AMOUNT", amount.ToString("F2")).ToString());
+                if (ShouldLog(settlement))
+                {
+                    ModLogger.FileError(new TextObject(
+                        "{=MP_PopulationInvalidTransaction}[Population] An invalid population transaction was requested for {SETTLEMENT}, with a population change of {AMOUNT}.")
+                        .SetTextVariable("SETTLEMENT", settlement?.Name?.ToString() ?? "missing")
+                        .SetTextVariable("AMOUNT", amount.ToString("F2")).ToString());
+                }
                 return Result(operationId,
                     PopulationTransactionStatus.Rejected,
                     amount, "InvalidRequest", 0f, 0f);
@@ -711,8 +721,10 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                     .SetTextVariable("SETTLEMENT", settlement?.Name?.ToString() ?? "missing")
                     .SetTextVariable("AMOUNT", amount.ToString("F2"))
                     .SetTextVariable("HEARTH", hearth.ToString("F2"))
-                    .SetTextVariable("STATUS", status.ToString())
-                    .SetTextVariable("REASON", reason).ToString());
+                    .SetTextVariable("STATUS", new TextObject(status == PopulationTransactionStatus.RecoveryRequired ? "{=MP_PopFrozen}processing is suspended" : "{=MP_PopRejected}request rejected"))
+                    .SetTextVariable("REASON", new TextObject(reason == "InsufficientHearth"
+                        ? "{=MP_PopInsufficient}insufficient population" : reason == "OperationNotFound"
+                        ? "{=MP_PopMissing}operation not found" : "{=MP_PopNeedsRecovery}population data needs recovery")).ToString());
             }
             return Result(operationId, status, amount, reason, hearth, hearth);
         }
@@ -729,7 +741,7 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             ModLogger.FileDebug(new TextObject(
                 "{=MP_PopulationTransactionCommitted}[Population] {SETTLEMENT} completed a {KIND} population transaction. The population changed by {AMOUNT}, from {BEFORE} to {AFTER}.")
                 .SetTextVariable("SETTLEMENT", settlement.Name)
-                .SetTextVariable("KIND", kind)
+                .SetTextVariable("KIND", new TextObject(kind == "Consume" ? "{=MP_PopUse}consumption" : "{=MP_PopReturn}restoration"))
                 .SetTextVariable("AMOUNT", amount.ToString("F2"))
                 .SetTextVariable("BEFORE", before.ToString("F2"))
                 .SetTextVariable("AFTER", after.ToString("F2")).ToString());
@@ -776,18 +788,8 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
         private void ResetDailyDiagnostics(Settlement settlement) =>
             _dailyDiagnostics.Remove(settlement);
 
-        private static bool ShouldLog(Settlement settlement)
-        {
-            return IsPlayerSide(settlement?.OwnerClan);
-        }
-
-        private static bool IsPlayerSide(Clan owner)
-        {
-            Clan playerClan = Clan.PlayerClan;
-            return owner != null && playerClan != null &&
-                (owner == playerClan ||
-                 owner.Kingdom != null && owner.Kingdom == playerClan.Kingdom);
-        }
+        private static bool ShouldLog(Settlement settlement) =>
+            ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter.ShouldLog(settlement?.OwnerClan);
 
         private void SetHearth(Settlement settlement, float value)
         {

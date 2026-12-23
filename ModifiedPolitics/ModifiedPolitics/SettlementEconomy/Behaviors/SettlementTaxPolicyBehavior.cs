@@ -9,6 +9,7 @@ using ModifiedPolitics.HeroOffices.Models;
 using ModifiedPolitics.SettlementEconomy.Config;
 using ModifiedPolitics.SettlementEconomy.Models;
 using ModifiedPolitics.Tool;
+using ModifiedPolitics.SettlementEconomy.Diagnostics;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -170,14 +171,14 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             _protection[settlement] = protection;
             if (!ClanFiscalStateModel.TryGetState(settlement.OwnerClan, out ClanFiscalState fiscal))
             {
-                LogDecisionDebug(settlement, "UnavailableFiscalState");
+                TaxPolicyDiagnostics.Unavailable(settlement, true);
                 return;
             }
 
             if (!(Campaign.Current.Models.SettlementLoyaltyModel is OfficeSettlementLoyaltyModel officeLoyalty) ||
                 !(Campaign.Current.Models.SettlementProsperityModel is SettlementEconomyProsperityModel economyProsperity))
             {
-                LogDecisionDebug(settlement, "CandidateModelUnavailable");
+                TaxPolicyDiagnostics.Unavailable(settlement, false);
                 return;
             }
 
@@ -212,19 +213,18 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                 NormalProsperityDailyChange = prosperityNormalResult.ResultNumber,
                 LowProsperityDailyChange = prosperityLowResult.ResultNumber,
                 VeryLowProsperityDailyChange = prosperityVeryLowResult.ResultNumber,
-                CivilReasonCode = loyaltyReason + "+" + prosperityReason
+                LoyaltyReason = loyaltyReason,
+                ProsperityReason = prosperityReason
             };
             SettlementTaxLevel current = GetLevel(settlement);
             SettlementTaxLevel target = SettlementTaxDecisionModel.ResolveTarget(fiscal, civil, danger);
             if (target == current)
             {
-                LogDecisionDebug(settlement, civil == CivilRecoveryNeed.None
-                    ? "AlreadyAtTarget" : "CivilRecoveryStillNeeded");
                 return;
             }
             if (target > current && protection)
             {
-                LogDecisionDebug(settlement, "RebellionProtection");
+                TaxPolicyDiagnostics.Retained(settlement, current, target, true);
                 return;
             }
 
@@ -237,51 +237,12 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
                 (Math.Abs((int)current - (int)target) - Math.Abs((int)next - (int)target));
             if (!danger && nextStepAdvantage < config.TaxSwitchThreshold)
             {
-                LogDecisionDebug(settlement, "SwitchThresholdNotMet");
+                TaxPolicyDiagnostics.Retained(settlement, current, target, false);
                 return;
             }
             if (next != current && TrySetLevel(settlement, next, false, out _))
-                ModLogger.FileInfo(string.Format(
-                    "[TaxPolicy] {0}, managed by {1}, changed its tax level from {15} to {17}; " +
-                    "the target level was {16}, and the reason was {18}. The clan held {2} gold and its " +
-                    "fiscal state was {3}. Loyalty was {4:F2}, with a normal-tax daily change of {5:F2}. " +
-                    "Prosperity was {6:F2}, while population supported {7:F2}. The daily prosperity changes " +
-                    "under normal, low, and very low taxation were {8:F2}, {9:F2}, and {10:F2}. " +
-                    "Civil recovery need was {11}, based on {12}. Rebellion danger was {13}, and tax-increase " +
-                    "protection was {14}.",
-                    settlement.Name, ClanName(settlement),
-                    Math.Max(0, settlement.OwnerClan.Leader.Gold), snapshot.FiscalState,
-                    snapshot.CurrentLoyalty, snapshot.NormalLoyaltyDailyChange,
-                    snapshot.CurrentProsperity, snapshot.SupportedProsperity,
-                    snapshot.NormalProsperityDailyChange, snapshot.LowProsperityDailyChange,
-                    snapshot.VeryLowProsperityDailyChange, snapshot.CivilNeed,
-                    snapshot.CivilReasonCode, snapshot.RebellionDanger, protection,
-                    current, target, next, ChangeReason(snapshot, target)));
+                TaxPolicyDiagnostics.Changed(settlement, current, next, target, snapshot, protection);
         }
-
-        /// <summary>
-        /// Categorizes a successful change for stable, reconstructable logs.
-        /// </summary>
-        private static string ChangeReason(TaxPolicyDecisionSnapshot snapshot, SettlementTaxLevel target)
-        {
-            if (snapshot.RebellionDanger) return "RebellionEmergency";
-            if (snapshot.FiscalState != ClanFiscalState.Normal && snapshot.CivilNeed != CivilRecoveryNeed.None)
-                return "ConflictCompromise";
-            if (snapshot.CivilNeed != CivilRecoveryNeed.None) return "CivilRecovery";
-            if (target == SettlementTaxLevel.Normal) return "ReturnToNormal";
-            return "FiscalNeed";
-        }
-
-        private static void LogDecisionDebug(Settlement settlement, string reason)
-        {
-            if (settlement?.OwnerClan?.Kingdom != Clan.PlayerClan?.Kingdom) return;
-            ModLogger.FileDebug(string.Format(
-                "[TaxPolicy] {0}, managed by {1}, retained its current tax level because {2}.",
-                settlement.Name, ClanName(settlement), reason));
-        }
-
-        private static string ClanName(Settlement settlement) =>
-            settlement?.OwnerClan?.Name?.ToString() ?? "missing";
 
         /// <summary>
         /// A new owner starts at Normal and receives fresh AI hysteresis state,

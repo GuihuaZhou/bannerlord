@@ -49,7 +49,7 @@ namespace ModifiedPolitics.ClanRelations.Diagnostics
                             FirstLeader = clans[i].Leader, SecondLeader = clans[j].Leader,
                             Before = CharacterRelationManager.GetHeroRelation(clans[i].Leader, clans[j].Leader)
                         });
-                ModLogger.Debug(state.Context("{=MP_RelationBegin}[Clan Relations] {KINGDOM}: settling decision {DECISION}; observing {PAIRS} clan pairs.")
+                ModLogger.FileDebug(state.Context("{=MP_RelationBegin}[Clan Relations] {KINGDOM}: settling decision {DECISION}; observing {PAIRS} clan pairs.")
                     .SetTextVariable("PAIRS", state._pairs.Count).ToString());
                 return state;
             }
@@ -90,9 +90,9 @@ namespace ModifiedPolitics.ClanRelations.Diagnostics
                     : "{=MP_RelationInterrupted}[Clan Relations] {KINGDOM}: decision {DECISION} interrupted; reason=NATIVE_SETTLEMENT_EXCEPTION; exception={ERROR}; partial result: {CHANGED} clan pairs changed; {OMITTED} omitted. Net changes: {DETAILS}";
                 string message = Context(template).SetTextVariable("CHANGED", changed)
                     .SetTextVariable("OMITTED", changed - details.Count)
-                    .SetTextVariable("DETAILS", details.Count == 0 ? new TextObject("{=MP_RelationNoChanges}None").ToString() : string.Join("; ", details))
+                    .SetTextVariable("DETAILS", details.Count == 0 ? new TextObject("{=MP_RelationNoChanges}None").ToString() : string.Join(new TextObject("{=MP_RelationSeparator}. ").ToString(), details))
                     .SetTextVariable("ERROR", failure?.GetType().Name ?? string.Empty).ToString();
-                if (failure == null) ModLogger.Info(message);
+                if (failure == null) ModLogger.FileInfo(message);
                 else ModLogger.Error(message);
             }
             catch (Exception exception)

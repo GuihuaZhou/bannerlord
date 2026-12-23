@@ -12,7 +12,7 @@
             text="当前战役的外交规则不允许提交这项提案。" />
       <string id="ModifiedDiplomacy_ExiledClanProtected" text="[流亡氏族] 氏族免于流亡到期清理。" />
     <string id="ModifiedDiplomacy_ExiledClanDeadlineRemoved" text="[流亡氏族] 已移除本体清理期限。" />
-    <string id="ModifiedDiplomacy_ExiledClanLoadSummary" text="[流亡氏族] 已扫描存档中的流亡氏族。" />
+    <string id="ModifiedDiplomacy_ExiledClanLoadSummary" text="[流亡氏族] 存档扫描完成，当前有{COUNT}家流亡氏族等待议和。" />
     <string id="ModifiedDiplomacy_ExiledClanEntered" text="[流亡氏族] 进入流亡。" />
     <string id="ModifiedDiplomacy_ExiledClanExited" text="[流亡氏族] 结束流亡。" />
     <string id="ModifiedDiplomacy_ExiledClanPeaceBlocked" text="[流亡氏族] 暂缓议和。" />

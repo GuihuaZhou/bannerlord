@@ -40,28 +40,31 @@ namespace ModifiedPolitics.SettlementDevelopment.Services
 
             if (dailyProject == null)
             {
-                ModLogger.Error(
-                    SettlementBuildingLogText.RecoveryFailed(
-                        town.Settlement?.Name ?? TextObject.GetEmpty()));
+                if (ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter.ShouldLog(town.Settlement?.OwnerClan))
+                    ModLogger.Error(
+                        SettlementBuildingLogText.RecoveryFailed(
+                            town.Settlement?.Name ?? TextObject.GetEmpty()));
                 return false;
             }
 
             BuildingHelper.ChangeDefaultBuilding(dailyProject, town);
             if (town.CurrentBuilding == null)
             {
-                ModLogger.Error(
-                    SettlementBuildingLogText.RecoveryStillNull(
-                        town.Settlement?.Name ?? TextObject.GetEmpty(),
-                        dailyProject.BuildingType.Name));
+                if (ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter.ShouldLog(town.Settlement?.OwnerClan))
+                    ModLogger.Error(
+                        SettlementBuildingLogText.RecoveryStillNull(
+                            town.Settlement?.Name ?? TextObject.GetEmpty(),
+                            dailyProject.BuildingType.Name));
                 return false;
             }
 
             if (logRecovery)
             {
-                ModLogger.Warn(
-                    SettlementBuildingLogText.Recovered(
-                        town.Settlement?.Name ?? TextObject.GetEmpty(),
-                        dailyProject.BuildingType.Name));
+                if (ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter.ShouldLog(town.Settlement?.OwnerClan))
+                    ModLogger.Warn(
+                        SettlementBuildingLogText.Recovered(
+                            town.Settlement?.Name ?? TextObject.GetEmpty(),
+                            dailyProject.BuildingType.Name));
             }
 
             return true;
@@ -97,7 +100,7 @@ namespace ModifiedPolitics.SettlementDevelopment.Services
                 }
             }
 
-            ModLogger.Info(
+            ModLogger.FileInfo(
                 SettlementBuildingLogText.ReconciliationSummary(
                     checkedCount,
                     repairedCount,
@@ -127,14 +130,15 @@ namespace ModifiedPolitics.SettlementDevelopment.Services
                 false);
             town.BoostBuildingProcess = amount;
 
-            ModLogger.Info(
-                SettlementBuildingLogText.BoostInvested(
-                    town.Settlement?.Name ?? TextObject.GetEmpty(),
-                    ownerClan.Name,
-                    amount,
-                    goldBefore,
-                    ownerClan.Gold,
-                    town.BoostBuildingProcess));
+            if (ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter.ShouldLog(town.Settlement?.OwnerClan))
+                ModLogger.FileInfo(
+                    SettlementBuildingLogText.BoostInvested(
+                        town.Settlement?.Name ?? TextObject.GetEmpty(),
+                        ownerClan.Name,
+                        amount,
+                        goldBefore,
+                        ownerClan.Gold,
+                        town.BoostBuildingProcess));
             return true;
         }
     }

@@ -34,9 +34,9 @@
     <string id="MP_GovernorManagePolicyDisabled" text="当前王国未启用王国范围的总督调配制度." />
     <string id="MP_GovernorManageTraveling" text="{GOVERNOR}正在前往{SETTLEMENT}上任, 暂时不能更改任命." />
     <string id="MP_GovernorManageUnavailable" text="当前无法进行总督任命." />
-    <string id="MP_OfficeAppointed" text="[官职系统] {KINGDOM}任命{HERO}担任{OFFICE}." />
-    <string id="MP_OfficeDismissed" text="[官职系统] {KINGDOM}已解除{HERO}的{OFFICE}职务." />
-    <string id="MP_OfficeInvalidated" text="[官职系统] {HERO}在{KINGDOM}担任的{OFFICE}已自动失效." />
+    <string id="MP_OfficeAppointed" text="[官职系统] {KINGDOM}任命{HERO}担任{OFFICE}。" />
+    <string id="MP_OfficeDismissed" text="[官职系统] {KINGDOM}已解除{HERO}的{OFFICE}职务。" />
+    <string id="MP_OfficeInvalidated" text="[官职系统] {HERO}在{KINGDOM}担任的{OFFICE}已自动失效。" />
     <string id="MP_TaxOfficerEffect" text="税务长官" />
     <string id="MP_AgricultureOfficerEffect" text="农业长官" />
     <string id="MP_VillageNaturalDecay" text="自然衰减" />
@@ -59,14 +59,12 @@
     <string id="MP_MarshalRemoveOption" text="解除大元帅职务" />
     <string id="MP_OfficeVacant" text="空缺" />
     <string id="MP_OfficeUnknownHero" text="未知 Hero" />
-    <string id="MP_OfficeLocalHolder" text="{HERO} ({SETTLEMENT})" />
-    <string id="MP_OfficeDailySummary" text="[官职系统] {KINGDOM}：{OFFICE} {USED}/{LIMIT}；任职：{HOLDERS}。" />
+    <string id="MP_OfficeLocalHolder" text="{HERO}负责{SETTLEMENT}" />
+    <string id="MP_OfficeDailySummary" text="[官职系统] {KINGDOM}设有{LIMIT}个{OFFICE}职位，目前有{USED}人任职。{HOLDERS}。" />
     <string id="MP_MarshalDismissDecisionStarted" text="[官职系统] {KINGDOM}已发起解除大元帅{HERO}职务的王国决议." />
     <string id="MP_MarshalAppointmentDecisionStarted" text="[官职系统] {KINGDOM}已发起大元帅任命决议; 统治者提名: {HERO}." />
     <string id="MP_MarshalCandidateScores" text="[官职系统] {KINGDOM}大元帅任命评分：{SCORES}。" />
     <string id="MP_MarshalSystemCandidates" text="系统生成候选人" />
-    <string id="ModifiedPolitics_PartyLogNameWithKingdom" text="{KINGDOM_NAME}{CLAN_NAME}的{PARTY_NAME}" />
-    <string id="ModifiedPolitics_PartyLogNameWithoutKingdom" text="{CLAN_NAME}的{PARTY_NAME}" />
     <string id="ModifiedPolitics_SubjectTypeVassal" text="附庸国" />
     <string id="ModifiedPolitics_SubjectTypePuppet" text="傀儡国" />
     <string id="ModifiedPolitics_SubjectEstablished" text="[王国外交] {SUBJECT}成为{OVERLORD}的{SUBJECT_TYPE}." />
@@ -509,12 +507,12 @@
     <string id="MP_GovernorNoticeMoved" text="你的家族成员{HERO}已从{OLD_SETTLEMENT}调任至{NEW_SETTLEMENT}。" />
     <string id="MP_GovernorManualChangeFailed" text="无法执行总督变更：该操作会使地方官职失效，或当前战役状态已经变化。" />
     <string id="MP_FeudalTaxRelief" text="封邑减免" />
-    <string id="MP_BuildingDecision" text="[建设] {SETTLEMENT}决定修建{BUILDING}." />
-    <string id="MP_BuildingRecoveryFailed" text="[建设] {SETTLEMENT}没有排队中的建筑或可用的日常项目, 恢复失败." />
-    <string id="MP_BuildingRecoveryStillNull" text="[建设] {SETTLEMENT}已选择日常项目{PROJECT}, 但当前建设项目仍然缺失." />
-    <string id="MP_BuildingRecovered" text="[建设] {SETTLEMENT}的当前建设项目缺失, 已恢复为日常项目{PROJECT}." />
-    <string id="MP_BuildingBoostInvested" text="[建设] {CLAN}向{SETTLEMENT}投入{AMOUNT}第纳尔加速建设, 家族金库由{GOLD_BEFORE}变为{GOLD_AFTER}, 当前建设储备为{RESERVE}." />
-    <string id="MP_BuildingReconciliationSummary" text="[建设] 启动恢复共检查{CHECKED}座定居点, 修复{REPAIRED}座, 失败{FAILED}座." />
+    <string id="MP_BuildingDecision" text="[建设] {SETTLEMENT}决定修建{BUILDING}。" />
+    <string id="MP_BuildingRecoveryFailed" text="[建设] {SETTLEMENT}没有待建建筑或可用的日常项目，无法恢复建设。" />
+    <string id="MP_BuildingRecoveryStillNull" text="[建设] {SETTLEMENT}已选择日常项目{PROJECT}，但当前建设项目仍为空。" />
+    <string id="MP_BuildingRecovered" text="[建设] {SETTLEMENT}缺少当前建设项目，已恢复为日常项目{PROJECT}。" />
+    <string id="MP_BuildingBoostInvested" text="[建设] {CLAN}向{SETTLEMENT}投入{AMOUNT}第纳尔加速建设，氏族资金由{GOLD_BEFORE}变为{GOLD_AFTER}第纳尔，当前建设储备为{RESERVE}第纳尔。" />
+    <string id="MP_BuildingReconciliationSummary" text="[建设] 启动时共检查{CHECKED}座定居点，成功修复{REPAIRED}座，修复失败{FAILED}座。" />
     <string id="MP_PopulationSupportShortfall" text="人口不足" />
     <string id="MP_NaturalPopulationGrowth" text="自然增长" />
     <string id="MP_PopulationHearth" text="户数" />
@@ -547,31 +545,31 @@
     <string id="MP_TaxPolicyTownManagementHint" text="请在定居点管理界面调整" />
     <string id="MP_GovernorCultureNeutral" text="包容治理" />
     <!-- Election relation diagnostics. -->
-    <string id="MP_RelationPatchReady" text="[氏族关系] 王国决议关系补丁已加载；已解除玩家氏族限制：2处。" />
+    <string id="MP_RelationPatchReady" text="[氏族关系] 王国决议关系补丁加载成功，已解除两处仅限玩家氏族的限制。参与投票的氏族都会按投票立场结算关系变化。" />
     <string id="MP_MarshalThresholdMismatch" text="元帅投票意愿判定未匹配，将使用投票费用判定支持力度。" />
-    <string id="MP_RelationPatchRejected" text="[氏族关系] 王国决议关系补丁未应用；原因码=IL_PATTERN_MISMATCH；玩家氏族读取数={READS}；匹配限制数={MATCHES}；预期=2。已保留本体指令。" />
-    <string id="MP_RelationBegin" text="[氏族关系] {KINGDOM}：开始结算决议“{DECISION}”；观察{PAIRS}对氏族关系。" />
-    <string id="MP_RelationPair" text="{FIRST}（{FIRST_HERO}）／{SECOND}（{SECOND_HERO}）：{BEFORE} → {AFTER}" />
-    <string id="MP_RelationFinished" text="[氏族关系] {KINGDOM}：决议“{DECISION}”结算完成；{CHANGED}对氏族关系发生变化，省略{OMITTED}对。净变化：{DETAILS}" />
-    <string id="MP_RelationInterrupted" text="[氏族关系] {KINGDOM}：决议“{DECISION}”结算中断；原因码=NATIVE_SETTLEMENT_EXCEPTION；异常类型={ERROR}；部分结果：{CHANGED}对氏族关系发生变化，省略{OMITTED}对。净变化：{DETAILS}" />
-    <string id="MP_RelationNoChanges" text="无" />
-    <string id="MP_RelationDiagnosticFailed" text="[氏族关系] {KINGDOM}：决议关系诊断失败；原因码=DIAGNOSTIC_EXCEPTION；异常类型={ERROR}。本体执行逻辑未改变。" />
+    <string id="MP_RelationPatchRejected" text="[氏族关系] 王国决议关系补丁未生效。发现{READS}处玩家氏族读取，预计匹配两处限制，实际匹配{MATCHES}处。已保留原版结算逻辑。" />
+    <string id="MP_RelationBegin" text="[氏族关系] {KINGDOM}开始结算{DECISION}决议，本次跟踪{PAIRS}对氏族关系。" />
+    <string id="MP_RelationPair" text="{FIRST}的{FIRST_HERO}与{SECOND}的{SECOND_HERO}之间的关系由{BEFORE}变为{AFTER}" />
+    <string id="MP_RelationFinished" text="[氏族关系] {KINGDOM}已完成{DECISION}决议的关系结算。共有{CHANGED}对氏族关系发生变化，省略{OMITTED}对。{DETAILS}。" />
+    <string id="MP_RelationInterrupted" text="[氏族关系] {KINGDOM}在结算{DECISION}决议时发生{ERROR}异常。中断前有{CHANGED}对氏族关系发生变化，省略{OMITTED}对。{DETAILS}。" />
+    <string id="MP_RelationNoChanges" text="没有可列出的关系变化" />
+    <string id="MP_RelationDiagnosticFailed" text="[氏族关系] {KINGDOM}记录决议关系变化时发生{ERROR}异常，原版结算流程未受影响。" />
     <!-- Military relation patch installation results. -->
-    <string id="MP_MilitaryRelationReady" text="[氏族关系] {FEATURE}：关系补丁已加载，保留本体公式及事件执行顺序。" />
-    <string id="MP_MilitaryRelationRejected" text="[氏族关系] {FEATURE}：关系补丁未应用；原因码=IL_PATTERN_MISMATCH；已保留本体指令。" />
+    <string id="MP_MilitaryRelationReady" text="[氏族关系] {FEATURE}关系补丁加载成功。各氏族均按原版公式和事件顺序结算关系变化。" />
+    <string id="MP_MilitaryRelationRejected" text="[氏族关系] {FEATURE}关系补丁未生效。游戏代码与预期不符，已保留原版逻辑。" />
     <string id="MP_MilitaryRelationSiege" text="发起围攻" />
     <string id="MP_MilitaryRelationRaid" text="劫掠村庄" />
     <string id="MP_MilitaryRelationCapture" text="攻占定居点" />
     <string id="MP_MilitaryRelationAftermath" text="战后处置" />
     <!-- Military relation event diagnostics. -->
-    <string id="MP_MilitaryRelationMercy" text="战后处置：饶恕" />
-    <string id="MP_MilitaryRelationPillage" text="战后处置：洗劫" />
-    <string id="MP_MilitaryRelationDevastate" text="战后处置：毁灭" />
-    <string id="MP_MilitaryRelationPair" text="{FIRST_CLAN}（{FIRST}）／{SECOND_CLAN}（{SECOND}）：{BEFORE} → {AFTER}" />
-    <string id="MP_MilitaryRelationSettled" text="[氏族关系] {KINGDOM}：{SETTLEMENT}的{EVENT}结算完成；{CHANGED}对关系发生变化，省略{OMITTED}对。净变化：{DETAILS}" />
-    <string id="MP_MilitaryRelationInterrupted" text="[氏族关系] {KINGDOM}：{SETTLEMENT}的{EVENT}结算中断；原因码=NATIVE_SETTLEMENT_EXCEPTION；异常类型={ERROR}；部分结果：{CHANGED}对关系发生变化，省略{OMITTED}对。净变化：{DETAILS}" />
+    <string id="MP_MilitaryRelationMercy" text="战后饶恕" />
+    <string id="MP_MilitaryRelationPillage" text="战后洗劫" />
+    <string id="MP_MilitaryRelationDevastate" text="战后毁灭" />
+    <string id="MP_MilitaryRelationPair" text="{FIRST_CLAN}的{FIRST}与{SECOND_CLAN}的{SECOND}之间的关系由{BEFORE}变为{AFTER}" />
+    <string id="MP_MilitaryRelationSettled" text="[氏族关系] {KINGDOM}已完成{SETTLEMENT}的{EVENT}关系结算。共有{CHANGED}对关系发生变化，省略{OMITTED}对。{DETAILS}。" />
+    <string id="MP_MilitaryRelationInterrupted" text="[氏族关系] {KINGDOM}在结算{SETTLEMENT}的{EVENT}关系时发生{ERROR}异常。中断前有{CHANGED}对关系发生变化，省略{OMITTED}对。{DETAILS}。" />
     <string id="MP_MilitaryRelationNoClan" text="无氏族" />
-    <string id="MP_MilitaryRelationDiagnosticFailed" text="[氏族关系] {KINGDOM}：{SETTLEMENT}的{EVENT}关系诊断失败；原因码=DIAGNOSTIC_EXCEPTION；异常类型={ERROR}。本体执行逻辑未改变。" />
+    <string id="MP_MilitaryRelationDiagnosticFailed" text="[氏族关系] {KINGDOM}记录{SETTLEMENT}的{EVENT}关系变化时发生{ERROR}异常，原版结算流程未受影响。" />
     <string id="MP_AllocationQueued" text="[封地分配] {KINGDOM}的{SETTLEMENT}已进入接管队列。" />
     <string id="MP_AllocationCancelled" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配已取消。原因={REASON}" />
       <string id="MP_ClaimTitle" text="封地申请" />
@@ -673,8 +671,8 @@
     <string id="MP_RulingLowInfluenceFallback" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：君主={RULER}，议会受封者={RECIPIENT}，库存={STOCK}，全额选项=0，普通标价={ORDINARY}，裁决标价={LISTED}，普通实付={ORDINARY_PAID}，裁决实付={PAID}，普通减免={ORDINARY_RELIEF}，裁决减免={RELIEF}，玩家确认={PLAYER}，原因=NoAffordableCouncilRuling。" />
       <string id="MP_ElectionKingOverrideBlocked" text="此决议不允许推翻议会结果。" />
     <string id="MP_ElectionRulingReference" text="议会基准 {BASELINE}；推翻增量 {INCREMENT}（已计入费用）。" />
-      <string id="MP_ElectionUiCompositionReady" text="[决议界面] DOM预检通过：本体={CurrentDecision}，容器=ModifiedPoliticsNativeElectionBranch，自定义={SettlementElection}，本体面板数=1。运行时绑定尚未验证。" />
-    <string id="MP_ElectionUiVisibilityChanged" text="[决议界面] 王国={KINGDOM}，模式={MODE}，原模式={PREVIOUS}，本体VM={VM}，本体激活={ACTIVE}，选项数={OPTIONS}，自定义打开={OPEN}，自定义询问={ASKING}，自定义结果={RESULT}，遮罩={OVERLAY}，本体可见={NATIVE}，导航激活={NAVIGATION}" />
+      <string id="MP_ElectionUiCompositionReady" text="[决议界面] 界面结构检查通过，已找到一个原版决议面板和自定义容器。运行时数据绑定尚待验证。" />
+    <string id="MP_ElectionUiVisibilityChanged" text="[决议界面] {KINGDOM}的决议界面当前为{MODE}，此前为{PREVIOUS}。原版面板{NATIVE}，选项数量为{OPTIONS}。询问窗口{ASKING}，结果窗口{RESULT}，遮罩{OVERLAY}，导航{NAVIGATION}。" />
     <string id="MP_ElectionCampRelationEstimate" text="按最终阵营估算普通投票关系；君主裁决及授封奖励另计。" />
     <string id="MP_CooperationFinished" text="[封地合作] {KINGDOM} / {SETTLEMENT}：算法=MultiRoundCooperationV1，轮数={ROUNDS}，终止原因={REASON}，正票={POSITIVE}，弃权={ABSTAIN}，固定玩家票={PLAYER}，等待确认={WAITING}。 候选顺序={CANDIDATES}。" />
     <string id="MP_RulerRelationCost" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：议会基准={COUNCIL}，候选={CANDIDATE}，关系机会成本={RELATION_COST}，影响力主观成本={INFLUENCE_COST}，净收益={NET}。" />
@@ -684,17 +682,13 @@
     <string id="MP_RulerRelationDetail" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：君主={RULER}，对方={OTHER}，候选={CANDIDATE}，评估期关系={BEFORE}，普通={ORDINARY}，裁决={ROYAL}，授封={GRANT}，基准有效变化={BASELINE}，候选有效变化={EFFECTIVE}，实力权重={WEIGHT}，加权关系损失={LOSS}。" />
     <string id="MP_CooperationRound" text="[封地合作] {KINGDOM} / {SETTLEMENT}：轮次={ROUND}，顺序={ORDER}，起始计票={BEFORE}，结束计票={AFTER}，策略变化={CHANGES}。" />
     <string id="MP_InfluenceNaturalDecay" text="影响力自然衰减" />
-    <string id="MP_InfluenceConfigLoaded" text="[影响力] 文化衰减配置已加载：数量={COUNT}，参数={POLICIES}。" />
-    <string id="MP_InfluenceConfigFailed" text="[影响力] 文化衰减配置加载失败；保留原生收入。错误={ERROR}" />
-    <string id="MP_InfluenceUnsupportedModel" text="[影响力] 当前家族政治模型覆盖了支持的收入入口，衰减接入需要验证。模型={MODEL}" />
-    <string id="MP_InfluenceEvaluationSkipped" text="[影响力] {KINGDOM} / {CLAN}：未应用衰减项，原因={REASON}。" />
-    <string id="MP_InfluenceDecayBandChanged" text="[影响力] {KINGDOM} / {CLAN}：文化={CULTURE}，身份={ROLE}，影响力={INFLUENCE}，阈值={THRESHOLD}，系数={COEFFICIENT}，预计每日衰减={DECAY}，区间={OLD_BAND}->{NEW_BAND}，原因={REASON}。" />
-    <string id="MP_InfluenceRuler" text="统治家族" />
-    <string id="MP_InfluenceOrdinary" text="成员家族" />
-    <string id="MP_InfluenceBandNone" text="无衰减" />
-    <string id="MP_InfluenceBandMild" text="轻度" />
-    <string id="MP_InfluenceBandElevated" text="中度" />
-    <string id="MP_InfluenceBandSevere" text="重度" />
+    <string id="MP_InfluenceConfigLoaded" text="[影响力] 已加载{COUNT}种文化的影响力衰减配置。" />
+    <string id="MP_InfluenceConfigFailed" text="[影响力] 衰减配置加载失败，保留原版收入。错误信息为{ERROR}。" />
+    <string id="MP_InfluenceUnsupportedModel" text="[影响力] 当前政治模型重写了影响力收入计算方法，尚未确认每日衰减是否生效。当前模型为{MODEL}。" />
+    <string id="MP_InfluenceEvaluationSkipped" text="[影响力] {KINGDOM}的{CLAN}未应用影响力衰减，原因是{REASON}。" />
+    <string id="MP_InfluenceDecayBandChanged" text="[影响力] {KINGDOM}的{ROLE}{CLAN}当前拥有{INFLUENCE}点影响力。{CHANGE}当前衰减阈值为{THRESHOLD}点，衰减系数为{COEFFICIENT}。{RESULT}" />
+    <string id="MP_InfluenceRuler" text="统治氏族" />
+    <string id="MP_InfluenceOrdinary" text="成员氏族" />
     <string id="MP_ClanDevelopment_SystemProblem" text="[氏族分家] 检查存档或游戏兼容性时发现异常。详情为 {REASON}。" />
     <string id="MP_ClanDevelopment_InputSkipped" text="[氏族分家] {CLAN} 缺少本次结算所需的数据，已跳过。原因是 {REASON}。" />
     <string id="MP_ClanDevelopment_TendencyStarted" text="[氏族分家] {CLAN} 开始产生分家倾向。家族有{ADULTS}名成年人、{MINORS}名未成年人和{FIEFS}座城镇或城堡。本周倾向从{OLD}变为{NEW}，变化量为{DELTA}。" />
@@ -755,46 +749,46 @@
     <string id="MP_ClanDevelopment_TendencyCleared" text="[氏族分家] {CLAN} 分家倾向已降至零。家族有{ADULTS}名成年人、{MINORS}名未成年人和{FIEFS}座城镇或城堡。本周倾向从{OLD}变为{NEW}，变化量为{DELTA}。" />
     <string id="MP_PopulationCompatibleWall" text="[人口] {SETTLEMENT}报告的城墙等级为{ACTUAL}；兼容处理采用等级{USED}。" />
     <string id="MP_PopulationDailySettlement" text="[人口] {SETTLEMENT}完成人口结算。结算前人口为{BEFORE}，自然容量为{CAPACITY}。自然增长、食物影响和繁荣度影响依次为{NATURAL}、{FOOD}和{PROSPERITY}，合计变化为{RAW}；边界修正为{BOUNDARY}，实际变化为{APPLIED}。结算后人口为{AFTER}，可支撑繁荣度为{SUPPORTED}。" />
-    <string id="MP_PopulationDailyFailure" text="[人口] {SETTLEMENT}的人口结算失败。人口账目已冻结在{HEARTH}。原因代码：{REASON}。错误：{ERROR}。" />
-    <string id="MP_PopulationRecruitmentFailure" text="[人口] {SETTLEMENT}的职业兵招募失败，相关变更已回滚。本次请求招募{REQUESTED}人，并尝试从原有人口{BEFORE}中消耗{CONSUMED}。原因代码：{REASON}。错误：{ERROR}。" />
-    <string id="MP_PopulationCompensationFailure" text="[人口] {SETTLEMENT}的人口补偿失败，人口账目已冻结。本次事务尝试向原有人口{BEFORE}返还{AMOUNT}。原因代码：{REASON}。错误：{ERROR}。" />
-    <string id="MP_PopulationInvalidTransaction" text="[人口] 收到针对{SETTLEMENT}的无效人口事务请求，请求变更人口{AMOUNT}。" />
-    <string id="MP_PopulationTransactionRejected" text="[人口] {SETTLEMENT}的人口事务被拒绝。本次请求从当前人口{HEARTH}中变更{AMOUNT}。结果状态为{STATUS}；原因代码：{REASON}。" />
-    <string id="MP_PopulationTransactionCommitted" text="[人口] {SETTLEMENT}完成{KIND}类人口事务。人口变更{AMOUNT}，由{BEFORE}变为{AFTER}。" />
-      <string id="MP_Weariness_State" text="[战争倾向] {KINGDOM}：{MESSAGE}" />
+    <string id="MP_PopulationDailyFailure" text="[人口] {SETTLEMENT}的人口结算失败，已将人口恢复至结算前的{HEARTH}，并暂停后续结算。错误信息为{ERROR}。" />
+    <string id="MP_PopulationRecruitmentFailure" text="[人口] {SETTLEMENT}招募{REQUESTED}名职业兵失败。原计划消耗{CONSUMED}人口，现已将人口恢复至{BEFORE}。错误信息为{ERROR}。" />
+    <string id="MP_PopulationCompensationFailure" text="[人口] {SETTLEMENT}返还{AMOUNT}人口失败，已暂停人口结算。操作前人口为{BEFORE}。错误信息为{ERROR}。" />
+    <string id="MP_PopulationInvalidTransaction" text="[人口] {SETTLEMENT}的人口变更请求无效，请检查操作编号和请求数量。本次请求变更{AMOUNT}人口。" />
+    <string id="MP_PopulationTransactionRejected" text="[人口] {SETTLEMENT}因{REASON}无法变更{AMOUNT}人口，{STATUS}。当前人口为{HEARTH}。" />
+    <string id="MP_PopulationTransactionCommitted" text="[人口] {SETTLEMENT}已{KIND}{AMOUNT}人口，人口由{BEFORE}变为{AFTER}。" />
+      <string id="MP_Weariness_State" text="[战争倾向] {KINGDOM}{MESSAGE}" />
     <string id="MP_Weariness_Migrated" text="已根据最长有效战争或跟踪时长重建参战日期。" />
-    <string id="MP_Weariness_Ready" text="战役参战状态初始化完成。" />
-    <string id="MP_Weariness_Missing" text="参战日期缺失，暂按零天计算持续时间。" />
-    <string id="MP_Weariness_Ended" text="全部正式战争结束，已清除参战日期。" />
+    <string id="MP_Weariness_Ready" text="已完成参战状态初始化。" />
+    <string id="MP_Weariness_Missing" text="缺少参战日期，暂按参战零天计算。" />
+    <string id="MP_Weariness_Ended" text="已结束全部正式战争，参战日期已清除。" />
     <string id="MP_Weariness_Started" text="已进入正式战争，参战日期已记录。" />
-    <string id="MP_Weariness_War" text="[战争倾向] {KINGDOM}，{CLAN}：连续参战 {DAYS} 天；敌对王国 {ENEMIES} 个；基础速率 {BASE}；时间系数 {TIME}；敌国系数 {COUNT}；综合倍率 {MULT}；实际回归速率 {RATE}；变化前 {BEFORE}；实际变化 {CHANGE}；变化后 {AFTER}。" />
-    <string id="MP_Weariness_Peace" text="[战争倾向] {KINGDOM}，{CLAN}：和平持续 {PEACE} 天；人格基准 {BASELINE}；恢复速率 {RATE}；变化前 {BEFORE}；实际变化 {CHANGE}；变化后 {AFTER}。" />
-    <string id="MP_WarVote_DeclareWar_Abstain" text="[战争倾向] {CLAN}在针对{TARGET}的宣战评估中弃权。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}，综合倾向为 {COMBINED}；本体战争与非战争评分分别为 {WAR_NATIVE} 和 {PEACE_NATIVE}。{REASON}" />
-    <string id="MP_WarVote_DeclareWar_War" text="[战争倾向] {CLAN}在针对{TARGET}的宣战评估中支持宣战，力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}，综合倾向为 {COMBINED}；本体战争与非战争评分分别为 {WAR_NATIVE} 和 {PEACE_NATIVE}。" />
-    <string id="MP_WarVote_DeclareWar_Peace" text="[战争倾向] {CLAN}在针对{TARGET}的宣战评估中反对宣战，力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}，综合倾向为 {COMBINED}；本体战争与非战争评分分别为 {WAR_NATIVE} 和 {PEACE_NATIVE}。" />
-    <string id="MP_WarVote_MakePeace_Abstain" text="[战争倾向] {CLAN}在针对{TARGET}的和谈评估中弃权。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}，综合倾向为 {COMBINED}；本体战争与非战争评分分别为 {WAR_NATIVE} 和 {PEACE_NATIVE}。{REASON}" />
-    <string id="MP_WarVote_MakePeace_War" text="[战争倾向] {CLAN}在针对{TARGET}的和谈评估中支持继续战争，力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}，综合倾向为 {COMBINED}；本体战争与非战争评分分别为 {WAR_NATIVE} 和 {PEACE_NATIVE}。" />
-    <string id="MP_WarVote_MakePeace_Peace" text="[战争倾向] {CLAN}在针对{TARGET}的和谈评估中支持和谈，力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}，综合倾向为 {COMBINED}；本体战争与非战争评分分别为 {WAR_NATIVE} 和 {PEACE_NATIVE}。" />
-    <string id="MP_WarVote_AcceptCallToWar_Abstain" text="[战争倾向] {CLAN}在针对{TARGET}的参战评估中弃权。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}，综合倾向为 {COMBINED}；本体战争与非战争评分分别为 {WAR_NATIVE} 和 {PEACE_NATIVE}。{REASON}" />
-    <string id="MP_WarVote_AcceptCallToWar_War" text="[战争倾向] {CLAN}在针对{TARGET}的参战评估中支持参战，力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}，综合倾向为 {COMBINED}；本体战争与非战争评分分别为 {WAR_NATIVE} 和 {PEACE_NATIVE}。" />
-    <string id="MP_WarVote_AcceptCallToWar_Peace" text="[战争倾向] {CLAN}在针对{TARGET}的参战评估中反对参战，力度为 {STRENGTH}。战争倾向为 {DISPOSITION}，本体加成为 {CONTRIBUTION}，综合倾向为 {COMBINED}；本体战争与非战争评分分别为 {WAR_NATIVE} 和 {PEACE_NATIVE}。" />
-    <string id="MP_WarVote_ChoiceContinue" text="支持继续战争" />
-    <string id="MP_WarVote_ChoiceJoin" text="支持参战" />
-    <string id="MP_WarVote_ChoiceNoWar" text="反对宣战" />
-    <string id="MP_WarVote_ChoicePeace" text="支持和谈" />
-    <string id="MP_WarVote_ChoiceReject" text="反对参战" />
-    <string id="MP_WarVote_ChoiceWar" text="支持宣战" />
+    <string id="MP_Weariness_War" text="[战争倾向] {KINGDOM}已连续参战{DAYS}天，当前与{ENEMIES}个王国交战。{CLAN}的战争倾向由{BEFORE}变为{AFTER}，实际变化为{CHANGE}。基础回归速率为{BASE}，时间系数为{TIME}，敌国数量系数为{COUNT}，综合倍率为{MULT}，实际回归速率为{RATE}。" />
+    <string id="MP_Weariness_Peace" text="[战争倾向] {KINGDOM}已持续和平{PEACE}天。{CLAN}的战争倾向由{BEFORE}变为{AFTER}，实际变化为{CHANGE}。人格基准为{BASELINE}，恢复速率为{RATE}。" />
+    <string id="MP_WarVote_DeclareWar_Abstain" text="[战争倾向] {KINGDOM}的{CLAN}在评估是否向{TARGET}宣战时选择弃权。{REASON}当前战争倾向为{DISPOSITION}，原版评分带来的修正为{CONTRIBUTION}，综合倾向为{COMBINED}。原版战争评分为{WAR_NATIVE}，非战争评分为{PEACE_NATIVE}。" />
+    <string id="MP_WarVote_DeclareWar_War" text="[战争倾向] {KINGDOM}的{CLAN}在评估是否向{TARGET}宣战时支持宣战，支持力度为{STRENGTH}。当前战争倾向为{DISPOSITION}，原版评分带来的修正为{CONTRIBUTION}，综合倾向为{COMBINED}。原版战争评分为{WAR_NATIVE}，非战争评分为{PEACE_NATIVE}。" />
+    <string id="MP_WarVote_DeclareWar_Peace" text="[战争倾向] {KINGDOM}的{CLAN}在评估是否向{TARGET}宣战时反对宣战，支持力度为{STRENGTH}。当前战争倾向为{DISPOSITION}，原版评分带来的修正为{CONTRIBUTION}，综合倾向为{COMBINED}。原版战争评分为{WAR_NATIVE}，非战争评分为{PEACE_NATIVE}。" />
+    <string id="MP_WarVote_MakePeace_Abstain" text="[战争倾向] {KINGDOM}的{CLAN}在评估是否与{TARGET}和谈时选择弃权。{REASON}当前战争倾向为{DISPOSITION}，原版评分带来的修正为{CONTRIBUTION}，综合倾向为{COMBINED}。原版战争评分为{WAR_NATIVE}，非战争评分为{PEACE_NATIVE}。" />
+    <string id="MP_WarVote_MakePeace_War" text="[战争倾向] {KINGDOM}的{CLAN}在评估是否与{TARGET}和谈时支持继续战争，支持力度为{STRENGTH}。当前战争倾向为{DISPOSITION}，原版评分带来的修正为{CONTRIBUTION}，综合倾向为{COMBINED}。原版战争评分为{WAR_NATIVE}，非战争评分为{PEACE_NATIVE}。" />
+    <string id="MP_WarVote_MakePeace_Peace" text="[战争倾向] {KINGDOM}的{CLAN}在评估是否与{TARGET}和谈时支持和谈，支持力度为{STRENGTH}。当前战争倾向为{DISPOSITION}，原版评分带来的修正为{CONTRIBUTION}，综合倾向为{COMBINED}。原版战争评分为{WAR_NATIVE}，非战争评分为{PEACE_NATIVE}。" />
+    <string id="MP_WarVote_AcceptCallToWar_Abstain" text="[战争倾向] {KINGDOM}的{CLAN}在评估是否对{TARGET}参战时选择弃权。{REASON}当前战争倾向为{DISPOSITION}，原版评分带来的修正为{CONTRIBUTION}，综合倾向为{COMBINED}。原版战争评分为{WAR_NATIVE}，非战争评分为{PEACE_NATIVE}。" />
+    <string id="MP_WarVote_AcceptCallToWar_War" text="[战争倾向] {KINGDOM}的{CLAN}在评估是否对{TARGET}参战时支持参战，支持力度为{STRENGTH}。当前战争倾向为{DISPOSITION}，原版评分带来的修正为{CONTRIBUTION}，综合倾向为{COMBINED}。原版战争评分为{WAR_NATIVE}，非战争评分为{PEACE_NATIVE}。" />
+    <string id="MP_WarVote_AcceptCallToWar_Peace" text="[战争倾向] {KINGDOM}的{CLAN}在评估是否对{TARGET}参战时反对参战，支持力度为{STRENGTH}。当前战争倾向为{DISPOSITION}，原版评分带来的修正为{CONTRIBUTION}，综合倾向为{COMBINED}。原版战争评分为{WAR_NATIVE}，非战争评分为{PEACE_NATIVE}。" />
+    <string id="MP_WarVote_ChoiceContinue" text="支持继续与{TARGET}作战" />
+    <string id="MP_WarVote_ChoiceJoin" text="支持对{TARGET}参战" />
+    <string id="MP_WarVote_ChoiceNoWar" text="反对向{TARGET}宣战" />
+    <string id="MP_WarVote_ChoicePeace" text="支持与{TARGET}和谈" />
+    <string id="MP_WarVote_ChoiceReject" text="反对参加与{TARGET}的战争" />
+    <string id="MP_WarVote_ChoiceWar" text="支持向{TARGET}宣战" />
     <string id="MP_WarVote_DrawReason" text="本次参与判定未通过。" />
-    <string id="MP_WarVote_MinimumTier" text="[战争倾向] {CLAN}在针对{TARGET}的{PHASE}中选择{CHOICE}。mod 确保其{TIER}，预计消耗影响力 {COST}，余额为 {BALANCE}。" />
-    <string id="MP_WarVote_NativeTier" text="[战争倾向] {CLAN}在针对{TARGET}的{PHASE}中选择{CHOICE}。本体选定{TIER}，预计消耗影响力 {COST}，余额为 {BALANCE}。" />
+    <string id="MP_WarVote_MinimumTier" text="[战争倾向] {KINGDOM}的{CLAN}在{PHASE}决定{TIER}{CHOICE}。当前拥有{BALANCE}点影响力，预计消耗{COST}点。" />
+    <string id="MP_WarVote_NativeTier" text="[战争倾向] {KINGDOM}的{CLAN}在{PHASE}决定{TIER}{CHOICE}。原版评估预计消耗{COST}点影响力，当前拥有{BALANCE}点。" />
     <string id="MP_WarVote_NeutralReason" text="综合倾向为中立。" />
-    <string id="MP_WarVote_NoFunds" text="[战争倾向] {CLAN}在针对{TARGET}的{PHASE}中因影响力不足弃权，余额为 {BALANCE}，最低成本为 {MINIMUM}。" />
-    <string id="MP_WarVote_NoParticipation" text="[战争倾向] {CLAN}在针对{TARGET}的{PHASE}中弃权，双方支持分数均为零。" />
-    <string id="MP_WarVote_PreliminaryPass" text="初步评估" />
-    <string id="MP_WarVote_RelationshipPass" text="关系修正评估" />
-    <string id="MP_WarVote_TierFull" text="全力支持" />
-    <string id="MP_WarVote_TierSlight" text="轻度支持" />
-    <string id="MP_WarVote_TierStrong" text="强烈支持" />
+    <string id="MP_WarVote_NoFunds" text="[战争倾向] {KINGDOM}的{CLAN}在{PHASE}对涉及{TARGET}的决议弃权。参与投票至少需要{MINIMUM}点影响力，当前只有{BALANCE}点。" />
+    <string id="MP_WarVote_NoParticipation" text="[战争倾向] {KINGDOM}的{CLAN}在{PHASE}对涉及{TARGET}的决议弃权，两个选项的支持分数均未超过零。" />
+    <string id="MP_WarVote_PreliminaryPass" text="初步评估时" />
+    <string id="MP_WarVote_RelationshipPass" text="考虑氏族关系后" />
+    <string id="MP_WarVote_TierFull" text="全力" />
+    <string id="MP_WarVote_TierSlight" text="轻度" />
+    <string id="MP_WarVote_TierStrong" text="强烈" />
     <string id="MP_PBL_Entry" text="[王国派系] {TEXT}" />
     <string id="MP_PBL_Unknown" text="未知对象" />
     <string id="MP_PBL_UnknownReason" text="未识别的诊断原因为{CODE}。" />
@@ -876,5 +870,93 @@
     <string id="MP_PBL_Inputs" text="王国输入数据" />
     <string id="MP_PBL_Roster" text="派系成员名单" />
     <string id="MP_PBL_ClanInput" text="氏族政治力量" />
+    <string id="MP_WarConfigOK" text="[战争倾向] 战争倾向配置加载成功。" />
+    <string id="MP_WarConfigFail" text="[战争倾向] 战争倾向配置加载失败，无法启动。错误信息为{ERROR}。" />
+    <string id="MP_OfficeConfigOK" text="[官职系统] 官职配置加载成功。" />
+    <string id="MP_OfficeConfigFail" text="[官职系统] 无法加载官职配置文件 hero_offices.xml，已清空官职配置。错误信息为{ERROR}。" />
+    <string id="MP_OfficeListSeparator" text="、" />
+    <string id="MP_InfluenceReasonConfigurationNotReady" text="配置尚未就绪" />
+    <string id="MP_InfluenceReasonUnknownKingdomCulture" text="王国文化没有对应的衰减配置" />
+    <string id="MP_InfluenceReasonInvalidInfluenceStock" text="影响力余额无效" />
+    <string id="MP_InfluenceReasonInvalidInfluenceDecay" text="衰减数值无效" />
+    <string id="MP_InfluenceReasonUnsupportedInfluenceComposition" text="收入倍率或数值限制不允许直接扣减" />
+    <string id="MP_InfluenceReasonNotApplicable" text="该氏族不符合衰减条件" />
+    <string id="MP_InfluenceRoleChange" text="氏族身份发生变化，此前的衰减阈值为{OLD}点。" />
+    <string id="MP_InfluenceRuleChange" text="适用的衰减规则已变更，此前的衰减阈值为{OLD}点。" />
+    <string id="MP_InfluenceDailyEstimate" text="预计每日减少{DECAY}点影响力。" />
+    <string id="MP_InfluenceNoLoss" text="当前无需扣减影响力。" />
+    <string id="MP_InfluenceOther" text="未知原因，诊断代码为{CODE}" />
+    <string id="MP_TaxLogVeryLow" text="极低" />
+    <string id="MP_TaxLogLow" text="低" />
+    <string id="MP_TaxLogNormal" text="正常" />
+    <string id="MP_TaxLogHigh" text="高" />
+    <string id="MP_TaxLogVeryHigh" text="极高" />
+    <string id="MP_TaxLogCritical" text="危急" />
+    <string id="MP_TaxLogTight" text="紧张" />
+    <string id="MP_TaxLogNone" text="无" />
+    <string id="MP_TaxLogModerate" text="中等" />
+    <string id="MP_TaxLogSevere" text="严重" />
+    <string id="MP_TaxLogLoyaltyRebellionDanger" text="忠诚度过低，存在叛乱风险" />
+    <string id="MP_TaxLogInvalidLoyaltyThresholds" text="忠诚度阈值无效" />
+    <string id="MP_TaxLogLoyaltySevereSlowRecovery" text="忠诚度恢复严重不足" />
+    <string id="MP_TaxLogLoyaltyModerateSlowRecovery" text="忠诚度恢复缓慢" />
+    <string id="MP_TaxLogLoyaltyNoRecoveryNeed" text="忠诚度无需恢复" />
+    <string id="MP_TaxLogProsperitySupportUnavailable" text="无法估算人口可支撑的繁荣度" />
+    <string id="MP_TaxLogProsperityNoMarginalTaxBenefit" text="继续减税对繁荣度改善有限" />
+    <string id="MP_TaxLogProsperityHealthyGrowth" text="繁荣度增长正常" />
+    <string id="MP_TaxLogProsperitySevereDecline" text="繁荣度下降过快" />
+    <string id="MP_TaxLogProsperityDecline" text="繁荣度正在下降" />
+    <string id="MP_TaxLogProsperityStalledBelowCapacity" text="繁荣度低于人口支撑上限且增长停滞" />
+    <string id="MP_TaxLogProsperityNoRecoveryNeed" text="繁荣度无需恢复" />
+    <string id="MP_TaxLogProtected" text="正在限制加税" />
+    <string id="MP_TaxLogUnprotected" text="未限制加税" />
+    <string id="MP_TaxLogUnknown" text="未识别的状态代码为{VALUE}" />
+    <string id="MP_TaxLogProtection" text="[税率调整] {KINGDOM}的{CLAN}暂时不能给{PLACE}加税。当地仍处于叛乱保护期，维持{CURRENT}税率，目标税率为{TARGET}。" />
+    <string id="MP_TaxLogThreshold" text="[税率调整] {KINGDOM}的{CLAN}维持{PLACE}的{CURRENT}税率。目标税率为{TARGET}，本周尚未达到调整条件。" />
+    <string id="MP_TaxLogChange" text="[税率调整] {KINGDOM}的{CLAN}将{PLACE}的税率由{CURRENT}调整至{NEXT}，目标税率为{TARGET}。氏族财政{FISCAL}，当地{LOYALTY}，{GROWTH}。" />
+    <string id="MP_TaxLogForecast" text="[税率调整] {CLAN}持有{GOLD}第纳尔。{PLACE}的忠诚度为{LOYALTY}，正常税率下预计每日变化{DRIFT}点。当前繁荣度为{VALUE}，人口可支撑{CAP}点繁荣度。正常、低、极低税率下，繁荣度预计每日分别变化{NORMAL}、{LOW}和{MIN}点。民生恢复需求为{NEED}，当地{PROTECTION}。" />
+    <string id="MP_UIModeOverlap" text="原版和自定义界面同时激活" />
+    <string id="MP_UIModeManaged" text="自定义界面激活" />
+    <string id="MP_UIModeNative" text="原版界面激活" />
+    <string id="MP_UIModeIdle" text="空闲" />
+    <string id="MP_UIVisible" text="已显示" />
+    <string id="MP_UIHidden" text="未显示" />
+    <string id="MP_UIActive" text="已激活" />
+    <string id="MP_UIInactive" text="未激活" />
+    <string id="MP_UIUnknownCount" text="未知" />
+    <string id="MP_PopFrozen" text="已暂停处理" />
+    <string id="MP_PopRejected" text="已拒绝请求" />
+    <string id="MP_PopInsufficient" text="可用人口不足" />
+    <string id="MP_PopMissing" text="找不到原操作记录" />
+    <string id="MP_PopNeedsRecovery" text="人口数据尚待恢复" />
+    <string id="MP_PopUse" text="扣减" />
+    <string id="MP_PopReturn" text="返还" />
+    <string id="MP_TaxNoFiscal" text="[税率调整] 无法确认{CLAN}的财政状况，{PLACE}本周维持原税率。" />
+    <string id="MP_TaxNoModel" text="[税率调整] 忠诚度或繁荣度预测模型不可用，{CLAN}本周维持{PLACE}的原税率。" />
+    <string id="MP_FiscalUnknown" text="未知定居点" />
+    <string id="MP_FiscalMissingTariffPresentationContext" text="缺少城镇、领主、财政模型或税收栏数据" />
+    <string id="MP_FiscalInvalidTariffForecast" text="关税预测值无效，计算结果为{VALUE}" />
+    <string id="MP_FiscalMissingTariffTitleFormat" text="找不到关税标题格式" />
+    <string id="MP_FiscalTariffPresentationFailed" text="显示关税时发生异常，错误信息为{VALUE}" />
+    <string id="MP_FiscalNegativeNativeVillageIncome" text="原版村庄收入为{VALUE}第纳尔" />
+    <string id="MP_FiscalInvalidCulturalBonus" text="文化加成无效，当前数值为{VALUE}" />
+    <string id="MP_FiscalMissingAssetDispatcher" text="无法发送资产收入通知" />
+    <string id="MP_FiscalInvalidTariffContext" text="城镇、领主或建筑数据不完整" />
+    <string id="MP_FiscalInvalidNativeTariff" text="原版关税数值无效，计算结果为{VALUE}" />
+    <string id="MP_FiscalInvalidRevenueSmoothing" text="收入平滑系数无效，当前系数为{VALUE}" />
+    <string id="MP_FiscalInvalidRawWithdrawal" text="税款提取金额无效，计算结果为{VALUE}" />
+    <string id="MP_FiscalTaxPoolOverflow" text="税收余额超出可用范围，原余额为{VALUE}，计划提取{RAW}" />
+    <string id="MP_FiscalInvalidVillageContext" text="村庄的归属、绑定城镇或政策数据不完整" />
+    <string id="MP_FiscalOther" text="未知原因，诊断代码为{CODE}" />
+    <string id="MP_FiscalUIOmitted" text="[财政界面] {CLAN}管理的{PLACE}未显示关税收入，原版条目已保留。{WHY}。" />
+    <string id="MP_FiscalInput" text="[财政] {CLAN}管理的{PLACE}出现异常，{WHY}。本次计算已排除无效数据。" />
+    <string id="MP_FiscalEvent" text="[财政] {CLAN}已从{PLACE}提取{ASSET}，净收入为{NET}第纳尔。收入通知失败，不会重复提取。错误信息为{ERROR}。" />
+    <string id="MP_FiscalVillage" text="村庄税款" />
+    <string id="MP_FiscalTariff" text="关税" />
+    <string id="MP_FiscalBinding" text="[财政] {CLAN}结算收入时发现{VILLAGE}与{PLACE}的绑定关系或归属不一致，已保留原版收入，未进行减免。" />
+    <string id="MP_FiscalNegative" text="[财政] {CLAN}管理的{PLACE}税收余额为{POOL}第纳尔，计算出的提取金额为{RAW}第纳尔。税收余额仍按原版规则变化，净收入最低为零。" />
+    <string id="MP_FiscalMissing" text="未加载" />
+    <string id="MP_FiscalConflict" text="[财政] 税收模型与氏族财政模型未配套生效，已停用封建兵税收减免。当前税收模型为{TAX}，财政模型为{FINANCE}。" />
+    <string id="MP_RelationSeparator" text="。" />
   </strings>
 </base>

@@ -152,9 +152,9 @@ namespace ModifiedPolitics.ClanRelations.Diagnostics
                     : "{=MP_MilitaryRelationInterrupted}[Clan Relations] {KINGDOM}: {EVENT} at {SETTLEMENT} interrupted; reason=NATIVE_SETTLEMENT_EXCEPTION; exception={ERROR}; partial result: {CHANGED} relation pairs changed, {OMITTED} omitted. Net changes: {DETAILS}")
                     .SetTextVariable("CHANGED", changed).SetTextVariable("OMITTED", changed - details.Count)
                     .SetTextVariable("ERROR", failure?.GetType().Name ?? string.Empty)
-                    .SetTextVariable("DETAILS", details.Count == 0 ? new TextObject("{=MP_RelationNoChanges}None").ToString() : string.Join("; ", details)).ToString();
+                    .SetTextVariable("DETAILS", details.Count == 0 ? new TextObject("{=MP_RelationNoChanges}None").ToString() : string.Join(new TextObject("{=MP_RelationSeparator}. ").ToString(), details)).ToString();
                 if (failure != null) ModLogger.Error(text);
-                else if (changed != 0) ModLogger.Info(text);
+                else if (changed != 0) ModLogger.FileInfo(text);
                 else ModLogger.FileDebug(text);
             }
             catch (Exception exception) { ReportObservationFailure(exception); }

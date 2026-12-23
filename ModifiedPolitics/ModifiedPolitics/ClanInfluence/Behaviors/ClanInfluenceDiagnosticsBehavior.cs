@@ -62,7 +62,7 @@ namespace ModifiedPolitics.ClanInfluence.Behaviors
             if (_problems.TryGetValue(clan, out var problem) && problem != "UnsupportedInfluenceComposition") _problems.Remove(clan);
             _observations.TryGetValue(clan, out var previous);
             string change = InfluenceDecayObservation.Change(previous, evaluation);
-            if (change != null) ClanInfluenceDiagnostics.BandChanged(clan, evaluation, previous?.CurrentBand ?? 0, change);
+            if (change != null) ClanInfluenceDiagnostics.BandChanged(clan, evaluation, previous, change);
             _observations[clan] = new InfluenceDecayObservation(evaluation);
         }
     }

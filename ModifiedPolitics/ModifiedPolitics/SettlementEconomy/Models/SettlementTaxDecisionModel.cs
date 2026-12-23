@@ -22,7 +22,8 @@ namespace ModifiedPolitics.SettlementEconomy.Models
         internal float NormalProsperityDailyChange { get; set; }
         internal float LowProsperityDailyChange { get; set; }
         internal float VeryLowProsperityDailyChange { get; set; }
-        internal string CivilReasonCode { get; set; }
+        internal string LoyaltyReason { get; set; }
+        internal string ProsperityReason { get; set; }
     }
 
     internal static class SettlementTaxDecisionModel

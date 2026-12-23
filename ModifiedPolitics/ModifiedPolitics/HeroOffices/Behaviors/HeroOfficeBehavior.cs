@@ -190,12 +190,17 @@ namespace ModifiedPolitics.HeroOffices.Behaviors
             }
         }
 
+        private readonly Dictionary<OfficeType, string> _lastRoster = new Dictionary<OfficeType, string>();
+
         private void LogPlayerKingdomSnapshot()
         {
             Kingdom kingdom = Clan.PlayerClan?.Kingdom;
             if (kingdom == null || kingdom.IsEliminated
                 || !OfficeConfigManager.Instance.TryGet(kingdom, out OfficeCultureConfig config))
+            {
+                _lastRoster.Clear();
                 return;
+            }
 
             foreach (OfficeType officeType in System.Enum.GetValues(typeof(OfficeType)))
             {
@@ -206,16 +211,19 @@ namespace ModifiedPolitics.HeroOffices.Behaviors
                 int limit = OfficeRules.GetOfficeLimit(kingdom, officeType);
                 string holders = assignments.Count == 0
                     ? new TextObject("{=MP_OfficeVacant}vacant").ToString()
-                    : string.Join(", ", assignments.Select(FormatAssignmentForLog));
+                    : string.Join(new TextObject("{=MP_OfficeListSeparator}, ").ToString(), assignments.OrderBy(a => a.Hero?.StringId).Select(FormatAssignmentForLog));
 
                 TextObject message = new TextObject(
-                    "{=MP_OfficeDailySummary}[Hero Offices] {KINGDOM}: {OFFICE} {USED}/{LIMIT}; holders: {HOLDERS}.");
+                    "{=MP_OfficeDailySummary}[Hero Offices] {KINGDOM} has {LIMIT} posts for {OFFICE} and {USED} are filled. Holders are {HOLDERS}.");
                 message.SetTextVariable("KINGDOM", kingdom.Name);
                 message.SetTextVariable("OFFICE", OfficeText.GetName(officeType));
                 message.SetTextVariable("USED", assignments.Count);
                 message.SetTextVariable("LIMIT", limit);
                 message.SetTextVariable("HOLDERS", holders);
-                ModLogger.Info(message.ToString());
+                string roster = message.ToString();
+                if (_lastRoster.TryGetValue(officeType, out string last) && last == roster) continue;
+                _lastRoster[officeType] = roster;
+                ModLogger.FileDebug(roster);
             }
         }
 
@@ -227,7 +235,7 @@ namespace ModifiedPolitics.HeroOffices.Behaviors
             if (!OfficeRules.IsLocal(assignment.OfficeType))
                 return assignment.Hero.Name.ToString();
 
-            TextObject holder = new TextObject("{=MP_OfficeLocalHolder}{HERO} ({SETTLEMENT})");
+            TextObject holder = new TextObject("{=MP_OfficeLocalHolder}{HERO} governs {SETTLEMENT}");
             holder.SetTextVariable("HERO", assignment.Hero.Name);
             holder.SetTextVariable(
                 "SETTLEMENT",
@@ -250,10 +258,7 @@ namespace ModifiedPolitics.HeroOffices.Behaviors
             message.SetTextVariable("HERO", hero?.Name ?? TextObject.GetEmpty());
             message.SetTextVariable("OFFICE", OfficeText.GetName(officeType));
             message.SetTextVariable("KINGDOM", kingdom.Name);
-            if (officeType == OfficeType.Marshal)
-                ModLogger.Info(message.ToString());
-            else
-                ModLogger.Notice(message.ToString());
+            ModLogger.Notice(message.ToString());
         }
     }
 }

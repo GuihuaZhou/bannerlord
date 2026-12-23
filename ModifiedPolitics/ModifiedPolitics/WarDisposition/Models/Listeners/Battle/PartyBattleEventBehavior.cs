@@ -1,12 +1,10 @@
 using System.Collections.Generic;
-using ModifiedPolitics.Tool;
 using ModifiedPolitics.Models.WarDisposition.Distribution;
 using ModifiedPolitics.Models.WarDisposition.Events;
 using ModifiedPolitics.Models.WarDisposition.Rules;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
-using TaleWorlds.Core;
 
 namespace ModifiedPolitics.Models.WarDisposition.Listeners.Battle
 {
@@ -54,15 +52,6 @@ namespace ModifiedPolitics.Models.WarDisposition.Listeners.Battle
             // 野怪不是政治势力：被野怪摧毁的部队不应改变战争倾向。
             if (!IsPoliticalParty(destroyerParty))
             {
-                if (TryGetWarClan(destroyedParty, out Clan ignoredClan))
-                {
-                    ModLogger.Info(
-                        $"[战争倾向] 忽略部队覆灭 | 被摧毁=" +
-                        $"{PartyLogFormatter.GetDisplayName(destroyedParty)} " +
-                        $"({ignoredClan.Name}) | 摧毁者={GetPartyName(destroyerParty)} | " +
-                        "原因=摧毁者不是政治势力");
-                }
-
                 return;
             }
 
@@ -96,17 +85,7 @@ namespace ModifiedPolitics.Models.WarDisposition.Listeners.Battle
             bool attackerIsPolitical = HasPoliticalParty(mapEvent.AttackerSide);
             bool defenderIsPolitical = HasPoliticalParty(mapEvent.DefenderSide);
 
-            if (!attackerIsPolitical || !defenderIsPolitical)
-            {
-                ModLogger.Info(
-                    $"[战争倾向] 忽略战斗胜负 | " +
-                    $"进攻方={GetSideName(mapEvent.AttackerSide)} | " +
-                    $"防守方={GetSideName(mapEvent.DefenderSide)} | " +
-                    "原因=至少一方不是政治势力");
-                return false;
-            }
-
-            return true;
+            return attackerIsPolitical && defenderIsPolitical;
         }
 
         private static bool HasPoliticalParty(MapEventSide side)
@@ -150,10 +129,6 @@ namespace ModifiedPolitics.Models.WarDisposition.Listeners.Battle
 
                 if (TryGetWarClan(party.MobileParty, out Clan clan))
                 {
-                    ModLogger.Info(
-                        $"[战争倾向] 识别战斗事件 | 部队=" +
-                        $"{PartyLogFormatter.GetDisplayName(party.MobileParty)} | " +
-                        $"家族={clan.Name} | 事件={eventType}");
                     WarDispositionEventDistributor.DistributeClanEvent(
                         clan,
                         eventType);
@@ -186,23 +161,6 @@ namespace ModifiedPolitics.Models.WarDisposition.Listeners.Battle
             }
 
             return false;
-        }
-
-        private static string GetSideName(MapEventSide side)
-        {
-            return GetPartyName(side?.LeaderParty);
-        }
-
-        private static string GetPartyName(PartyBase party)
-        {
-            if (party?.MobileParty != null)
-            {
-                return PartyLogFormatter
-                    .GetDisplayName(party.MobileParty)
-                    .ToString();
-            }
-
-            return party?.Name?.ToString() ?? "无/未知";
         }
     }
 }

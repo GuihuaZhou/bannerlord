@@ -39,10 +39,11 @@ namespace ModifiedPolitics.Patch
                 if (nextBuilding != null)
                 {
                     town.BuildingsInProgress.Enqueue(nextBuilding);
-                    ModLogger.Info(
-                        SettlementBuildingLogText.BuildDecision(
-                            town.Settlement.Name,
-                            nextBuilding.BuildingType.Name));
+                    if (ModifiedArmy.Recruitment.Diagnostics.RecruitmentLogFilter.ShouldLog(town.Settlement?.OwnerClan))
+                        ModLogger.FileInfo(
+                            SettlementBuildingLogText.BuildDecision(
+                                town.Settlement.Name,
+                                nextBuilding.BuildingType.Name));
                 }
             }
         }

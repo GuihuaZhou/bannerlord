@@ -45,7 +45,7 @@ namespace ModifiedDiplomacy.Clans
                 _known.Add(clan);
                 _peace.Add(clan);
             }
-            ExiledClanDiagnostics.Info("LoadSummary", null, details: $"queued={_peace.Count}");
+            ExiledClanDiagnostics.LoadSummary(_peace.Count);
         }
 
         private void Track(Clan clan, string trigger)

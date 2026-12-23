@@ -30,9 +30,9 @@ namespace ModifiedPolitics.SettlementEconomy.Behaviors
             if (models == null || !(models.ClanFinanceModel is SettlementEconomyClanFinanceModel) ||
                 !(models.SettlementTaxModel is OfficeSettlementTaxModel))
                 _diagnostics.ModelConflict();
-            else
-                ModLogger.FileInfo("[Fiscal] Paired fiscal models active; village-first relief enabled; " +
-                    "tax=OfficeSettlementTaxModel; finance=SettlementEconomyClanFinanceModel.");
+            // else
+            //     ModLogger.FileInfo("[Fiscal] Paired fiscal models active; village-first relief enabled; " +
+            //         "tax=OfficeSettlementTaxModel; finance=SettlementEconomyClanFinanceModel.");
         }
     }
 }

@@ -7,6 +7,11 @@ namespace ModifiedDiplomacy.Clans
 {
     internal static class ExiledClanDiagnostics
     {
+        /// <summary>Report only the number of clans awaiting peace on load.</summary>
+        internal static void LoadSummary(int count) =>
+            ModLogger.FileInfo(new TextObject("{=ModifiedDiplomacy_ExiledClanLoadSummary}[Clan Exile] Save scan complete. {COUNT} exiled clans await peace.")
+                .SetTextVariable("COUNT", count).ToString());
+
         private static string Format(string code, Clan clan, Kingdom kingdom, string details)
         {
             string template;
@@ -14,7 +19,6 @@ namespace ModifiedDiplomacy.Clans
             {
                 case "Protected": template = "{=ModifiedDiplomacy_ExiledClanProtected}[Clan Exile] Protected from exile expiry."; break;
                 case "DeadlineRemoved": template = "{=ModifiedDiplomacy_ExiledClanDeadlineRemoved}[Clan Exile] Removed native exile deadline."; break;
-                case "LoadSummary": template = "{=ModifiedDiplomacy_ExiledClanLoadSummary}[Clan Exile] Scanned exiled clans on load."; break;
                 case "Entered": template = "{=ModifiedDiplomacy_ExiledClanEntered}[Clan Exile] Entered exile."; break;
                 case "Exited": template = "{=ModifiedDiplomacy_ExiledClanExited}[Clan Exile] Exited exile."; break;
                 case "PeaceBlocked": template = "{=ModifiedDiplomacy_ExiledClanPeaceBlocked}[Clan Exile] Peace deferred."; break;

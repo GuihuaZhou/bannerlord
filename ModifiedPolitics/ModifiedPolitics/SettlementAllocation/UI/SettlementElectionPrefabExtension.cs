@@ -69,7 +69,7 @@ namespace ModifiedPolitics.SettlementAllocation.UI
                 if (title.OuterXml != nativeTitleXml || popup.OuterXml != nativePopupXml ||
                     root.GetAttribute("IsEnabled") != nativeRootEnabled)
                     throw new InvalidDataException("Native election subtree or root enable binding changed during composition.");
-                ModLogger.FileInfo(new TextObject("{=MP_ElectionUiCompositionReady}[Decision UI] DOM preflight passed: native={CurrentDecision}, wrapper=ModifiedPoliticsNativeElectionBranch, managed={SettlementElection}, nativePopups=1. Runtime binding remains unverified.").ToString());
+                ModLogger.FileInfo(new TextObject("{=MP_ElectionUiCompositionReady}[Decision UI] Found one native decision panel and the custom container. Runtime binding is not yet verified.").ToString());
                 return (document, true);
             }
             catch (Exception exception)

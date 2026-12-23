@@ -40,7 +40,7 @@ namespace ModifiedPolitics.SettlementEconomy.Presentation
                 float income = forecast.ResultNumber;
                 if (float.IsNaN(income) || float.IsInfinity(income) || income < 0f || (double)income > int.MaxValue)
                 {
-                    ReportFailure(settlement, "InvalidTariffForecast", "income=" + income);
+                    ReportFailure(settlement, "InvalidTariffForecast", income.ToString());
                     return;
                 }
 
@@ -65,7 +65,7 @@ namespace ModifiedPolitics.SettlementEconomy.Presentation
             {
                 // Preserve the native rows after a presentation-only failure;
                 // never retry the finance query or refresh recursively.
-                ReportFailure(settlement, "TariffPresentationFailed", exception.ToString());
+                ReportFailure(settlement, "TariffPresentationFailed", exception.GetType().Name + " " + exception.Message);
             }
         }
 

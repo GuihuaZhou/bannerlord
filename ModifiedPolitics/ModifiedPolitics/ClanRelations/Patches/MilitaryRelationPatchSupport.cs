@@ -76,9 +76,28 @@ namespace ModifiedPolitics.ClanRelations.Patches
             var message = new TextObject(success
                 ? "{=MP_MilitaryRelationReady}[Clan Relations] {FEATURE}: relation patch loaded; native formulas and event order retained."
                 : "{=MP_MilitaryRelationRejected}[Clan Relations] {FEATURE}: relation patch not applied; reason=IL_PATTERN_MISMATCH; native instructions retained.")
-                .SetTextVariable("FEATURE", new TextObject(feature)).ToString();
-            if (success) ModLogger.FileInfo(message);
-            else ModLogger.FileError(message);
+                .SetTextVariable("FEATURE", new TextObject(feature));
+            ReportInstallation(success, message);
+        }
+
+        // Harmony runs before the campaign language resources are available.
+        private static readonly List<TextObject> Pending = new List<TextObject>();
+        private static bool _languageReady;
+
+        /// <summary>Keep failures immediate even when startup cannot reach the campaign.</summary>
+        internal static void ReportInstallation(bool success, TextObject message)
+        {
+            if (!success) { ModLogger.FileError(message.ToString()); return; }
+            if (_languageReady) ModLogger.FileInfo(message.ToString());
+            else Pending.Add(message);
+        }
+
+        /// <summary>Render installation notices once when campaign resources are available.</summary>
+        internal static void FlushReports()
+        {
+            _languageReady = true;
+            foreach (var message in Pending) ModLogger.FileInfo(message.ToString());
+            Pending.Clear();
         }
     }
 }

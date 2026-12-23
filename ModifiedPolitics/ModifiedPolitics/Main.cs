@@ -1,3 +1,4 @@
+using TaleWorlds.Localization;
 using ModifiedPolitics.ClanInfluence.Config;
 using ModifiedPolitics.ClanInfluence.Diagnostics;
 using ModifiedPolitics.ClanInfluence.Behaviors;
@@ -56,6 +57,7 @@ namespace ModifiedPolitics
             if (game.GameType is Campaign
                 && gameStarterObject is CampaignGameStarter campaignStarter)
             {
+                ModifiedPolitics.ClanRelations.Patches.MilitaryRelationPatchSupport.FlushReports();
                 ClanInfluenceConfigManager.Instance.Clear();
                 try
                 {
@@ -83,14 +85,13 @@ namespace ModifiedPolitics
                         "WarDispositionConfigs",
                         true);
                     ModLogger.FileInfo(
-                        "[War Disposition] XML configuration loaded successfully.");
+                        new TextObject("{=MP_WarConfigOK}[War tendency] War disposition settings loaded.").ToString());
                 }
                 catch (Exception exception)
                 {
                     WarDispositionConfigManager.Instance.Clear();
                     ModLogger.FileError(
-                        "[War Disposition] XML configuration load failed; " +
-                        "war disposition cannot start. " + exception);
+                        new TextObject("{=MP_WarConfigFail}[War tendency] Failed to load war disposition settings. Startup stopped because {ERROR}.").SetTextVariable("ERROR", exception.Message).ToString());
                     throw;
                 }
 
@@ -129,7 +130,6 @@ namespace ModifiedPolitics
                 OfficeConfigManager.Instance.Clear();
                 try
                 {
-                    ModLogger.Info("[Hero Offices XML Test] Starting hero_offices.xml registration and load.");
                     game.ObjectManager.RegisterType<OfficeCultureConfig>(
                         "HeroOfficeCultureConfig",
                         "HeroOfficeCultureConfigs",
@@ -137,14 +137,13 @@ namespace ModifiedPolitics
                         true,
                         false);
                     MBObjectManager.Instance.LoadXML("HeroOfficeCultureConfigs", true);
-                    ModLogger.Info("[Hero Offices XML Test] hero_offices.xml loaded successfully.");
+                    ModLogger.FileInfo(new TextObject("{=MP_OfficeConfigOK}[Hero offices] Office settings loaded.").ToString());
                 }
                 catch (Exception exception)
                 {
                     OfficeConfigManager.Instance.Clear();
                     ModLogger.Error(
-                        "[Hero Offices XML Test] hero_offices.xml failed to load. " +
-                        exception);
+                        new TextObject("{=MP_OfficeConfigFail}[Hero offices] Failed to load hero_offices.xml. The settings were cleared. Error was {ERROR}.").SetTextVariable("ERROR", exception.Message).ToString());
                 }
 
                 campaignStarter.AddModel(new WarPotentialModel());
