@@ -204,12 +204,21 @@ namespace ModifiedArmy.Models.Fief
             if (troop == null || count <= 0) return false;
             if (!template.TryGetSupplyBranch(troop, out var branch))
                 return false;
-            int required = checked(
-                doctrine.GetFeudalSupplyCost(troop) * count);
-            return GetFreeSupplyHearth(template, doctrine) >= required &&
-                GetFeudalBudgetRemainingHearth(template, doctrine) >= required &&
-                GetSupplyBranchRemainingHearth(template, doctrine,
-                    branch) >= required;
+            return MeasureAdmission(template, doctrine, branch,
+                doctrine.GetFeudalSupplyCost(troop)).Capacity >= count;
+        }
+
+        /// <summary>Measures the aggregate and branch limits against the same
+        /// ready, serving and cooling records used for ongoing supply.</summary>
+        internal FiefTroopAdmissionDecision MeasureAdmission(
+            FiefPartyTemplate template, CulturalMilitaryDoctrine doctrine,
+            TroopProductionEntry branch, int cost)
+        {
+            int occupied = GetOccupiedSupplyHearth(template, doctrine);
+            int free = checked(Math.Min(GetEffectiveSupplyHearth(),
+                GetFeudalBudgetHearth(doctrine)) - occupied);
+            return new FiefTroopAdmissionDecision(null, branch, cost, free,
+                GetSupplyBranchRemainingHearth(template, doctrine, branch));
         }
 
         /// <summary>
@@ -355,6 +364,17 @@ namespace ModifiedArmy.Models.Fief
         {
             return QueryFeudalTroops(template,
                 FiefTroopState.Ready).ToTroopRoster();
+        }
+
+        /// <summary>
+        /// Records the marker for an admitted external batch without consuming
+        /// local Hearth. Ordinary return settles these households in the village.
+        /// Loss removes the marker without adding any resident population.
+        /// </summary>
+        internal void RecordExternalMobilization(int count)
+        {
+            if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
+            MobilizedHearth = checked(MobilizedHearth + count);
         }
 
         internal bool TryMobilize(int count)

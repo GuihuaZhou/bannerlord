@@ -1,9 +1,7 @@
-// Feudal troop placement domain. Reconciled, previously unregistered party
-// troops enter village cooling only through the shared live admission API;
-// normal registered home returns retain their established state transition.
+// Feudal placement assigns reconciled surplus to village cooling or continued
+// service. FiefPartyData owns admission. Only cooling moves roster members.
 using ModifiedArmy.common;
 using ModifiedArmy.Recruitment.Diagnostics;
-using ModifiedArmy.Recruitment.Pools.Models;
 using ModifiedArmy.Tool;
 using System;
 using System.Collections.Generic;
@@ -39,9 +37,8 @@ namespace ModifiedArmy.Models.Fief
     }
 
     /// <summary>
-    /// Places reconciled surplus feudal troops into existing village cooling
-    /// queues. New unregistered placements create supply obligations through
-    /// FiefPartyData admission; registered home returns use the return workflow.
+    /// Allocates surplus to serving or cooling batches through FiefPartyData.
+    /// Registered home returns use the separate return workflow.
     /// </summary>
     internal static class FiefTroopPlacementService
     {
@@ -55,8 +52,93 @@ namespace ModifiedArmy.Models.Fief
         {
             public VillageFiefData Village;
             public Dictionary<CharacterObject, PlacementAmount> Troops = new();
-            public int PlannedHearth;
-            public Dictionary<TroopProductionEntry, int> PlannedByBranch = new();
+            public FiefTroopAdmissionDecision Decision;
+            public readonly FiefAdmissionReservations Reservations = new();
+        }
+
+        /// <summary>
+        /// Spend one post-reconciliation surplus across eligible sources.
+        /// The player can have several sources. Only confirmed admissions
+        /// reduce the remaining snapshot, without changing the live roster.
+        /// </summary>
+        internal static void RegisterDailySurplus(FiefPartyManager manager,
+            MobileParty party, IReadOnlyList<Settlement> sources,
+            FiefReconciliationResult result)
+        {
+            var remaining = sources.Count > 1
+                ? result.UnassignedTroops.ToDictionary(p => p.Key, p => p.Value)
+                : null;
+            foreach (Settlement home in sources)
+            {
+                if (remaining?.Count == 0) break;
+                RegisterAtSource(manager, party, home, result.UnassignedTroops,
+                    remaining);
+            }
+        }
+
+        /// <summary>
+        /// Plan only against the source's own villages. Admission rechecks
+        /// live availability and ownership before creating each batch.
+        /// </summary>
+        private static void RegisterAtSource(FiefPartyManager manager,
+            MobileParty party, Settlement home,
+            IReadOnlyDictionary<CharacterObject, FiefTroopCount> snapshot,
+            Dictionary<CharacterObject, FiefTroopCount> remaining)
+        {
+            var surplus = remaining ?? snapshot;
+            int registered = 0;
+            try
+            {
+                if (!manager.TryGetReadyFiefData(home, out FiefPartyData data))
+                    return;
+                if (!manager.TryResolveOperationScope(home, party, false,
+                    out FiefOperationScope scope) || scope.FiefData != data)
+                    return;
+
+                var plans = data.OrderedVillages(null)
+                    .Where(v => v.TryGetRawServingCount(out int count, out _) &&
+                        count == v.MobilizedHearth)
+                    .Select(v => new VillagePlan { Village = v }).ToList();
+                if (plans.Count == 0) return;
+                PlanSurplus(plans, data, FiefTroopAdmissionDestination.Serving,
+                    surplus, int.MaxValue, woundedFirst: false);
+                foreach (VillagePlan plan in plans.Where(p => p.Troops.Count > 0))
+                {
+                    var troops = plan.Troops.ToDictionary(p => p.Key,
+                        p => p.Value.Count);
+                    if (!data.TryAddFeudalTroops(plan.Village.VillageSettlement,
+                        party, troops)) break;
+                    registered += troops.Values.Sum();
+                    if (remaining == null) continue;
+                    foreach (var pair in plan.Troops)
+                    {
+                        FiefTroopCount before = remaining[pair.Key];
+                        int left = before.Total - pair.Value.Count;
+                        if (left == 0) remaining.Remove(pair.Key);
+                        else remaining[pair.Key] = new FiefTroopCount(
+                            left, before.Wounded - pair.Value.Wounded);
+                    }
+                }
+                if (registered > 0 && RecruitmentLogFilter.ShouldLog(party))
+                {
+                    TextObject message = GameTexts.FindText(
+                        "str_modifiedarmy_fief_daily_surplus");
+                    message.SetTextVariable("PARTY_NAME",
+                        PartyLogFormatter.GetDisplayName(party));
+                    message.SetTextVariable("FIEF_NAME", home.Name);
+                    message.SetTextVariable("COUNT", registered);
+                    ModLogger.Debug(message.ToString());
+                }
+            }
+            catch (Exception exception)
+            {
+                if (RecruitmentLogFilter.ShouldLog(party))
+                    ModLogger.FileError(string.Format(
+                        "Daily service admission stopped for {0} at {1}. " +
+                        "Confirmed troops {2}. Error {3}",
+                        PartyLogFormatter.GetDisplayName(party), home.Name,
+                        registered, exception));
+            }
         }
 
         internal static FiefPlacementResult TryPlaceAfterReturn(
@@ -128,51 +210,9 @@ namespace ModifiedArmy.Models.Fief
                     operationId, "NoEligiblePlacementVillage");
             }
 
-            int remainingLimit = Math.Max(0, maximumCount);
-            bool woundedFirst = purpose != FiefPlacementPurpose.PlayerReturn;
-            foreach (var pair in reconciliation.UnassignedTroops
-                .Where(pair => pair.Key != null && pair.Value.Total > 0)
-                .OrderBy(pair => pair.Key.StringId, StringComparer.Ordinal))
-            {
-                CharacterObject troop = pair.Key;
-                if (!template.IsEnableTroop(troop) ||
-                    !template.TryGetSupplyBranch(troop, out var branch) ||
-                    !doctrine.TryGetFeudalSupplyCost(troop, out int cost) ||
-                    cost <= 0) continue;
-                int approved = Math.Min(pair.Value.Total, remainingLimit);
-                int approvedWounded = woundedFirst
-                    ? Math.Min(pair.Value.Wounded, approved)
-                    : Math.Max(0, approved - pair.Value.Healthy);
-                for (int i = 0; i < approved; i++)
-                {
-                    VillagePlan selected = plans
-                        .Where(plan => CanPlanOne(plan, template, doctrine,
-                            troop, branch, cost))
-                        .OrderByDescending(plan => EffectiveRemaining(
-                            plan, template, doctrine))
-                        .ThenBy(plan => plan.Village.VillageSettlement.StringId,
-                            StringComparer.Ordinal)
-                        .FirstOrDefault();
-                    if (selected == null) break;
-                    bool wounded = woundedFirst
-                        ? i < approvedWounded
-                        : i >= approved - approvedWounded;
-                    if (!selected.Troops.TryGetValue(troop,
-                        out PlacementAmount amount))
-                        selected.Troops[troop] = amount = new PlacementAmount();
-                    amount.Count++;
-                    if (wounded) amount.Wounded++;
-                    selected.PlannedHearth = checked(
-                        selected.PlannedHearth + cost);
-                    selected.PlannedByBranch[branch] = checked(
-                        (selected.PlannedByBranch.TryGetValue(branch,
-                            out int planned) ? planned : 0) + cost);
-                    remainingLimit--;
-                    if (remainingLimit <= 0) break;
-                }
-                if (remainingLimit <= 0) break;
-            }
-
+            PlanSurplus(plans, scope.FiefData, FiefTroopAdmissionDestination.Cooling,
+                reconciliation.UnassignedTroops, maximumCount,
+                purpose != FiefPlacementPurpose.PlayerReturn);
             Dictionary<CharacterObject, int> committed = new();
             int committedVillages = 0;
             foreach (VillagePlan plan in plans
@@ -181,7 +221,7 @@ namespace ModifiedArmy.Models.Fief
                     StringComparer.Ordinal))
             {
                 if (!CommitVillage(manager, party, interaction, scope,
-                    template, doctrine, plan, operationId,
+                    template, plan, operationId,
                     out string reason))
                 {
                     result.ReasonCode = reason;
@@ -226,6 +266,62 @@ namespace ModifiedArmy.Models.Fief
                     party, purpose, operationId, reconciliation);
             }
             return result;
+        }
+
+        /// <summary>
+        /// Both cooling and continued service allocate only reconciled surplus.
+        /// Reserve shared branch and village capacity before any admission.
+        /// </summary>
+        private static void PlanSurplus(List<VillagePlan> plans,
+            FiefPartyData data, FiefTroopAdmissionDestination destination,
+            IReadOnlyDictionary<CharacterObject, FiefTroopCount> surplus,
+            int maximumCount, bool woundedFirst)
+        {
+            int remainingLimit = Math.Max(0, maximumCount);
+            foreach (var pair in surplus
+                .Where(pair => pair.Key != null && pair.Value.Total > 0)
+                .OrderBy(pair => pair.Key.StringId, StringComparer.Ordinal))
+            {
+                CharacterObject troop = pair.Key;
+                int approved = Math.Min(pair.Value.Total, remainingLimit);
+                int approvedWounded = woundedFirst
+                    ? Math.Min(pair.Value.Wounded, approved)
+                    : Math.Max(0, approved - pair.Value.Healthy);
+                // Query once per village and troop type, not per soldier.
+                foreach (VillagePlan plan in plans)
+                    plan.Decision = data.EvaluateFeudalTroopAdmission(
+                        plan.Village.VillageSettlement, troop, destination);
+                for (int i = 0; i < approved; i++)
+                {
+                    VillagePlan selected = null;
+                    int best = 0;
+                    foreach (VillagePlan plan in plans)
+                    {
+                        if (plan.Reservations.Capacity(plan.Decision) == 0) continue;
+                        int remaining = plan.Decision.FreeHearth - plan.Reservations.Total;
+                        if (remaining > best || remaining == best &&
+                            string.CompareOrdinal(plan.Village.VillageSettlement.StringId,
+                                selected.Village.VillageSettlement.StringId) < 0)
+                        {
+                            selected = plan;
+                            best = remaining;
+                        }
+                    }
+                    if (selected == null ||
+                        !selected.Reservations.TryReserve(selected.Decision, 1)) break;
+                    bool wounded = woundedFirst
+                        ? i < approvedWounded
+                        : i >= approved - approvedWounded;
+                    if (!selected.Troops.TryGetValue(troop,
+                        out PlacementAmount amount))
+                        selected.Troops[troop] = amount = new PlacementAmount();
+                    amount.Count++;
+                    if (wounded) amount.Wounded++;
+                    remainingLimit--;
+                    if (remainingLimit <= 0) break;
+                }
+                if (remainingLimit <= 0) break;
+            }
         }
 
         private static void LogVillageEligibility(FiefOperationScope scope,
@@ -324,8 +420,9 @@ namespace ModifiedArmy.Models.Fief
                     continue;
                 }
                 costEligible += pair.Value.Total;
-                int capacity = plans.Sum(plan => Math.Max(0,
-                    EffectiveRemaining(plan, template, doctrine) / cost));
+                int capacity = plans.Sum(plan => scope.FiefData
+                    .EvaluateFeudalTroopAdmission(plan.Village.VillageSettlement,
+                        pair.Key, FiefTroopAdmissionDestination.Cooling).Capacity);
                 int eligible = Math.Min(pair.Value.Total, capacity);
                 capacityEligible += eligible;
                 LogTroopEligibility(operationId, pair.Key,
@@ -366,8 +463,8 @@ namespace ModifiedArmy.Models.Fief
 
         private static bool CommitVillage(FiefPartyManager manager,
             MobileParty party, Settlement interaction, FiefOperationScope scope,
-            FiefPartyTemplate template, CulturalMilitaryDoctrine doctrine,
-            VillagePlan plan, string operationId, out string reason)
+            FiefPartyTemplate template, VillagePlan plan, string operationId,
+            out string reason)
         {
             reason = null;
             if (!manager.TryResolveOperationScope(interaction, party, true,
@@ -386,14 +483,16 @@ namespace ModifiedArmy.Models.Fief
                 reason = live.ReasonCode ?? "PlacementSnapshotChanged";
                 return false;
             }
+            var reservations = new FiefAdmissionReservations();
             foreach (var pair in plan.Troops)
             {
                 if (pair.Key == null || pair.Value.Count <= 0 ||
                     pair.Value.Wounded < 0 ||
                     pair.Value.Wounded > pair.Value.Count ||
-                    !template.IsEnableTroop(pair.Key) ||
-                    !doctrine.TryGetFeudalSupplyCost(pair.Key, out int cost) ||
-                    cost <= 0 ||
+                    !reservations.TryReserve(liveScope.FiefData
+                        .EvaluateFeudalTroopAdmission(plan.Village.VillageSettlement,
+                            pair.Key, FiefTroopAdmissionDestination.Cooling),
+                        pair.Value.Count) ||
                     !live.UnassignedTroops.TryGetValue(pair.Key,
                         out FiefTroopCount available) ||
                     available.Total < pair.Value.Count ||
@@ -409,15 +508,6 @@ namespace ModifiedArmy.Models.Fief
                     return false;
                 }
             }
-            if (EffectiveRemaining(new VillagePlan
-                {
-                    Village = plan.Village
-                }, template, doctrine) < plan.PlannedHearth)
-            {
-                reason = "PlacementAggregateCapacityChanged";
-                return false;
-            }
-
             int requested = plan.Troops.Values.Sum(value => value.Count);
             int partyBefore = plan.Troops.Keys.Sum(troop =>
                 party.MemberRoster.GetTroopCount(troop));
@@ -475,21 +565,6 @@ namespace ModifiedArmy.Models.Fief
             }
             return true;
         }
-
-        private static bool CanPlanOne(VillagePlan plan,
-            FiefPartyTemplate template, CulturalMilitaryDoctrine doctrine,
-            CharacterObject troop, TroopProductionEntry branch, int cost) =>
-            plan.Village.CanIncreaseSupply(template, doctrine, troop, 1) &&
-            EffectiveRemaining(plan, template, doctrine) >= cost &&
-            plan.Village.GetSupplyBranchRemainingHearth(template, doctrine,
-                branch) - (plan.PlannedByBranch.TryGetValue(branch,
-                    out int planned) ? planned : 0) >= cost;
-
-        private static int EffectiveRemaining(VillagePlan plan,
-            FiefPartyTemplate template, CulturalMilitaryDoctrine doctrine) =>
-            Math.Min(plan.Village.GetFreeSupplyHearth(template, doctrine),
-                plan.Village.GetFeudalBudgetRemainingHearth(
-                    template, doctrine)) - plan.PlannedHearth;
 
         private static (int Count, int Wounded) Snapshot(
             TroopRoster roster, CharacterObject troop)

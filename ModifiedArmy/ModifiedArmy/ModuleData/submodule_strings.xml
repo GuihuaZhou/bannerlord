@@ -72,6 +72,8 @@
         text="{=ModifiedArmy_FiefAdmissionResult}[Feudal supply] {VILLAGE_NAME} in {FIEF_NAME} considered adding {REQUESTED} {TROOP_NAME} to {DESTINATION}, and accepted {ACCEPTED}. The {BRANCH_NAME} branch has quota {QUOTA}, currently uses {OCCUPIED}, unit cost {UNIT_COST}, and can accept {CAPACITY}. Result: {REASON_CODE}." />
     <string id="str_modifiedarmy_fief_admission_ready"
         text="{=ModifiedArmy_FiefAdmissionReady}the ready roster" />
+    <string id="str_modifiedarmy_fief_daily_surplus"
+        text="{=ModifiedArmy_FiefDailySurplus}[Feudal service] {FIEF_NAME} enrolled {COUNT} additional soldiers serving with {PARTY_NAME}." />
     <string id="str_modifiedarmy_fief_admission_cooling"
         text="{=ModifiedArmy_FiefAdmissionCooling}the returning roster" />
     <string id="str_modifiedarmy_fief_supply_branch_ambiguous"

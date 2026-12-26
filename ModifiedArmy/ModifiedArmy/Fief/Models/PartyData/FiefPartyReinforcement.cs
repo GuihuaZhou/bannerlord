@@ -46,28 +46,16 @@ namespace ModifiedArmy.Models.Fief
             if (!IsRuntimeReady || _fiefPartyTemplate == null)
                 return 0;
 
-            List<TroopProductionEntry> templateEntries = _fiefPartyTemplate
-                .TroopEntries
-                .Where(entry => entry?.Troop != null && entry.Weight > 0)
-                .OrderBy(entry => entry.Troop.StringId,
-                    StringComparer.Ordinal)
+            var templateEntries = _fiefPartyTemplate.SupplyBranches
+                .OrderBy(entry => entry.Troop.StringId, StringComparer.Ordinal)
                 .ToList();
-            if (templateEntries.Count == 0) return 0;
-
-            CulturalMilitaryDoctrine doctrine = MilitaryConfigManager.Instance
-                .RequireActiveConfig().GetDoctrine(_settlement);
             int produced = 0;
-            foreach (VillageFiefData village in OrderedVillages(null)
-                .Where(village => !village.RecoveryRequired &&
-                    village.GetReadyRoster() != null))
+            foreach (VillageFiefData village in OrderedVillages(null))
             {
                 foreach (TroopProductionEntry entry in templateEntries)
                 {
-                    int cost = doctrine.GetFeudalSupplyCost(entry.Troop);
-                    if (cost <= 0) continue;
-                    int requested = Math.Max(0, village
-                        .GetSupplyBranchRemainingHearth(_fiefPartyTemplate,
-                            doctrine, entry) / cost);
+                    int requested = EvaluateFeudalTroopAdmission(
+                        village.VillageSettlement, entry.Troop).Capacity;
                     if (requested <= 0) continue;
                     produced += TryAddFeudalTroops(
                         village.VillageSettlement, entry.Troop, requested,
@@ -188,23 +176,18 @@ namespace ModifiedArmy.Models.Fief
                     double Gap) candidate;
                 try
                 {
-                    int barracks = SettlementManpowerProductionBehavior
-                        .GetBarracksLevel(_settlement);
                     candidate = targets.SelectMany(village =>
                         _fiefPartyTemplate.SupplyBranches
-                            .Where(entry => entry.RequiredBarracksLevel <= barracks &&
-                                village.CanIncreaseSupply(_fiefPartyTemplate,
-                                    doctrine, entry.Troop, 1))
-                            .Select(entry =>
+                            .Select(entry => (entry, decision:
+                                EvaluateFeudalTroopAdmission(
+                                    village.VillageSettlement, entry.Troop)))
+                            .Where(item => item.decision.CanAdd)
+                            .Select(item =>
                             {
                                 int quota = village.GetSupplyBranchQuotas(
-                                    _fiefPartyTemplate, doctrine)[entry];
-                                int remaining = village
-                                    .GetSupplyBranchRemainingHearth(
-                                        _fiefPartyTemplate, doctrine, entry);
-                                return (village, entry,
-                                    quota <= 0 ? 0d :
-                                        (double)remaining / quota);
+                                    _fiefPartyTemplate, doctrine)[item.entry];
+                                return (village, item.entry, quota <= 0 ? 0d :
+                                    (double)item.decision.BranchHearth / quota);
                             }))
                         .OrderByDescending(item => item.Item3)
                         .ThenBy(item => item.village.VillageSettlement.StringId,
@@ -226,8 +209,7 @@ namespace ModifiedArmy.Models.Fief
                 if (candidate.Village == null || candidate.Entry == null) break;
                 FiefTroopAdmissionResult admission = TryAddFeudalTroops(
                     candidate.Village.VillageSettlement,
-                    candidate.Entry.Troop, 1,
-                    FiefTroopAdmissionDestination.Ready);
+                    candidate.Entry.Troop);
                 if (admission.AddedCount <= 0)
                 {
                     zeroProductionReason = "AdmissionRejected:" +

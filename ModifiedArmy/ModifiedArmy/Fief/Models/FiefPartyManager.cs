@@ -441,12 +441,46 @@ namespace ModifiedArmy.Models.Fief
             {
                 data?.DailyUpdate();
             }
-            foreach (MobileParty party in _servingDetachmentIndex.Keys.ToList())
+            // Existing batches always reconcile first, even for parties which
+            // cannot enroll. Bound AI lords can start with an empty ledger.
+            foreach (MobileParty party in _servingDetachmentIndex.Keys
+                .Union(MobileParty.AllLordParties).ToList())
             {
-                AdvanceServiceDays(party);
-                ReconcilePartyFiefTroops(party);
+                bool tracked = _servingDetachmentIndex.ContainsKey(party);
+                if (tracked) AdvanceServiceDays(party);
+                var sources = GetDailyEnrollmentSources(party);
+                if (!tracked && sources.Count == 0) continue;
+                FiefReconciliationResult result = ReconcilePartyFiefTroops(
+                    party, includeUnassigned: sources.Count > 0);
+                if (result.PlacementSnapshotValid && !result.BlockedByRecovery &&
+                    result.UnassignedTroops.Count > 0)
+                    FiefTroopPlacementService.RegisterDailySurplus(
+                        this, party, sources, result);
             }
             ReconcileMobilization();
+        }
+
+        /// <summary>
+        /// Player enrollment follows existing sources only. AI enrollment
+        /// requires a legal binding, irrespective of any past service.
+        /// Recheck before committing because reconciliation can empty a batch.
+        /// </summary>
+        internal IReadOnlyList<Settlement> GetDailyEnrollmentSources(MobileParty party)
+        {
+            if (!IsSessionReady || party?.IsActive != true || party.IsDisbanding ||
+                party.MapEvent != null || IsServicePartyBlocked(party))
+                return Array.Empty<Settlement>();
+            if (party.IsMainParty)
+                return GetServingDetachments(party)
+                    .Where(item => item.SourceFief != null &&
+                        item.Detachment?.IsEmpty() == false)
+                    .Select(item => item.SourceFief).Distinct()
+                    .OrderBy(source => source.StringId, StringComparer.Ordinal)
+                    .ToList();
+            if (!RecruitmentTroopEligibilityPolicy.IsRegularAiLordParty(party))
+                return Array.Empty<Settlement>();
+            return Campaign.Current?.GetCampaignBehavior<PartySettlementBindingBehavior>()?
+                .GetBoundSettlements(party) ?? Array.Empty<Settlement>();
         }
 
         private void PrepareLegacyMobilizationRecovery()

@@ -205,26 +205,18 @@ namespace ModifiedArmy.Models.Fief
                     _fiefPartyTemplate, doctrine)) ?? 0;
         }
 
+        /// <summary>Uses the same village admission rules as daily production.</summary>
         public bool CanProduceAnyFiefTroop()
         {
             if (_fiefPartyTemplate == null) return false;
-            CulturalMilitaryDoctrine doctrine = MilitaryConfigManager.Instance
-                .RequireActiveConfig().GetDoctrine(_settlement);
-            int barracksLevel = SettlementManpowerProductionBehavior
-                .GetBarracksLevel(_settlement);
-            IEnumerable<CharacterObject> troops = _fiefPartyTemplate
-                .TroopEntries.Where(entry => entry?.Troop != null &&
-                    entry.Weight > 0 &&
-                    entry.RequiredBarracksLevel <= barracksLevel)
-                .Select(entry => entry.Troop);
-            foreach (VillageFiefData village in OrderedVillages(null)
-                .Where(village => !village.RecoveryRequired))
-            foreach (CharacterObject troop in troops)
+            foreach (VillageFiefData village in OrderedVillages(null))
+            foreach (var entry in _fiefPartyTemplate.SupplyBranches)
             {
+                CharacterObject troop = entry.Troop;
                 try
                 {
-                    if (village.CanIncreaseSupply(_fiefPartyTemplate,
-                        doctrine, troop, 1)) return true;
+                    if (EvaluateFeudalTroopAdmission(village.VillageSettlement,
+                        troop).CanAdd) return true;
                 }
                 catch (Exception exception)
                 {

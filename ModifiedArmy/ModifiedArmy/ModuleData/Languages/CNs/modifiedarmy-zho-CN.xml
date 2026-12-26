@@ -24,6 +24,7 @@
     <string id="ModifiedArmy_FiefSupplyQuotaEntry" text="{TROOP_NAME}：权重{WEIGHT}，配额{QUOTA}，当前占用{OCCUPIED}，尚可使用{REMAINING}" />
     <string id="ModifiedArmy_FiefAdmissionResult" text="[封建供养] {FIEF_NAME}的{VILLAGE_NAME}尝试将{REQUESTED}名{TROOP_NAME}加入{DESTINATION}，实际接收{ACCEPTED}名。{BRANCH_NAME}分支配额为{QUOTA}，当前占用{OCCUPIED}，每人需要{UNIT_COST}点Hearth，目前最多可接收{CAPACITY}名。结果代码：{REASON_CODE}。" />
     <string id="ModifiedArmy_FiefAdmissionReady" text="待役队列" />
+    <string id="ModifiedArmy_FiefDailySurplus" text="[封建服役] {FIEF_NAME}新收编了{COUNT}名士兵，他们继续在{PARTY_NAME}服役。" />
     <string id="ModifiedArmy_FiefAdmissionCooling" text="返乡冷却队列" />
     <string id="ModifiedArmy_FiefSupplyBranchAmbiguous" text="[封建供养] {TROOP_NAME}同时可以从{FIRST_ROOT_NAME}和{SECOND_ROOT_NAME}升级得到。修正模板{TEMPLATE_ID}前，该兵种不能新增或升级。诊断兵种ID：{TROOP_ID}。" />
     <string id="ModifiedArmy_FiefUpgradeSkipped" text="[封建兵升级] {FIEF_NAME}本周有{COUNT}次可能的升级因供养检查未通过而保持原兵种。明细：{REASONS}。" />

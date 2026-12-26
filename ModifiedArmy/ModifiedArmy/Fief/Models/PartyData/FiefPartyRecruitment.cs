@@ -1558,23 +1558,8 @@ namespace ModifiedArmy.Models.Fief
             if (troop == null || count <= 0)
                 return false;
 
-            // 1. 检查是否为封建部队允许的兵种
-            if (_fiefPartyTemplate == null || !_fiefPartyTemplate.IsEnableTroop(troop))
-                return false;
-
-            // Conversion adds a feudal soldier, so it must fit one village's
-            // supply capacity even though it does not permanently deduct Hearth.
-            CulturalMilitaryDoctrine doctrine = MilitaryConfigManager.Instance
-                .RequireActiveConfig().GetDoctrine(_settlement);
-            VillageFiefData target = OrderedVillages(null)
-                .FirstOrDefault(v => !v.RecoveryRequired &&
-                    v.GetReadyRoster() != null &&
-                    v.CanIncreaseSupply(_fiefPartyTemplate, doctrine,
-                        troop, count));
-            if (target == null) return false;
-            FiefTroopAdmissionResult admission = TryAddFeudalTroops(
-                target.VillageSettlement, troop, count,
-                FiefTroopAdmissionDestination.Ready);
+            // Choose one village that can accept the entire conversion.
+            FiefTroopAdmissionResult admission = TryAddFeudalTroops(troop, count);
             if (admission.AddedCount != count) return false;
 
             // 消耗的繁荣度
