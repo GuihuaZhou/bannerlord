@@ -11,7 +11,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class SettlementElectionResult
     {
         internal SettlementElectionResult(SettlementClaimantDecision decision, Clan[] eligibleClans,
-            Clan[] eligibleVoters, Clan[] claimants, ClanVote[] votes, bool requiresPlayerVote, SettlementClaimEvaluation[] evaluations, ClanPoliticalPowerSnapshot power, SettlementCooperationVote[] cooperation, Clan preparedRuler = null)
+            Clan[] eligibleVoters, Clan[] claimants, ClanVote[] votes, bool requiresPlayerVote, SettlementClaimEvaluation[] evaluations, ClanPoliticalPowerSnapshot power, SettlementCooperation[] cooperation, Clan preparedRuler = null)
         {
             Decision = decision;
             PreparedRuler = preparedRuler ?? decision?.Kingdom?.RulingClan;
@@ -32,7 +32,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         /// <summary>Retains a pending player seed separately; confirmed ballots remain the only settlement input.</summary>
         internal SettlementElectionResult(SettlementClaimantDecision decision, Clan[] eligibleClans,
             Clan[] eligibleVoters, Clan[] claimants, ClanVote[] votes, bool requiresPlayerVote, SettlementClaimEvaluation[] evaluations,
-            ClanPoliticalPowerSnapshot power, SettlementCooperationVote[] cooperation, Clan preparedRuler,
+            ClanPoliticalPowerSnapshot power, SettlementCooperation[] cooperation, Clan preparedRuler,
             ClanVote preparedPlayerVote, SettlementCooperationResult simulation)
             : this(decision, eligibleClans, eligibleVoters, claimants, votes, requiresPlayerVote, evaluations, power, cooperation, preparedRuler)
         {
@@ -49,7 +49,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             ? Votes.Concat(new[] { PreparedPlayerVote }) : Votes;
 
         internal ClanPoliticalPowerSnapshot Power { get; }
-        internal IReadOnlyList<SettlementCooperationVote> Cooperation { get; }
+        internal IReadOnlyList<SettlementCooperation> Cooperation { get; }
         internal Clan PreparedRuler { get; }
         internal SettlementClaimantDecision Decision { get; }
         internal IReadOnlyList<Clan> EligibleClans { get; }

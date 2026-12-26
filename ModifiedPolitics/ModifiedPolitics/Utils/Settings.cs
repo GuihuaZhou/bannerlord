@@ -85,5 +85,17 @@ namespace ModifiedPolitics.Utils
                     LogLevel.Disabled
                 },
                 selectedIndex: 1);
+
+        /// <summary>Extends fief diagnostics to foreign kingdoms without changing in-game notifications.</summary>
+        [SettingPropertyGroup(
+            "{=MP_Logging_Group}Logging",
+            GroupOrder = 0)]
+        [SettingPropertyBool(
+            "{=MP_LogAllKingdomFiefs}Log fief allocations for all kingdoms",
+            Order = 3,
+            RequireRestart = false,
+            HintText =
+                "{=MP_LogAllKingdomFiefs_Desc}Write all kingdoms' fief allocations to the log file, even when you have no kingdom. Turn off to record only your kingdom. Set the file log level to Debug for individual ballots. In-game notices are unchanged.")]
+        public bool LogAllKingdomFiefs { get; set; } = true;
     }
 }

@@ -54,13 +54,16 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 ? SettlementVoteQuoteModel.HighestPayablePlayerVote(player, player.Influence,
                     weight => SettlementVoteQuoteModel.QuoteForCommitment(decision, player, weight)) : null;
             if (fixedPlayer != null) votes.Add(fixedPlayer);
+            // An unattended applicant remains eligible without committing a paid player vote.
+            else if (claimantSet.Contains(player)) votes.Add(new ClanVote(player, null, 0, 0));
             var remaining = voters.Where(clan => clan != player && clan != ruler)
                 .OrderBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
-            var cooperation = SettlementCooperationVoteModel.Run(decision, remaining, claimants, power, votes.ToArray(), evaluations,
+            var cooperation = SettlementCooperationModel.Run(decision, remaining, claimants, power, votes.ToArray(),
                 count => MBRandom.RandomInt(count));
-            return new SettlementElectionResult(decision, eligible, voters, claimants,
+            var remainingClaimants = cooperation.RemainingCandidates.ToArray();
+            return new SettlementElectionResult(decision, eligible, voters, remainingClaimants,
                 cooperation.Votes.Where(vote => vote.Voter != player || ruler == player).ToArray(),
-                interactive && player != decision.Kingdom.RulingClan && claimants.Length != 0 && voters.Contains(player),
+                interactive && player != decision.Kingdom.RulingClan && remainingClaimants.Length != 0 && voters.Contains(player),
                 eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray(), power,
                 cooperation.Decisions.ToArray(), ruler, fixedPlayer, cooperation);
         }

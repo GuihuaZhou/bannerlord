@@ -135,7 +135,7 @@ foreach ($invalid in @(
 
 $electionCtor = (Domain SettlementElectionResult).GetConstructors($instance)[0]
 $claims = [Array]::CreateInstance((Domain SettlementClaimEvaluation),0)
-$cooperation = [Array]::CreateInstance((Domain SettlementCooperationVote),0)
+$cooperation = [Array]::CreateInstance((Domain SettlementCooperation),0)
 $fourVotes = VoteArray @((Vote $a $a 4 105),(Vote $b $b 3 100))
 $election = $electionCtor.Invoke([object[]]@($null,$claimants,$eligible,$claimants,$fourVotes,$false,$claims,$null,$cooperation,$a))
 Equal (Read $election TotalVotes) 7

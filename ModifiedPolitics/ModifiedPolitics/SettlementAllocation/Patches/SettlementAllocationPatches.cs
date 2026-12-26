@@ -33,7 +33,16 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             else
             {
                 MatchedTargets.Remove(target);
-                ModLogger.FileError("[Settlement Allocation] Native instruction match failed for " + target);
+                var step = target?.Name switch
+                {
+                    nameof(Kingdom.AddDecision) => "{=MP_FiefLogAdd}queuing a decision",
+                    nameof(KingdomDecisionProposalBehavior.UpdateKingdomDecisions) => "{=MP_FiefLogUpdate}scheduling decisions",
+                    nameof(KingdomDecisionsVM.OnFrameTick) => "{=MP_FiefLogTick}refreshing the panel",
+                    nameof(KingdomDecisionsVM.HandleNextDecision) => "{=MP_FiefLogNext}opening the next decision",
+                    _ => "{=MP_FiefLogUnknown}Reason unavailable"
+                };
+                ModLogger.FileError(new TaleWorlds.Localization.TextObject("{=MP_FiefLogPatchFailed}[Settlement Allocation] Could not match the native step for {STEP}.")
+                    .SetTextVariable("STEP", new TaleWorlds.Localization.TextObject(step)).ToString());
             }
 
             return matched;

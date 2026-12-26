@@ -50,25 +50,6 @@ namespace ModifiedPolitics.Tool
             }
         }
 
-        private static LogLevel CurrentFileMinLogLevel
-        {
-            get
-            {
-                Settings settings = GlobalSettings<Settings>.Instance;
-                return settings?.FileMinLogLevel?.SelectedValue
-                    ?? LogLevel.Info;
-            }
-        }
-
-        private static bool IsFileLoggingEnabled
-        {
-            get
-            {
-                Settings settings = GlobalSettings<Settings>.Instance;
-                return settings?.EnableFileLogging ?? true;
-            }
-        }
-
         public static void Debug(string message, Color? color = null)
         {
             Display(LogLevel.Debug, message, color ?? DebugColor);
@@ -123,6 +104,18 @@ namespace ModifiedPolitics.Tool
                 new InformationMessage(message, color));
         }
 
+        /// <summary>Lets callers skip expensive detail formatting when the file would discard the entry.</summary>
+        internal static bool CanWriteToFile(LogLevel level) =>
+            !_fileLoggerUnavailable && AllowsFileLevel(GlobalSettings<Settings>.Instance, level);
+
+        // Use one settings snapshot for both the master switch and the severity threshold.
+        internal static bool AllowsFileLevel(Settings settings, LogLevel level)
+        {
+            LogLevel threshold = settings?.FileMinLogLevel?.SelectedValue ?? LogLevel.Info;
+            return (settings?.EnableFileLogging ?? true) && threshold != LogLevel.Disabled
+                && (int)level >= (int)threshold;
+        }
+
         /// <summary>
         /// Writes through an auto-flushed UTF-8 stream that permits concurrent
         /// readers. This keeps diagnostics readable while the game is running.
@@ -130,11 +123,7 @@ namespace ModifiedPolitics.Tool
         /// </summary>
         private static void WriteToFile(LogLevel level, string message)
         {
-            LogLevel threshold = CurrentFileMinLogLevel;
-            if (!IsFileLoggingEnabled
-                || _fileLoggerUnavailable
-                || threshold == LogLevel.Disabled
-                || (int)level < (int)threshold)
+            if (!CanWriteToFile(level))
             {
                 return;
             }

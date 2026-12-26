@@ -56,14 +56,22 @@ Assert-Near ($relative.Invoke($power, [object[]]@($clans[0], $clans[1]))) (2.5 /
 $projectedAdults=$powerType.GetMethod('ProjectedAdultsPerFief',$instance)
 $kingdomAdults=$powerType.GetMethod('KingdomProjectedAdultsPerFief',$instance)
 $relativeCapacity=$powerType.GetMethod('RelativeCapacity',$static)
-$capacityAdjustment=$powerType.GetMethod('CooperationCapacityAdjustment',$static)
+$satType=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementFiefSaturation',$true)
+$satModel=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementFiefSaturationModel',$true)
+$evaluate=$satModel.GetMethod('Evaluate',$static)
 Assert-Near ($projectedAdults.Invoke($power,[object[]]@($clans[0]))) 1
 Assert-Near ($kingdomAdults.Invoke($power,@())) 2
 Assert-Near (Read-Property $power CurrentFiefsPerAdult) 0.25
 Assert-Near ($relativeCapacity.Invoke($null,[object[]]@([double]1,[double]2))) 0.5
-Assert-Near ($capacityAdjustment.Invoke($null,[object[]]@([double]0.5))) -10
-Assert-Near ($capacityAdjustment.Invoke($null,[object[]]@([double]2))) 20
-'PASS political power and same-scenario projection'
+$small=$evaluate.Invoke($null,[object[]]@($power,$clans[0]))
+$large=$evaluate.Invoke($null,[object[]]@($power,$clans[1]))
+Assert-Near (Read-Property $small Count) -6
+Assert-Near (Read-Property $small Value) -8
+Assert-Near (Read-Property $large Count) -3
+Assert-Near (Read-Property $large Value) (-8.0/3)
+$zero=$powerType.GetConstructors($instance)[0].Invoke([object[]]@($emptyEconomy, [double]0))
+Assert-Near (Read-Property ($evaluate.Invoke($null,[object[]]@($zero,$clans[1]))) Value) 0
+'PASS political power and projected count/value saturation'
 
 $cooperation = Get-ModelType ClanCooperationModel
 $threat = $cooperation.GetMethod('BaseThreat', $static)
@@ -79,7 +87,7 @@ Assert-Near ($ideology.Invoke($null, [object[]]@($false,1,1,1))) 1.2
 'PASS threat, relationship smoothing, and combined ideology'
 
 # The old single-pass prior-weight fixtures are superseded by real multi-round strategy comparisons.
-$model = $assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementCooperationVoteModel',$true)
+$model = $assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementCooperationModel',$true)
 $run = $model.GetMethods($static).Where({$_.Name -eq 'Run' -and $_.GetParameters().Count -eq 5})[0]
 function Equal($actual,$expected){ if($actual -ne $expected){throw "Expected $expected, got $actual"} }
 function Reject([scriptblock]$action){$failed=$false;try{& $action | Out-Null}catch{$failed=$true};Equal $failed $true}
@@ -95,10 +103,27 @@ foreach($case in @(@(100,29.999,1,11.9996),@(100,30,1,20),@(100,150,1,20),@(100,
 foreach($bad in @(@(-1,30,1),@(100,-1,1),@(100,30,-1),@([double]::NaN,30,1),@(100,[double]::PositiveInfinity,1))){
     Reject {$limit.Invoke($null,[object[]]@([double]$bad[0],[double]$bad[1],[double]$bad[2]))}
 }
-$competitive=$model.GetMethod('Competitiveness',$static)
-Assert-Near ($competitive.Invoke($null,[object[]]@(0,1,0,$false))) 1
-Assert-Near ($competitive.Invoke($null,[object[]]@(2,2,8,$false))) 0.25
-Assert-Near ($competitive.Invoke($null,[object[]]@(2,2,8,$true))) 0.5
+$viability=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementVoteViabilityModel',$true)
+function Check-Projection($round,$totals,$votes,$rank,$gap,$limit,$allowed){
+    $table=$viability.GetConstructors($instance)[0].Invoke([object[]]@([int]$round,[int[]]$totals))
+    $result=$viability.GetMethod('Project',$instance).Invoke($table,[object[]]@([int]$votes))
+    Equal (Read-Property $result Rank) $rank
+    Equal (Read-Property $result Gap) $gap
+    Equal (Read-Property $result Limit) $limit
+    Equal (Read-Property $result Allowed) $allowed
+}
+Check-Projection 3 @(2,2,2,0) 1 2 1 2 $true
+Check-Projection 1 @(8,8,7,6,5) 4 5 4 -1 $false
+Check-Projection 3 @(20,19,18,17) 16 5 4 -1 $false
+Check-Projection 1 @(10,11,9,8) 8 4 3 3 $true
+Check-Projection 2 @(10,11,9,8) 8 4 3 2 $false
+Check-Projection 2 @(6,7,7,0) 4 3 3 3 $true
+Check-Projection 3 @(6,7,7,0) 4 3 3 2 $false
+Check-Projection 3 @(8,0) 5 2 3 3 $true
+Check-Projection 3 @(9,0) 5 2 4 3 $false
+Check-Projection 3 @(8,4) 8 1 0 0 $true
+Check-Projection 3 @(0) 0 1 0 0 $false
+'PASS dense ranks, projected gaps, round limits, and no automatic immunity at four votes'
 $pay=$model.GetMethod('PayableTier',$static)
 foreach($case in @(@(1,14,1,14),@(1,13.999,0,0),@(4,105,4,105),@(4,104,3,70),@(3,80,3,70))){
     $result=$pay.Invoke($null,[object[]]@([int]$case[0],[double]$case[1],[Func[int,int]]{param($w) @(0,14,42,70,105)[$w]}))
@@ -122,7 +147,10 @@ function Votes($items){$array=[Array]::CreateInstance($voteType,$items.Count);fo
 $voterCtor=(Get-DomainType CooperationVoter).GetConstructors($instance)[0]
 $threatCtor=(Get-DomainType CooperationThreat).GetConstructors($instance)[0]
 $script:inputs=0;$script:quotes=0;$script:threats=0
-$script:stock=1000.0;$script:claimWillingness=0.0
+$script:stock=1000.0;$script:protectedClan=$null
+$script:preferred=$null
+$script:bonus=0.0
+$script:neutral=[Activator]::CreateInstance($satType)
 $provider=[System.Management.Automation.LanguagePrimitives]::ConvertTo({
     param($clan)
     $script:inputs++
@@ -133,8 +161,14 @@ $provider=[System.Management.Automation.LanguagePrimitives]::ConvertTo({
         $threatCtor.Invoke([object[]]@([double]0,[double]$candidatePower,0,[double]1))
     },$voterCtor.GetParameters()[6].ParameterType)
     $quote=[Func[int,int]]{param($w) $script:quotes++;@(0,20,60,100,150)[$w]}
-    $capacity=[System.Management.Automation.LanguagePrimitives]::ConvertTo({param($candidate) 0.0},$voterCtor.GetParameters()[8].ParameterType)
-    $voterCtor.Invoke([object[]]@([double]$script:stock,0,0,0,0,0,$threatDelegate,$quote,$capacity,[double]$script:claimWillingness))
+    $saturation=[System.Management.Automation.LanguagePrimitives]::ConvertTo({
+        param($candidate)
+        if([object]::ReferenceEquals($candidate,$script:preferred)){
+            $satType.GetConstructors($instance)[0].Invoke([object[]]@([double]$script:bonus,[double]0))
+        }else{$script:neutral}
+    },$voterCtor.GetParameters()[8].ParameterType)
+    $protected=[object]::ReferenceEquals($clan,$script:protectedClan) -or $clan.StringId.StartsWith('LClaim')
+    $voterCtor.Invoke([object[]]@([double]$script:stock,0,0,0,0,0,$threatDelegate,$quote,$saturation,$protected))
 },$run.GetParameters()[3].ParameterType)
 $script:bounds=[Collections.Generic.List[int]]::new()
 $next=[Func[int,int]]{param($n) $script:bounds.Add($n);return $n-1}
@@ -148,37 +182,88 @@ foreach($fixed in $a,$b,$king){
     $final=(Read-Property $one Votes) | Where-Object { [object]::ReferenceEquals((Read-Property $_ Voter),$fixed) }
     Equal (Read-Property $final VoteWeight) (Read-Property $original VoteWeight)
 }
-if((Read-Property $one Rounds).Count -gt 3){throw 'Exceeded three rounds'}
-# Same order and input yields identical final individual ballots; input arrays remain unchanged.
+Equal (Read-Property $one Rounds).Count 3
+Equal (Read-Property $one Decisions).Count 6
+Equal ($script:bounds -join ',') '2,2,2'
+function Ballot($result,$clan){
+    (Read-Property $result Votes) | Where-Object {[object]::ReferenceEquals((Read-Property $_ Voter),$clan)}
+}
+function Canonical($result){
+    @((Read-Property $result Votes) | ForEach-Object {
+        (Read-Property $_ Voter).StringId + '/' + (Read-Property $_ Target).StringId + '/' + (Read-Property $_ VoteWeight)
+    }) -join ','
+}
 $two=Simulate @($x,$y) @($b,$a) $seeds
-$state=$model.GetMethod('State',$static)
-function Canonical($run){$argsList=[object[]]::new(1);$argsList[0]=$run.GetType().GetProperty("Votes",$instance).GetValue($run);$state.Invoke($null,$argsList)}
 Equal (Canonical $one) (Canonical $two)
 Equal (Read-Property $seeds[2] VoteWeight) 0
 foreach($round in (Read-Property $one Rounds)){
     Equal (Read-Property $round Order).Count 2
     Equal @((Read-Property $round Order)|ForEach-Object {$_.StringId}|Sort-Object -Unique).Count 2
 }
-# An applicant can abandon its own claim, yet remains in the immutable candidate set.
-$script:claimWillingness=0
-$turn=Simulate @($a) @($a,$b) (Votes @((Vote $a $a 4 150),(Vote $b $b 4 150)))
-$final=(Read-Property $turn Votes)|Where-Object{[object]::ReferenceEquals((Read-Property $_ Voter),$a)}
-Equal (Read-Property $final Target) $b
-# Single candidate with high self benefit keeps its original self budget despite abundant influence.
-$script:claimWillingness=200
-# Two votes against four: linear self utility is 98.8, ahead of switching to the leader.
-$contest=Simulate @($a) @($a,$b) (Votes @((Vote $a $a 2 60),(Vote $b $b 4 150)))
-$own=(Read-Property $contest Votes) | Where-Object { [object]::ReferenceEquals((Read-Property $_ Voter),$a) }
-Equal ([object]::ReferenceEquals((Read-Property $own Target),$a)) $true
-Assert-Near ([Math]::Round((Read-Property $own CooperationScore),3)) 98.8
-$self=Simulate @($a) @($a) (Votes @((Vote $a $a 1 20)))
-Equal (Read-Property (Read-Property $self Votes)[0] VoteWeight) 1
-Equal (Read-Property $self Reason) 'NoChanges'
-# With zero self benefit even a prior positive ballot must withdraw without hysteresis protection.
-$script:claimWillingness=0
-$withdraw=Simulate @($a) @($a) (Votes @((Vote $a $a 4 150)))
-Equal (Read-Property (Read-Property $withdraw Votes)[0] VoteWeight) 0
-Equal (Read-Property (Read-Property $withdraw Votes)[0] Target) $null
+# Four affordable votes raise B from one to five against eight, enough to earn X's support.
+$step=(Read-Property $one Decisions)[0]
+Equal (Read-Property (Read-Property $step Projection) Votes) 5
+Assert-Near (Read-Property $step Benefit) 94
+Equal (Read-Property (Ballot $one $x) Target) $b
+# Failure of the projection gate is absolute even with high political benefit.
+$blocked=Simulate @($x) @($a,$b) (Votes @((Vote $a $a 4 150),(Vote $king $a 4 150),(Vote $z $a 2 60),(Vote $b $b 1 20),(Vote $x $null 0 0)))
+Equal (Read-Property (Ballot $blocked $x) VoteWeight) 0
+Equal (Read-Property (Read-Property $blocked Decisions)[0] Rejected) 1
+# A stable first round cannot terminate the election before the stricter second round.
+$turn=Simulate @($a) @($a,$b) (Votes @((Vote $a $a 1 20),(Vote $b $b 4 150)))
+$steps=Read-Property $turn Decisions
+Equal (Read-Property $steps[0] Reason) 'RetainClaim'
+Equal (Read-Property $steps[1] Reason) 'WithdrawClaim/NoViableSupport'
+Equal (Read-Property $steps[2] Self) $null
+Equal (Read-Property $turn RemainingCandidates) $b
+Equal (Read-Property (Ballot $turn $a) Influence) 0
+Assert-Near (Read-Property $steps[1] MaxThreat) 0
+# Initial personal votes are preserved when outside support closes the gap.
+$contest=Simulate @($a) @($a,$b) (Votes @((Vote $a $a 1 20),(Vote $x $a 4 150),(Vote $b $b 4 150),(Vote $king $b 4 150)))
+Equal (Read-Property (Ballot $contest $a) Target) $a
+Equal (Read-Property (Ballot $contest $a) VoteWeight) 1
+Equal (Read-Property (Read-Property (Read-Property $contest Decisions)[2] Self) Votes) 5
+# A withdrawn clan can immediately switch to a rival but cannot re-enter later.
+$switch=Simulate @($b) @($a,$b,$y) (Votes @((Vote $a $a 4 150),(Vote $b $b 1 20),(Vote $y $y 3 100)))
+Equal (Read-Property (Ballot $switch $b) Target) $y
+Equal ((Read-Property $switch RemainingCandidates) -contains $b) $false
+Equal (Read-Property (Read-Property $switch Decisions)[0] Reason) 'WithdrawClaim/CooperationSupport'
+Equal (Read-Property (Read-Property $switch Decisions)[2] Self) $null
+# Revoked support is removed before the next turn. The departed threat cannot fuel a vote.
+$exitRun=Simulate @($a,$x) @($a,$b) (Votes @((Vote $a $a 1 20),(Vote $x $a 1 20),(Vote $b $b 4 150),(Vote $king $b 4 150)))
+Equal (Read-Property (Read-Property $exitRun Decisions)[0] Revoked) $x
+Equal (Read-Property (Read-Property (Read-Property $exitRun Decisions)[1] OldVote) VoteWeight) 0
+Equal (Read-Property (Ballot $exitRun $x) Influence) 0
+Equal ((Read-Property (Read-Property $exitRun Rounds)[0] After) -join ',') '0,8'
+# B has 2 against 4 and 3. On round three the gap limit shrinks and X must pick again.
+$script:stock=100
+$late=Simulate @($b,$x) @($a,$b,$y) (Votes @((Vote $a $a 4 150),(Vote $b $b 1 20),(Vote $x $b 1 20),(Vote $y $y 3 100)))
+$rounds=Read-Property $late Rounds
+Equal ((Read-Property $rounds[0] After) -join ',') '4,2,3'
+Equal ((Read-Property $rounds[1] After) -join ',') '4,2,3'
+Equal ((Read-Property $rounds[2] After) -join ',') '4,0,5'
+Equal (Read-Property (Read-Property $late Decisions)[4] Revoked) $x
+Equal (Read-Property (Ballot $late $x) Target) $y
+Equal (Read-Property (Ballot $late $b) Target) $y
+# Use the actual resolution validator so a stale target or double-counted investment fails the test.
+$resolution=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementResolutionModel',$true)
+$active=$late.GetType().GetProperty('RemainingCandidates',$instance).GetValue($late)
+$ballots=$late.GetType().GetProperty('Votes',$instance).GetValue($late)
+$ledger=$resolution.GetMethod('ValidateVotes',$static).Invoke($null,[object[]]@([TaleWorlds.CampaignSystem.Clan[]]@($a,$b,$x,$y),$active,$active,$ballots))
+Equal $ledger.Item1.Count 2
+Equal $ledger.Item1[$a] 150
+Equal $ledger.Item1[$y] 140
+Equal $ledger.Item2.Count 4
+$script:stock=1000
+# Both zero and paid landless claims are protected even if far behind.
+$script:protectedClan=$b
+foreach($weight in 0,1){
+    $landless=Simulate @($b) @($a,$b) (Votes @((Vote $a $a 4 150),(Vote $king $a 4 150),(Vote $b $b $weight ($weight*20))))
+    Equal ((Read-Property $landless RemainingCandidates) -contains $b) $true
+    Equal (Read-Property (Ballot $landless $b) VoteWeight) $weight
+    Equal (Read-Property (Read-Property $landless Decisions)[2] Reason) 'LandlessClaim'
+}
+$script:protectedClan=$null
 $empty=Simulate @($x) @() (Votes @((Vote $x $null 0 0)))
 Equal (Read-Property $empty Reason) 'NoClaimants'
 $fixed=Simulate @() @($a) (Votes @((Vote $a $null 0 0),(Vote $king $a 4 150)))
@@ -186,44 +271,33 @@ Equal (Read-Property $fixed Reason) 'NoAdjustableVoters'
 Reject {Simulate @($x) @($a) (Votes @((Vote $x $a 4 150),(Vote $x $a 4 150)))}
 Reject {Simulate @($x,$x) @($a) (Votes @((Vote $x $null 0 0)))}
 Reject {Simulate @($x) @($a) (Votes @((Vote $x $b 4 150)))}
-# Identity is part of cycle detection, not just aggregate counts.
-$s1=Votes @((Vote $x $a 1 20),(Vote $y $b 1 20))
-$s2=Votes @((Vote $x $b 1 20),(Vote $y $a 1 20))
-Equal (($state.Invoke($null,[object[]]@(,$s1))) -eq ($state.Invoke($null,[object[]]@(,$s2)))) $false
+
 # Reuse real shuffle seam and verify exclusive bounds.
 $shuffle=$model.GetMethod('Shuffle',$static);$script:bounds.Clear()
 $order=[TaleWorlds.CampaignSystem.Clan[]]@($x,$y,$z)
 [void]$shuffle.Invoke($null,[object[]]@($order,$next))
 Equal ($script:bounds -join ',') '3,2'
-'PASS production multi-round seam, frozen caches, fixed votes, applicant switching, withdrawal, one ballot, deterministic order and state identity'
-# Turn-level hysteresis boundary: cooperation utility 0.999 keeps abstention, exactly 1 admits a real vote.
-$thresholdThreat=[System.Management.Automation.LanguagePrimitives]::ConvertTo({
-    param($candidate)
-    if([object]::ReferenceEquals($candidate,$a)){$threatCtor.Invoke([object[]]@([double]0,[double]5,0,[double](30.0/94)))}
-    else{$threatCtor.Invoke([object[]]@([double]0,[double]0,0,[double]1))}
-},$voterCtor.GetParameters()[6].ParameterType)
-$thresholdProvider=[System.Management.Automation.LanguagePrimitives]::ConvertTo({
-    param($voter)
-    $capacity=[System.Management.Automation.LanguagePrimitives]::ConvertTo({param($candidate) 0.0},$voterCtor.GetParameters()[8].ParameterType)
-    $voterCtor.Invoke([object[]]@([double]$script:thresholdStock,0,0,0,0,0,$thresholdThreat,
-        [Func[int,int]]{param($w)@(0,14,42,70,105)[$w]},$capacity,[double]0))
-},$run.GetParameters()[3].ParameterType)
-foreach($boundary in @(@((280.0/(1.875-0.999)),0),@(320.0,1))){
-    $script:thresholdStock=$boundary[0]
-    $seed=Votes @((Vote $a $a 4 150),(Vote $b $null 0 0),(Vote $x $null 0 0))
-    $actual=$run.Invoke($null,[object[]]@([TaleWorlds.CampaignSystem.Clan[]]@($x),[TaleWorlds.CampaignSystem.Clan[]]@($a,$b),$seed,$thresholdProvider,$next))
-    $final=(Read-Property $actual Votes)|Where-Object{[object]::ReferenceEquals((Read-Property $_ Voter),$x)}
-    Equal (Read-Property $final VoteWeight) $boundary[1]
+'PASS three rounds, support projection, fixed votes, withdrawal, revocation, and protected landless claims'
+# Threshold compares two viable strategies with the same tier and identical political benefit.
+$script:stock=100
+$script:preferred=$y
+foreach($boundary in @(@(0.999,$b),@(1.0,$y))){
+    $script:bonus=$boundary[0]
+    $actual=Simulate @($x) @($a,$b,$y) (Votes @((Vote $a $a 1 20),(Vote $b $b 1 20),(Vote $y $y 1 20),(Vote $x $b 1 20)))
+    Equal (Read-Property (Ballot $actual $x) Target) $boundary[1]
 }
-'PASS actual-turn 0.999/1 switching threshold and discounted minimum-budget voting'
+$script:preferred=$null
+'PASS actual-turn 0.999/1 switching threshold and saturation tie break'
 # Larger pure fixture: two fixed voters, eight zero-vote applicants and 120 ordinary non-applicants.
 $largeCandidates=[TaleWorlds.CampaignSystem.Clan[]]@($a,$b)+@(foreach($i in 0..7){$clan=New-Clan;$clan.StringId="LClaim$i";$clan})
 $largeOrdinary=[TaleWorlds.CampaignSystem.Clan[]]@($largeCandidates[2..9])+@(foreach($i in 0..119){$clan=New-Clan;$clan.StringId="LVoter$i";$clan})
 $largeSeed=Votes @((Vote $a $a 4 150),(Vote $b $b 1 20);foreach($clan in $largeOrdinary){Vote $clan $null 0 0})
-$script:inputs=0;$script:quotes=0;$script:threats=0;$script:stock=1000;$script:claimWillingness=0
+$script:inputs=0;$script:quotes=0;$script:threats=0;$script:stock=1000
 $large=Simulate $largeOrdinary $largeCandidates $largeSeed
 Equal (Read-Property $large Votes).Count 130
 Equal $script:inputs 128;Equal $script:quotes 512;Equal $script:threats 1280
-Equal (Read-Property $large Reason) 'NoChanges'
-if((Read-Property $large Rounds).Count -gt 3){throw 'Large fixture exceeded round cap'}
+Equal (Read-Property $large Reason) 'ThreeRounds'
+Equal (Read-Property $large Rounds).Count 3
+Equal (Read-Property $large Decisions).Count 384
+Equal (Read-Property $large RemainingCandidates).Count 10
 'PASS 130-clan / 10-candidate production solver fixture: quotes and threats captured once, one final ballot per voter'

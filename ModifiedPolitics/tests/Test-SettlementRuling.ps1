@@ -148,7 +148,7 @@ $electionType = Get-Domain SettlementElectionResult
 $electionCtor = $electionType.GetConstructors($instance)[0]
 $voteArray = [Array]::CreateInstance((Get-Domain ClanVote),0)
 $claimArray = [Array]::CreateInstance((Get-Domain SettlementClaimEvaluation),0)
-$cooperationArray = [Array]::CreateInstance((Get-Domain SettlementCooperationVote),0)
+$cooperationArray = [Array]::CreateInstance((Get-Domain SettlementCooperation),0)
 $resolve = Get-Model SettlementResolutionModel
 $legal = $resolve.GetMethod('GetLegalRecipients',$static)
 foreach ($case in @(

@@ -102,8 +102,8 @@ namespace ModifiedPolitics.ClanCooperation.Models
             return candidate / kingdom;
         }
 
-        internal static double CooperationCapacityAdjustment(double relative) =>
-            20 * Math.Max(-1, Math.Min(1, relative - 1));
+        /// <summary>Includes the pending grant exactly once in the kingdom-wide value baseline.</summary>
+        internal double ProjectedEconomyPerAdult => _totalAdults > 0 ? (_totalEconomy + TargetEconomy) / _totalAdults : 0;
 
         /// <summary>Uses the same projected denominator for every clan in a hypothetical award.</summary>
         internal double Share(Clan clan, Clan recipient = null)

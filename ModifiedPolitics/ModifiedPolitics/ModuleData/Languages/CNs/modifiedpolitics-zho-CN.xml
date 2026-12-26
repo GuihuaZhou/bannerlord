@@ -18,6 +18,8 @@
     <string id="MP_FileMinLogLevel" text="文件日志等级" />
     <string id="MP_FileMinLogLevel_Desc" text="等级不低于此设置的日志会写入内政优化日志文件. Disabled 表示关闭文件日志." />
     <string id="MP_EnableFileLogging" text="将日志写入文件" />
+    <string id="MP_LogAllKingdomFiefs" text="记录所有王国的封地分配" />
+    <string id="MP_LogAllKingdomFiefs_Desc" text="开启后，即使玩家未加入王国，也会将所有王国的封地分配写入日志文件。关闭后只记录玩家所在王国。将文件日志等级设为 Debug 可查看每轮投票明细。此开关不影响游戏内通知。" />
     <string id="MP_EnableFileLogging_Desc" text="启用后, 内政优化会将诊断信息写入文档目录中的日志文件." />
     <string id="MP_GovernorBorrowedRemoved" text="[总督调配] {HERO}已被解除{SETTLEMENT}总督职务, 因为该借调总督已不属于领地所在王国." />
     <string id="MP_GovernorNoCandidate" text="[总督调配] {KINGDOM}没有可任命至{SETTLEMENT}的合格总督候选人." />
@@ -570,58 +572,58 @@
     <string id="MP_MilitaryRelationInterrupted" text="[氏族关系] {KINGDOM}在结算{SETTLEMENT}的{EVENT}关系时发生{ERROR}异常。中断前有{CHANGED}对关系发生变化，省略{OMITTED}对。{DETAILS}。" />
     <string id="MP_MilitaryRelationNoClan" text="无氏族" />
     <string id="MP_MilitaryRelationDiagnosticFailed" text="[氏族关系] {KINGDOM}记录{SETTLEMENT}的{EVENT}关系变化时发生{ERROR}异常，原版结算流程未受影响。" />
-    <string id="MP_AllocationQueued" text="[封地分配] {KINGDOM}的{SETTLEMENT}已进入接管队列。" />
-    <string id="MP_AllocationCancelled" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配已取消。原因={REASON}" />
+    <string id="MP_AllocationQueued" text="[封地分配] {KINGDOM}已将{SETTLEMENT}列入待分配名单。" />
+    <string id="MP_AllocationCancelled" text="[封地分配] {KINGDOM}已取消{SETTLEMENT}的分配。{REASON}。" />
       <string id="MP_ClaimTitle" text="封地申请" />
     <string id="MP_ClaimPrompt" text="{KINGDOM}即将分配{SETTLEMENT}。是否向君主请求获封此地？" />
-    <string id="MP_ClaimPending" text="[封地分配] {KINGDOM}的{SETTLEMENT}进入申请阶段，响应期限还有{DAYS}天。" />
-    <string id="MP_ClaimNoticeCreated" text="[封地分配] 已发出{KINGDOM}的{SETTLEMENT}申请通知。" />
-    <string id="MP_ClaimAccepted" text="[封地分配] 玩家决定申请{KINGDOM}的{SETTLEMENT}，正式投票已开放，截止期限还剩{DAYS}天。" />
-    <string id="MP_ClaimTimedOut" text="[封地分配] {KINGDOM}的{SETTLEMENT}申请已超时，玩家默认不主动申请，正式投票已开放，截止期限还剩{DAYS}天。" />
+    <string id="MP_ClaimPending" text="[封地分配] {KINGDOM}的{SETTLEMENT}开始接受申请，距离截止还有{DAYS}天。" />
+    <string id="MP_ClaimNoticeCreated" text="[封地分配] 已通知玩家可以申请{KINGDOM}的{SETTLEMENT}。" />
+    <string id="MP_ClaimAccepted" text="[封地分配] 玩家已申请{KINGDOM}的{SETTLEMENT}。距离投票截止还有{DAYS}天。" />
+    <string id="MP_ClaimTimedOut" text="[封地分配] 玩家未在期限内申请{KINGDOM}的{SETTLEMENT}。距离投票截止还有{DAYS}天。" />
     <string id="MP_ClaimElectionReady" text="[封地分配] {KINGDOM}的{SETTLEMENT}已进入正式选举准备阶段。" />
-    <string id="MP_ClaimElectionScheduled" text="[封地分配] {KINGDOM}的{SETTLEMENT}正式投票已开放，截止期限还有 {DAYS} 天。原因={REASON}" />
-    <string id="MP_ClaimTimeFailed" text="[封地分配] 无法更新{KINGDOM}的{SETTLEMENT}决议时间。错误={REASON}" />
-    <string id="MP_ClaimHooksFailed" text="[封地分配] 申请通知补丁或原生决议时间写入接口不可用。" />
-    <string id="MP_ElectionPrepared" text="[封地分配] {KINGDOM}的{SETTLEMENT}选举准备完成。可获封={ELIGIBLE}，申请={CLAIMANTS}，可投票={VOTERS}，状态={STATUS}" />
-    <string id="MP_ElectionVote" text="[封地分配] {KINGDOM}的{SETTLEMENT}选举中，{VOTER}支持对象为{TARGET}。依据={BASIS}，承诺影响力={INFLUENCE}，票数={VOTES}" />
-    <string id="MP_ElectionTally" text="[封地分配] {KINGDOM}的{SETTLEMENT}选举，{STATUS}，总票数={VOTES}，计票={TALLY}，领先氏族={LEADERS}" />
-    <string id="MP_ElectionFailed" text="[封地分配] {KINGDOM}的{SETTLEMENT}选举计算失败。错误={REASON}" />
-    <string id="MP_ElectionPending" text="暂定（等待玩家投票）" />
-    <string id="MP_ElectionComplete" text="普通投票完整" />
+    <string id="MP_ClaimElectionScheduled" text="[封地分配] {KINGDOM}的{SETTLEMENT}已开始投票，距离截止还有{DAYS}天。{REASON}。" />
+    <string id="MP_ClaimTimeFailed" text="[封地分配] 无法更新{KINGDOM}分配{SETTLEMENT}的时间。{REASON}。" />
+    <string id="MP_ClaimHooksFailed" text="[封地分配] 无法接管申请流程，请检查申请通知和决议时间设置是否可用。" />
+    <string id="MP_ElectionPrepared" text="[封地分配] {KINGDOM}正在分配{SETTLEMENT}。{ELIGIBLE}家氏族有资格获封，博弈后还剩{CLAIMANTS}家候选，{VOTERS}家有投票权。{STATUS}。" />
+    <string id="MP_ElectionVote" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{VOTER}选择{TARGET}，共{VOTES}票，承诺投入{INFLUENCE}点影响力。{BASIS}。" />
+    <string id="MP_ElectionTally" text="[封地分配] {KINGDOM}分配{SETTLEMENT}，{STATUS}。共计{VOTES}票。各家得票为{TALLY}。票数领先的氏族为{LEADERS}。" />
+    <string id="MP_ElectionFailed" text="[封地分配] {KINGDOM}无法完成{SETTLEMENT}的投票计算。{REASON}。" />
+    <string id="MP_ElectionPending" text="目前是暂计结果，仍在等待玩家投票" />
+    <string id="MP_ElectionComplete" text="普通投票已结束" />
     <string id="MP_ElectionNone" text="无" />
     <string id="MP_ElectionAbstain" text="弃权" />
-    <string id="MP_ElectionSelfClaim" text="自行申请" />
+    <string id="MP_ElectionSelfClaim" text="本次投给自己" />
     <string id="MP_ClaimNotApplicable" text="不适用" />
     <string id="MP_ClaimApply" text="申请" />
     <string id="MP_ClaimDecline" text="不申请" />
-    <string id="MP_ClaimEvaluation" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{CLAN}有成年贵族{ADULTS}人、封地{HOLDINGS}处、影响力{INFLUENCE}点，申请意愿为{WILLINGNESS}，决定{DECISION}，投票档位为{TIER}，承诺投入{COST}点影响力。" />
-    <string id="MP_ClaimThresholdSummary" text="[封地分配] {KINGDOM}分配{SETTLEMENT}，经济价值为{ECONOMY}。评估了{COUNT}个氏族，无地申请{LANDLESS}家，有地申请{LANDED}家，无意申请{BELOW}家，无可支付档位{UNPAYABLE}家，报价异常{INVALID}家。玩家申请为{PLAYER}，共{CLAIMANTS}家申请，另有{REMAINING}家未申请的AI氏族可投票。" />
-    <string id="MP_ClaimYes" text="是" />
-    <string id="MP_ClaimNo" text="否" />
-    <string id="MP_NoClaimantsCooperationSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：无人申请，合作投票无候选，已有AI弃权记录={COUNT}，有效票数={VOTES}。" />
-    <string id="MP_ElectionCooperation" text="政治合作净收益 {VALUE}" />
-    <string id="MP_PoliticalPowerSummary" text="[封地分配] {KINGDOM} / {SETTLEMENT}：有效氏族={COUNT}，目标经济价值={ECONOMY}，当前平均实力={CURRENT}，预期平均实力={PROJECTED}。" />
-    <string id="MP_ClanPoliticalPower" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，封地价值={ECONOMY}，已有封地={HOLDINGS}，影响力={INFLUENCE}，成年贵族={ADULTS}，综合实力={POWER}，相对实力={RELATIVE}，实力等级={STRENGTH}。" />
+    <string id="MP_ClaimEvaluation" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{CLAN}有{ADULTS}名成年贵族、{HOLDINGS}处封地和{INFLUENCE}点影响力。申请意愿为{WILLINGNESS}，{DECISION}。初始自投{TIER}票，承诺投入{COST}点影响力。{CHECK}。" />
+    <string id="MP_ClaimThresholdSummary" text="[封地分配] {KINGDOM}的{SETTLEMENT}价值为{ECONOMY}。评估了{COUNT}家氏族，无地氏族中有{LANDLESS}家申请，有地氏族中有{LANDED}家申请。{BELOW}家无意申请，{UNPAYABLE}家付不起任何有效票，{INVALID}家遇到报价异常。{PLAYER}。共{CLAIMANTS}家申请，另有{REMAINING}家未申请的非玩家氏族有投票权。" />
+    <string id="MP_ClaimYes" text="玩家已申请" />
+    <string id="MP_ClaimNo" text="玩家没有申请" />
+    <string id="MP_NoClaimantsCooperationSummary" text="[封地分配] {KINGDOM}的{SETTLEMENT}无人申请，跳过合作投票。已有{COUNT}家氏族弃权，共计{VOTES}票。" />
+    <string id="MP_ElectionCooperation" text="支持该氏族的净收益为{VALUE}" />
+    <string id="MP_PoliticalPowerSummary" text="[封地分配] {KINGDOM}的{SETTLEMENT}价值为{ECONOMY}。参与分配的{COUNT}家氏族当前平均实力为{CURRENT}，分封后预计为{PROJECTED}。" />
+    <string id="MP_ClanPoliticalPower" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{CLAN}有{ADULTS}名成年贵族、{HOLDINGS}处封地和{INFLUENCE}点影响力。已有封地总价值为{ECONOMY}，综合实力为{POWER}，相当于王国平均水平的{RELATIVE}倍，整体实力{STRENGTH}。" />
     <string id="MP_PowerVeryWeak" text="非常弱小" />
     <string id="MP_PowerWeak" text="弱小" />
     <string id="MP_PowerAverage" text="一般" />
     <string id="MP_PowerStrong" text="强大" />
     <string id="MP_PowerVeryStrong" text="非常强大" />
-    <string id="MP_CooperationEvaluation" text="[封地分配] {KINGDOM} / {SETTLEMENT}：合作顺序={ORDER}/{COUNT}，投票氏族={VOTER}，最佳候选={BEST}，最高威胁氏族={HIGHEST}（{MAX}），预期自身实力={OBSERVER}，预期候选实力={CANDIDATE}，基础威胁={BASE}，氏族关系={RELATION}，关系系数={RELATION_FACTOR}，威权／寡头／平等={TRAITS}，政治倾向系数={IDEOLOGY}，政治威胁={THREAT}，制衡收益={BALANCE}，自身票={SELF}，已有外部支持氏族={SUPPORTERS}，外部票={EXTERNAL}，竞争力={COMPETITION}，合作收益={SCORE}，影响力={INFLUENCE}，慷慨={GENEROSITY}，精于算计={CALCULATING}，性格系数={PERSONALITY}，投入上限={LIMIT}，名义档位={NOMINAL}，实际档位={TIER}，报价={COST}，原因={REASON}，异常报价={INVALID}。 尝试={ATTEMPTS}。" />
-    <string id="MP_ResolutionPlanned" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{RULER}选择{RECIPIENT}，议会代表={COUNCIL}，支持率={RATE}%，裁决费={COST}，类型={KIND}，候选数={CANDIDATES}，投票氏族数={VOTERS}，有效票数={VOTES}，标准投入={INVESTMENT}，投入率={PARTICIPATION}，普通费用={ORDINARY}，合计={TOTAL}，君主库存={STOCK}。" />
-    <string id="MP_ResolutionCandidate" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{CLAN}，票数={VOTES}，标准投入={INVESTMENT}，当前实力={CURRENT}，获封后实力={PROJECTED}，同情景君主实力={RULER_POWER}，成年贵族={ADULTS}，已有封地={HOLDINGS}，获封后封地={PROJECTED_HOLDINGS}，获封后每地成年贵族={ADULTS_PER_FIEF}，承接指数={CAPACITY_INDEX}，承接修正={CAPACITY_ADJUSTMENT}，关系={RELATION}，忠诚倾向={LOYALTY}，亲近大贵族={AFFINITY}，敌对大贵族={OPPOSITION}，扶持收益={SUPPORT}，威胁成本={THREAT}，政治收益={BENEFIT}，原始裁决费={RAW}，实际裁决费={EXTRA}，普通费用={ORDINARY}，君主库存={STOCK}，主观成本={SUBJECTIVE}，净收益={NET}，限制={RESTRICTION}。" />
-    <string id="MP_ResolutionFallback" text="[封地裁决] {KINGDOM}的{SETTLEMENT}无人申请，按承接能力排序授予{RECIPIENT}。类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
-    <string id="MP_ResolutionNoVotes" text="[封地裁决] {KINGDOM}在议会无有效票时将{SETTLEMENT}授予{RECIPIENT}。 类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
+    <string id="MP_CooperationEvaluation" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{VOTER}在{COUNT}家氏族中第{ORDER}个行动，首选{BEST}。威胁最大的是{HIGHEST}，威胁值为{MAX}。预计自身实力为{OBSERVER}，候选实力为{CANDIDATE}。基础威胁为{BASE}，关系为{RELATION}，关系系数为{RELATION_FACTOR}，政治倾向为{TRAITS}，倾向系数为{IDEOLOGY}。政治威胁为{THREAT}，制衡收益为{BALANCE}。自投{SELF}票，另有{SUPPORTERS}家氏族投入{EXTERNAL}票，竞争力为{COMPETITION}，合作收益为{SCORE}。现有影响力{INFLUENCE}点，慷慨为{GENEROSITY}，精于算计为{CALCULATING}，性格系数为{PERSONALITY}。预算为{LIMIT}点，计划投{NOMINAL}票，实际投{TIER}票，需{COST}点。{REASON}。异常报价为{INVALID}，尝试情况为{ATTEMPTS}。" />
+    <string id="MP_ResolutionPlanned" text="[封地分配] {KINGDOM}的{RULER}拟将{SETTLEMENT}授予{RECIPIENT}，{KIND}。议会推荐人选为{COUNCIL}，得票率为{RATE}%。共有{CANDIDATES}家候选，{VOTERS}家有投票权，共投出{VOTES}票。标准投入为{INVESTMENT}，投入率为{PARTICIPATION}。君主现有{STOCK}点影响力，投票需{ORDINARY}点，裁决需{COST}点，合计{TOTAL}点。" />
+    <string id="MP_ResolutionCandidate" text="[封地分配] {KINGDOM}若将{SETTLEMENT}授予{CLAN}，该氏族得票{VOTES}票，标准投入为{INVESTMENT}。氏族有{ADULTS}名成年贵族，封地将从{HOLDINGS}处增至{PROJECTED_HOLDINGS}处，平均每处有{ADULTS_PER_FIEF}名成年贵族，人手指数为{CAPACITY_INDEX}，人手修正为{CAPACITY_ADJUSTMENT}。实力将从{CURRENT}变为{PROJECTED}，届时君主实力为{RULER_POWER}。双方关系为{RELATION}，忠诚倾向为{LOYALTY}，亲近大贵族的倾向为{AFFINITY}，反对大贵族的倾向为{OPPOSITION}。扶持收益为{SUPPORT}，威胁成本为{THREAT}，政治收益为{BENEFIT}。裁决原价为{RAW}，应付{EXTRA}点，另需投票费{ORDINARY}点。君主有{STOCK}点影响力，主观成本为{SUBJECTIVE}，净收益为{NET}。{RESTRICTION}。" />
+    <string id="MP_ResolutionFallback" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{KIND}，最终授予{RECIPIENT}。裁决标价为{LISTED}点，实际支付{RULING}点，另付投票费{ORDINARY}点。共减免{RELIEF}点，君主合计支出{TOTAL}点影响力。" />
+    <string id="MP_ResolutionNoVotes" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{KIND}，最终授予{RECIPIENT}。裁决标价为{LISTED}点，实际支付{RULING}点，另付投票费{ORDINARY}点。共减免{RELIEF}点，君主合计支出{TOTAL}点影响力。" />
     <string id="MP_ElectionRulingQuoteChanged" text="裁决条件已变化，请查看当前选项后重新确认。" />
     <string id="MP_ElectionOverridesCouncil" text="推翻议会推荐" />
     <string id="MP_ElectionRulerFallback" text="无人申请，由统治氏族接收" />
-    <string id="MP_ResolutionCompleted" text="[封地分配] {KINGDOM}已将{SETTLEMENT}授予{RECIPIENT}。 类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
-    <string id="MP_ResolutionRejected" text="[封地分配] {KINGDOM}未能完成{SETTLEMENT}分配。原因={REASON}" />
-    <string id="MP_ResolutionFailed" text="[封地分配] {KINGDOM}的{SETTLEMENT}分配执行失败。阶段={STAGE}，错误={ERROR}" />
-    <string id="MP_ResolutionCost" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，支持={TARGET}，权重={WEIGHT}，名义投入={NOMINAL}，承诺报价={QUOTE}，结算基价={BASE}，普通费用={ORDINARY}，裁决费用={OVERRIDE}，计划扣费={COST}，原因={REASON}。" />
-    <string id="MP_ResolutionRelation" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{FIRST}与{SECOND}，投票关系={VOTE}，裁决关系={RULING}，受封感激={GRANT}，累计={RAW}，计划变化={PLANNED}。" />
-    <string id="MP_ResolutionRelationApplied" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{FIRST} 与 {SECOND}，原关系={BEFORE}，原始累计={RAW}，计划变化={PLANNED}，目标关系={TARGET}，实际关系={AFTER}，实际变化={APPLIED}，原因={REASON}。" />
-    <string id="MP_ResolutionOverride" text="[封地分配] {KINGDOM}推翻议会推荐的{COUNCIL}，将{SETTLEMENT}授予{RECIPIENT}。裁决费用={COST} 类型={KIND}，裁决标价={LISTED}，裁决实付={RULING}，普通实付={ORDINARY}，总减免={RELIEF}，君主扣费={TOTAL}。" />
+    <string id="MP_ResolutionCompleted" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{KIND}，最终授予{RECIPIENT}。裁决标价为{LISTED}点，实际支付{RULING}点，另付投票费{ORDINARY}点。共减免{RELIEF}点，君主合计支出{TOTAL}点影响力。" />
+    <string id="MP_ResolutionRejected" text="[封地分配] {KINGDOM}暂未完成{SETTLEMENT}的分配。{REASON}。" />
+    <string id="MP_ResolutionFailed" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，在{STAGE}这一步失败。{ERROR}。" />
+    <string id="MP_ResolutionCost" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{CLAN}的投票对象为{TARGET}，共{WEIGHT}票。标准投入为{NOMINAL}点，承诺投入{QUOTE}点，结算基价为{BASE}。投票需{ORDINARY}点，裁决需{OVERRIDE}点，计划扣除{COST}点影响力。{REASON}。" />
+    <string id="MP_ResolutionRelation" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{FIRST}与{SECOND}的关系受投票影响{VOTE}点，受裁决影响{RULING}点，受授封影响{GRANT}点。合计变化{RAW}点，预计调整{PLANNED}点。" />
+    <string id="MP_ResolutionRelationApplied" text="[封地分配] {KINGDOM}分配{SETTLEMENT}后，{FIRST}与{SECOND}的关系原为{BEFORE}，合计变化{RAW}点，计划调整{PLANNED}点，目标为{TARGET}。实际关系为{AFTER}，变化{APPLIED}点。{REASON}。" />
+    <string id="MP_ResolutionOverride" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{KIND}。议会推荐{COUNCIL}，最终授予{RECIPIENT}。裁决需{COST}点影响力。裁决标价为{LISTED}点，实际支付{RULING}点，另付投票费{ORDINARY}点。共减免{RELIEF}点，君主合计支出{TOTAL}点影响力。" />
     <string id="MP_ElectionTitle" text="封地分配" />
     <string id="MP_ElectionSelectRecipient" text="选择获封氏族" />
     <string id="MP_ElectionResult" text="封地授予结果" />
@@ -642,15 +644,16 @@
     <string id="MP_ElectionOverridden" text="君主推翻了议会推荐，将封地授予{CLAN}（支持率 {RATE}%）。你支付了 {COST} 影响力。" />
     <string id="MP_ElectionAwarded" text="{CLAN}获得封地（支持率 {RATE}%）。你支付了 {COST} 影响力。" />
     <string id="MP_ElectionRulingCost" text="普通投票 {VOTE} · 裁决费 {RULING} · 合计 {TOTAL}" />
-    <string id="MP_ElectionVoteConfirmed" text="[封地分配] 玩家在{KINGDOM}的{SETTLEMENT}分配中选择{TARGET}，承诺 {COST} 影响力，贡献 {VOTES} 票。" />
-    <string id="MP_ElectionUiOpened" text="[封地分配] 已打开{KINGDOM}的{SETTLEMENT}分配界面。" />
-    <string id="MP_ElectionPrefabError" text="[封地分配] 无法加载选举界面。错误={ERROR}" />
+    <string id="MP_ElectionVoteConfirmed" text="[封地分配] 玩家已确认在{KINGDOM}分配{SETTLEMENT}时选择{TARGET}，共{VOTES}票，承诺投入{COST}点影响力。" />
+    <string id="MP_ElectionUiOpened" text="[封地分配] 已打开{KINGDOM}分配{SETTLEMENT}的投票界面。" />
+    <string id="MP_ElectionPrefabError" text="[封地分配] 无法加载分封界面。{ERROR}。{FALLBACK}。" />
     <string id="MP_ElectionForcedPrompt" text="你必须处理这项封地分配决议。" />
     <string id="MP_ElectionOptionalPrompt" text="是否进入这项封地的议会投票？" />
     <string id="MP_ElectionInterrupted" text="封地结算在写入开始后中断。本次决定无法重放。" />
     <string id="MP_ElectionBindingFailed" text="[封地分配] 选举界面不可用，决议仍待处理。" />
-    <string id="MP_ElectionDeadlineStarted" text="[封地分配] {KINGDOM}的{SETTLEMENT}正式投票已到期，玩家本次未投票，开始自动结算。" />
-    <string id="MP_ElectionForcedStarted" text="[封地分配] 玩家君主已进入{KINGDOM}的{SETTLEMENT}强制裁决流程。" />
+    <string id="MP_ForeignElectionDeadline" text="[封地分配] {KINGDOM}分配{SETTLEMENT}的投票时间已到，开始自动结算。" />
+    <string id="MP_ElectionDeadlineStarted" text="[封地分配] {KINGDOM}分配{SETTLEMENT}的投票时间已到，玩家未投票，开始自动结算。" />
+    <string id="MP_ElectionForcedStarted" text="[封地分配] {KINGDOM}分配{SETTLEMENT}的期限已到，须由玩家君主裁决。" />
     <string id="MP_ElectionChooseCandidate" text="请选择候选氏族。" />
     <string id="MP_ElectionChooseStrength" text="请选择支持力度。" />
     <string id="MP_ElectionInsufficientInfluence" text="影响力不足。" />
@@ -659,28 +662,28 @@
     <string id="MP_ElectionRelationIncrease" text="关系提升（{DELTA}）：" />
     <string id="MP_ElectionRelationDecrease" text="关系降低（{DELTA}）：" />
     <string id="MP_ElectionRelationSeparator" text="、" />
-    <string id="MP_ResolutionInfluenceApplied" text="[封地分配] {KINGDOM} / {SETTLEMENT}：{CLAN}，支持={TARGET}，权重={WEIGHT}，名义投入={NOMINAL}，承诺报价={QUOTE}，结算基价={BASE}，普通费用={ORDINARY}，裁决费用={OVERRIDE}，计划扣费={COST}，原因={REASON}，扣费前={BEFORE}，实际扣除={ACTUAL}，扣费后={AFTER}，结果={RESULT}。" />
-    <string id="MP_RulingResistanceCandidate" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：阵营={CLAN}，支持氏族={COUNT}，票数={VOTES}，标准投入={INVESTMENT}，占比={SHARE}，平滑值={SMOOTH}，原始贡献={RAW}，是否获封={SELECTED}。" />
-    <string id="MP_RulingResistanceSummary" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：公式=IndependentSmoothStepV1，基准系数=1000，分母=100N，最高档=150，本体报价={QUOTE}，技能系数={FACTOR}，王室特权={PRIVILEGE}，全部阻力={RAW}，议会基准标价={BASELINE}。" />
+    <string id="MP_ResolutionInfluenceApplied" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{CLAN}的投票对象为{TARGET}，共{WEIGHT}票。标准投入为{NOMINAL}点，承诺投入{QUOTE}点，结算基价为{BASE}。投票需{ORDINARY}点，裁决需{OVERRIDE}点，计划扣除{COST}点影响力。{REASON}。扣费前有{BEFORE}点，实际扣除{ACTUAL}点，剩余{AFTER}点。{RESULT}。" />
+    <string id="MP_RulingResistanceCandidate" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{CLAN}获{COUNT}家氏族支持，共{VOTES}票。标准投入为{INVESTMENT}，占全部投入的比例为{SHARE}，平滑处理后为{SMOOTH}，产生的阻力为{RAW}。{SELECTED}。" />
+    <string id="MP_RulingResistanceSummary" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，原版裁决报价为{QUOTE}，技能系数为{FACTOR}。{PRIVILEGE}。总阻力为{RAW}，采纳议会建议需{BASELINE}点影响力。" />
     <string id="MP_ElectionRulingRelief" text="无可全额支付选项。确认按议会结果结算：普通标价 {ORDINARY}，裁决标价 {LISTED}，普通减免 {ORDINARY_RELIEF}，裁决减免 {RELIEF}。" />
-    <string id="MP_VoteDistribution" text="[封地分配] {KINGDOM} / {SETTLEMENT}：合资格={N}，正票氏族={POSITIVE}，弃权={ABSTAIN}，档位分布={TIERS}，标准投入={INVESTMENT}，投入率={PARTICIPATION}，承诺费用={COMMITMENT}，等待玩家={WAITING}。" />
-    <string id="MP_RulingBalanceChanged" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{CLAN}，原因=BalanceChangedAfterPreflight，预检库存={PREFLIGHT}，扣费前={BEFORE}，计划={PLANNED}。" />
-    <string id="MP_RulingTerms" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：{CLAN}，是否推翻={OVERRIDE}，裁决标价={LISTED}，议会基准={BASELINE}，增量={INCREMENT}，普通标价={ORDINARY}，裁决实付={RULING_PAID}，普通实付={ORDINARY_PAID}，裁决减免={RELIEF}，普通减免={ORDINARY_RELIEF}，兜底={FALLBACK}，原因={REASON}。" />
+    <string id="MP_VoteDistribution" text="[封地分配] {KINGDOM}分配{SETTLEMENT}，{N}家氏族有投票权，{POSITIVE}家投出有效票，{ABSTAIN}家弃权。各档分布为{TIERS}。按标准计算共投入{INVESTMENT}点影响力，投入率为{PARTICIPATION}，实际承诺{COMMITMENT}点。{WAITING}。" />
+    <string id="MP_RulingBalanceChanged" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{CLAN}的影响力在核对后发生变化，由{PREFLIGHT}点变为{BEFORE}点，原计划扣除{PLANNED}点。" />
+    <string id="MP_RulingTerms" text="[封地分配] {KINGDOM}若将{SETTLEMENT}授予{CLAN}，{OVERRIDE}。裁决标价{LISTED}点，其中议会基准为{BASELINE}点，额外费用为{INCREMENT}点。投票标价{ORDINARY}点。裁决减免{RELIEF}点后需付{RULING_PAID}点，投票减免{ORDINARY_RELIEF}点后需付{ORDINARY_PAID}点。{FALLBACK}。{REASON}。" />
     <string id="MP_ElectionUnavailableTerms" text="不可选：权限或影响力条件不满足。" />
     <string id="MP_SupporterVote" text="{VOTES} 票；承诺影响力 {COST}" />
-    <string id="MP_RulingLowInfluenceFallback" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：君主={RULER}，议会受封者={RECIPIENT}，库存={STOCK}，全额选项=0，普通标价={ORDINARY}，裁决标价={LISTED}，普通实付={ORDINARY_PAID}，裁决实付={PAID}，普通减免={ORDINARY_RELIEF}，裁决减免={RELIEF}，玩家确认={PLAYER}，原因=NoAffordableCouncilRuling。" />
+    <string id="MP_RulingLowInfluenceFallback" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，君主氏族{RULER}仅有{STOCK}点影响力，无法全额支付任何方案，改按议会建议授予{RECIPIENT}。投票原需{ORDINARY}点，减免{ORDINARY_RELIEF}点后实付{ORDINARY_PAID}点。裁决原需{LISTED}点，减免{RELIEF}点后实付{PAID}点。{PLAYER}。" />
       <string id="MP_ElectionKingOverrideBlocked" text="此决议不允许推翻议会结果。" />
     <string id="MP_ElectionRulingReference" text="议会基准 {BASELINE}；推翻增量 {INCREMENT}（已计入费用）。" />
       <string id="MP_ElectionUiCompositionReady" text="[决议界面] 界面结构检查通过，已找到一个原版决议面板和自定义容器。运行时数据绑定尚待验证。" />
     <string id="MP_ElectionUiVisibilityChanged" text="[决议界面] {KINGDOM}的决议界面当前为{MODE}，此前为{PREVIOUS}。原版面板{NATIVE}，选项数量为{OPTIONS}。询问窗口{ASKING}，结果窗口{RESULT}，遮罩{OVERLAY}，导航{NAVIGATION}。" />
     <string id="MP_ElectionCampRelationEstimate" text="按最终阵营估算普通投票关系；君主裁决及授封奖励另计。" />
-    <string id="MP_CooperationFinished" text="[封地合作] {KINGDOM} / {SETTLEMENT}：算法=MultiRoundCooperationV1，轮数={ROUNDS}，终止原因={REASON}，正票={POSITIVE}，弃权={ABSTAIN}，固定玩家票={PLAYER}，等待确认={WAITING}。 候选顺序={CANDIDATES}。" />
-    <string id="MP_RulerRelationCost" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：议会基准={COUNCIL}，候选={CANDIDATE}，关系机会成本={RELATION_COST}，影响力主观成本={INFLUENCE_COST}，净收益={NET}。" />
-    <string id="MP_FixedPlayerIntent" text="[封地合作] {KINGDOM} / {SETTLEMENT}：玩家={PLAYER}，固定意向={VOTE}，等待确认={WAITING}。" />
+    <string id="MP_CooperationFinished" text="[封地分配] {KINGDOM}分配{SETTLEMENT}，博弈进行了{ROUNDS}轮，{REASON}。最初申请的氏族有{CANDIDATES}。最终候选为{SURVIVORS}。{POSITIVE}家投出有效票，{ABSTAIN}家弃权。{PLAYER}。{WAITING}。" />
+    <string id="MP_RulerRelationCost" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，与议会推荐的{COUNCIL}相比，选择{CANDIDATE}的关系机会成本为{RELATION_COST}，影响力主观成本为{INFLUENCE_COST}，净收益为{NET}。" />
+    <string id="MP_FixedPlayerIntent" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，玩家氏族{PLAYER}已锁定选择，{VOTE}。{WAITING}。" />
     <string id="MP_ElectionFixedIntentChanged" text="投票条件已变化，请重新进入决议以准备当前意向；尚未扣除影响力。" />
-    <string id="MP_CooperationDecision" text="[封地合作] {KINGDOM} / {SETTLEMENT}：轮次={ROUND}，顺序={ORDER}，氏族={VOTER}，原意向={OLD}，最佳={BEST}，采用={CHOSEN}，原策略净收益={OLD_U}，最佳净收益={BEST_U}，政治收益={POLITICAL}，承接修正={CAPACITY}，最终收益={BENEFIT}，竞争力={COMPETITION}，影响力主观成本={SUBJECTIVE}，预算={LIMIT}，原因={REASON}。库存={STOCK}，最高威胁={MAX_THREAT}，缓存报价={QUOTES}。" />
-    <string id="MP_RulerRelationDetail" text="[封地裁决] {KINGDOM} / {SETTLEMENT}：君主={RULER}，对方={OTHER}，候选={CANDIDATE}，评估期关系={BEFORE}，普通={ORDINARY}，裁决={ROYAL}，授封={GRANT}，基准有效变化={BASELINE}，候选有效变化={EFFECTIVE}，实力权重={WEIGHT}，加权关系损失={LOSS}。" />
-    <string id="MP_CooperationRound" text="[封地合作] {KINGDOM} / {SETTLEMENT}：轮次={ROUND}，顺序={ORDER}，起始计票={BEFORE}，结束计票={AFTER}，策略变化={CHANGES}。" />
+    <string id="MP_CooperationDecision" text="[封地分配] {KINGDOM}分配{SETTLEMENT}，第{ROUND}轮第{ORDER}个行动的是{VOTER}。原先{OLD}。{SELF}{REVOKED}本次{CHOSEN}。{REASON}。最高威胁为{MAX_THREAT}，现有影响力{STOCK}点。{REJECTED}{DETAIL}各档报价为{QUOTES}。" />
+    <string id="MP_RulerRelationDetail" text="[封地分配] {KINGDOM}若将{SETTLEMENT}授予{CANDIDATE}，君主氏族{RULER}与{OTHER}当前关系为{BEFORE}。投票影响{ORDINARY}点，裁决影响{ROYAL}点，授封影响{GRANT}点。按议会建议将变化{BASELINE}点，按此方案将变化{EFFECTIVE}点。实力权重为{WEIGHT}，加权损失为{LOSS}。" />
+    <string id="MP_CooperationRound" text="[封地分配] {KINGDOM}分配{SETTLEMENT}的第{ROUND}轮，行动顺序为{ORDER}。开始时{BEFORE}。结束时{AFTER}。本轮选票共变动{CHANGES}次。" />
     <string id="MP_InfluenceNaturalDecay" text="影响力自然衰减" />
     <string id="MP_InfluenceConfigLoaded" text="[影响力] 已加载{COUNT}种文化的影响力衰减配置。" />
     <string id="MP_InfluenceConfigFailed" text="[影响力] 衰减配置加载失败，保留原版收入。错误信息为{ERROR}。" />
@@ -958,5 +961,161 @@
     <string id="MP_FiscalMissing" text="未加载" />
     <string id="MP_FiscalConflict" text="[财政] 税收模型与氏族财政模型未配套生效，已停用封建兵税收减免。当前税收模型为{TAX}，财政模型为{FINANCE}。" />
     <string id="MP_RelationSeparator" text="。" />
+    <string id="MP_FiefLogBallot" text="支持{CLAN}，投{VOTES}票，需{COST}点影响力" />
+    <string id="MP_FiefLogAbstain" text="弃权" />
+    <string id="MP_FiefLogProjection" text="共{VOTES}票，排名第{RANK}，与最高票相差{GAP}票，最多可落后{LIMIT}票。" />
+    <string id="MP_FiefLogEliminated" text="共{VOTES}票，排名第五或更低，与最高票相差{GAP}票。" />
+    <string id="MP_FiefLogRetain" text="目前{SELF}" />
+    <string id="MP_FiefLogExit" text="决定退选。退选时{SELF}" />
+    <string id="MP_FiefLogRevoke" text="已撤回{NAMES}的支持票。" />
+    <string id="MP_FiefLogScore" text="{NAME}获{VOTES}票" />
+    <string id="MP_FiefLogRate" text="{NAME}获{VOTES}票，占{RATE}%" />
+    <string id="MP_FiefLogTier" text="投{VOTES}票的有{COUNT}家" />
+    <string id="MP_FiefLogQuote" text="{VOTES}票需{COST}点" />
+    <string id="MP_FiefLogNoQuote" text="未查询投票费用" />
+    <string id="MP_FiefLogTierInvalid" text="{VOTES}票的报价异常，收到的报价为{COST}" />
+    <string id="MP_FiefLogTooDear" text="{VOTES}票需{COST}点，余额不足" />
+    <string id="MP_FiefLogLandless" text="没有封地，即使零票也能申请" />
+    <string id="MP_FiefLogUnwilling" text="没有申请意愿，放弃申请" />
+    <string id="MP_FiefLogUnaffordable" text="没有能支付的有效档位，未申请" />
+    <string id="MP_FiefLogClaimApplied" text="决定申请" />
+    <string id="MP_FiefLogOptions" text="最佳方案是{BEST}。投出后对方{PROJECTED}原方案净收益为{OLD_U}，最佳方案为{BEST_U}。政治收益为{POLITICAL}，封地饱和度按数量修正{COUNT_ADJ}，按价值修正{VALUE_ADJ}，合计收益为{BENEFIT}。影响力主观成本为{SUBJECTIVE}，预算为{LIMIT}点。" />
+    <string id="MP_FiefLogKeep" text="[封地分配] {KINGDOM}分配{SETTLEMENT}，第{ROUND}轮第{ORDER}个行动的是{VOTER}。自投{VOTES}票，承诺投入{COST}点影响力。{SELF}{REASON}。" />
+    <string id="MP_FiefLogSeparator" text="、" />
+    <string id="MP_FiefLogUnknown" text="未能确认具体原因" />
+    <string id="MP_FiefLogNoRuling" text="没有可执行的裁决方案。{OPTIONS}" />
+    <string id="MP_FiefLogRejected" text="{CLAN}未获选的原因是{WHY}" />
+    <string id="MP_FiefLogError" text="当前操作出现未识别的异常" />
+    <string id="MP_FiefLogMissing" text="缺少必要的数据" />
+    <string id="MP_FiefLogArgument" text="输入参数不符合要求" />
+    <string id="MP_FiefLogState" text="当前状态不符合执行条件" />
+    <string id="MP_FiefLogArithmetic" text="数值计算异常" />
+    <string id="MP_FiefLogBinding" text="界面资源或绑定项缺失" />
+    <string id="MP_FiefLogLine" text="{WHY}，出错位置在源码第{LINE}行" />
+    <string id="MP_FiefLogPatchFailed" text="[封地分配] 无法识别原版的{STEP}流程，分封补丁未生效。" />
+    <string id="MP_FiefLogAdd" text="决议入队" />
+    <string id="MP_FiefLogUpdate" text="决议排期" />
+    <string id="MP_FiefLogTick" text="刷新决议界面" />
+    <string id="MP_FiefLogNext" text="打开下一项决议" />
+    <string id="MP_FiefLogKingdomEliminated" text="王国已灭亡" />
+    <string id="MP_FiefLogProposerLeftKingdom" text="提议氏族已离开王国" />
+    <string id="MP_FiefLogDecisionDisallowed" text="这项决议已不符合发起条件" />
+    <string id="MP_FiefLogSettlementChangedKingdom" text="定居点已归属其他王国" />
+    <string id="MP_FiefLogNoPlayerInquiry" text="本次无需征询玩家" />
+    <string id="MP_FiefLogDeclined" text="玩家决定不申请" />
+    <string id="MP_FiefLogDismissed" text="玩家关闭了申请通知" />
+    <string id="MP_FiefLogEligibilityLost" text="玩家已失去申请资格" />
+    <string id="MP_FiefLogEligibilityChanged" text="有投票权或有资格获封的氏族名单已变化" />
+    <string id="MP_FiefLogFixedIntentChanged" text="玩家锁定的选票已变化" />
+    <string id="MP_FiefLogInvalidDecisionOrRuler" text="决议或君主已失效" />
+    <string id="MP_FiefLogPreflightChanged" text="执行前复核发现分封条件已变化" />
+    <string id="MP_FiefLogRulerChanged" text="君主已更替" />
+    <string id="MP_FiefLogNoAdjustableVoters" text="没有能调整选票的氏族" />
+    <string id="MP_FiefLogNoClaimants" text="无人申请" />
+    <string id="MP_FiefLogThreeRounds" text="已完成全部轮次" />
+    <string id="MP_FiefLogLandlessClaim" text="该氏族没有封地，保留候选资格和原有票数" />
+    <string id="MP_FiefLogRetainClaim" text="排名和票差符合要求，继续争取封地" />
+    <string id="MP_FiefLogBelowSwitchThreshold" text="改投带来的净收益增幅不足1，维持原选择" />
+    <string id="MP_FiefLogCooperationSupport" text="选择了净收益最高的可行方案" />
+    <string id="MP_FiefLogKeepIncumbent" text="原来的选择仍然最有利" />
+    <string id="MP_FiefLogInvalidQuote" text="各档影响力报价均无效" />
+    <string id="MP_FiefLogNoViableSupport" text="没有找到既付得起费用、投票后仍有机会获封，又能带来正收益的对象" />
+    <string id="MP_FiefLogCouncilChoice" text="选中了得票领先的氏族" />
+    <string id="MP_FiefLogNoApplicantsCapacityFallback" text="无人申请，按获封后每处封地的成年贵族人数等条件决定" />
+    <string id="MP_FiefLogNoEffectiveVotes" text="议会没有投出有效票" />
+    <string id="MP_FiefLogOverride" text="君主推翻了议会建议" />
+    <string id="MP_FiefLogFullPrice" text="按全额计费" />
+    <string id="MP_FiefLogNone" text="该方案可选" />
+    <string id="MP_FiefLogAiAbsoluteLimit" text="额外裁决费超过君主愿意支付的上限" />
+    <string id="MP_FiefLogAiRelativeLimit" text="额外裁决费占君主现有影响力的比例过高" />
+    <string id="MP_FiefLogKingOverrideDisallowed" text="当前规则不允许君主推翻议会建议" />
+    <string id="MP_FiefLogInsufficientInfluence" text="影响力不足" />
+    <string id="MP_FiefLogIncompletePlayerChoice" text="玩家尚未完成选择" />
+    <string id="MP_FiefLogNoLegalRecipient" text="没有符合条件的受封氏族" />
+    <string id="MP_FiefLogNotSelected" text="未被选中" />
+    <string id="MP_FiefLogRulingQuoteChanged" text="裁决费用已变化，需要重新确认" />
+    <string id="MP_FiefLogOnShowDecisionRejected" text="原版流程拒绝了这项决议" />
+    <string id="MP_FiefLogNoAffordableCouncilRuling" text="君主无力全额支付议会方案" />
+    <string id="MP_FiefLogLowInfluenceOrdinaryRelief" text="君主影响力不足，已减免投票费用" />
+    <string id="MP_FiefLogNoOrdinaryVote" text="未投普通票" />
+    <string id="MP_FiefLogSingleEligibleVoter" text="只有一家氏族有投票权，免收投票费" />
+    <string id="MP_FiefLogWinnerFull" text="支持的氏族获封，投票费按全额收取" />
+    <string id="MP_FiefLogLoserHalf" text="支持的氏族未获封，投票费减半" />
+    <string id="MP_FiefLogLoserGoodNaturedExempt" text="支持的氏族未获封，因性格仁善免收投票费" />
+    <string id="MP_FiefLogNoCharge" text="无需扣费" />
+    <string id="MP_FiefLogApplied" text="实际结果与计划一致" />
+    <string id="MP_FiefLogBalanceDeltaMismatch" text="实际扣费与计划不符" />
+    <string id="MP_FiefLogObservedUnavailable" text="未能读到结算后的关系" />
+    <string id="MP_FiefLogObservedMismatch" text="实际关系与目标不符" />
+    <string id="MP_FiefLogAtUpperBound" text="关系已达上限" />
+    <string id="MP_FiefLogAtLowerBound" text="关系已达下限" />
+    <string id="MP_FiefLogClippedAtUpperBound" text="关系提升受上限限制" />
+    <string id="MP_FiefLogClippedAtLowerBound" text="关系下降受下限限制" />
+    <string id="MP_FiefLogPreparation" text="准备裁决" />
+    <string id="MP_FiefLogOnShowDecision" text="打开决议" />
+    <string id="MP_FiefLogRelationPreflight" text="核对关系" />
+    <string id="MP_FiefLogPaymentPreflight" text="核对费用" />
+    <string id="MP_FiefLogTransfer" text="转移封地" />
+    <string id="MP_FiefLogInfluence" text="扣除影响力" />
+    <string id="MP_FiefLogRelations" text="结算关系" />
+    <string id="MP_FiefLogRemoveDecision" text="移除决议" />
+    <string id="MP_FiefLogKingdomConclusion" text="通知王国裁决结果" />
+    <string id="MP_FiefLogCampaignConclusion" text="发送战役结算通知" />
+    <string id="MP_FiefLogInvalidSettlementElectionVote" text="最终选票重复或指向无效候选" />
+    <string id="MP_FiefLogInvalidSettlementVoteQuote" text="投票费用报价无效" />
+    <string id="MP_FiefLogInvalidFourthTierQuote" text="四票所需的影响力报价无效" />
+    <string id="MP_FiefLogInvalidRoyalFactorQuote" text="王室裁决费用系数无效" />
+    <string id="MP_FiefLogInvalidCooperationInputs" text="政治威胁或封地饱和度数值异常" />
+    <string id="MP_FiefLogInvalidCooperationSeed" text="初始选票重复或无效" />
+    <string id="MP_FiefLogMissingCooperationSeed" text="有氏族缺少初始选票" />
+    <string id="MP_FiefLogDuplicateCooperationIdentity" text="投票或候选名单中有重复氏族" />
+    <string id="MP_FiefLogInvalidCooperationIdentity" text="候选与投票氏族名单不一致" />
+    <string id="MP_FiefLogInvalidCooperationShuffleIndex" text="本轮行动顺序异常" />
+    <string id="MP_FiefLogInvalidCooperationBudget" text="合作投票预算异常" />
+    <string id="MP_FiefLogNegativeCooperationTally" text="撤票后出现负票数" />
+    <string id="MP_FiefLogWithdrawnCooperationTarget" text="已退出的氏族仍有支持票" />
+    <string id="MP_FiefLogApplicantCannotSupportRival" text="有氏族在保留候选资格时投给了对手" />
+    <string id="MP_FiefLogInvalidRelationBaseline" text="初始关系超出有效范围" />
+    <string id="MP_FiefLogInvalidRelationPair" text="关系双方无效" />
+    <string id="MP_FiefLogRelationIdentityChanged" text="关系结算对象发生变化" />
+    <string id="MP_FiefLogPayerChangedDuringSettlement" text="结算时付费氏族发生变化" />
+    <string id="MP_FiefLogInvalidOrdinaryPaymentPlan" text="普通投票扣费方案无效" />
+    <string id="MP_FiefLogInvalidFallbackPayment" text="减免后的扣费方案无效" />
+    <string id="MP_FiefLogMissingPreparedElection" text="找不到已准备好的投票记录" />
+    <string id="MP_FiefLogInvalidResistanceInputs" text="裁决阻力的计算数据异常" />
+    <string id="MP_FiefLogInvestmentExceedsEligibleVoters" text="总投入超出了所有投票氏族可投入的上限" />
+    <string id="MP_FiefFlagLockedYes" text="玩家已锁定选票" />
+    <string id="MP_FiefFlagLockedNo" text="本次没有预先锁定的玩家选票" />
+    <string id="MP_FiefFlagWaitingYes" text="仍在等待玩家确认" />
+    <string id="MP_FiefFlagWaitingNo" text="无需等待玩家确认" />
+    <string id="MP_FiefFlagPendingYes" text="仍在等待玩家投票" />
+    <string id="MP_FiefFlagPendingNo" text="无需等待玩家投票" />
+    <string id="MP_FiefFlagOverrideYes" text="将推翻议会建议" />
+    <string id="MP_FiefFlagOverrideNo" text="无需推翻议会建议" />
+    <string id="MP_FiefFlagReliefYes" text="已启用减免方案" />
+    <string id="MP_FiefFlagReliefNo" text="未启用减免方案" />
+    <string id="MP_FiefFlagPrivilegeYes" text="王室特权生效" />
+    <string id="MP_FiefFlagPrivilegeNo" text="王室特权未生效" />
+    <string id="MP_FiefFlagSelectedYes" text="最终选中该氏族" />
+    <string id="MP_FiefFlagSelectedNo" text="最终未选中该氏族" />
+    <string id="MP_FiefFlagConfirmedYes" text="由玩家确认裁决" />
+    <string id="MP_FiefFlagConfirmedNo" text="由君主自行裁决" />
+    <string id="MP_FiefFlagNativeYes" text="仍可使用原版界面" />
+    <string id="MP_FiefFlagNativeNo" text="原版界面也不可用" />
+    <string id="MP_FiefLogRelationOutOfRange" text="结算前的关系超出有效范围" />
+    <string id="MP_FiefLogMissingLeader" text="氏族没有可用于关系结算的领袖" />
+    <string id="MP_FiefLogAmbiguousHero" text="无法区分关系结算涉及的贵族" />
+    <string id="MP_FiefLogInvalidWillingness" text="申请意愿的计算数据异常" />
+    <string id="MP_FiefLogInvalidValue" text="封地价值计算出现无效数值" />
+    <string id="MP_FiefLogRoyalPrice" text="原版给出的裁决报价超出有效范围" />
+    <string id="MP_FiefLogInvalidCapacity" text="君主评估封地人手时数据异常" />
+    <string id="MP_FiefLogTextBinding" text="分封界面的文本栏收到了非文本数据" />
+    <string id="MP_FiefLogPopup" text="分封弹窗结构或确认操作与预期不符" />
+    <string id="MP_FiefLogViewLayout" text="原版决议界面的布局与预期不符" />
+    <string id="MP_FiefLogViewRegistration" text="分封界面未能注册数据绑定" />
+    <string id="MP_FiefLogVoteConflict" text="玩家提交的选票与已锁定的投票条件不符" />
+    <string id="MP_FiefLogSelfVote" text="给自己投{VOTES}票，需{COST}点影响力" />
+    <string id="MP_FiefLogBroke" text="没有可用的影响力来支持其他氏族" />
+    <string id="MP_FiefLogExcluded" text="有{COUNT}家候选因排名或票差不合要求被排除。" />
   </strings>
 </base>

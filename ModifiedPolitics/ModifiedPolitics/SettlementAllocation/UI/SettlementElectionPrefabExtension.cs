@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using ModifiedPolitics.SettlementAllocation.Presentation;
+using ModifiedPolitics.SettlementAllocation.Diagnostics;
 using TaleWorlds.Library;
 using System.Reflection;
 using System.Xml;
@@ -74,8 +75,10 @@ namespace ModifiedPolitics.SettlementAllocation.UI
             }
             catch (Exception exception)
             {
-                var text = new TextObject("{=MP_ElectionPrefabError}[Settlement Allocation] Could not load the election prefab. error={ERROR}");
-                text.SetTextVariable("ERROR", exception.Message + "; NativeFallbackAvailable=" + (fallback != null));
+                var text = new TextObject("{=MP_ElectionPrefabError}[Settlement Allocation] Could not load the election prefab. {ERROR}. Native panel available: {FALLBACK}.");
+                text.SetTextVariable("ERROR", SettlementLogText.Failure(exception));
+                text.SetTextVariable("FALLBACK", new TextObject(fallback != null
+                ? "{=MP_FiefFlagNativeYes}Native view available" : "{=MP_FiefFlagNativeNo}Native view unavailable"));
                 ModLogger.FileError(text.ToString());
                 return (fallback, false);
             }
