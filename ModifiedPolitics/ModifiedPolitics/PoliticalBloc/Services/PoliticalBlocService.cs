@@ -1,215 +1,226 @@
-// Sole writer over the behavior's save records. Rebuilt indexes never replace save records.
+// The only writer of campaign rosters. No native callbacks or logging in a membership transaction.
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Globalization;
+using System.IO;
+using System.Linq;
+using ModifiedPolitics.PoliticalBloc.Config;
 using ModifiedPolitics.PoliticalBloc.Domain;
-using ModifiedPolitics.PoliticalBloc.Models;
+using ModifiedPolitics.PoliticalBloc.Persistence;
 using TaleWorlds.CampaignSystem;
 
 namespace ModifiedPolitics.PoliticalBloc.Services
 {
-    internal sealed class ReviewPreview
+    internal enum Change { Founded, Joined, Withdrew, Removed, Dissolved, Crown }
+    internal sealed class BlocChange
     {
-        public string Id, Reason;
-        public bool CanReview, ShouldExit, Loss;
-        public int Previous, Next, LastWeek;
-        public double Age;
+        internal Change Kind;
+        internal string Realm, Clan, Leader, Reason;
+        internal int Weeks;
     }
 
     internal sealed class PoliticalBlocService
     {
-        private readonly List<PoliticalBlocRecord> _blocs;
-        private readonly List<PoliticalBlocMembershipRecord> _members;
-        private readonly List<PoliticalBlocCooldownRecord> _cooldowns;
-        private int _week;
-        internal string Rejection { get; private set; }
-        private readonly HashSet<string> _reserved = new HashSet<string>();
-        private readonly HashSet<string> _blocked = new HashSet<string>();
+        private readonly BlocLedger _data;
+        private readonly Dictionary<string, PoliticalBlocRecord> _byClan = new Dictionary<string, PoliticalBlocRecord>();
+        private readonly List<BlocChange> _changes = new List<BlocChange>();
+        internal readonly BlocConfiguration Rules;
 
-        /// <summary>Rebuild occupancy even for isolated records. Never resolve duplicate claims by list order.</summary>
-        internal PoliticalBlocService(List<PoliticalBlocRecord> blocs, List<PoliticalBlocMembershipRecord> members,
-            List<PoliticalBlocCooldownRecord> cooldowns)
+        /// <summary>Rebuild one index from authoritative rows. Do not silently choose between conflicting memberships.</summary>
+        internal PoliticalBlocService(BlocLedger data, BlocConfiguration rules)
         {
-            _blocs = blocs;
-            _members = members;
-            _cooldowns = cooldowns;
-            var records = blocs.Where(b => b != null).ToArray();
-            var rows = members.Where(m => m != null).ToArray();
-            var byId = records.ToLookup(b => b.BlocId);
-            var byClan = rows.ToLookup(m => m.ClanId);
-            var leaders = records.ToLookup(b => b.LeaderClanId);
-            foreach (var b in records)
+            _data = data;
+            Rules = rules;
+            var ids = data.Blocs.ToDictionary(b => b.BlocId, StringComparer.Ordinal);
+            var pending = data.Pending.ToDictionary(p => p.KingdomId);
+            foreach (var p in pending.Values)
+                if (p.OriginalBlocId != null && (!ids.TryGetValue(p.OriginalBlocId, out var original)
+                    || original.KingdomId != p.KingdomId)) throw new InvalidDataException("Invalid royal transition");
+            foreach (var m in data.Members)
             {
-                _reserved.Add(b.LeaderClanId);
-                if (Missing(b.BlocId) || Missing(b.KingdomId) || Missing(b.LeaderClanId) ||
-                    byId[b.BlocId].Count() != 1 || leaders[b.LeaderClanId].Count() != 1 ||
-                    byClan[b.LeaderClanId].Count(m => m.BlocId == b.BlocId) != 1)
-                    _blocked.Add(b.BlocId);
+                if (string.IsNullOrWhiteSpace(m.ClanId) || !ids.TryGetValue(m.BlocId, out var b))
+                    throw new InvalidDataException("Invalid membership");
+                _byClan.Add(m.ClanId, b);
             }
-            foreach (var m in rows)
-            {
-                _reserved.Add(m.ClanId);
-                if (Missing(m.ClanId) || !byId.Contains(m.BlocId) || byClan[m.ClanId].Count() != 1 ||
-                    leaders[m.ClanId].Any(b => b.BlocId != m.BlocId))
-                    _blocked.Add(m.BlocId);
-            }
-            if (records.Length != blocs.Count || rows.Length != members.Count) _blocked.Add(null);
+            var cooling = new HashSet<string>();
+            foreach (var row in data.Cooldowns)
+                if (string.IsNullOrWhiteSpace(row.ClanId) || row.UntilWeek < 0 || !cooling.Add(row.ClanId) ||
+                    row.UntilWeek > data.LastWeek && Find(row.ClanId) != null)
+                    throw new InvalidDataException("Invalid political bloc cooldown");
+            foreach (var b in data.Blocs)
+                if (string.IsNullOrWhiteSpace(b.KingdomId) || string.IsNullOrWhiteSpace(b.BlocId) ||
+                    (b.LeaderClanId == null ? Original(b.KingdomId) != b : Find(b.LeaderClanId) != b))
+                    throw new InvalidDataException("Invalid leader membership");
         }
 
-        private static bool Missing(string id) => string.IsNullOrWhiteSpace(id);
-        internal int Conflicts => _blocked.Count;
-
-        /// <summary>Returns only structurally intact organizations.</summary>
-        internal IEnumerable<PoliticalBlocRecord> Active => _blocs.Where(b => b != null && !_blocked.Contains(b.BlocId));
-
-        /// <summary>Keep unresolved native identities intact until they can be resolved.</summary>
-        internal void Isolate(PoliticalBlocRecord b) => _blocked.Add(b.BlocId);
-
-        /// <summary>List the leader first for the distinct relation and trait gates.</summary>
-        internal string[] Members(PoliticalBlocRecord b) => _members.Where(m => m != null && m.BlocId == b.BlocId)
-            .Select(m => m.ClanId).OrderByDescending(id => id == b.LeaderClanId).ThenBy(id => id, StringComparer.Ordinal).ToArray();
-
-        /// <summary>Includes unresolved claims in the uniqueness check.</summary>
-        internal bool Independent(string id) => !Missing(id) && !_reserved.Contains(id);
-
-        /// <summary>Expire only resolved time limits after the weekly guard has been consumed.</summary>
-        internal void BeginWeek(int week)
+        internal PoliticalBlocRecord[] All => _data.Blocs.ToArray();
+        internal PoliticalBlocRecord[] In(string k) => _data.Blocs.Where(b => b.KingdomId == k).ToArray();
+        internal string[] Transitions => _data.Pending.Select(p => p.KingdomId).ToArray();
+        internal bool Pending(string k) => _data.Pending.Any(p => p.KingdomId == k);
+        /// <summary>Return only the organization anchored to a pending royal succession.</summary>
+        internal PoliticalBlocRecord Original(string k)
         {
-            _week = week;
-            _cooldowns.RemoveAll(c => c != null && !Missing(c.ClanId) && c.UntilWeek <= week);
+            string id = _data.Pending.FirstOrDefault(p => p.KingdomId == k)?.OriginalBlocId;
+            return _data.Blocs.FirstOrDefault(b => b.BlocId == id);
+        }
+        internal PoliticalBlocRecord Find(string id) => id != null && _byClan.TryGetValue(id, out var b) ? b : null;
+        internal string[] Members(PoliticalBlocRecord b) => _data.Members.Where(m => m.BlocId == b.BlocId)
+            .Select(m => m.ClanId).OrderByDescending(c => c == b.LeaderClanId).ThenBy(c => c, StringComparer.Ordinal).ToArray();
+        internal bool HasRoom(string k) => In(k).Length < Rules.Limit;
+        internal bool Cooling(string id) => _data.Cooldowns.Any(c => c.ClanId == id && c.UntilWeek > _data.LastWeek);
+        internal bool Free(string id) => !string.IsNullOrWhiteSpace(id) && Find(id) == null && !Cooling(id);
+        /// <summary>Reopen eligibility in the first week outside the cooling period.</summary>
+        internal void Expire() => _data.Cooldowns.RemoveAll(c => c.UntilWeek <= _data.LastWeek);
+        /// <summary>Extinction or mandatory royal succession ends this clan's restriction.</summary>
+        internal void ClearCooldown(string id) => _data.Cooldowns.RemoveAll(c => c.ClanId == id);
+
+        /// <summary>Drain committed changes after the write sequence, even when diagnostics are disabled.</summary>
+        internal BlocChange[] Drain()
+        {
+            var events = _changes.ToArray();
+            _changes.Clear();
+            return events;
         }
 
-        /// <summary>Honor the longest active limit even if a duplicate cooldown was loaded.</summary>
-        internal int Remaining(string id) => _cooldowns.Where(c => c?.ClanId == id && c.UntilWeek > _week)
-            .Select(c => c.UntilWeek - _week).DefaultIfEmpty().Max();
+        private void Note(PoliticalBlocRecord b, Change kind, string id, string reason = null, int weeks = 0) =>
+            _changes.Add(new BlocChange { Realm = b.KingdomId, Clan = id, Leader = b.LeaderClanId, Kind = kind,
+                Reason = reason, Weeks = weeks });
 
-        /// <summary>Return the saved joining time without exposing a mutable membership.</summary>
-        internal CampaignTime Joined(PoliticalBlocRecord b, string id) =>
-            _members.Single(m => m?.BlocId == b.BlocId && m.ClanId == id).JoinedAt;
-
-        /// <summary>Read only. A gap in observed weeks breaks the streak without rewriting unavailable weeks.</summary>
-        public ReviewPreview PreviewReview(PoliticalBlocRecord b, string id, double ageWeeks, bool loss)
+        private void Attach(PoliticalBlocRecord b, string id, CampaignTime now)
         {
-            var p = new ReviewPreview { Id = id, Age = ageWeeks, Loss = loss, Reason = "InvalidMembership" };
-            if (!Active.Contains(b) || double.IsNaN(ageWeeks) || double.IsInfinity(ageWeeks) || ageWeeks < 0) return p;
-            var row = _members.SingleOrDefault(m => m?.BlocId == b.BlocId && m.ClanId == id);
-            if (row == null) return p;
-            p.Previous = row.UnprofitableWeeks;
-            p.LastWeek = row.LastReviewedWeek;
-            if (row.LastReviewedWeek >= _week && (row.LastReviewedWeek != 0 || row.UnprofitableWeeks > 0))
-            {
-                p.Reason = "AlreadyReviewed";
-                return p;
-            }
-            p.CanReview = true;
-            int prior = p.LastWeek == _week - 1 ? Math.Max(0, p.Previous) : 0;
-            p.Next = loss ? Math.Min(prior, PoliticalBlocRules.UnprofitableWeeksBeforeExit - 1) + 1 : 0;
-            p.ShouldExit = BlocRetentionModel.ShouldExit(ageWeeks, p.Next);
-            p.Reason = loss ? "RetentionLoss" : "RetentionStable";
-            return p;
+            _data.Members.Add(new PoliticalBlocMembershipRecord { BlocId = b.BlocId, ClanId = id, JoinedAt = now });
+            _byClan.Add(id, b);
         }
 
-        /// <summary>Recheck the preview before writing. Only the initiating clan receives the cooldown.</summary>
-        internal bool Review(PoliticalBlocRecord b, string id, double ageWeeks, bool loss, out int streak)
+        private void Detach(PoliticalBlocRecord b, string id)
         {
-            var p = PreviewReview(b, id, ageWeeks, loss);
-            streak = p.Next;
-            Rejection = null;
-            if (!p.CanReview) return Reject(p.Reason);
-            if (!p.ShouldExit)
-            {
-                var row = _members.Single(m => m?.BlocId == b.BlocId && m.ClanId == id);
-                row.LastReviewedWeek = _week;
-                row.UnprofitableWeeks = streak;
-                return false;
-            }
-            var cooldown = new PoliticalBlocCooldownRecord { ClanId = id, UntilWeek = checked(_week + PoliticalBlocRules.RejoinCooldownWeeks) };
-            if (!TryRemoveMember(b, id)) return false;
-            _cooldowns.Add(cooldown);
-            return true;
+            _data.Members.RemoveAll(m => m.BlocId == b.BlocId && m.ClanId == id);
+            _byClan.Remove(id);
         }
 
-        private bool Reject(string reason)
+        private PoliticalBlocRecord Create(string k, string leader, CampaignTime now)
         {
-            Rejection = reason;
-            return false;
-        }
-
-        /// <summary>Isolated records still occupy slots.</summary>
-        internal bool HasRoom(string kingdom) => _blocs.Count(b => b != null && b.KingdomId == kingdom) < PoliticalBlocRules.MaxBlocCount;
-
-        /// <summary>Recheck live eligibility and both decisions before allocating the ID or publishing either row.</summary>
-        internal bool TryCreateBloc(string kingdom, string leader, string applicant, CampaignTime now,
-            ref int sequence, Func<string,bool> eligible, Func<string,bool> founder, Func<string[],bool> approve)
-        {
-            Rejection = null;
-            if (Missing(kingdom) || leader == applicant) return Reject("InvalidFoundingPair");
-            if (!Independent(leader) || !Independent(applicant)) return Reject("AlreadyMember");
-            if (Remaining(leader) > 0 || Remaining(applicant) > 0) return Reject("RejoinCooldown");
-            if (!HasRoom(kingdom)) return Reject("BlocLimitReached");
-            if (!eligible(leader) || !eligible(applicant) || !founder(leader)) return Reject("ApplicantNotEligible");
-            if (!approve(new[] { leader })) return Reject("RecheckRejected");
-
-            int next = Math.Max(1, sequence);
-            string id;
+            string key;
             do
             {
-                id = "bloc:" + kingdom + ":" + next.ToString(CultureInfo.InvariantCulture);
-                next = checked(next + 1);
-            } while (_blocked.Contains(id) || _blocs.Any(b => b?.BlocId == id));
+                key = "bloc2_" + _data.Sequence.ToString(CultureInfo.InvariantCulture);
+                _data.Sequence = checked(_data.Sequence + 1);
+            } while (_data.Blocs.Any(x => x.BlocId == key));
+            var b = new PoliticalBlocRecord { KingdomId = k, LeaderClanId = leader, BlocId = key, CreatedAt = now };
+            _data.Blocs.Add(b);
+            Attach(b, leader, now);
+            return b;
+        }
 
-            var bloc = new PoliticalBlocRecord { BlocId = id, KingdomId = kingdom, LeaderClanId = leader, CreatedAt = now };
-            var pair = new[] { Row(id, leader, now), Row(id, applicant, now) };
-            // No native calls, logging or event dispatch between these writes.
-            _blocs.Add(bloc);
-            _members.AddRange(pair);
-            sequence = next;
-            _reserved.Add(leader);
-            _reserved.Add(applicant);
+        /// <summary>Only the first confirmed pair consumes a seat. Caller supplies a fresh eligibility check.</summary>
+        internal bool TryAdmit(string k, string leader, string clan, PoliticalBlocRecord target, CampaignTime now,
+            Func<bool> stillEligible)
+        {
+            if (leader == clan || Pending(k) || !Free(clan) || !stillEligible()) return false;
+            if (target == null)
+            {
+                if (!HasRoom(k) || !Free(leader)) return false;
+                target = Create(k, leader, now);
+                Attach(target, clan, now);
+                Note(target, Change.Founded, clan);
+            }
+            else
+            {
+                if (Find(leader) != target || target.KingdomId != k || target.LeaderClanId != leader) return false;
+                Attach(target, clan, now);
+                Note(target, Change.Joined, clan);
+            }
             return true;
         }
 
-        private static PoliticalBlocMembershipRecord Row(string id, string clan, CampaignTime time) =>
-            new PoliticalBlocMembershipRecord { BlocId = id, ClanId = clan, JoinedAt = time };
-
-        /// <summary>Re-read the current roster and reject stale or cross-kingdom requests.</summary>
-        internal bool TryJoinBloc(PoliticalBlocRecord b, string kingdom, string applicant, CampaignTime now,
-            Func<string,bool> eligible, Func<string[],bool> approve)
+        /// <summary>Remove a whole organization without assigning involuntary cooldowns.</summary>
+        internal void Dissolve(PoliticalBlocRecord b, string reason)
         {
-            Rejection = null;
-            if (!Active.Contains(b)) return Reject("BlocInactive");
-            if (b.KingdomId != kingdom) return Reject("DifferentKingdom");
-            if (!Independent(applicant)) return Reject("AlreadyMember");
-            if (Remaining(applicant) > 0) return Reject("RejoinCooldown");
-            var roster = Members(b);
-            if (!eligible(applicant) || roster.Length < 2 || !roster.All(eligible)) return Reject("ApplicantNotEligible");
-            if (!approve(roster)) return Reject("RecheckRejected");
-            _members.Add(Row(b.BlocId, applicant, now));
-            _reserved.Add(applicant);
-            return true;
+            if (!_data.Blocs.Remove(b)) return;
+            foreach (var id in Members(b)) Detach(b, id);
+            foreach (var p in _data.Pending.Where(p => p.OriginalBlocId == b.BlocId)) p.OriginalBlocId = null;
+            Note(b, Change.Dissolved, b.LeaderClanId, reason);
         }
 
-        /// <summary>Objective cleanup and voluntary exit. A missing leader or last partner releases the whole organization.</summary>
-        internal bool TryRemoveMember(PoliticalBlocRecord b, string id)
+        /// <summary>Only the initiator receives a cooldown. The royal seat may have no ordinary members.</summary>
+        internal void Withdraw(string clan, string ruler, string reason)
         {
-            if (!Active.Contains(b)) return false;
-            var roster = Members(b);
-            if (!roster.Contains(id)) return false;
-            if (id == b.LeaderClanId || roster.Length <= 2) return TryDissolveBloc(b);
-            _members.RemoveAll(m => m?.BlocId == b.BlocId && m.ClanId == id);
-            _reserved.Remove(id);
-            return true;
+            var b = Find(clan);
+            if (b == null || b.LeaderClanId == clan) return;
+            int until = checked(_data.LastWeek + Rules.Cooldown);
+            Note(b, Change.Withdrew, clan, reason, Rules.Cooldown);
+            Detach(b, clan);
+            if (Rules.Cooldown > 0)
+                _data.Cooldowns.Add(new PoliticalBlocCooldownRecord { ClanId = clan, UntilWeek = until });
+            if (b.LeaderClanId != ruler && Members(b).Length < 2) Dissolve(b, "Alone");
         }
 
-        /// <summary>Release only verified unique claims. Repeated requests do nothing.</summary>
-        internal bool TryDissolveBloc(PoliticalBlocRecord b)
+        /// <summary>Preserve the old royal organization through temporary appointments and save/load.</summary>
+        internal void BeginTransition(string k, string oldRuler)
         {
-            if (!Active.Contains(b)) return false;
-            foreach (var id in Members(b)) _reserved.Remove(id);
-            _members.RemoveAll(m => m?.BlocId == b.BlocId);
-            _blocs.Remove(b);
-            return true;
+            if (Pending(k)) return;
+            var b = Find(oldRuler);
+            _data.Pending.Add(new RoyalTransitionRecord { KingdomId = k,
+                OriginalBlocId = b != null && b.KingdomId == k && b.LeaderClanId == oldRuler ? b.BlocId : null });
+        }
+
+        /// <summary>An event can precede the native elimination flag. Never infer membership from current faction alone.</summary>
+        internal void Remove(string id, string k, string ruler, string reason)
+        {
+            var b = Find(id);
+            if (b == null || b.KingdomId != k) return;
+            bool royal = Pending(k) ? Original(k) == b : b.LeaderClanId == ruler;
+            if (b.LeaderClanId == id && !royal) { Dissolve(b, reason); return; }
+            Note(b, Change.Removed, id, reason);
+            if (b.LeaderClanId == id)
+            {
+                BeginTransition(k, id);
+                b.LeaderClanId = null;
+            }
+            Detach(b, id);
+            if (!royal && Members(b).Length < 2) Dissolve(b, "Alone");
+        }
+
+        /// <summary>Transfer the crown without reading a temporary ruler as the former owner or taking a fifth slot.</summary>
+        internal void Settle(string k, string ruler, CampaignTime now)
+        {
+            var old = Original(k);
+            var current = Find(ruler);
+            if (string.IsNullOrWhiteSpace(ruler) || current != null && current.KingdomId != k) return;
+            if (current != null && current.LeaderClanId == ruler)
+            {
+                if (old != current)
+                {
+                    if (old != null && (old.LeaderClanId == null || Members(old).Length < 2)) Dissolve(old, "Succession");
+                    if (Pending(k)) Note(current, Change.Crown, ruler);
+                }
+            }
+            else
+            {
+                if (old == null && !HasRoom(k) && (current == null || Members(current).Length > 2))
+                    throw new InvalidOperationException("No royal seat available");
+                if (current != null && current != old)
+                {
+                    Detach(current, ruler);
+                    if (Members(current).Length < 2) Dissolve(current, "Alone");
+                }
+                if (old == null) old = Create(k, ruler, now);
+                else
+                {
+                    if (current != old) Attach(old, ruler, now);
+                    old.LeaderClanId = ruler;
+                }
+                Note(old, Change.Crown, ruler);
+            }
+            ClearCooldown(ruler);
+            _data.Pending.RemoveAll(p => p.KingdomId == k);
+        }
+
+        /// <summary>Loss of a realm is terminal, including during a pending election.</summary>
+        internal void Destroy(string k)
+        {
+            foreach (var b in In(k)) Dissolve(b, "RealmGone");
+            _data.Pending.RemoveAll(p => p.KingdomId == k);
         }
     }
 }

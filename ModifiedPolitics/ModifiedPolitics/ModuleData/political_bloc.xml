@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PoliticalBloc>
+  <PoliticalBlocRules>
+    <!-- The royal bloc consumes one seat. Existing blocs survive a lower cap. -->
+    <Kingdom MaxBlocs="4" />
+    <!-- Tier is inclusive. Influence is exclusive, never charged. -->
+    <Founding MinimumTier="3" InfluenceExclusive="600" />
+    <!-- The exit week is the first week of the cooldown. -->
+    <Withdrawal CooldownWeeks="4" />
+    <!-- NativeMinNeutralRelationLimit or an explicit integral relation in [-100,100]. -->
+    <Hostility Source="NativeMinNeutralRelationLimit" />
+  </PoliticalBlocRules>
+
+  <ClanPoliticalPower>
+    <!-- Percentage points. Total must be 100. Wealth and office curves are pending. -->
+    <Weights Economy="60" Influence="30" Adults="10" Wealth="0" Office="0" />
+  </ClanPoliticalPower>
+
+  <BlocExpansion>
+    <!-- Projected share after admission. A fraction, never a veto. -->
+    <ProjectedPower SoftThreshold="0.60" />
+  </BlocExpansion>
+
+  <CulturePoliticalDisposition>
+    <!-- Ordinal preferences. Use default for unknown cultures. No score mapping in phase two. -->
+    <Culture Id="empire"
+      Centralization="Extreme"
+      WarPropensity="Neutral"
+      Kinship="BelowAverage"
+      NobleAutonomy="Low"
+      MilitaryPrestige="Neutral"
+      OfficeImportance="Extreme"
+      LandImportance="High"
+      WealthImportance="High"
+      CulturalExclusivity="BelowAverage"
+      HomelandAttachment="High" />
+    <Culture Id="vlandia"
+      Centralization="Low"
+      WarPropensity="AboveAverage"
+      Kinship="Neutral"
+      NobleAutonomy="VeryHigh"
+      MilitaryPrestige="High"
+      OfficeImportance="Neutral"
+      LandImportance="Extreme"
+      WealthImportance="Neutral"
+      CulturalExclusivity="Neutral"
+      HomelandAttachment="Neutral" />
+    <Culture Id="aserai"
+      Centralization="High"
+      WarPropensity="BelowAverage"
+      Kinship="Extreme"
+      NobleAutonomy="Neutral"
+      MilitaryPrestige="Neutral"
+      OfficeImportance="High"
+      LandImportance="High"
+      WealthImportance="Extreme"
+      CulturalExclusivity="Neutral"
+      HomelandAttachment="Neutral" />
+    <Culture Id="khuzait"
+      Centralization="AboveAverage"
+      WarPropensity="VeryHigh"
+      Kinship="VeryHigh"
+      NobleAutonomy="Neutral"
+      MilitaryPrestige="Extreme"
+      OfficeImportance="BelowAverage"
+      LandImportance="High"
+      WealthImportance="Neutral"
+      CulturalExclusivity="Neutral"
+      HomelandAttachment="BelowAverage" />
+    <Culture Id="sturgia"
+      Centralization="Neutral"
+      WarPropensity="High"
+      Kinship="High"
+      NobleAutonomy="High"
+      MilitaryPrestige="VeryHigh"
+      OfficeImportance="Neutral"
+      LandImportance="High"
+      WealthImportance="Neutral"
+      CulturalExclusivity="High"
+      HomelandAttachment="High" />
+    <Culture Id="battania"
+      Centralization="Low"
+      WarPropensity="Neutral"
+      Kinship="VeryHigh"
+      NobleAutonomy="VeryHigh"
+      MilitaryPrestige="High"
+      OfficeImportance="BelowAverage"
+      LandImportance="VeryHigh"
+      WealthImportance="BelowAverage"
+      CulturalExclusivity="VeryHigh"
+      HomelandAttachment="Extreme" />
+    <Culture Id="nord"
+      Centralization="VeryLow"
+      WarPropensity="Extreme"
+      Kinship="High"
+      NobleAutonomy="Extreme"
+      MilitaryPrestige="Extreme"
+      OfficeImportance="Low"
+      LandImportance="Neutral"
+      WealthImportance="Neutral"
+      CulturalExclusivity="High"
+      HomelandAttachment="Neutral" />
+    <Culture Id="default"
+      Centralization="Neutral"
+      WarPropensity="Neutral"
+      Kinship="Neutral"
+      NobleAutonomy="Neutral"
+      MilitaryPrestige="Neutral"
+      OfficeImportance="Neutral"
+      LandImportance="Neutral"
+      WealthImportance="Neutral"
+      CulturalExclusivity="Neutral"
+      HomelandAttachment="Neutral" />
+  </CulturePoliticalDisposition>
+
+  <!-- Pending inputs have no numeric value and cannot authorize a decision. -->
+  <ClanPoliticalIdeology>
+    <Inputs Authoritarian="Pending"
+            Oligarchic="Pending"
+            Egalitarian="Pending" />
+  </ClanPoliticalIdeology>
+
+  <ClanPoliticalSatisfaction>
+    <Inputs Power="Pending"
+            Office="Pending"
+            Ruler="Pending"
+            Marshal="Pending"
+            Culture="Pending" />
+  </ClanPoliticalSatisfaction>
+
+  <ClanDiplomaticAttitude>
+    <Inputs Exposure="Pending"
+            Strength="Pending"
+            Demand="Pending"
+            Expansion="Pending"
+            War="Pending"
+            Trade="Pending"
+            Alliance="Pending"
+            Tribute="Pending"
+            Culture="Pending"
+            Leader="Pending" />
+  </ClanDiplomaticAttitude>
+
+  <ClanEconomicInterest>
+    <Inputs Saturation="Pending"
+            Wealth="Pending"
+            Balance="Pending" />
+  </ClanEconomicInterest>
+
+  <ClanGeopoliticalInterest>
+    <Inputs Neighbors="Pending"
+            Border="Pending"
+            Region="Pending"
+            Homeland="Pending" />
+  </ClanGeopoliticalInterest>
+
+  <ClanKinship>
+    <Inputs Parent="Pending"
+            Branch="Pending"
+            Lineage="Pending"
+            Family="Pending"
+            Marriage="Pending" />
+  </ClanKinship>
+
+  <HeroPoliticalAmbition>
+    <Inputs Personality="Pending"
+            Skills="Pending"
+            Age="Pending"
+            Culture="Pending" />
+  </HeroPoliticalAmbition>
+
+  <ClanBlocRelation>
+    <Inputs Leader="Pending"
+            MemberPower="Pending"
+            MemberCap="Pending"
+            EnemyRatio="Pending" />
+  </ClanBlocRelation>
+
+  <ClanPoliticalWillingness>
+    <Inputs Independence="Pending"
+            Power="Pending"
+            Wealth="Pending"
+            Autonomy="Pending"
+            Ambition="Pending"
+            Satisfaction="Pending"
+            Saturation="Pending"
+            Protection="Pending" />
+  </ClanPoliticalWillingness>
+
+  <BlocJoinWillingness>
+    <Inputs Kinship="Pending"
+            Protection="Pending"
+            Ideology="Pending"
+            Enemies="Pending"
+            Geography="Pending"
+            Diplomacy="Pending"
+            Leadership="Pending"
+            Culture="Pending"
+            Relations="Pending"
+            RoyalAuthority="Pending" />
+  </BlocJoinWillingness>
+
+  <BlocAdmissionWillingness>
+    <Inputs Kinship="Pending"
+            IndependentShare="Pending"
+            Adults="Pending"
+            Ideology="Pending"
+            Culture="Pending"
+            Diplomacy="Pending"
+            Enemies="Pending"
+            Relations="Pending" />
+  </BlocAdmissionWillingness>
+
+  <BlocLeadershipThreat>
+    <Inputs RelativePower="Pending"
+            Ambition="Pending"
+            Tolerance="Pending" />
+  </BlocLeadershipThreat>
+</PoliticalBloc>

@@ -1,26 +1,34 @@
-// One hypothetical change. References are weekly projections, never authorization or saved state.
+// Explicit incomplete assessments prevent placeholder scores from authorizing writes.
+using System;
+using System.Collections.Generic;
+
 namespace ModifiedPolitics.PoliticalBloc.Domain
 {
     internal sealed class BlocDecisionResult
     {
-        public string Path, Applicant, Leader, Key, Reason, Detail, Conflict, Stage, MinimumId;
-        public int? Relation, Compatibility, Worst;
-        public bool RiskVeto, Scored;
-        public double? RiskRatio;
-        public double Gain, Delta, Minimum;
-        public int ApplicantRank, LeaderRank;
-        public BlocScenario Before, After;
-        public bool Accepted => Reason == "AdmissionPassed";
-        public bool Founding => Path != "Join";
-        public string Identity => string.Join("/", Path, Applicant, Leader, Key);
-        public int WorstRank => System.Math.Max(ApplicantRank, LeaderRank);
+        internal Assessment State { get; }
+        internal bool IsEligible => State == Assessment.Willing || State == Assessment.Declined;
+        internal bool IsWilling => State == Assessment.Willing;
+        internal double? Score { get; }
+        internal string Reason { get; }
+        internal Intention? Intent { get; }
+        internal IReadOnlyDictionary<string, double> Factors { get; }
 
-        /// <summary>Return the gate reached without manufacturing unobserved scores.</summary>
-        internal BlocDecisionResult Finish(string reason, string detail = null)
+        /// <summary>Only evaluated choices have a comparable finite strength. The caller never infers consent.</summary>
+        internal BlocDecisionResult(Assessment state, string reason, double? score = null,
+            Intention? intent = null, IReadOnlyDictionary<string,double> factors = null)
         {
+            State = state;
+            if (IsEligible != score.HasValue || score.HasValue && (double.IsNaN(score.Value) || double.IsInfinity(score.Value)))
+                throw new ArgumentException("Invalid assessment score");
             Reason = reason;
-            Detail = detail;
-            return this;
+            Score = score;
+            Intent = intent;
+            Factors = factors;
         }
+        internal static BlocDecisionResult Pending(string reason = "Pending") =>
+            new BlocDecisionResult(Assessment.NotEvaluated, reason);
+        internal static BlocDecisionResult Block(string reason) =>
+            new BlocDecisionResult(Assessment.Ineligible, reason);
     }
 }

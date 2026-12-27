@@ -1,120 +1,109 @@
-// Transient inputs and projections for one kingdom. Only the service owns persistent membership.
+// One weekly observation. No mutable engine or save objects escape into policy calculations.
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ModifiedPolitics.PoliticalBloc.Models;
+using ModifiedPolitics.PoliticalBloc.Config;
 
 namespace ModifiedPolitics.PoliticalBloc.Domain
 {
-    internal sealed class BlocClan
+    internal enum Intention { Independent, SeekMembership, FoundBloc }
+    internal enum Assessment { NotEvaluated, Ineligible, Declined, Willing }
+
+    internal sealed class ClanObservation
     {
-        public string Id, Name;
-        public double SharePct, Influence;
-        public int Holdings, Tier, Cooldown;
-        public bool Founder, Opaque;
-        public double Share => SharePct / 100d;
-        public double Demand => BlocBenefitModel.Demand(Holdings);
+        internal string Id, Culture;
+        internal int Tier, Adults, Holdings, Gold;
+        internal double Influence, Power, Economy;
+        internal bool Player, Available = true;
+        internal int Authoritarian, Oligarchic, Egalitarian, Valor, Honor, Generosity, Mercy, Calculating;
+        internal int Charm, Leadership, Tactics, Steward;
+        internal float Age;
     }
 
-    internal sealed class BlocPair
+    internal sealed class RealmObservation
     {
-        public int Relation, Raw;
-        public bool Different;
-        public int Fit => BlocJoinWillingnessModel.Score(Raw, Different);
-        public double Direction => BlocBenefitModel.Support(Relation) * Fit / 100d;
+        internal string Kingdom, Ruler;
+        internal int Enemy;
+        internal readonly Dictionary<string, ClanObservation> Clans = new Dictionary<string, ClanObservation>();
+        internal Func<string, string, int?> Relation;
+        internal Func<string, string, bool> SameLineage;
+        internal Func<string, bool> StillMember;
+        internal bool Available(string id) => id != null && Clans.TryGetValue(id, out var c) && c.Available;
     }
 
-    internal sealed class BlocOffice
+    internal sealed class BlocTarget
     {
-        public string Type;
-        public int Limit, Occupied;
-        public readonly SortedDictionary<string,int> Counts = new SortedDictionary<string,int>(StringComparer.Ordinal);
-        public int Total => Counts.Values.Sum();
-    }
-
-    internal sealed class BlocInputs
-    {
-        public string Kingdom, Name, Ruler, Player, Error;
-        public int Week;
-        public readonly SortedDictionary<string,BlocClan> Clans = new SortedDictionary<string,BlocClan>(StringComparer.Ordinal);
-        public readonly Dictionary<(string,string),BlocPair> Pairs = new Dictionary<(string,string),BlocPair>();
-        public readonly List<BlocOffice> Offices = new List<BlocOffice>();
-
-        /// <summary>Store directed observations separately, including negative native clash scores.</summary>
-        public void Observe(string a, string b, int relation, int raw, bool different) =>
-            Pairs[(a,b)] = new BlocPair { Relation = relation, Raw = raw, Different = different };
-
-        /// <summary>Both directions are required for cooperation.</summary>
-        public double Cooperation(string a, string b) => a == b ? 0 : Math.Min(Pairs[(a,b)].Direction, Pairs[(b,a)].Direction);
-
-        /// <summary>Reject incomplete snapshots before doing any hypothetical or real business operation.</summary>
-        public string Validate()
+        internal readonly string Leader;
+        internal readonly string[] Members;
+        internal readonly bool Invitation;
+        internal BlocTarget(string leader, string[] members, bool invitation)
         {
-            if (!string.IsNullOrEmpty(Error)) return Error;
-            if (Clans.Count > 0 && (Ruler == null || !Clans.ContainsKey(Ruler))) return "OfficeUnavailable:ruler";
-            foreach (var c in Clans.Values)
-            {
-                if (c.Opaque) return "PoliticalPartitionUnavailable:" + c.Id;
-                if (!(c.Share >= 0 && c.Share <= 1 + PoliticalBlocRules.UtilityEpsilon) || c.Holdings < 0 ||
-                    double.IsNaN(c.Influence) || double.IsInfinity(c.Influence))
-                    return "PoliticalPowerSnapshotUnavailable:clan/" + c.Id;
-                foreach (var id in Clans.Keys)
-                    if (id != c.Id && (!Pairs.TryGetValue((c.Id,id), out var pair) || pair == null))
-                        return "PairDataUnavailable:" + c.Id + "/" + id;
-            }
-            if (Clans.Values.Sum(c => c.Share) > 1 + PoliticalBlocRules.UtilityEpsilon)
-                return "PoliticalPowerSnapshotUnavailable:total";
-            foreach (var o in Offices)
-                if (o == null || string.IsNullOrEmpty(o.Type) || o.Occupied < 0 ||
-                    o.Counts.Values.Any(n => n < 0) || o.Counts.Values.Sum(n => (long)n) > int.MaxValue)
-                    return "OfficeUnavailable:counts";
-            return null;
-        }
-    }
-
-    internal sealed class BlocRoster
-    {
-        public string Key, Leader;
-        public string[] Members;
-
-        /// <summary>Keep the actual leader first, followed by a canonical order for numerical reproducibility.</summary>
-        public BlocRoster(string key, string leader, string[] members)
-        {
-            Key = key;
             Leader = leader;
-            Members = members.OrderByDescending(x => x == leader).ThenBy(x => x, StringComparer.Ordinal).ToArray();
+            Members = members;
+            Invitation = invitation;
         }
     }
 
-    internal sealed class ClanUtility
+    /// <summary>Personal intent gets no target, invitation or prospective supporter list.</summary>
+    internal sealed class IntentContext
     {
-        public double Q, R, W, FiefBase, FiefBonus, OfficeBase, OfficeTotal, Hostility, CounterWeight, Counter, Cost;
-        public double OfficeBonus => OfficeTotal - OfficeBase;
-        public double G => FiefBonus + OfficeBonus + Counter - Cost;
+        internal readonly ClanObservation Clan;
+        internal readonly bool CanFound;
+        internal readonly double IndependentFraction;
+        internal readonly BlocConfiguration Rules;
+        internal CulturalLevel Autonomy => Rules.Culture(Clan.Culture, "NobleAutonomy");
+
+        internal IntentContext(ClanObservation clan, bool canFound, double fraction, BlocConfiguration rules)
+        {
+            Rules = rules;
+            Clan = clan;
+            CanFound = canFound;
+            IndependentFraction = fraction;
+        }
     }
 
-    internal sealed class BlocUtility
+    /// <summary>Missing relations are distinct from neutral relations. The score is never used as a vote.</summary>
+    internal sealed class BlocRelation
     {
-        public BlocRoster Roster;
-        public double S, H, B, Wtotal, Opposition, Ratio, Viability, CounterPool, L, Min, Mean;
-        public double P => 100 * S + B;
+        internal readonly int? Leader;
+        internal readonly double? Overall;
+        internal readonly BlocDecisionResult Veto;
+
+        internal BlocRelation(int? leader, double? overall, BlocDecisionResult veto)
+        {
+            Leader = leader;
+            Overall = overall;
+            Veto = veto;
+        }
     }
 
-    internal sealed class PoliticalUnit
+    internal sealed class BlocContext
     {
-        public string Key, Head;
-        public bool IsBloc;
-        public double Share;
-    }
+        internal readonly RealmObservation Realm;
+        internal readonly ClanObservation Applicant;
+        internal readonly BlocTarget Target;
+        internal readonly BlocConfiguration Rules;
+        internal readonly double IndependentFraction;
+        internal ClanObservation Leader => Realm.Clans[Target.Leader];
+        internal BlocRelation Relation { get; }
+        internal bool Royal => Target.Leader == Realm.Ruler;
+        internal double ProjectedFraction => Target.Members.Append(Applicant.Id).Distinct()
+            .Sum(id => Realm.Clans[id].Power) / 100d;
 
-    internal sealed class BlocScenario
-    {
-        public string Error;
-        public PoliticalUnit First, Second;
-        public string Dominant;
-        public double Pressure;
-        public readonly SortedDictionary<string,ClanUtility> Values = new SortedDictionary<string,ClanUtility>(StringComparer.Ordinal);
-        public readonly SortedDictionary<string,BlocUtility> Groups = new SortedDictionary<string,BlocUtility>(StringComparer.Ordinal);
-        public IEnumerable<BlocRoster> Rosters => Groups.Values.Select(g => g.Roster);
+        /// <summary>Pass the exact gate inputs forward without recalculating member weights.</summary>
+        internal BlocContext WithRelation(BlocRelation result) =>
+            new BlocContext(Realm, Applicant, Target, Rules, IndependentFraction, result);
+
+        /// <summary>Use current membership and a shared kingdom denominator for every attempted admission.</summary>
+        internal BlocContext(RealmObservation realm, ClanObservation applicant, BlocTarget target,
+            BlocConfiguration rules, double fraction, BlocRelation relation = null)
+        {
+            Relation = relation;
+            Realm = realm;
+            Applicant = applicant;
+            Target = target;
+            Rules = rules;
+            IndependentFraction = fraction;
+        }
     }
 }

@@ -1,0 +1,190 @@
+// Offline executable against the production module. No game session or real saves.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using ModifiedPolitics.ClanCooperation.Models;
+using ModifiedPolitics.PoliticalBloc.Config;
+using ModifiedPolitics.PoliticalBloc.Coordinators;
+using ModifiedPolitics.PoliticalBloc.Diagnostics;
+using ModifiedPolitics.PoliticalBloc.Domain;
+using ModifiedPolitics.PoliticalBloc.Models;
+using ModifiedPolitics.PoliticalBloc.Persistence;
+using ModifiedPolitics.PoliticalBloc.Services;
+using TaleWorlds.CampaignSystem;
+
+internal static partial class Program
+{
+    static readonly BlocConfiguration Rules = BlocConfiguration.Current;
+    static void Check(bool ok, string message)
+    {
+        if (!ok) throw new InvalidOperationException(message);
+    }
+    static void Invalid(Action action, string message)
+    {
+        try { action(); } catch (InvalidDataException) { return; }
+        throw new InvalidOperationException(message);
+    }
+    static void Main(string[] args)
+    {
+        Configuration();
+        Lifecycle();
+        Weekly(args[0]);
+        Console.WriteLine("PASS real module: configuration, lifecycle, weekly decisions, simulation and replay inputs");
+    }
+
+    sealed class Memory : IDataStore
+    {
+        internal readonly Dictionary<string, object> Rows = new();
+        public bool IsLoading { get; set; }
+        public bool IsSaving => !IsLoading;
+        public bool SyncData<T>(string key, ref T value)
+        {
+            if (IsSaving) { Rows[key] = value; return true; }
+            if (!Rows.TryGetValue(key, out var obj)) return false;
+            value = (T)obj;
+            return true;
+        }
+    }
+
+    static void Configuration()
+    {
+        Check(Rules.Tier == 3 && Rules.Influence == 600 && Rules.Limit == 4 && Rules.Cooldown == 4 &&
+            Rules.SoftThreshold == .6 && Rules.Culture("other", "Kinship") == CulturalLevel.Neutral &&
+            Rules.Culture("nord", "WarPropensity") == CulturalLevel.Extreme, "XML baseline");
+        var w = BlocConfiguration.Power;
+        Check(ReferenceEquals(w, Rules.Weights) && w.Economy == 60 && w.Influence == 30 && w.Adults == 10 && w.Wealth == 0 && w.Office == 0, "power");
+        var row = ClanPoliticalPower.FromInputs(800, 601, 4, 2, 73500, 0);
+        Check(row.Economy == 800 && row.Influence == 601 && row.Adults == 4 && row.Holdings == 2 &&
+              row.Wealth == 73500 && row.Office == 0 && !row.CalculateWealthPoliticalPower().HasValue, "five inputs");
+        var scratch = Directory.CreateTempSubdirectory("BlocRules-");
+        try
+        {
+            string path = Path.Combine(scratch.FullName, BlocConfiguration.FileName);
+            File.Copy(BlocConfiguration.FilePath(), path);
+            ConfigurationErrors(path);
+        }
+        finally { scratch.Delete(true); }
+    }
+
+    static void ConfigurationErrors(string path)
+    {
+        var original = File.ReadAllText(path);
+        void ChangeSection(string section, Action<XElement> change, Action test)
+        {
+            var data = XElement.Parse(original);
+            change(data.Element(section));
+            data.Save(path);
+            test();
+        }
+        ChangeSection("PoliticalBlocRules", x => x.Remove(),
+            () => Invalid(() => BlocConfiguration.Load(path), "missing section"));
+        ChangeSection("ClanPoliticalPower", x => x.Parent.Add(new XElement(x)),
+            () => Invalid(() => BlocConfiguration.Load(path), "duplicate section"));
+        ChangeSection("BlocExpansion", x => x.Parent.Add(new XElement("Unexpected")),
+            () => Invalid(() => BlocConfiguration.Load(path), "unknown section"));
+        ChangeSection("PoliticalBlocRules", x => x.Element("Kingdom").SetAttributeValue("MaxBlocs", 6),
+            () => Check(BlocConfiguration.Load(path).Limit == 6, "rule reload"));
+        ChangeSection("BlocExpansion", x => x.Element("ProjectedPower").SetAttributeValue("SoftThreshold", "NaN"),
+            () => Invalid(() => BlocConfiguration.Load(path), "NaN accepted"));
+        ChangeSection("ClanPoliticalPower", x =>
+        {
+            x.Element("Weights").SetAttributeValue("Economy", 50);
+            x.Element("Weights").SetAttributeValue("Influence", 40);
+        }, () => Check(BlocConfiguration.Load(path).Weights.Influence == 40, "weight reload"));
+        ChangeSection("ClanPoliticalPower", x =>
+        {
+            x.Element("Weights").SetAttributeValue("Economy", 50);
+            x.Element("Weights").SetAttributeValue("Wealth", 10);
+        },
+            () => Invalid(() => BlocConfiguration.Load(path), "unfinished wealth accepted"));
+        ChangeSection("CulturePoliticalDisposition", x => x.Add(new XElement(x.Elements().First())),
+            () => Invalid(() => BlocConfiguration.Load(path), "duplicate culture"));
+        ChangeSection("ClanBlocRelation", x => x.Element("Inputs").SetAttributeValue("Fake", "Pending"),
+            () => Invalid(() => BlocConfiguration.Load(path), "unknown key"));
+        Invalid(() => BlocConfiguration.Load(path + ".missing"), "missing input");
+        Check(PoliticalBlocDiagnostics.Allowed("K",null,true) && !PoliticalBlocDiagnostics.Allowed("K",null,false)
+            && PoliticalBlocDiagnostics.Allowed("K","K",false) && !PoliticalBlocDiagnostics.Allowed("K","X",false), "scope");
+    }
+
+    static void Lifecycle()
+    {
+        var disk = new Memory { IsLoading = true };
+        disk.Rows["ModifiedPolitics.PoliticalBloc.Blocs.v1"] = "do not import";
+        var data = new BlocLedger();
+        data.Sync(disk);
+        Check(data.Blocs.Count == 0 && data.TryBegin(4) && !data.TryBegin(4), "first load");
+        var s = new PoliticalBlocService(data, Rules);
+        s.Settle("k","A",default);
+        var old = s.Find("A");
+        s.Settle("k","A",default);
+        Check(s.All.Length == 1 && s.Members(old).Length == 1, "singleton crown");
+        Check(s.TryAdmit("k","A","B",old,default,()=>true), "join crown");
+        Check(s.TryAdmit("k","C","D",null,default,()=>true), "found");
+        Check(!s.TryAdmit("k","C","B",s.Find("C"),default,()=>true), "duplicate");
+        Check(!s.TryAdmit("foreign","A","E",old,default,()=>true) && s.Free("E"), "cross kingdom");
+        Check(!s.TryAdmit("k","A","E",old,default,()=>false) && s.Free("E"), "expired consent");
+        s.BeginTransition("k","A");
+        s.BeginTransition("k","C");
+        disk.IsLoading = false;
+        data.Sync(disk);
+        disk.IsLoading = true;
+        data = new BlocLedger();
+        data.Sync(disk);
+        s = new PoliticalBlocService(data, Rules);
+        Check(!s.TryAdmit("k","A","E",s.Find("A"),default,()=>true), "interregnum blocked");
+        Check(s.Original("k") == old && !data.TryBegin(4), "restored interregnum");
+        s.Settle("k","A",default);
+        Check(s.Find("D").LeaderClanId == "C" && s.Find("A") == old, "cancelled election");
+        s.BeginTransition("k","A");
+        s.Settle("k","C",default);
+        Check(s.Find("B") == old && s.Find("C") == s.Find("D"), "leader becomes king");
+        s.BeginTransition("k","C");
+        s.Settle("k","D",default);
+        Check(s.Find("D").LeaderClanId == "D" && s.Find("C") == s.Find("D"), "internal successor");
+        s.BeginTransition("k","D");
+        s.Settle("k","B",default);
+        Check(s.All.Length == 1 && s.Find("A") == null && !s.Cooling("B") && s.Members(s.Find("B")).Length == 3,
+            "cross bloc successor");
+        s.Withdraw("C","B","HostileBloc");
+        Check(s.Cooling("C"), "cooldown starts");
+        s.BeginTransition("k","B");
+        s.Settle("k","C",default);
+        Check(!s.Cooling("C") && s.Find("B") == s.Find("C"), "cooled king");
+        s.Remove("C","k","C","Extinct");
+        s.Remove("C","k","C","Extinct");
+        Check(s.Pending("k") && s.Find("C") == null, "royal vacancy");
+        s = new PoliticalBlocService(data, Rules);
+        s.Settle("k","X",default);
+        Check(s.Find("B")==s.Find("X") && s.Find("D")==s.Find("X"), "saved vacant roster");
+        s.Remove("B","k","X","Mercenary");
+        s.Remove("D","k","X","Left");
+        Check(s.All.Length == 1 && s.Members(s.Find("X")).Length==1, "last partner of king");
+        s.TryAdmit("k","L","M",null,default,()=>true);
+        s.TryAdmit("k","L","N",s.Find("L"),default,()=>true);
+        s.Remove("L","k","X","Extinct");
+        Check(s.Free("M") && s.Free("N"), "passive dissolution");
+        s.TryAdmit("k","L","M",null,default,()=>true);
+        s.Withdraw("M","X","HostileLeader");
+        Check(s.Free("L") && s.Cooling("M"), "only initiator cools");
+        data.TryBegin(7); s.Expire();
+        Check(s.Cooling("M"), "week+3");
+        data.TryBegin(8); s.Expire();
+        Check(s.Free("M"), "week+4");
+        s.BeginTransition("k","X");
+        s.Destroy("k"); s.Destroy("k");
+        Check(!s.Pending("k") && !s.All.Any(), "destroy twice");
+        disk.IsLoading = false;
+        data.Sync(disk);
+        disk.IsLoading = true;
+        var empty = new BlocLedger();
+        empty.Sync(disk);
+        Check(empty.LastWeek == 8 && empty.Blocs.Count == 0, "empty v2");
+        disk.Rows["ModifiedPolitics.PoliticalBloc.Version.v2"] = 3;
+        Invalid(()=>new BlocLedger().Sync(disk), "future version");
+        disk.Rows.Remove("ModifiedPolitics.PoliticalBloc.Version.v2");
+        Invalid(()=>new BlocLedger().Sync(disk), "partial v2");
+    }
+}

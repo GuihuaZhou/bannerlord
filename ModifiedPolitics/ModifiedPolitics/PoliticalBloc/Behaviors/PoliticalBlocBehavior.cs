@@ -1,154 +1,214 @@
-// Campaign owner of the bloc ledger. SyncData never reads the world or reconstructs political history.
+// Campaign-owned v2 ledger. Lifecycle events are synchronous except unsettled royal transitions.
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ModifiedPolitics.PoliticalBloc.Config;
 using ModifiedPolitics.PoliticalBloc.Coordinators;
 using ModifiedPolitics.PoliticalBloc.Diagnostics;
-using ModifiedPolitics.PoliticalBloc.Domain;
-using ModifiedPolitics.PoliticalBloc.Services;
 using ModifiedPolitics.PoliticalBloc.Models;
+using ModifiedPolitics.PoliticalBloc.Persistence;
+using ModifiedPolitics.PoliticalBloc.Services;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
+using TaleWorlds.CampaignSystem.Election;
 
 namespace ModifiedPolitics.PoliticalBloc.Behaviors
 {
     public sealed class PoliticalBlocBehavior : CampaignBehaviorBase
     {
-        private List<PoliticalBlocRecord> _blocs = new List<PoliticalBlocRecord>();
-        private List<PoliticalBlocMembershipRecord> _memberships = new List<PoliticalBlocMembershipRecord>();
-        private List<PoliticalBlocCooldownRecord> _cooldowns = new List<PoliticalBlocCooldownRecord>();
-        private int _nextBlocSequence = 1;
-        private int _lastProcessedWeek = -1;
-        private bool _running;
+        private BlocLedger _data = new BlocLedger();
+        private PoliticalBlocService _store;
+        private RoyalBlocTransitionService _royal;
         private readonly PoliticalBlocDiagnostics _log = new PoliticalBlocDiagnostics();
+        private readonly HashSet<Kingdom> _deferred = new HashSet<Kingdom>();
+        private bool _running;
 
-        /// <summary>Register one weekly pass and a validation-only load boundary.</summary>
+        /// <summary>Use the campaign event bus only. New campaigns and restored worlds share initialization.</summary>
         public override void RegisterEvents()
         {
             CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
             CampaignEvents.WeeklyTickEvent.AddNonSerializedListener(this, OnWeeklyTick);
+            CampaignEvents.TickEvent.AddNonSerializedListener(this, FlushTransitions);
+            CampaignEvents.KingdomCreatedEvent.AddNonSerializedListener(this, k => Handle(k, () => _royal.Resolve(k)));
+            CampaignEvents.KingdomDestroyedEvent.AddNonSerializedListener(this, DestroyKingdom);
+            CampaignEvents.OnClanDestroyedEvent.AddNonSerializedListener(this, DestroyClan);
+            CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, ChangedKingdom);
+            CampaignEvents.OnMercenaryServiceStartedEvent.AddNonSerializedListener(this,
+                (c, _) => RemoveFromKingdom(c, c.Kingdom, "Mercenary"));
+            CampaignEvents.OnMercenaryServiceEndedEvent.AddNonSerializedListener(this, (c, _) => RefreshLeader(c));
+            CampaignEvents.OnClanLeaderChangedEvent.AddNonSerializedListener(this,
+                (previous, next) => RefreshLeader(next?.Clan ?? previous?.Clan));
+            CampaignEvents.RulingClanChanged.AddNonSerializedListener(this, RulerChanged);
+            CampaignEvents.KingdomDecisionConcluded.AddNonSerializedListener(this, (decision, _, involved) => EndElection(decision));
+            CampaignEvents.KingdomDecisionCancelled.AddNonSerializedListener(this, (decision, _) => EndElection(decision));
         }
 
-        /// <summary>Missing v1 keys mean an empty ledger. Never infer memberships from elections.</summary>
+        /// <summary>Never call campaign APIs while native objects are still being deserialized.</summary>
         public override void SyncData(IDataStore store)
         {
             if (store.IsLoading)
             {
-                _blocs = new List<PoliticalBlocRecord>();
-                _memberships = new List<PoliticalBlocMembershipRecord>();
-                _cooldowns = new List<PoliticalBlocCooldownRecord>();
-                _nextBlocSequence = 1;
-                _lastProcessedWeek = -1;
+                _data = new BlocLedger();
+                _store = null;
+                _royal = null;
+                _deferred.Clear();
+                _log.Reset();
+                _running = false;
             }
-            store.SyncData("ModifiedPolitics.PoliticalBloc.Blocs.v1", ref _blocs);
-            store.SyncData("ModifiedPolitics.PoliticalBloc.Memberships.v1", ref _memberships);
-            store.SyncData("ModifiedPolitics.PoliticalBloc.NextBlocSequence.v1", ref _nextBlocSequence);
-            if (!store.SyncData("ModifiedPolitics.PoliticalBloc.LastProcessedWeek.v1", ref _lastProcessedWeek) && store.IsLoading)
-                _lastProcessedWeek = -1;
-            store.SyncData("ModifiedPolitics.PoliticalBloc.Cooldowns.v1", ref _cooldowns);
-            _cooldowns ??= new List<PoliticalBlocCooldownRecord>();
-            _blocs ??= new List<PoliticalBlocRecord>();
-            _memberships ??= new List<PoliticalBlocMembershipRecord>();
-            _nextBlocSequence = Math.Max(1, _nextBlocSequence);
+            try { _data.Sync(store); }
+            catch (Exception ex)
+            {
+                PoliticalBlocDiagnostics.Error(null, ex);
+                throw;
+            }
         }
 
-        /// <summary>Validate saved memberships first, then describe only the player's kingdom without historical counters.</summary>
         private void OnSessionLaunched(CampaignGameStarter starter)
         {
-            _log.Reset();
             try
             {
-                var store = Validate();
-                var kingdom = Clan.PlayerClan?.Kingdom;
-                if (kingdom != null)
-                {
-                    var active = store.Active.Where(b => b.KingdomId == kingdom.StringId).ToArray();
-                    double days = Campaign.Current.Models.CampaignTimeModel.CampaignStartTime.ElapsedDaysUntilNow;
-                    int week = checked((int)Math.Floor(days / CampaignTime.DaysInWeek));
-                    var clans = new HashSet<string>(kingdom.Clans.Select(c => c.StringId));
-                    int cooling = _cooldowns.Where(c => c != null && c.UntilWeek > week && clans.Contains(c.ClanId))
-                        .Select(c => c.ClanId).Distinct().Count();
-                    _log.Loaded(kingdom, active.Length, active.Sum(b => store.Members(b).Length), cooling);
-                }
+                _log.Reset();
+                _deferred.Clear();
+                _store = new PoliticalBlocService(_data, BlocConfiguration.Current);
+                _royal = new RoyalBlocTransitionService(_store);
+                Reconcile();
             }
-            catch (Exception ex) { _log.Failure(Clan.PlayerClan?.Kingdom, ex); }
+            catch (Exception ex)
+            {
+                PoliticalBlocDiagnostics.Error(null, ex);
+                throw;
+            }
         }
 
-        /// <summary>Rebuild from both lists. Clean objective invalidity only, preserving unresolved and conflicting rows.</summary>
-        private PoliticalBlocService Validate()
+        /// <summary>Use actual native membership on load and as a fallback, never as the primary lifecycle trigger.</summary>
+        private void Reconcile()
         {
-            var store = new PoliticalBlocService(_blocs, _memberships, _cooldowns);
-            var kingdoms = Kingdom.All.ToLookup(k => k.StringId);
+            var kingdoms = Kingdom.All.Where(k => !k.IsEliminated).ToDictionary(k => k.StringId);
             var clans = Clan.All.ToLookup(c => c.StringId);
-            foreach (var b in store.Active.ToArray())
+            foreach (var id in _store.All.Select(b => b.KingdomId).Concat(_store.Transitions).Distinct().ToArray())
+                if (!kingdoms.ContainsKey(id)) _store.Destroy(id);
+            foreach (var b in _store.All)
             {
-                var k = kingdoms[b.KingdomId].FirstOrDefault();
-                try
+                var k = kingdoms[b.KingdomId];
+                foreach (var id in _store.Members(b))
                 {
-                    var ids = store.Members(b);
-                    if (kingdoms[b.KingdomId].Count() != 1 || ids.Any(id => clans[id].Count() != 1))
-                    {
-                        store.Isolate(b);
-                        continue;
-                    }
-                    var leader = clans[b.LeaderClanId].Single();
-                    foreach (var id in ids)
-                    {
-                        var c = clans[id].Single();
-                        string reason = PoliticalBlocEligibilityModel.RemovalReason(k.IsEliminated, ids.Length,
-                            c.IsEliminated, c.Kingdom == k, c.IsClanTypeMercenary, c.IsUnderMercenaryService, c == Clan.PlayerClan);
-                        if (reason == null) continue;
-                        if (store.TryRemoveMember(b, id))
-                        {
-                            bool dissolved = !store.Active.Contains(b);
-                            _log.Change(k, c, leader, dissolved ? "BlocDissolved" : "ClanMembershipRemoved", reason);
-                            if (dissolved) break;
-                        }
-                    }
-                    // A native successor may not yet have been assigned. Preserve membership until resolved.
-                    if (store.Active.Contains(b) && store.Members(b).Any(id => clans[id].Single().Leader?.IsAlive != true))
-                        store.Isolate(b);
+                    var c = clans[id].SingleOrDefault();
+                    if (!PoliticalBlocEligibilityModel.Valid(c, k))
+                        _store.Remove(id, k.StringId, k.RulingClan?.StringId, "Cleanup");
                 }
-                catch (Exception ex) { store.Isolate(b); _log.Failure(k, ex); }
+                if (_store.Original(k.StringId) != b && b.LeaderClanId != k.RulingClan?.StringId &&
+                    _store.Members(b).Length < 2) _store.Dissolve(b, "Alone");
             }
-            var playerKingdom = Clan.PlayerClan?.Kingdom;
-            if (playerKingdom != null)
-            {
-                var active = new HashSet<PoliticalBlocRecord>(store.Active);
-                _log.Conflicts(playerKingdom, _blocs.Count(b => b != null &&
-                    b.KingdomId == playerKingdom.StringId && !active.Contains(b)));
-            }
-            return store;
+            foreach (var k in kingdoms.Values)
+                Handle(k, () => _royal.Resolve(k));
+            _log.Flush(_store);
         }
 
-        /// <summary>Skip repeats and missed weeks, including after a save reload.</summary>
-        internal static bool Due(int last, int week) => week >= 0 && week > last;
+        /// <summary>Native handlers must not propagate faults into the game action that raised an event.</summary>
+        private void Handle(Kingdom k, Action apply)
+        {
+            if (_store == null) return;
+            try { apply(); }
+            catch (Exception ex) { PoliticalBlocDiagnostics.Error(k, ex); }
+            finally { _log.Flush(_store); }
+        }
 
-        /// <summary>Guard reentry while preparing snapshots. Consume the week before the first AI write.</summary>
+        private void DestroyKingdom(Kingdom k) => Handle(k, () =>
+        {
+            _deferred.Remove(k);
+            _store.Destroy(k.StringId);
+            _log.Forget(k.StringId);
+        });
+
+        private void DestroyClan(Clan c)
+        {
+            if (_store == null || c == null) return;
+            _store.ClearCooldown(c.StringId);
+            RemoveFromKingdom(c, c.Kingdom, "Extinct");
+        }
+
+        private void RemoveFromKingdom(Clan c, Kingdom k, string reason)
+        {
+            if (_store == null || c == null) return;
+            var bloc = _store.Find(c.StringId);
+            if (bloc == null || k != null && k.StringId != bloc.KingdomId) return;
+            k ??= Kingdom.All.FirstOrDefault(x => x.StringId == bloc.KingdomId);
+            Handle(k, () =>
+            {
+                _store.Remove(c.StringId, bloc.KingdomId, k?.RulingClan?.StringId, reason);
+                if (k != null && _store.Pending(k.StringId)) _deferred.Add(k);
+            });
+        }
+
+        private void ChangedKingdom(Clan c, Kingdom oldKingdom, Kingdom newKingdom,
+            ChangeKingdomAction.ChangeKingdomActionDetail detail, bool notify)
+        {
+            if (oldKingdom != null && oldKingdom != newKingdom) RemoveFromKingdom(c, oldKingdom, "Left");
+            if (c?.IsUnderMercenaryService == true) RemoveFromKingdom(c, newKingdom, "Mercenary");
+            if (newKingdom != null && newKingdom.RulingClan == c) RefreshLeader(c);
+        }
+
+        /// <summary>Hero attributes are transient weekly observations, so changing the leader never evicts a clan.</summary>
+        private void RefreshLeader(Clan clan)
+        {
+            if (_store != null && clan?.Kingdom != null && clan.Kingdom.RulingClan == clan)
+                _deferred.Add(clan.Kingdom);
+        }
+
+        private void RulerChanged(Kingdom k, Clan previous) => Handle(k, () =>
+        {
+            _royal.Changed(k, previous);
+            _deferred.Add(k);
+        });
+
+        private void EndElection(KingdomDecision decision)
+        {
+            if (!(decision is KingSelectionKingdomDecision) || _store == null) return;
+            var k = decision.Kingdom;
+            Handle(k, () =>
+            {
+                _royal.Resolve(k, true);
+                _deferred.Remove(k);
+            });
+        }
+
+        /// <summary>Wait one campaign callback for creation and abdication actions to finish native writes.</summary>
+        private void FlushTransitions(float dt)
+        {
+            if (_store == null || _deferred.Count == 0) return;
+            var due = _deferred.ToArray();
+            _deferred.Clear();
+            foreach (var k in due) Handle(k, () => _royal.Resolve(k));
+        }
+
+        /// <summary>No catch-up or duplicate action after a same-week load. Keep unrelated realms independent.</summary>
         private void OnWeeklyTick()
         {
-            if (_running) return;
+            if (_running || _store == null) return;
             _running = true;
             try
             {
                 double days = Campaign.Current.Models.CampaignTimeModel.CampaignStartTime.ElapsedDaysUntilNow;
-                int week = checked((int)Math.Floor(days / CampaignTime.DaysInWeek));
-                if (!Due(_lastProcessedWeek, week)) return;
-                var store = Validate();
-                var jobs = new Dictionary<Kingdom, PoliticalBlocAiCoordinator>();
-                foreach (var k in Kingdom.All.Where(x => !x.IsEliminated).OrderBy(x => x.StringId, StringComparer.Ordinal))
+                if (!_data.TryBegin(checked((int)Math.Floor(days / CampaignTime.DaysInWeek)))) return;
+                _store.Expire();
+                Reconcile();
+                foreach (var k in Kingdom.All.Where(k => !k.IsEliminated).ToArray())
                 {
-                    try { jobs.Add(k, new PoliticalBlocAiCoordinator(k, store, _log)); }
-                    catch (Exception ex) { _log.Failure(k, ex, true); }
-                }
-                _lastProcessedWeek = week;
-                store.BeginWeek(week);
-                foreach (var job in jobs)
-                {
-                    try { job.Value.Run(ref _nextBlocSequence, week); }
-                    catch (Exception ex) { _log.Failure(job.Key, ex); }
+                    var ruler = k.RulingClan;
+                    if (_store.Pending(k.StringId) || !PoliticalBlocEligibilityModel.Valid(ruler, k) ||
+                        ruler.Leader?.IsAlive != true || _store.Find(ruler.StringId)?.LeaderClanId != ruler.StringId ||
+                        k.UnresolvedDecisions.OfType<KingSelectionKingdomDecision>().Any()) continue;
+                    Handle(k, () =>
+                    {
+                        var observation = PoliticalBlocAiCoordinator.Capture(k, _store);
+                        var engine = new BlocWeeklyEngine(observation, _store, BlocPolicies.Campaign(),
+                            PoliticalBlocAiCoordinator.Shuffle, (stage, id, other, result) => _log.Trace(k, stage, id, other, result));
+                        engine.Run(CampaignTime.Now);
+                        _log.Summary(k, _store, observation);
+                    });
                 }
             }
-            catch (Exception ex) { _log.Failure(Clan.PlayerClan?.Kingdom, ex); }
+            catch (Exception ex) { PoliticalBlocDiagnostics.Error(null, ex); }
             finally { _running = false; }
         }
     }

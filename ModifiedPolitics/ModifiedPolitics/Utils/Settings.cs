@@ -97,5 +97,15 @@ namespace ModifiedPolitics.Utils
             HintText =
                 "{=MP_LogAllKingdomFiefs_Desc}Write all kingdoms' fief allocations to the log file, even when you have no kingdom. Turn off to record only your kingdom. Set the file log level to Debug for individual ballots. In-game notices are unchanged.")]
         public bool LogAllKingdomFiefs { get; set; } = true;
+
+        [SettingPropertyGroup("{=MP_Logging_Group}Logging", GroupOrder = 0)]
+        [SettingPropertyBool("{=MP_BlocAll}Log political blocs in all kingdoms", Order = 4,
+            RequireRestart = false, HintText = "{=MP_BlocAllHint}Include foreign kingdoms in the file only.")]
+        public bool LogAllKingdomBlocs { get; set; } = true;
+
+        [SettingPropertyGroup("{=MP_Logging_Group}Logging", GroupOrder = 0)]
+        [SettingPropertyBool("{=MP_BlocDetail}Log political bloc decisions", Order = 5,
+            RequireRestart = false, HintText = "{=MP_BlocDetailHint}Enable decision details at Debug file level.")]
+        public bool LogBlocDecisionDetails { get; set; }
     }
 }

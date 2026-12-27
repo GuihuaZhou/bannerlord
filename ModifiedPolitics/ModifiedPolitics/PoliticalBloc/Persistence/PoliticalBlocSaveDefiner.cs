@@ -14,6 +14,7 @@ namespace ModifiedPolitics.PoliticalBloc.Persistence
             AddClassDefinition(typeof(PoliticalBlocRecord), 1);
             AddClassDefinition(typeof(PoliticalBlocMembershipRecord), 2);
             AddClassDefinition(typeof(PoliticalBlocCooldownRecord), 3);
+            AddClassDefinition(typeof(RoyalTransitionRecord), 4);
         }
 
         protected override void DefineContainerDefinitions()
@@ -21,6 +22,7 @@ namespace ModifiedPolitics.PoliticalBloc.Persistence
             ConstructContainerDefinition(typeof(List<PoliticalBlocRecord>));
             ConstructContainerDefinition(typeof(List<PoliticalBlocMembershipRecord>));
             ConstructContainerDefinition(typeof(List<PoliticalBlocCooldownRecord>));
+            ConstructContainerDefinition(typeof(List<RoyalTransitionRecord>));
         }
     }
 }

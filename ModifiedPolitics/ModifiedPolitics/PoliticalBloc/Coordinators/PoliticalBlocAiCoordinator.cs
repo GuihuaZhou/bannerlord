@@ -1,119 +1,90 @@
-// One kingdom per weekly pass. Native reads are transient. Only the service commits membership.
+// Capture native values for one realm only. Never write to diplomacy, elections or clan resources.
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Helpers;
 using ModifiedPolitics.ClanCooperation.Models;
-using ModifiedPolitics.HeroOffices.Behaviors;
-using ModifiedPolitics.HeroOffices.Config;
-using ModifiedPolitics.HeroOffices.Domain;
-using ModifiedPolitics.HeroOffices.Models;
-using ModifiedPolitics.PoliticalBloc.Diagnostics;
+using ModifiedPolitics.ClanDevelopment.Behaviors;
 using ModifiedPolitics.PoliticalBloc.Domain;
 using ModifiedPolitics.PoliticalBloc.Models;
 using ModifiedPolitics.PoliticalBloc.Services;
 using ModifiedPolitics.SettlementAllocation.Models;
 using TaleWorlds.CampaignSystem;
-using static ModifiedPolitics.PoliticalBloc.Models.PoliticalBlocEligibilityModel;
+using TaleWorlds.CampaignSystem.CharacterDevelopment;
+using TaleWorlds.Core;
+using TaleWorlds.Library;
 
 namespace ModifiedPolitics.PoliticalBloc.Coordinators
 {
-    internal sealed class PoliticalBlocAiCoordinator
+    internal static class PoliticalBlocAiCoordinator
     {
-        private readonly Kingdom _kingdom;
-        private readonly PoliticalBlocService _store;
-        private readonly PoliticalBlocDiagnostics _log;
-        private readonly Dictionary<string, Clan> _clans;
-        private readonly ClanPoliticalPowerSnapshot _power;
-
-        /// <summary>All eligible clans, including the player, share the same denominator for the whole week.</summary>
-        internal PoliticalBlocAiCoordinator(Kingdom k, PoliticalBlocService store, PoliticalBlocDiagnostics log)
+        /// <summary>Normalize active dimensions for percentages without changing projected election semantics.</summary>
+        internal static RealmObservation Capture(Kingdom kingdom, PoliticalBlocService store)
         {
-            _kingdom = k;
-            _store = store;
-            _log = log;
-            _clans = k.Clans.Where(c => Valid(c, k)).ToDictionary(c => c.StringId);
-            _power = ClanPoliticalPowerSnapshot.CaptureCurrent(_clans.Values.OrderBy(c => c.StringId, StringComparer.Ordinal),
+            var clans = kingdom.Clans.Where(c => PoliticalBlocEligibilityModel.Valid(c, kingdom))
+                .OrderBy(c => c.StringId, StringComparer.Ordinal).ToDictionary(c => c.StringId);
+            var power = ClanPoliticalPowerSnapshot.CaptureCurrent(clans.Values,
                 new SettlementClaimValueModel().CalculateSettlementEconomicValue);
-        }
-
-        /// <summary>Capture scalar observations, never native objects. Do not mix a changed kingdom with an old denominator.</summary>
-        private BlocInputs Capture(int week)
-        {
-            var x = new BlocInputs { Week = week, Kingdom = _kingdom.StringId, Name = _kingdom.Name.ToString(),
-                Player = Clan.PlayerClan?.StringId, Ruler = _kingdom.RulingClan?.StringId };
-            if (!new HashSet<Clan>(_kingdom.Clans.Where(c => Valid(c, _kingdom))).SetEquals(_clans.Values))
+            double total = clans.Values.Sum(c => power.Share(c));
+            var realm = new RealmObservation
             {
-                x.Error = "PoliticalPowerSnapshotUnavailable:rosterChanged";
-                return x;
-            }
-            var active = new HashSet<string>(_store.Active.Where(b => b.KingdomId == x.Kingdom).SelectMany(_store.Members));
-            foreach (var c in _clans.Values)
+                Kingdom = kingdom.StringId,
+                Ruler = kingdom.RulingClan?.StringId,
+                Enemy = store.Rules.EnemyOverride ?? Campaign.Current.Models.DiplomacyModel.MinNeutralRelationLimit,
+                StillMember = id => clans.TryGetValue(id, out var clan) &&
+                    PoliticalBlocEligibilityModel.Valid(clan, kingdom) && clan.Leader?.IsAlive == true
+            };
+            var lineage = ClanDevelopmentBehavior.Current?.Lineages;
+            if (lineage != null) realm.SameLineage = lineage.IsSameLineage;
+            var relations = new Dictionary<(string, string), int>();
+            realm.Relation = (a, b) =>
             {
-                int n = Holdings(c);
-                string id = c.StringId;
-                x.Clans.Add(id, new BlocClan { Id = id, Name = c.Name.ToString(), Holdings = n, Tier = c.Tier,
-                    Influence = c.Influence, SharePct = _power.Share(c), Cooldown = _store.Remaining(id),
-                    Founder = c != Clan.PlayerClan && Founder(c.Tier, c.Influence, n),
-                    Opaque = !_store.Independent(id) && !active.Contains(id) });
-            }
-            foreach (var a in _clans.Values)
-            foreach (var b in _clans.Values)
+                if (!realm.Available(a) || !realm.Available(b)) return null;
+                if (!relations.TryGetValue((a, b), out int value))
+                    relations.Add((a, b), value = FactionManager.GetRelationBetweenClans(clans[a], clans[b]));
+                return value;
+            };
+            foreach (var c in clans.Values)
             {
-                if (a == b) continue;
-                try
+                var row = power.GetInputs(c);
+                var hero = c.Leader;
+                var clan = new ClanObservation
                 {
-                    if (a.Leader?.CharacterObject == null || b.Leader?.CharacterObject == null)
-                    {
-                        x.Error = "TraitUnavailable:" + a.Name + "/" + b.Name;
-                        return x;
-                    }
-                    x.Observe(a.StringId, b.StringId, FactionManager.GetRelationBetweenClans(a,b),
-                        HeroHelper.NPCPersonalityClashWithNPC(a.Leader,b.Leader),
-                        HeroHelper.NPCPoliticalDifferencesWithNPC(a.Leader,b.Leader));
-                }
-                catch (Exception ex)
+                    Id = c.StringId, Culture = c.Culture?.StringId, Player = c == Clan.PlayerClan,
+                    Tier = c.Tier, Adults = row.Adults, Gold = row.Wealth, Influence = row.Influence,
+                    Economy = row.Economy, Holdings = row.Holdings, Power = total > 0 ? 100 * power.Share(c) / total : 0,
+                    Available = hero?.IsAlive == true && hero.CharacterObject != null
+                };
+                if (clan.Available)
                 {
-                    x.Error = $"PairDataUnavailable:{a.Name}/{b.Name}/{ex.GetType().Name}";
-                    return x;
+                    clan.Authoritarian = hero.GetTraitLevel(DefaultTraits.Authoritarian);
+                    clan.Oligarchic = hero.GetTraitLevel(DefaultTraits.Oligarchic);
+                    clan.Egalitarian = hero.GetTraitLevel(DefaultTraits.Egalitarian);
+                    clan.Honor = hero.GetTraitLevel(DefaultTraits.Honor);
+                    clan.Valor = hero.GetTraitLevel(DefaultTraits.Valor);
+                    clan.Generosity = hero.GetTraitLevel(DefaultTraits.Generosity);
+                    clan.Mercy = hero.GetTraitLevel(DefaultTraits.Mercy);
+                    clan.Calculating = hero.GetTraitLevel(DefaultTraits.Calculating);
+                    clan.Age = hero.Age;
+                    clan.Charm = hero.GetSkillValue(DefaultSkills.Charm);
+                    clan.Tactics = hero.GetSkillValue(DefaultSkills.Tactics);
+                    clan.Steward = hero.GetSkillValue(DefaultSkills.Steward);
+                    clan.Leadership = hero.GetSkillValue(DefaultSkills.Leadership);
                 }
+                realm.Clans.Add(clan.Id, clan);
             }
-            try { CaptureOffices(x); }
-            catch (Exception ex) { x.Error = "OfficeUnavailable:" + ex.GetType().Name; }
-            return x;
+            return realm;
         }
 
-        /// <summary>Count unique eligible unassigned heroes kingdom-wide, including candidates outside the target roster.</summary>
-        private void CaptureOffices(BlocInputs x)
+        /// <summary>Randomness affects traversal only. Tests supply explicit permutations.</summary>
+        internal static void Shuffle(string[] order)
         {
-            var behavior = Campaign.Current.GetCampaignBehavior<HeroOfficeBehavior>();
-            if (behavior == null || behavior != HeroOfficeBehavior.Current ||
-                !OfficeConfigManager.Instance.TryGet(_kingdom, out var config) || config == null)
+            for (int i = order.Length - 1; i > 0; i--)
             {
-                x.Error = "OfficeUnavailable:configuration";
-                return;
+                int j = MBRandom.RandomInt(i + 1);
+                string first = order[i];
+                order[i] = order[j];
+                order[j] = first;
             }
-            foreach (OfficeType type in Enum.GetValues(typeof(OfficeType)))
-            {
-                if (type == OfficeType.Marshal) continue;
-                var o = new BlocOffice { Type = type.ToString(), Limit = OfficeRules.GetOfficeLimit(_kingdom, type),
-                    Occupied = behavior.GetAssignments(_kingdom, type).Count() };
-                x.Offices.Add(o);
-                if (o.Limit <= 0) continue;
-                foreach (var group in _kingdom.Clans.SelectMany(c => c.AliveLords).Distinct().Where(h => h != null &&
-                    behavior.GetAssignment(h) == null && OfficeRules.IsEligible(h, _kingdom, type)).GroupBy(h => h.Clan.StringId))
-                    o.Counts.Add(group.Key, group.Count());
-            }
-        }
-
-        /// <summary>Only elapsed campaign time measures membership. The engine requests fresh observations inside approval.</summary>
-        internal void Run(ref int sequence, int week)
-        {
-            var now = CampaignTime.Now;
-            double elapsed = Campaign.Current.Models.CampaignTimeModel.CampaignStartTime.ElapsedDaysUntilNow;
-            var engine = new BlocWeeklyEngine(_store, () => Capture(week),
-                (b,id) => _store.Joined(b,id).ElapsedDaysUntilNow / (double)CampaignTime.DaysInWeek, _log);
-            engine.Run(ref sequence, now, elapsed / CampaignTime.DaysInWeek);
         }
     }
 }

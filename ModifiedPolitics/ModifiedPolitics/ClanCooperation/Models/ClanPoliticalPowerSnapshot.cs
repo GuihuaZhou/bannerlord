@@ -1,5 +1,6 @@
 // Political power snapshot reads native holdings, influence, and adult nobles during preparation.
 using System;
+using ModifiedPolitics.PoliticalBloc.Config;
 using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem;
@@ -9,6 +10,7 @@ namespace ModifiedPolitics.ClanCooperation.Models
 {
     internal sealed class ClanPoliticalPower
     {
+        /// <summary>Retain the existing fixture and fief input contract.</summary>
         internal ClanPoliticalPower(double economy, double influence, int adults, int holdings)
         {
             Economy = economy;
@@ -17,17 +19,35 @@ namespace ModifiedPolitics.ClanCooperation.Models
             Holdings = holdings;
         }
 
+        /// <summary>Carry raw wealth and the evaluated office contribution independently of settlement value.</summary>
+        internal static ClanPoliticalPower FromInputs(double economy, double influence, int adults, int holdings,
+            int gold, double office) => new ClanPoliticalPower(economy, influence, adults, holdings)
+            {
+                Wealth = Math.Max(0, gold),
+                Office = office
+            };
+
         internal double Economy { get; }
         internal double Influence { get; }
         internal int Adults { get; }
         internal int Holdings { get; }
+        internal int Wealth { get; private set; }
+        internal double Office { get; private set; }
+
+        /// <summary>Keep liquid gold separate from land value and from every settlement projection.</summary>
+        internal static ClanPoliticalPower Capture(Clan clan, double economy, double influence, int adults, int holdings) =>
+            FromInputs(economy, influence, adults, holdings, clan.Gold, CalculateOfficePoliticalPower(clan));
+
+        /// <summary>A missing wealth curve cannot be interpreted as raw gold or a zero-valued estimate.</summary>
+        internal double? CalculateWealthPoliticalPower() => null;
+
+        /// <summary>Office contributions are intentionally neutral until their independent model is approved.</summary>
+        internal static double CalculateOfficePoliticalPower(Clan clan) => 0d;
     }
 
     internal sealed class ClanPoliticalPowerSnapshot
     {
-        private const double EconomyWeight = 60;
-        private const double InfluenceWeight = 30;
-        private const double AdultWeight = 10;
+        private readonly PowerWeights _weights = BlocConfiguration.Power;
         private readonly Dictionary<Clan, ClanPoliticalPower> _rows;
         private readonly double _totalEconomy;
         private readonly double _totalInfluence;
@@ -69,7 +89,7 @@ namespace ModifiedPolitics.ClanCooperation.Models
             {
                 var holdings = clan.Settlements.Where(site => site != target && site.OwnerClan == clan && (site.IsTown || site.IsCastle))
                     .GroupBy(site => site.StringId, StringComparer.Ordinal).Select(group => group.Single()).ToArray();
-                return new ClanPoliticalPower(holdings.Sum(site => (double)evaluateEconomy(site)),
+                return ClanPoliticalPower.Capture(clan, holdings.Sum(site => (double)evaluateEconomy(site)),
                     Math.Max(0, RequireFinite(clan.Influence)),
                     clan.AliveLords.Distinct().Count(hero => hero.Clan == clan && !hero.IsDead && RequireFinite(hero.Age) >= adultAge),
                     holdings.Length);
@@ -110,15 +130,15 @@ namespace ModifiedPolitics.ClanCooperation.Models
         {
             var row = _rows[clan];
             double added = recipient == null ? 0 : TargetEconomy;
-            return WeightedShare(row.Economy + (clan == recipient ? added : 0), _totalEconomy + added, EconomyWeight)
-                + WeightedShare(row.Influence, _totalInfluence, InfluenceWeight)
-                + WeightedShare(row.Adults, _totalAdults, AdultWeight);
+            return WeightedShare(row.Economy + (clan == recipient ? added : 0), _totalEconomy + added, _weights.Economy)
+                + WeightedShare(row.Influence, _totalInfluence, _weights.Influence)
+                + WeightedShare(row.Adults, _totalAdults, _weights.Adults);
         }
 
         /// <summary>Counts only active dimensions toward the kingdom-wide mean.</summary>
         internal double Mean(bool projected) => _rows.Count == 0 ? 0 :
-            ((_totalEconomy + (projected ? TargetEconomy : 0) > 0 ? EconomyWeight : 0)
-                + (_totalInfluence > 0 ? InfluenceWeight : 0) + (_totalAdults > 0 ? AdultWeight : 0)) / (double)_rows.Count;
+            ((_totalEconomy + (projected ? TargetEconomy : 0) > 0 ? _weights.Economy : 0)
+                + (_totalInfluence > 0 ? _weights.Influence : 0) + (_totalAdults > 0 ? _weights.Adults : 0)) / (double)_rows.Count;
 
         /// <summary>Returns a continuous index relative to the mean in the same scenario.</summary>
         internal double Relative(Clan clan, Clan recipient = null)

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework Condition="'$(TestFramework)' == ''">net9.0</TargetFramework>
+    <TargetFramework Condition="'$(TestFramework)' != ''">$(TestFramework)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <GameBin>$(MSBuildThisFileDirectory)..\..\ModifiedPolitics\bin\Debug\netstandard2.0</GameBin>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameBin)\ModifiedPolitics.dll" />
+    <Reference Include="$(GameBin)\TaleWorlds.*.dll" />
+    <Content Include="$(GameBin)\ModuleData\political_bloc.xml" Link="ModuleData\political_bloc.xml" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+</Project>

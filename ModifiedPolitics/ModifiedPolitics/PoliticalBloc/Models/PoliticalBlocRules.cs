@@ -1,61 +1,67 @@
-// Bloc policy is read-only. Creation requirements never apply to continuing leaders.
+// Eligibility gates are independent of scoring. Only the configured engine may consume a weekly decision.
 using System;
 using System.Linq;
+using ModifiedPolitics.PoliticalBloc.Config;
+using ModifiedPolitics.PoliticalBloc.Domain;
 using TaleWorlds.CampaignSystem;
 
 namespace ModifiedPolitics.PoliticalBloc.Models
 {
-    internal static class PoliticalBlocRules
-    {
-        internal const int MaxBlocCount = 4, Tier = 3, Influence = 300;
-        internal const int LeaderFloor = -60, MemberFloor = -80, Enemy = -40;
-        internal const int DifferencePenalty = 15, LeaderCompatibility = 50, MemberCompatibility = 20;
-        internal const double JoinUtilityThreshold = 4.0, FounderLeaderUtilityThreshold = .25;
-        internal const double CooperationHalfSaturation = .10, MembershipCoordinationCost = .50;
-        internal const double LeaderGroupWeight = .20, UtilityEpsilon = 1e-9;
-        internal const double Majority = .5;
-        internal const int MinimumMembershipWeeks = 4, UnprofitableWeeksBeforeExit = 2, RejoinCooldownWeeks = 4;
-        internal const double MinimumPairPower = 10, MinimumPressure = .25;
-        internal const double Risk = 1.5, Trusted = 40;
-        internal const double High = 1, Medium = .6, Low = .3, VeryLow = .1;
-    }
-
     internal static class PoliticalBlocEligibilityModel
     {
-        /// <summary>Includes the player in the denominator only. AI actions separately exclude the player.</summary>
+        /// <summary>Membership is clan-based. Death of the individual leader is not an exit.</summary>
         internal static bool Valid(Clan c, Kingdom k) => k != null && !k.IsEliminated && c != null &&
-            c.Kingdom == k && !c.IsEliminated && c.Leader != null && !c.Leader.IsDead &&
-            !c.IsClanTypeMercenary && !c.IsUnderMercenaryService;
+            c.Kingdom == k && !c.IsEliminated && !c.IsClanTypeMercenary && !c.IsUnderMercenaryService;
 
-        /// <summary>Only objective invalidity ends membership. A pending native successor is not a clan change.</summary>
-        internal static string RemovalReason(bool kingdomGone, int size, bool eliminated, bool sameKingdom,
-            bool mercenary, bool underContract, bool player)
-        {
-            if (kingdomGone) return "KingdomEliminated";
-            if (size < 2) return "NoPartner";
-            if (eliminated) return "ClanEliminated";
-            if (!sameKingdom) return "DifferentKingdom";
-            if (mercenary || underContract) return "Mercenary";
-            return player ? "PlayerClan" : null;
-        }
-
-        /// <summary>Counts distinct owned towns and castles, excluding villages.</summary>
-        internal static int Holdings(Clan c) => c.Settlements.Where(s => s != null && IsHolding(s.OwnerClan == c,
-            s.IsTown, s.IsCastle)).Distinct().Count();
-
-        /// <summary>A village or another clan's settlement cannot qualify a prospective founder.</summary>
-        internal static bool IsHolding(bool owned, bool town, bool castle) => owned && (town || castle);
-
-        /// <summary>Only prospective founders must qualify.</summary>
-        internal static bool Founder(int tier, double influence, int holdings) =>
-            tier >= PoliticalBlocRules.Tier && influence >= PoliticalBlocRules.Influence &&
-            !double.IsInfinity(influence) && holdings > 0;
+        internal static bool Founder(ClanObservation c, BlocConfiguration rules, bool room) =>
+            room && c.Available && !c.Player && c.Tier >= rules.Tier &&
+            c.Influence > rules.Influence && !double.IsInfinity(c.Influence);
     }
 
-    internal static class BlocPoliticalPowerModel
+    internal sealed class ClanPoliticalWillingnessModel
     {
-        /// <summary>Reject incomplete shares before ranking or admission.</summary>
-        internal static double Require(double share) => double.IsNaN(share) || double.IsInfinity(share) ||
-            share < 0 ? throw new InvalidOperationException("PoliticalPowerSnapshotUnavailable") : share;
+        private readonly Func<IntentContext, BlocDecisionResult> _evaluate;
+        internal ClanPoliticalWillingnessModel(Func<IntentContext, BlocDecisionResult> evaluate) => _evaluate = evaluate;
+
+        /// <summary>Eligibility limits the option set before personal preference, without considering targets.</summary>
+        internal BlocDecisionResult Evaluate(ClanObservation clan, BlocConfiguration rules, bool room, double fraction)
+        {
+            if (!clan.Available || clan.Player) return BlocDecisionResult.Block("Unavailable");
+            bool mayFound = PoliticalBlocEligibilityModel.Founder(clan, rules, room);
+            var choice = _evaluate(new IntentContext(clan, mayFound, fraction, rules));
+            return !mayFound && choice.Intent == Intention.FoundBloc ? BlocDecisionResult.Block("CannotFound") : choice;
+        }
+    }
+
+    internal sealed class ClanBlocRelationModel
+    {
+        private readonly Func<BlocContext, double?> _aggregate;
+        internal ClanBlocRelationModel(Func<BlocContext, double?> aggregate) => _aggregate = aggregate;
+
+        /// <summary>Use a hostile leader as a conclusive veto even when the overall relation is not yet known.</summary>
+        internal BlocRelation Evaluate(BlocContext c)
+        {
+            var realm = c.Realm;
+            var leader = c.Target.Leader;
+            if (!realm.Available(leader) || !c.Applicant.Available)
+                return new BlocRelation(null, null, BlocDecisionResult.Pending("Unavailable"));
+            int? direct = realm.Relation(c.Applicant.Id, leader);
+            var members = c.Target.Members.Where(id => id != c.Applicant.Id).ToArray();
+            if (direct < realm.Enemy)
+                return new BlocRelation(direct, members.Length == 1 ? direct : null, BlocDecisionResult.Block("HostileLeader"));
+            if (members.Length == 0 || !members.All(realm.Available))
+                return new BlocRelation(direct, null, BlocDecisionResult.Pending("Unavailable"));
+            double? overall = members.Length == 1 ? direct : _aggregate(new BlocContext(realm, c.Applicant,
+                new BlocTarget(leader, members, c.Target.Invitation), c.Rules, c.IndependentFraction));
+            if (overall.HasValue && (double.IsNaN(overall.Value) || Math.Abs(overall.Value) > 100))
+                return new BlocRelation(direct, null, BlocDecisionResult.Pending("Unavailable"));
+            if (overall < realm.Enemy)
+                return new BlocRelation(direct, overall, BlocDecisionResult.Block("HostileBloc"));
+            return new BlocRelation(direct, overall, direct.HasValue && overall.HasValue
+                ? null : BlocDecisionResult.Pending("RelationshipPending"));
+        }
+
+        /// <summary>Only a known non-hostile relationship passes this gate.</summary>
+        internal BlocDecisionResult Check(BlocContext c) => Evaluate(c).Veto;
     }
 }
