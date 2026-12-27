@@ -1,3 +1,5 @@
+// Native garrison donations leave roster ownership with the game. Only the
+// donating field party can retain a service batch after the native move.
 using Helpers;
 using ModifiedArmy.ForceManagement.Services;
 using ModifiedArmy.Garrison.Behaviors;
@@ -8,7 +10,6 @@ using ModifiedArmy.Recruitment.Diagnostics;
 using ModifiedArmy.Tool;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -20,9 +21,6 @@ namespace ModifiedArmy.Garrison.Services
     public sealed class GarrisonDonationTransferState
     {
         internal MobileParty Source { get; set; }
-        internal MobileParty Target { get; set; }
-        internal Dictionary<CharacterObject, int> SourceBefore { get; set; }
-        internal Dictionary<CharacterObject, int> TargetBefore { get; set; }
     }
 
     public static class GarrisonDonationAdapter
@@ -57,13 +55,7 @@ namespace ModifiedArmy.Garrison.Services
                 return false;
             }
             MobileParty garrison = party?.CurrentSettlement?.Town?.GarrisonParty;
-            state = new GarrisonDonationTransferState
-            {
-                Source = party,
-                Target = garrison,
-                SourceBefore = Snapshot(party),
-                TargetBefore = Snapshot(garrison)
-            };
+            state = new GarrisonDonationTransferState { Source = party };
             Settlement settlement = party?.CurrentSettlement;
             if (garrison == null || settlement == null) return true;
             FiefPartyManager fiefManager = Campaign.Current?
@@ -95,26 +87,16 @@ namespace ModifiedArmy.Garrison.Services
             return false;
         }
 
-        public static void ReconcileDonation(
-            GarrisonDonationTransferState state)
+        /// <summary>
+        /// Native donations can mix ordinary and serving soldiers of one type.
+        /// Reconcile what remains with the donor instead of assigning the entire
+        /// native roster delta to a new service batch on the garrison.
+        /// </summary>
+        public static void ReconcileDonation(GarrisonDonationTransferState state)
         {
-            if (state?.Source == null || state.Target == null) return;
-            Dictionary<CharacterObject, int> sourceAfter = Snapshot(state.Source);
-            Dictionary<CharacterObject, int> targetAfter = Snapshot(state.Target);
-            var transferred = new Dictionary<CharacterObject, int>();
-            foreach (CharacterObject troop in state.SourceBefore.Keys
-                .Union(state.TargetBefore.Keys))
-            {
-                int sourceLoss = GetCount(state.SourceBefore, troop) -
-                    GetCount(sourceAfter, troop);
-                int targetGain = GetCount(targetAfter, troop) -
-                    GetCount(state.TargetBefore, troop);
-                int moved = Math.Min(Math.Max(0, sourceLoss),
-                    Math.Max(0, targetGain));
-                if (moved > 0) transferred[troop] = moved;
-            }
+            if (state?.Source == null) return;
             Campaign.Current?.GetCampaignBehavior<FiefPartyManager>()?
-                .TransferFiefService(state.Source, state.Target, transferred);
+                .ReconcilePartyFiefTroops(state.Source);
         }
 
         public static bool ExecuteWithdrawal(MobileParty party,
@@ -147,17 +129,5 @@ namespace ModifiedArmy.Garrison.Services
             message.SetTextVariable("COUNT", withdrawn);
             ModLogger.Notice(message.ToString());
         }
-
-        private static Dictionary<CharacterObject, int> Snapshot(
-            MobileParty party) => party?.MemberRoster?.GetTroopRoster()
-                .Where(item => item.Character != null &&
-                    !item.Character.IsHero && item.Number > 0)
-                .ToDictionary(item => item.Character, item => item.Number) ??
-                new Dictionary<CharacterObject, int>();
-
-        private static int GetCount(
-            IReadOnlyDictionary<CharacterObject, int> roster,
-            CharacterObject troop) => roster != null &&
-                roster.TryGetValue(troop, out int count) ? count : 0;
     }
 }

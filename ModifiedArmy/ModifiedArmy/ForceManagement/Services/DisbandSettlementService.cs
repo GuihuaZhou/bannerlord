@@ -27,7 +27,7 @@ namespace ModifiedArmy.ForceManagement.Services
         public string PartyId { get; set; }
         public int FiefReturned { get; set; }
         public int FiefPlaced { get; set; }
-        public int FiefTransferredWithService { get; set; }
+        public int FiefDischargedToGarrison { get; set; }
         public int OrdinaryAccepted { get; set; }
         public int FiefForcedLost { get; set; }
         public int OrdinaryForcedLost { get; set; }
@@ -128,7 +128,7 @@ namespace ModifiedArmy.ForceManagement.Services
                             party, garrison, serviceMoved))
                         {
                             AddCounts(accepted, serviceMoved);
-                            result.FiefTransferredWithService = serviceMoved
+                            result.FiefDischargedToGarrison = serviceMoved
                                 .Values.Sum();
                         }
                         else
@@ -187,10 +187,8 @@ namespace ModifiedArmy.ForceManagement.Services
         }
 
         /// <summary>
-        /// Resolves a destination that may inherit service identities. A
-        /// A same-faction garrison may accept ordinary soldiers, while the
-        /// caller separately requires same-clan ownership before moving fief
-        /// service identities.
+        /// A same-faction garrison accepts ordinary soldiers. Transferring
+        /// serving troops additionally requires clan ownership and ends service.
         /// </summary>
         private static MobileParty ResolveLegalGarrison(
             MobileParty party,

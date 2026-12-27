@@ -467,7 +467,7 @@ namespace ModifiedArmy.Models.Fief
         /// </summary>
         internal IReadOnlyList<Settlement> GetDailyEnrollmentSources(MobileParty party)
         {
-            if (!IsSessionReady || party?.IsActive != true || party.IsDisbanding ||
+            if (!IsSessionReady || party?.IsActive != true || party.IsGarrison || party.IsDisbanding ||
                 party.MapEvent != null || IsServicePartyBlocked(party))
                 return Array.Empty<Settlement>();
             if (party.IsMainParty)
@@ -1262,7 +1262,9 @@ namespace ModifiedArmy.Models.Fief
                     item.Detachment.ServingParty != sourceParty ||
                     item.Detachment.SourceFief != item.SourceFief ||
                     item.Detachment.SourceVillage != item.SourceVillage ||
-                    !owner.ServiceBatches.Contains(item.Detachment))
+                    !owner.ServiceBatches.Contains(item.Detachment) ||
+                    !owner.TryGetRawServingCount(out int serving, out _) ||
+                    owner.MobilizedHearth != serving)
                 {
                     reason = "InvalidServiceIdentity";
                     return false;
@@ -1283,6 +1285,11 @@ namespace ModifiedArmy.Models.Fief
             return true;
         }
 
+        /// <summary>
+        /// Follow confirmed roster moves. Field parties inherit the service
+        /// identity. Soldiers entering a garrison become paid residents, so
+        /// only the service marker is released, without a village Hearth credit.
+        /// </summary>
         public bool TransferFiefService(
             MobileParty sourceParty,
             MobileParty targetParty,
@@ -1299,29 +1306,29 @@ namespace ModifiedArmy.Models.Fief
                     reason ?? "InvalidTarget"));
                 return false;
             }
-            foreach (Settlement sourceFief in GetServingDetachments(sourceParty)
-                .Select(item => item.SourceFief).Where(item => item != null)
-                .Distinct())
+            bool discharge = targetParty.IsGarrison;
+            if (!discharge)
             {
-                bool targetIsSourceGarrison =
-                    sourceFief.Town?.GarrisonParty == targetParty;
-                FiefSourceAccessDecision access = targetIsSourceGarrison
-                    ? null
-                    : Campaign.Current?
+                foreach (Settlement sourceFief in GetServingDetachments(sourceParty)
+                    .Select(item => item.SourceFief).Where(item => item != null)
+                    .Distinct())
+                {
+                    FiefSourceAccessDecision access = Campaign.Current?
                         .GetCampaignBehavior<PartySettlementBindingBehavior>()?
                         .EvaluateFiefSourceAccess(sourceFief, targetParty);
-                if (!targetIsSourceGarrison && access?.Allowed != true)
-                {
-                    ModLogger.FileWarn(string.Format(
-                        "Fief service transfer rejected by source binding: " +
-                        "sourceFief={0}, sourceFiefId={1}, sourceParty={2}, " +
-                        "sourcePartyId={3}, targetParty={4}, targetPartyId={5}, " +
-                        "boundPartyId={6}, reason={7}.", sourceFief.Name,
-                        sourceFief.StringId, sourceParty.Name,
-                        sourceParty.StringId, targetParty.Name,
-                        targetParty.StringId, access?.BoundPartyId ?? "none",
-                        access?.ReasonCode ?? "SourceBindingUnavailable"));
-                    return false;
+                    if (access?.Allowed != true)
+                    {
+                        ModLogger.FileWarn(string.Format(
+                            "Fief service transfer rejected by source binding: " +
+                            "sourceFief={0}, sourceFiefId={1}, sourceParty={2}, " +
+                            "sourcePartyId={3}, targetParty={4}, targetPartyId={5}, " +
+                            "boundPartyId={6}, reason={7}.", sourceFief.Name,
+                            sourceFief.StringId, sourceParty.Name,
+                            sourceParty.StringId, targetParty.Name,
+                            targetParty.StringId, access?.BoundPartyId ?? "none",
+                            access?.ReasonCode ?? "SourceBindingUnavailable"));
+                        return false;
+                    }
                 }
             }
             Dictionary<CharacterObject, int> remaining = transferredTroops
@@ -1348,13 +1355,15 @@ namespace ModifiedArmy.Models.Fief
                         int count = Math.Min(wanted,
                             item.Detachment.Troops[troop]);
                         if (count <= 0) continue;
+                        if (discharge && !owner.TryReleaseMobilization(count, false))
+                            throw new InvalidOperationException("GarrisonDischargeMarkerMismatch");
                         item.Detachment.Troops[troop] -= count;
                         if (item.Detachment.Troops[troop] <= 0)
                             item.Detachment.Troops.Remove(troop);
                         remaining[troop] -= count;
-                        moved[troop] = count;
+                        if (!discharge) moved[troop] = count;
                     }
-                    if (moved.Count > 0)
+                    if (!discharge && moved.Count > 0)
                     {
                         FiefServiceBatch split = item.Detachment.SplitTo(
                             targetParty, moved);

@@ -1,3 +1,4 @@
+// ModifiedArmy MCM options control log routing independently of campaign saves.
 using MCM.Abstractions.Attributes;
 using MCM.Abstractions.Attributes.v2;
 using MCM.Abstractions.Base.Global;
@@ -70,5 +71,14 @@ namespace ModifiedArmy.Utils
                     LogLevel.Disabled
                 },
                 selectedIndex: 1);
+
+        /// <summary>Expand only settlement feudal enrollment file diagnostics.</summary>
+        [SettingPropertyGroup("{=MA_Logging_Group}Logging", GroupOrder = 0)]
+        [SettingPropertyBool(
+            "{=MA_LogAllKingdomFiefEnrollment}Log feudal enrollment for all kingdoms",
+            Order = 2,
+            RequireRestart = false,
+            HintText = "{=MA_LogAllKingdomFiefEnrollment_Desc}Set the file log level to Debug to see garrison transfers and prisoner enrollment. Off logs only your kingdom. On includes all kingdoms even if you have no kingdom. In-game messages are unchanged.")]
+        public bool LogAllKingdomFiefEnrollment { get; set; } = false;
     }
 }

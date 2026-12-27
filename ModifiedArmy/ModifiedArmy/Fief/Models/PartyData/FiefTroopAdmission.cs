@@ -12,6 +12,7 @@ using ModifiedArmy.Recruitment.Pools.Models;
 using ModifiedArmy.Tool;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Localization;
@@ -23,7 +24,8 @@ namespace ModifiedArmy.Models.Fief
     {
         Ready,
         Cooling,
-        Serving
+        Serving,
+        SettlementCooling
     }
 
     /// <summary>Read-only supply decision for one troop type in one village.</summary>
@@ -119,7 +121,8 @@ namespace ModifiedArmy.Models.Fief
         internal FiefTroopAdmissionResult TryAddFeudalTroops(
             CharacterObject troop, int requestedCount = 1,
             FiefTroopAdmissionDestination destination = FiefTroopAdmissionDestination.Ready,
-            MobileParty sourceParty = null, int requestedWounded = 0)
+            MobileParty sourceParty = null, int requestedWounded = 0,
+            TroopRoster settlementRoster = null)
         {
             if (!CanAddFeudalTroop(troop, out Settlement village,
                 requestedCount, destination))
@@ -129,14 +132,13 @@ namespace ModifiedArmy.Models.Fief
                     ReasonCode = "NoEligibleVillage"
                 };
             return TryAddFeudalTroops(village, troop, requestedCount,
-                destination, sourceParty, requestedWounded);
+                destination, sourceParty, requestedWounded, settlementRoster);
         }
 
         /// <summary>
-        /// Queries village supply without committing troops. Ready and serving
-        /// troops require an unlocked production root, including its upgrades.
-        /// Cooling retains the existing return policy. Party access and actual
-        /// unassigned counts are checked at the write boundary.
+        /// All new admissions, including garrison and prison transfers,
+        /// require an unlocked production root. Only ordinary returns use
+        /// the less restrictive cooling policy.
         /// </summary>
         internal FiefTroopAdmissionDecision EvaluateFeudalTroopAdmission(
             Settlement sourceVillage, CharacterObject troop,
@@ -150,12 +152,14 @@ namespace ModifiedArmy.Models.Fief
             if (!_fiefPartyTemplate.IsEnableTroop(troop) ||
                 !_fiefPartyTemplate.TryGetSupplyBranch(troop, out var branch))
                 return new("SupplyBranchUnavailable");
-            if (destination == FiefTroopAdmissionDestination.Serving &&
+            if ((destination == FiefTroopAdmissionDestination.Serving ||
+                 destination == FiefTroopAdmissionDestination.SettlementCooling) &&
                 RecruitmentTroopEligibilityPolicy.IsBanditTroop(troop))
                 return new("BanditTroop", branch);
             if (destination != FiefTroopAdmissionDestination.Cooling)
             {
                 if (destination != FiefTroopAdmissionDestination.Serving &&
+                    destination != FiefTroopAdmissionDestination.SettlementCooling &&
                     destination != FiefTroopAdmissionDestination.Ready)
                     return new("InvalidRequest");
                 if (branch.Weight <= 0 || branch.RequiredBarracksLevel >
@@ -222,7 +226,8 @@ namespace ModifiedArmy.Models.Fief
             Settlement sourceVillage, CharacterObject troop,
             int requestedCount = 1,
             FiefTroopAdmissionDestination destination = FiefTroopAdmissionDestination.Ready,
-            MobileParty sourceParty = null, int requestedWounded = 0)
+            MobileParty sourceParty = null, int requestedWounded = 0,
+            TroopRoster settlementRoster = null)
         {
             var result = new FiefTroopAdmissionResult
             {
@@ -230,7 +235,9 @@ namespace ModifiedArmy.Models.Fief
                 Troop = troop,
                 ReasonCode = "InvalidRequest"
             };
-            if (requestedCount <= 0 || requestedWounded < 0 ||
+            if ((destination == FiefTroopAdmissionDestination.SettlementCooling) !=
+                    (settlementRoster != null) ||
+                requestedCount <= 0 || requestedWounded < 0 ||
                 requestedWounded > requestedCount) return result;
             FiefTroopAdmissionDecision decision = EvaluateFeudalTroopAdmission(
                 sourceVillage, troop, destination);
@@ -255,8 +262,29 @@ namespace ModifiedArmy.Models.Fief
                 return result;
             }
 
-            int available = sourceParty == null ? requestedCount : Math.Min(
-                requestedCount, sourceParty.MemberRoster.GetTroopCount(troop));
+            // Only the live member or prison roster can supply settlement
+            // admissions. A prisoner goes directly to cooldown, without a
+            // garrison credit, conformity purchase or training slot.
+            TroopRoster source = settlementRoster ?? sourceParty?.MemberRoster;
+            int available = source == null ? requestedCount : Math.Min(
+                requestedCount, source.GetTroopCount(troop));
+            int woundedBefore = 0;
+            int coolingBefore = 0;
+            int totalBefore = 0;
+            if (settlementRoster != null)
+            {
+                if (sourceParty != null || requestedWounded != 0 ||
+                    (source != _settlement.Town?.GarrisonParty?.MemberRoster &&
+                     source != _settlement.Party?.PrisonRoster) ||
+                    !FiefTroopRosterFilter.TryGetCounts(source, troop,
+                        out totalBefore, out woundedBefore) ||
+                    totalBefore - woundedBefore < requestedCount)
+                {
+                    result.ReasonCode = "SettlementSourceChanged";
+                    return result;
+                }
+                coolingBefore = village.GetCoolingFiefTroopCount(_fiefPartyTemplate);
+            }
             int accepted = Math.Min(available, decision.Capacity);
             if (accepted <= 0)
             {
@@ -285,9 +313,16 @@ namespace ModifiedArmy.Models.Fief
                 accepted = batch.AddTroops(
                     new Dictionary<CharacterObject, int> { [troop] = accepted });
             }
-            if (sourceParty != null && accepted > 0)
-                sourceParty.MemberRoster.AddToCounts(troop, -accepted, false,
-                    -wounded, 0, true, -1);
+            if (source != null && accepted > 0)
+                source.AddToCounts(troop, -accepted, false, -wounded, 0, true, -1);
+            if (settlementRoster != null)
+            {
+                FiefTroopRosterFilter.TryGetCounts(source, troop,
+                    out int totalAfter, out int woundedAfter);
+                if (totalBefore - totalAfter != accepted || woundedAfter != woundedBefore ||
+                    village.GetCoolingFiefTroopCount(_fiefPartyTemplate) - coolingBefore != accepted)
+                    throw new InvalidOperationException("SettlementCoolingCountMismatch");
+            }
             result.AddedCount = accepted;
             result.ReasonCode = accepted == requestedCount
                 ? "Accepted" : "PartiallyAccepted";

@@ -1,4 +1,5 @@
 // Military diagnostics use native diplomatic state without owning campaign state.
+using ModifiedArmy.Utils;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 
@@ -19,6 +20,11 @@ namespace ModifiedArmy.Recruitment.Diagnostics
         }
 
         public static bool ShouldLog(Clan clan) => ShouldLogKingdom(clan?.Kingdom);
+
+        /// <summary>Only settlement enrollment file logs may opt into foreign kingdoms.</summary>
+        internal static bool ShouldLogSettlementEnrollment(Clan owner) =>
+            owner?.Kingdom != null && (ShouldLogKingdom(owner.Kingdom) ||
+                Settings.Instance?.LogAllKingdomFiefEnrollment == true);
 
         /// <summary>Creation traces exclude wartime enemies and must be safe during teardown.</summary>
         internal static bool ShouldLogCreation(Clan clan) =>

@@ -203,7 +203,7 @@ namespace ModifiedArmy.ForceManagement.Services
                 result?.FiefPlaced ?? 0);
             AddResultDetail(details,
                 "str_modifiedarmy_disband_fief_transferred",
-                result?.FiefTransferredWithService ?? 0);
+                result?.FiefDischargedToGarrison ?? 0);
             AddResultDetail(details,
                 "str_modifiedarmy_disband_ordinary_accepted",
                 result?.OrdinaryAccepted ?? 0);

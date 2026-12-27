@@ -1150,7 +1150,7 @@ namespace ModifiedArmy.Models.Fief
             try
             {
                 if (targetParty?.Party == null ||
-                    targetParty.MemberRoster == null || approvals == null ||
+                    targetParty.IsGarrison || targetParty.MemberRoster == null || approvals == null ||
                     approvals.Count == 0 || _settlement?.OwnerClan == null ||
                     targetParty.LeaderHero?.Clan != _settlement.OwnerClan)
                     return RejectRecruitmentTransaction(operationId,

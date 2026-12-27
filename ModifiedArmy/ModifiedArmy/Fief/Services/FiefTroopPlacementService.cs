@@ -1,5 +1,5 @@
-// Feudal placement assigns reconciled surplus to village cooling or continued
-// service. FiefPartyData owns admission. Only cooling moves roster members.
+// Daily enrollment and return placement share village supply reservations.
+// FiefPartyData owns admission. Only cooling debits a member or prison roster.
 using ModifiedArmy.common;
 using ModifiedArmy.Recruitment.Diagnostics;
 using ModifiedArmy.Tool;
@@ -71,44 +71,109 @@ namespace ModifiedArmy.Models.Fief
             foreach (Settlement home in sources)
             {
                 if (remaining?.Count == 0) break;
-                RegisterAtSource(manager, party, home, result.UnassignedTroops,
+                RegisterAtSource(manager, home, party, null, result.UnassignedTroops,
                     remaining);
             }
         }
 
         /// <summary>
-        /// Plan only against the source's own villages. Admission rechecks
-        /// live availability and ownership before creating each batch.
+        /// Enroll residents first, then prisoners against the remaining supply.
+        /// Neither source holds service batches. Prisoners come from the town
+        /// or castle itself, even when it has no garrison party.
+        /// </summary>
+        internal static void EnrollSettlementTroops(FiefPartyManager manager,
+            Settlement home)
+        {
+            if (manager?.IsSessionReady != true || home?.IsFortification != true ||
+                home.OwnerClan == null || home.IsUnderSiege || home.Party?.MapEvent != null ||
+                home.Party?.SiegeEvent != null) return;
+            MobileParty garrison = home.Town?.GarrisonParty;
+            if (garrison?.IsActive == true && garrison.IsGarrison && !garrison.IsDisbanding &&
+                garrison.MapEvent == null && garrison.MemberRoster != null)
+                RegisterAtSource(manager, home, null, garrison.MemberRoster);
+            if (home.Party?.PrisonRoster != null)
+                RegisterAtSource(manager, home, null, home.Party.PrisonRoster);
+        }
+
+        /// <summary>
+        /// All daily sources share village selection, branch reservations and
+        /// the live admission API. Field parties retain their soldiers and use
+        /// reconciled surplus. Settlement rosters supply healthy troops only
+        /// because the saved cooldown batches cannot represent wounds.
         /// </summary>
         private static void RegisterAtSource(FiefPartyManager manager,
-            MobileParty party, Settlement home,
-            IReadOnlyDictionary<CharacterObject, FiefTroopCount> snapshot,
-            Dictionary<CharacterObject, FiefTroopCount> remaining)
+            Settlement home, MobileParty party, TroopRoster settlementRoster,
+            IReadOnlyDictionary<CharacterObject, FiefTroopCount> snapshot = null,
+            Dictionary<CharacterObject, FiefTroopCount> remaining = null)
         {
-            var surplus = remaining ?? snapshot;
+            bool serving = party != null;
+            var destination = serving ? FiefTroopAdmissionDestination.Serving
+                : FiefTroopAdmissionDestination.SettlementCooling;
+            bool prisoners = !serving && settlementRoster == home.Party.PrisonRoster;
+            string source = prisoners ? "Prison" : "Garrison";
+            FiefEnrollmentDiagnostics trace = null;
             int registered = 0;
             try
             {
                 if (!manager.TryGetReadyFiefData(home, out FiefPartyData data))
                     return;
-                if (!manager.TryResolveOperationScope(home, party, false,
-                    out FiefOperationScope scope) || scope.FiefData != data)
-                    return;
-
+                var surplus = remaining ?? snapshot;
+                if (serving)
+                {
+                    if (!manager.TryResolveOperationScope(home, party, false,
+                        out FiefOperationScope scope) || scope.FiefData != data)
+                        return;
+                }
+                else
+                {
+                    FiefPartyTemplate template = data.GetFiefPartyTemplate();
+                    if (template == null || settlementRoster.TotalRegulars == 0) return;
+                    surplus = settlementRoster.GetTroopRoster()
+                        .Where(row => row.Character != null && !row.Character.IsHero &&
+                            row.Number > row.WoundedNumber && template.IsEnableTroop(row.Character))
+                        .ToDictionary(row => row.Character, row =>
+                            new FiefTroopCount(row.Number - row.WoundedNumber, 0));
+                }
+                if (surplus == null || surplus.Count == 0) return;
+                if (!serving)
+                    trace = FiefEnrollmentDiagnostics.Begin(home);
                 var plans = data.OrderedVillages(null)
                     .Where(v => v.TryGetRawServingCount(out int count, out _) &&
                         count == v.MobilizedHearth)
                     .Select(v => new VillagePlan { Village = v }).ToList();
                 if (plans.Count == 0) return;
-                PlanSurplus(plans, data, FiefTroopAdmissionDestination.Serving,
-                    surplus, int.MaxValue, woundedFirst: false);
+                PlanSurplus(plans, data, destination, surplus, int.MaxValue,
+                    woundedFirst: false);
                 foreach (VillagePlan plan in plans.Where(p => p.Troops.Count > 0))
                 {
-                    var troops = plan.Troops.ToDictionary(p => p.Key,
-                        p => p.Value.Count);
-                    if (!data.TryAddFeudalTroops(plan.Village.VillageSettlement,
-                        party, troops)) break;
-                    registered += troops.Values.Sum();
+                    Settlement village = plan.Village.VillageSettlement;
+                    if (serving)
+                    {
+                        var troops = plan.Troops.ToDictionary(p => p.Key,
+                            p => p.Value.Count);
+                        if (!data.TryAddFeudalTroops(village, party, troops)) break;
+                        registered += troops.Values.Sum();
+                    }
+                    else
+                    {
+                        foreach (var pair in plan.Troops)
+                        {
+                            var admission = data.TryAddFeudalTroops(village,
+                                pair.Key, pair.Value.Count, destination,
+                                settlementRoster: settlementRoster);
+                            registered += admission.AddedCount;
+                            trace?.Record(admission);
+                            if (admission.AddedCount != pair.Value.Count)
+                            {
+                                if (RecruitmentLogFilter.ShouldLogSettlementEnrollment(home.OwnerClan))
+                                    ModLogger.FileWarn(string.Format(
+                                        "Daily enrollment stopped at {0}, source={1}, village={2}, " +
+                                        "troop={3}, confirmed={4}, reason={5}.", home.Name,
+                                        source, village.Name, pair.Key.Name, registered, admission.ReasonCode));
+                                return;
+                            }
+                        }
+                    }
                     if (remaining == null) continue;
                     foreach (var pair in plan.Troops)
                     {
@@ -119,25 +184,25 @@ namespace ModifiedArmy.Models.Fief
                             left, before.Wounded - pair.Value.Wounded);
                     }
                 }
-                if (registered > 0 && RecruitmentLogFilter.ShouldLog(party))
-                {
-                    TextObject message = GameTexts.FindText(
-                        "str_modifiedarmy_fief_daily_surplus");
-                    message.SetTextVariable("PARTY_NAME",
-                        PartyLogFormatter.GetDisplayName(party));
-                    message.SetTextVariable("FIEF_NAME", home.Name);
-                    message.SetTextVariable("COUNT", registered);
-                    ModLogger.Debug(message.ToString());
-                }
+                if (!serving || registered <= 0 || !RecruitmentLogFilter.ShouldLog(home.OwnerClan)) return;
+                TextObject message = GameTexts.FindText("str_modifiedarmy_fief_daily_surplus");
+                message.SetTextVariable("PARTY_NAME", PartyLogFormatter.GetDisplayName(party));
+                message.SetTextVariable("FIEF_NAME", home.Name);
+                message.SetTextVariable("COUNT", registered);
+                ModLogger.Debug(message.ToString());
             }
             catch (Exception exception)
             {
-                if (RecruitmentLogFilter.ShouldLog(party))
+                if (serving ? RecruitmentLogFilter.ShouldLog(home.OwnerClan)
+                    : RecruitmentLogFilter.ShouldLogSettlementEnrollment(home.OwnerClan))
                     ModLogger.FileError(string.Format(
-                        "Daily service admission stopped for {0} at {1}. " +
-                        "Confirmed troops {2}. Error {3}",
-                        PartyLogFormatter.GetDisplayName(party), home.Name,
+                        "Daily enrollment stopped at {0}, source={1}, confirmed={2}, error={3}.",
+                        home.Name, serving ? PartyLogFormatter.GetDisplayName(party) : source,
                         registered, exception));
+            }
+            finally
+            {
+                trace?.Write(home, prisoners);
             }
         }
 
@@ -269,7 +334,7 @@ namespace ModifiedArmy.Models.Fief
         }
 
         /// <summary>
-        /// Both cooling and continued service allocate only reconciled surplus.
+        /// Allocate only the eligible snapshot supplied by the owning roster.
         /// Reserve shared branch and village capacity before any admission.
         /// </summary>
         private static void PlanSurplus(List<VillagePlan> plans,

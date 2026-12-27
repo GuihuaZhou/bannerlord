@@ -100,7 +100,7 @@ namespace ModifiedArmy.Models.Fief
             MobileParty servingParty,
             Dictionary<CharacterObject, int> actualTroops)
         {
-            if (servingParty == null || actualTroops == null ||
+            if (servingParty == null || servingParty.IsGarrison || actualTroops == null ||
                 actualTroops.Values.Sum() <= 0)
                 return null;
 

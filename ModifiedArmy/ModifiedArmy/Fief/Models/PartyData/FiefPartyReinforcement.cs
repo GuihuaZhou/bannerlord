@@ -614,8 +614,8 @@ namespace ModifiedArmy.Models.Fief
 
             SyncManpowerCounters();
 
-            // Daily manpower production is the only path that adds new fief
-            // troops. Weekly updates retain expiry, cooldown and upgrades only.
+            // Daily production adds ready troops. Garrison and prison transfers join
+            // return batches and advance on the same weekly clock.
         }
 
         /// <summary>

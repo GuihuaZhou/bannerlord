@@ -72,6 +72,12 @@
         text="{=ModifiedArmy_FiefAdmissionResult}[Feudal supply] {VILLAGE_NAME} in {FIEF_NAME} considered adding {REQUESTED} {TROOP_NAME} to {DESTINATION}, and accepted {ACCEPTED}. The {BRANCH_NAME} branch has quota {QUOTA}, currently uses {OCCUPIED}, unit cost {UNIT_COST}, and can accept {CAPACITY}. Result: {REASON_CODE}." />
     <string id="str_modifiedarmy_fief_admission_ready"
         text="{=ModifiedArmy_FiefAdmissionReady}the ready roster" />
+    <string id="str_modifiedarmy_fief_garrison_transfer"
+        text="{=MA_FiefGarrisonTransfer}[Garrison transfer] {SITE} ({OWNER}) transferred {MOVED} garrison soldiers to the feudal troops{DETAILS}." />
+    <string id="str_modifiedarmy_fief_prison_enrollment"
+        text="{=MA_FiefPrisonEnrollment}[Prisoner enrollment] {SITE} ({OWNER}) recruited {MOVED} prisoners into the feudal troops{DETAILS}." />
+    <string id="str_modifiedarmy_fief_enrollment_detail"
+        text="{=MA_FiefEnrollmentDetail}. {VILLAGE} supports {COUNT} {TROOP}" />
     <string id="str_modifiedarmy_fief_daily_surplus"
         text="{=ModifiedArmy_FiefDailySurplus}[Feudal service] {FIEF_NAME} enrolled {COUNT} additional soldiers serving with {PARTY_NAME}." />
     <string id="str_modifiedarmy_fief_admission_cooling"
@@ -290,7 +296,7 @@
     <string id="str_modifiedarmy_disband_fief_placed"
         text="{=ModifiedArmy_DisbandFiefPlaced}{COUNT} surplus feudal troops entered village recovery" />
     <string id="str_modifiedarmy_disband_fief_transferred"
-        text="{=ModifiedArmy_DisbandFiefTransferred}{COUNT} feudal troops entered the garrison with their service records" />
+        text="{=ModifiedArmy_DisbandFiefTransferred}{COUNT} feudal troops ended service and joined the garrison" />
     <string id="str_modifiedarmy_disband_ordinary_accepted"
         text="{=ModifiedArmy_DisbandOrdinaryAccepted}{COUNT} regular troops entered the garrison" />
     <string id="str_modifiedarmy_disband_fief_lost"

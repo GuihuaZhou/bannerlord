@@ -540,10 +540,11 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
             return reason;
         }
 
-        private void OnDailySettlementTick(Settlement settlement)
-        {
+        /// <summary>
+        /// Both daily listeners use the same once-per-day production boundary.
+        /// </summary>
+        private void OnDailySettlementTick(Settlement settlement) =>
             EnsureDailyProduction(settlement);
-        }
 
         /// <summary>
         /// Produces today's offers and fief reinforcements at most once. The
@@ -588,6 +589,16 @@ namespace ModifiedArmy.Recruitment.Pools.Behaviors
             // progress or troops on retry.
             _dailyProfessionalOffers.Remove(settlement);
             _professionalOfferDays[settlement] = day;
+            ProduceDailyOffers(settlement, fiefData, forecast, data, day);
+            // Run even on zero-allocation days, before ordinary prisoner
+            // recruitment or sales regardless of clan/settlement tick order.
+            FiefTroopPlacementService.EnrollSettlementTroops(fiefManager, settlement);
+        }
+
+        private void ProduceDailyOffers(Settlement settlement, FiefPartyData fiefData,
+            RecruitmentProductionForecast forecast, SettlementManpowerProductionData data,
+            int day)
+        {
             data.RecordFiefReplenishment(day, 0);
             if (forecast.ProfessionalAllocation <= 0f &&
                 forecast.FiefAllocation <= 0f)

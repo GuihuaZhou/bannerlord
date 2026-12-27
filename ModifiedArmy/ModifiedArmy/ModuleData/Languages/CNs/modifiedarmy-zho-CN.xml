@@ -24,6 +24,9 @@
     <string id="ModifiedArmy_FiefSupplyQuotaEntry" text="{TROOP_NAME}：权重{WEIGHT}，配额{QUOTA}，当前占用{OCCUPIED}，尚可使用{REMAINING}" />
     <string id="ModifiedArmy_FiefAdmissionResult" text="[封建供养] {FIEF_NAME}的{VILLAGE_NAME}尝试将{REQUESTED}名{TROOP_NAME}加入{DESTINATION}，实际接收{ACCEPTED}名。{BRANCH_NAME}分支配额为{QUOTA}，当前占用{OCCUPIED}，每人需要{UNIT_COST}点Hearth，目前最多可接收{CAPACITY}名。结果代码：{REASON_CODE}。" />
     <string id="ModifiedArmy_FiefAdmissionReady" text="待役队列" />
+    <string id="MA_FiefGarrisonTransfer" text="[驻军转移] {OWNER}的{SITE}将{MOVED}名驻军士兵转入封建兵部队{DETAILS}。" />
+    <string id="MA_FiefPrisonEnrollment" text="[俘虏收编] {OWNER}的{SITE}将{MOVED}名俘虏收编到封建兵部队{DETAILS}。" />
+    <string id="MA_FiefEnrollmentDetail" text="，{COUNT}名{TROOP}由{VILLAGE}供养" />
     <string id="ModifiedArmy_FiefDailySurplus" text="[封建服役] {FIEF_NAME}新收编了{COUNT}名士兵，他们继续在{PARTY_NAME}服役。" />
     <string id="ModifiedArmy_FiefAdmissionCooling" text="返乡冷却队列" />
     <string id="ModifiedArmy_FiefSupplyBranchAmbiguous" text="[封建供养] {TROOP_NAME}同时可以从{FIRST_ROOT_NAME}和{SECOND_ROOT_NAME}升级得到。修正模板{TEMPLATE_ID}前，该兵种不能新增或升级。诊断兵种ID：{TROOP_ID}。" />
@@ -196,6 +199,8 @@
     <string id="MA_MinLogLevel_Desc" text="只显示等级不低于此设置的军事优化日志. Disabled 表示关闭全部日志." />
     <string id="MA_FileMinLogLevel" text="文件日志等级" />
     <string id="MA_FileMinLogLevel_Desc" text="等级不低于此设置的日志会写入军事优化日志文件. Disabled 表示关闭文件日志." />
+    <string id="MA_LogAllKingdomFiefEnrollment" text="记录全部王国的封建兵收编" />
+    <string id="MA_LogAllKingdomFiefEnrollment_Desc" text="将文件日志等级设为 Debug 可查看驻军转移和俘虏收编明细。关闭时仅记录玩家所在王国，开启时记录全部王国，即使玩家尚未加入王国也生效。不影响游戏内提示。" />
     <string id="MA_Fief_Group_Advanced" text="高级设置" />
     <string id="MA_Fief_MinLogLevel" text="日志等级" />
     <string id="MA_Prisoner_Group" text="囚犯逃逸" />
@@ -341,7 +346,7 @@
     <string id="ModifiedArmy_DisbandFinalization" text="[整队解散] {PARTY_NAME}在{DESTINATION_NAME}结束服役：{DETAILS}。" />
     <string id="ModifiedArmy_DisbandFiefReturned" text="{COUNT}名封建兵返乡" />
     <string id="ModifiedArmy_DisbandFiefPlaced" text="{COUNT}名多余封建兵进入村庄休整" />
-    <string id="ModifiedArmy_DisbandFiefTransferred" text="{COUNT}名封建兵随原服役记录进入驻军" />
+    <string id="ModifiedArmy_DisbandFiefTransferred" text="{COUNT}名封建兵结束服役并加入驻军" />
     <string id="ModifiedArmy_DisbandOrdinaryAccepted" text="{COUNT}名普通士兵进入驻军" />
     <string id="ModifiedArmy_DisbandFiefLost" text="{COUNT}名封建兵无法安置并离队" />
     <string id="ModifiedArmy_DisbandOrdinaryLost" text="{COUNT}名普通士兵无法安置并离队" />
