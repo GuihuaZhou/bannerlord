@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ModifiedPolitics.PoliticalBloc.Domain;
+using ModifiedPolitics.PoliticalBloc.Diagnostics;
 using ModifiedPolitics.PoliticalBloc.Models;
 using ModifiedPolitics.PoliticalBloc.Services;
 using TaleWorlds.CampaignSystem;
@@ -16,18 +17,21 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
         private readonly BlocPolicies _models;
         private readonly Action<string[]> _shuffle;
         private readonly Action<string, string, string, BlocDecisionResult> _trace;
+        private readonly BlocWeekDiagnostics _week;
         private string Kingdom => _realm.Kingdom;
         private readonly Dictionary<string, Intention> _intent = new Dictionary<string, Intention>();
         private readonly Dictionary<string, List<BlocTarget>> _offers = new Dictionary<string, List<BlocTarget>>();
 
         internal BlocWeeklyEngine(RealmObservation realm, PoliticalBlocService store, BlocPolicies models,
-            Action<string[]> shuffle, Action<string,string,string,BlocDecisionResult> trace = null)
+            Action<string[]> shuffle, Action<string,string,string,BlocDecisionResult> trace = null,
+            BlocWeekDiagnostics diagnostics = null)
         {
             _realm = realm;
             _store = store;
             _models = models;
             _shuffle = shuffle;
             _trace = trace;
+            _week = diagnostics;
         }
 
         private bool Free(string id) => _store.Free(id) && _realm.Available(id) && !_realm.Clans[id].Player;
@@ -44,10 +48,13 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
         }
 
         /// <summary>Pass both relationship values to the scoring model after the two vetoes.</summary>
-        private BlocDecisionResult Evaluate(BlocContext context, Func<BlocContext, BlocDecisionResult> decision)
+        private BlocDecisionResult Evaluate(string stage, BlocContext context, Func<BlocContext, BlocDecisionResult> decision)
         {
             var relation = _models.Relations.Evaluate(context);
-            return relation.Veto ?? decision(context.WithRelation(relation));
+            var result = relation.Veto ?? decision(context.WithRelation(relation));
+            _week?.Decision(stage, context, relation, result);
+            _trace?.Invoke(stage, context.Applicant.Id, context.Target.Leader, result);
+            return result;
         }
 
         /// <summary>Each original non-leader gets at most one turn, using the surviving roster.</summary>
@@ -61,7 +68,9 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                 var b = _store.Find(id);
                 if (b == null || b.LeaderClanId == id) continue;
                 var ctx = Context(id, new BlocTarget(b.LeaderClanId, _store.Members(b), false));
-                var gate = _models.Relations.Check(ctx);
+                var relation = _models.Relations.Evaluate(ctx);
+                _week?.Review(ctx, relation);
+                var gate = relation.Veto;
                 if (gate != null) _trace?.Invoke("Review", id, b.LeaderClanId, gate);
                 if (gate?.State == Assessment.Ineligible)
                     _store.Withdraw(id, _realm.Ruler, gate.Reason);
@@ -75,8 +84,10 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
             foreach (string id in _realm.Clans.Keys.Where(Free).OrderBy(x => x, StringComparer.Ordinal))
             {
                 var c = _realm.Clans[id];
-                var result = _models.Intent.Evaluate(c, _store.Rules, _store.HasRoom(Kingdom),
+                bool room = _store.HasRoom(Kingdom);
+                var result = _models.Intent.Evaluate(c, _store.Rules, room,
                     BlocExpansionModel.IndependentFraction(c.Power, total));
+                _week?.Choice(c, result, _store.Rules, room);
                 _trace?.Invoke("Intent", id, null, result);
                 if (!result.IsWilling || !result.Intent.HasValue) continue;
                 _intent.Add(id, result.Intent.Value);
@@ -93,8 +104,7 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                 foreach (string id in _offers.Keys)
                 {
                     var c = Context(id, target);
-                    var invitation = Evaluate(c, _models.Admission.Evaluate);
-                    _trace?.Invoke("Invite", id, creator, invitation);
+                    var invitation = Evaluate("Invite", c, _models.Admission.Evaluate);
                     if (invitation.IsWilling) _offers[id].Add(target);
                 }
             }
@@ -106,12 +116,12 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                 foreach (var t in _offers[id].Concat(current))
                 {
                     var c = Context(id, t);
-                    var result = Evaluate(c, _models.Join.Evaluate);
-                    _trace?.Invoke("Join", id, t.Leader, result);
+                    var result = Evaluate("Join", c, _models.Join.Evaluate);
                     if (result.IsWilling) ranked.Add((t, result.Score.Value));
                 }
                 _offers[id] = ranked.OrderByDescending(r => r.Score).ThenBy(r => r.Target.Leader, StringComparer.Ordinal)
                     .Select(r => r.Target).ToList();
+                _week?.Ranked(id, _offers[id]);
             }
         }
 
@@ -121,24 +131,38 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
             var b = _store.Find(t.Leader);
             if (b == null && (!t.Invitation || !Founder(t.Leader)))
             {
+                _week?.Failed(id, t.Leader, !t.Invitation ? "LostTarget" :
+                    _store.HasRoom(Kingdom) ? "LostFounder" : "LostSeat");
                 _trace?.Invoke("Confirm", id, t.Leader, BlocDecisionResult.Block("CannotFound"));
                 return false;
             }
-            if (b != null && (b.LeaderClanId != t.Leader || b.KingdomId != Kingdom)) return false;
+            if (b != null && (b.LeaderClanId != t.Leader || b.KingdomId != Kingdom))
+            {
+                _week?.Failed(id, t.Leader, "LostTarget");
+                return false;
+            }
             var target = b == null ? t : new BlocTarget(b.LeaderClanId, _store.Members(b), false);
             bool Current() => Free(id) && Valid(id) && target.Members.All(Valid) &&
                 (b == null ? Founder(t.Leader) : _store.Find(t.Leader) == b && _store.Members(b).SequenceEqual(target.Members));
-            if (!Current()) return false;
+            if (!Current())
+            {
+                _week?.Failed(id, t.Leader, "LostMember");
+                return false;
+            }
             var context = Context(id, target);
-            var accept = Evaluate(context, _models.Admission.Evaluate);
-            _trace?.Invoke("Confirm", id, t.Leader, accept);
-            return accept.IsWilling && _store.TryAdmit(Kingdom, t.Leader, id, b, now, Current);
+            var accept = Evaluate("Confirm", context, _models.Admission.Evaluate);
+            if (!accept.IsWilling) return false;
+            bool admitted = _store.TryAdmit(Kingdom, t.Leader, id, b, now, Current);
+            if (admitted) _week?.Admitted(id, t.Leader, b == null);
+            else _week?.Failed(id, t.Leader, "FailedWrite");
+            return admitted;
         }
 
         /// <summary>Consume two independent shuffles. No retry of personal intent or global matching.</summary>
         internal void Run(CampaignTime now)
         {
             if (_store.Pending(Kingdom)) return;
+            _week?.Start(_realm, _store);
             ReviewMembers();
             CollectIntent();
             Rank();
@@ -151,9 +175,14 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                 {
                     if (Commit(id, choices[i], now)) break;
                     if (i + 1 < choices.Count)
+                    {
+                        _week?.Failed(id, choices[i + 1].Leader, "Retry");
                         _trace?.Invoke("Fallback", id, choices[i + 1].Leader, BlocDecisionResult.Block("PreviousFailed"));
+                    }
+                    else _week?.Failed(id, null, "NoMatch");
                 }
             }
+            _week?.Finish(_realm, _store);
         }
     }
 }

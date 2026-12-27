@@ -13,7 +13,8 @@ namespace ModifiedPolitics.PoliticalBloc.Domain
     {
         internal string Id, Culture;
         internal int Tier, Adults, Holdings, Gold;
-        internal double Influence, Power, Economy;
+        internal double Influence, Power, Economy, RelativePower, FiefDemand, CountDemand, ValueDemand;
+        internal readonly Dictionary<string, double> Attitudes = new Dictionary<string, double>();
         internal bool Player, Available = true;
         internal int Authoritarian, Oligarchic, Egalitarian, Valor, Honor, Generosity, Mercy, Calculating;
         internal int Charm, Leadership, Tactics, Steward;
@@ -26,7 +27,8 @@ namespace ModifiedPolitics.PoliticalBloc.Domain
         internal int Enemy;
         internal readonly Dictionary<string, ClanObservation> Clans = new Dictionary<string, ClanObservation>();
         internal Func<string, string, int?> Relation;
-        internal Func<string, string, bool> SameLineage;
+        internal Func<string, string, int?> LineageDistance;
+        internal double AverageAdults;
         internal Func<string, bool> StillMember;
         internal bool Available(string id) => id != null && Clans.TryGetValue(id, out var c) && c.Available;
     }

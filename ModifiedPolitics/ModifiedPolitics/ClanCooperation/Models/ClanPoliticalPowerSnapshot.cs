@@ -1,4 +1,4 @@
-// Political power snapshot reads native holdings, influence, and adult nobles during preparation.
+// Political power snapshot reads native holdings, influence, liquid wealth and adult nobles during preparation.
 using System;
 using ModifiedPolitics.PoliticalBloc.Config;
 using System.Collections.Generic;
@@ -38,8 +38,8 @@ namespace ModifiedPolitics.ClanCooperation.Models
         internal static ClanPoliticalPower Capture(Clan clan, double economy, double influence, int adults, int holdings) =>
             FromInputs(economy, influence, adults, holdings, clan.Gold, CalculateOfficePoliticalPower(clan));
 
-        /// <summary>A missing wealth curve cannot be interpreted as raw gold or a zero-valued estimate.</summary>
-        internal double? CalculateWealthPoliticalPower() => null;
+        /// <summary>Diminishing returns apply before computing the kingdom share.</summary>
+        internal double CalculateWealthPoliticalPower() => Math.Sqrt(Wealth);
 
         /// <summary>Office contributions are intentionally neutral until their independent model is approved.</summary>
         internal static double CalculateOfficePoliticalPower(Clan clan) => 0d;
@@ -51,7 +51,7 @@ namespace ModifiedPolitics.ClanCooperation.Models
         private readonly Dictionary<Clan, ClanPoliticalPower> _rows;
         private readonly double _totalEconomy;
         private readonly double _totalInfluence;
-        private readonly double _totalAdults;
+        private readonly double _totalAdults, _totalWealth;
 
         internal ClanPoliticalPowerSnapshot(Dictionary<Clan, ClanPoliticalPower> rows, double targetEconomy)
         {
@@ -59,6 +59,7 @@ namespace ModifiedPolitics.ClanCooperation.Models
             TargetEconomy = targetEconomy;
             _totalEconomy = _rows.Values.Sum(row => row.Economy);
             _totalInfluence = _rows.Values.Sum(row => row.Influence);
+            _totalWealth = _rows.Values.Sum(row => row.CalculateWealthPoliticalPower());
             _totalAdults = _rows.Values.Sum(row => (double)row.Adults);
             TotalHoldings = _rows.Values.Sum(row => (double)row.Holdings);
         }
@@ -128,17 +129,26 @@ namespace ModifiedPolitics.ClanCooperation.Models
         /// <summary>Uses the same projected denominator for every clan in a hypothetical award.</summary>
         internal double Share(Clan clan, Clan recipient = null)
         {
+            var parts = Contributions(clan, recipient);
+            return parts.Economy + parts.Influence + parts.Adults + parts.Wealth;
+        }
+
+        /// <summary>Expose the exact weighted shares before the active dimensions are normalized.</summary>
+        internal (double Economy, double Influence, double Adults, double Wealth) Contributions(Clan clan, Clan recipient = null)
+        {
             var row = _rows[clan];
             double added = recipient == null ? 0 : TargetEconomy;
-            return WeightedShare(row.Economy + (clan == recipient ? added : 0), _totalEconomy + added, _weights.Economy)
-                + WeightedShare(row.Influence, _totalInfluence, _weights.Influence)
-                + WeightedShare(row.Adults, _totalAdults, _weights.Adults);
+            return (WeightedShare(row.Economy + (clan == recipient ? added : 0), _totalEconomy + added, _weights.Economy),
+                WeightedShare(row.Influence, _totalInfluence, _weights.Influence),
+                WeightedShare(row.Adults, _totalAdults, _weights.Adults),
+                WeightedShare(row.CalculateWealthPoliticalPower(), _totalWealth, _weights.Wealth));
         }
 
         /// <summary>Counts only active dimensions toward the kingdom-wide mean.</summary>
         internal double Mean(bool projected) => _rows.Count == 0 ? 0 :
             ((_totalEconomy + (projected ? TargetEconomy : 0) > 0 ? _weights.Economy : 0)
-                + (_totalInfluence > 0 ? _weights.Influence : 0) + (_totalAdults > 0 ? _weights.Adults : 0)) / (double)_rows.Count;
+                + (_totalInfluence > 0 ? _weights.Influence : 0) + (_totalAdults > 0 ? _weights.Adults : 0)
+                + (_totalWealth > 0 ? _weights.Wealth : 0)) / (double)_rows.Count;
 
         /// <summary>Returns a continuous index relative to the mean in the same scenario.</summary>
         internal double Relative(Clan clan, Clan recipient = null)

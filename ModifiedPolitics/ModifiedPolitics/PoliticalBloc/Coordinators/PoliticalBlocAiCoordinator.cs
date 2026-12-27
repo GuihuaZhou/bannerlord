@@ -5,12 +5,14 @@ using System.Linq;
 using ModifiedPolitics.ClanCooperation.Models;
 using ModifiedPolitics.ClanDevelopment.Behaviors;
 using ModifiedPolitics.PoliticalBloc.Domain;
+using ModifiedPolitics.PoliticalBloc.Diagnostics;
 using ModifiedPolitics.PoliticalBloc.Models;
 using ModifiedPolitics.PoliticalBloc.Services;
 using ModifiedPolitics.SettlementAllocation.Models;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.Core;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
 
 namespace ModifiedPolitics.PoliticalBloc.Coordinators
@@ -18,12 +20,19 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
     internal static class PoliticalBlocAiCoordinator
     {
         /// <summary>Normalize active dimensions for percentages without changing projected election semantics.</summary>
-        internal static RealmObservation Capture(Kingdom kingdom, PoliticalBlocService store)
+        internal static RealmObservation Capture(Kingdom kingdom, PoliticalBlocService store, BlocWeekDiagnostics diagnostics)
         {
             var clans = kingdom.Clans.Where(c => PoliticalBlocEligibilityModel.Valid(c, kingdom))
                 .OrderBy(c => c.StringId, StringComparer.Ordinal).ToDictionary(c => c.StringId);
-            var power = ClanPoliticalPowerSnapshot.CaptureCurrent(clans.Values,
-                new SettlementClaimValueModel().CalculateSettlementEconomicValue);
+            var values = new Dictionary<Settlement, float>();
+            var model = new SettlementClaimValueModel();
+            float Value(Settlement site)
+            {
+                if (!values.TryGetValue(site, out float result))
+                    values.Add(site, result = model.CalculateSettlementEconomicValue(site));
+                return result;
+            }
+            var power = ClanPoliticalPowerSnapshot.CaptureCurrent(clans.Values, Value);
             double total = clans.Values.Sum(c => power.Share(c));
             var realm = new RealmObservation
             {
@@ -34,7 +43,19 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                     PoliticalBlocEligibilityModel.Valid(clan, kingdom) && clan.Leader?.IsAlive == true
             };
             var lineage = ClanDevelopmentBehavior.Current?.Lineages;
-            if (lineage != null) realm.SameLineage = lineage.IsSameLineage;
+            if (lineage != null)
+            {
+                var distances = new Dictionary<(string, string), int?>();
+                realm.LineageDistance = (a, b) =>
+                {
+                    if (distances.TryGetValue((a, b), out int? distance)) return distance;
+                    if (lineage.TryGetCommonAncestorId(a, b, out string parent) &&
+                        lineage.TryGetBranchGeneration(a, out int left) && lineage.TryGetBranchGeneration(b, out int right) &&
+                        lineage.TryGetBranchGeneration(parent, out int shared)) distance = left + right - 2 * shared;
+                    distances[(a, b)] = distances[(b, a)] = distance;
+                    return distance;
+                };
+            }
             var relations = new Dictionary<(string, string), int>();
             realm.Relation = (a, b) =>
             {
@@ -71,7 +92,10 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                     clan.Leadership = hero.GetSkillValue(DefaultSkills.Leadership);
                 }
                 realm.Clans.Add(clan.Id, clan);
+                diagnostics?.RecordPower(clan.Id, power.Contributions(c), total);
             }
+            PoliticalInputs.Prepare(realm);
+            BlocDiplomacyCapture.Capture(kingdom, realm, store.Rules, Value, diagnostics);
             return realm;
         }
 

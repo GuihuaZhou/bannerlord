@@ -14,7 +14,7 @@ namespace ModifiedPolitics.PoliticalBloc.Config
     {
         internal readonly double Economy, Influence, Adults, Wealth, Office;
 
-        /// <summary>Do not silently activate a missing wealth curve or grant power for holding an office.</summary>
+        /// <summary>Only active dimensions may receive a nonzero weight.</summary>
         internal PowerWeights(double economy, double influence, double adults, double wealth, double office)
         {
             Economy = economy;
@@ -22,8 +22,8 @@ namespace ModifiedPolitics.PoliticalBloc.Config
             Adults = adults;
             Wealth = wealth;
             Office = office;
-            if (Wealth != 0 || Office != 0)
-                throw new InvalidDataException(BlocConfiguration.FileName + ": ClanPoliticalPower.Wealth / Office require implemented models");
+            if (Office != 0)
+                throw new InvalidDataException(BlocConfiguration.FileName + ": ClanPoliticalPower.Office must remain zero");
             if (Math.Abs(economy + influence + adults + wealth + office - 100) > 1e-8)
                 throw new InvalidDataException(BlocConfiguration.FileName + ": ClanPoliticalPower.Weights must total 100");
         }
@@ -43,7 +43,9 @@ namespace ModifiedPolitics.PoliticalBloc.Config
         internal int Tier { get; private set; }
         internal double Influence { get; private set; }
         internal int Cooldown { get; private set; }
+        internal bool DissolveAllBlocsOnStartup { get; private set; }
         internal int? EnemyOverride { get; private set; }
+        internal BlocScoring Scores { get; private set; }
         internal double SoftThreshold { get; private set; }
         private readonly Dictionary<string, Dictionary<string, CulturalLevel>> _cultures =
             new Dictionary<string, Dictionary<string, CulturalLevel>>(StringComparer.Ordinal);
@@ -155,6 +157,14 @@ namespace ModifiedPolitics.PoliticalBloc.Config
                     "SoftThreshold"), "SoftThreshold", 0, 1)
             };
             Check(c.Tier == Number(f, "MinimumTier", 0, int.MaxValue), "PoliticalBlocRules", "MinimumTier");
+            // An older configuration must never opt into a destructive validation run implicitly.
+            if (document.Element("Validation") != null)
+            {
+                var startup = Fields(Read("Validation", "Startup").Element("Startup"), "DissolveAllBlocs");
+                Check(bool.TryParse((string)startup.Attribute("DissolveAllBlocs"), out bool enabled),
+                    "Validation", "Startup.DissolveAllBlocs");
+                c.DissolveAllBlocsOnStartup = enabled;
+            }
             var h = Fields(r.Element("Hostility"), "Source");
             if ((string)h.Attribute("Source") != "NativeMinNeutralRelationLimit")
             {
@@ -182,23 +192,12 @@ namespace ModifiedPolitics.PoliticalBloc.Config
             foreach (string key in "default empire vlandia aserai khuzait sturgia battania nord".Split(' '))
                 Check(c._cultures.ContainsKey(key), cultures, key);
 
-            void Pending(string name, string fields)
-            {
-                var node = Fields(Read(name, "Inputs").Element("Inputs"), fields);
-                foreach (var a in node.Attributes()) Check(a.Value == "Pending", name, a.Name.LocalName);
-            }
-            Pending("ClanPoliticalIdeology", "Authoritarian Oligarchic Egalitarian");
-            Pending("ClanPoliticalSatisfaction", "Power Office Ruler Marshal Culture");
-            Pending("ClanDiplomaticAttitude", "Exposure Strength Demand Expansion War Trade Alliance Tribute Culture Leader");
-            Pending("ClanEconomicInterest", "Saturation Wealth Balance");
-            Pending("ClanGeopoliticalInterest", "Neighbors Border Region Homeland");
-            Pending("ClanKinship", "Parent Branch Lineage Family Marriage");
-            Pending("HeroPoliticalAmbition", "Personality Skills Age Culture");
-            Pending("ClanBlocRelation", "Leader MemberPower MemberCap EnemyRatio");
-            Pending("ClanPoliticalWillingness", "Independence Power Wealth Autonomy Ambition Satisfaction Saturation Protection");
-            Pending("BlocJoinWillingness", "Kinship Protection Ideology Enemies Geography Diplomacy Leadership Culture Relations RoyalAuthority");
-            Pending("BlocAdmissionWillingness", "Kinship IndependentShare Adults Ideology Culture Diplomacy Enemies Relations");
-            Pending("BlocLeadershipThreat", "RelativePower Ambition Tolerance");
+            var curves = Read("Curves", "Age", "Position", "Ideology", "ExpansionFactor", "Enemies", "BorderStrength", "Pay", "Receive", "Distance", "Exclusivity");
+            c.Scores = new BlocScoring(
+                (name, keys) => Fields(Read(name, "Inputs").Element("Inputs"), keys), Number,
+                name => new ScoreCurve(Fields(curves.Element(name), "Points")));
+            Check(c.SoftThreshold > 50 * c.Scores.ThresholdShift && c.SoftThreshold < 1 - 50 * c.Scores.ThresholdShift,
+                "BlocExpansion", "SoftThreshold must keep the adjusted threshold inside 0..1");
             foreach (var section in document.Elements())
                 Check(known.Contains(section.Name), "PoliticalBloc", "unknown section " + section.Name);
             return c;

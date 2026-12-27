@@ -63,13 +63,15 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
             }
         }
 
+        /// <summary>Run the optional test reset once per loaded campaign, before final rulers reclaim their seats.</summary>
         private void OnSessionLaunched(CampaignGameStarter starter)
         {
+            if (_store != null) return;
             try
             {
                 _log.Reset();
                 _deferred.Clear();
-                _store = new PoliticalBlocService(_data, BlocConfiguration.Current);
+                _store = PoliticalBlocService.StartSession(_data, BlocConfiguration.Current);
                 _royal = new RoyalBlocTransitionService(_store);
                 Reconcile();
             }
@@ -194,15 +196,20 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
                 Reconcile();
                 foreach (var k in Kingdom.All.Where(k => !k.IsEliminated).ToArray())
                 {
+                    var week = _log.BeginWeek(k);
                     var ruler = k.RulingClan;
                     if (_store.Pending(k.StringId) || !PoliticalBlocEligibilityModel.Valid(ruler, k) ||
                         ruler.Leader?.IsAlive != true || _store.Find(ruler.StringId)?.LeaderClanId != ruler.StringId ||
-                        k.UnresolvedDecisions.OfType<KingSelectionKingdomDecision>().Any()) continue;
+                        k.UnresolvedDecisions.OfType<KingSelectionKingdomDecision>().Any())
+                    {
+                        week?.Skipped();
+                        continue;
+                    }
                     Handle(k, () =>
                     {
-                        var observation = PoliticalBlocAiCoordinator.Capture(k, _store);
+                        var observation = PoliticalBlocAiCoordinator.Capture(k, _store, week);
                         var engine = new BlocWeeklyEngine(observation, _store, BlocPolicies.Campaign(),
-                            PoliticalBlocAiCoordinator.Shuffle, (stage, id, other, result) => _log.Trace(k, stage, id, other, result));
+                            PoliticalBlocAiCoordinator.Shuffle, diagnostics: week);
                         engine.Run(CampaignTime.Now);
                         _log.Summary(k, _store, observation);
                     });

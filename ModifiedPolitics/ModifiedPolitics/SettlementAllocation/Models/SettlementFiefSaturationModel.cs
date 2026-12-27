@@ -28,8 +28,13 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             double ratio = ClanPoliticalPowerSnapshot.RelativeCapacity(
                 power.ProjectedAdultsPerFief(candidate), power.KingdomProjectedAdultsPerFief());
             double average = power.ProjectedEconomyPerAdult;
-            double value = average <= 0 ? 0 : row.Adults <= 0 ? -1 :
-                Clamp(1 - (row.Economy + power.TargetEconomy) / row.Adults / average);
+            return Calculate(ratio, average, row.Adults, row.Economy + power.TargetEconomy);
+        }
+
+        /// <summary>Use the same count and value signals for current holdings and projected awards.</summary>
+        internal static SettlementFiefSaturation Calculate(double ratio, double average, int adults, double economy)
+        {
+            double value = average <= 0 ? 0 : adults <= 0 ? -1 : Clamp(1 - economy / adults / average);
             return new SettlementFiefSaturation(12 * Clamp(ratio - 1), 8 * value);
         }
 

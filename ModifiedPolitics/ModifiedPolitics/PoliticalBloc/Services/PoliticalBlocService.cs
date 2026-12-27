@@ -53,6 +53,17 @@ namespace ModifiedPolitics.PoliticalBloc.Services
                     throw new InvalidDataException("Invalid leader membership");
         }
 
+        /// <summary>Validate loaded rows before a test reset. Normal dissolution removes memberships and
+        /// invalidates former royal anchors without adding cooldowns or resetting the weekly clock.</summary>
+        internal static PoliticalBlocService StartSession(BlocLedger data, BlocConfiguration rules)
+        {
+            var service = new PoliticalBlocService(data, rules);
+            if (rules.DissolveAllBlocsOnStartup)
+                foreach (var bloc in service.All)
+                    service.Dissolve(bloc, "ValidationReset");
+            return service;
+        }
+
         internal PoliticalBlocRecord[] All => _data.Blocs.ToArray();
         internal PoliticalBlocRecord[] In(string k) => _data.Blocs.Where(b => b.KingdomId == k).ToArray();
         internal string[] Transitions => _data.Pending.Select(p => p.KingdomId).ToArray();

@@ -43,16 +43,16 @@ for ($i = 0; $i -lt $clans.Count; $i++) {
 $power = $powerType.GetConstructors($instance)[0].Invoke([object[]]@($rows, [double]1000))
 $share = $powerType.GetMethod('Share', $instance)
 $relative = $powerType.GetMethod('Relative', $instance)
-Assert-Near ($share.Invoke($power, [object[]]@($clans[0], $null))) 30.271429
-Assert-Near ($relative.Invoke($power, [object[]]@($clans[0], $clans[1]))) 1.730952
-Assert-Near ($relative.Invoke($power, [object[]]@($clans[1], $clans[1]))) 2.571429
+Assert-Near ($share.Invoke($power, [object[]]@($clans[0], $null))) (50 * 4000 / 12500 + 30 * 2000 / 7000 + 10 * 6 / 24)
+Assert-Near ($relative.Invoke($power, [object[]]@($clans[0], $clans[1]))) ((50 * 4000 / 13500 + 30 * 2000 / 7000 + 10 * 6 / 24) / 15)
+Assert-Near ($relative.Invoke($power, [object[]]@($clans[1], $clans[1]))) ((50 * 6000 / 13500 + 30 * 3000 / 7000 + 10 * 8 / 24) / 15)
 $emptyEconomy = [Activator]::CreateInstance($dictionaryType)
 $emptyEconomy.Add($clans[0], $rowCtor.Invoke([object[]]@([double]0, [double]0, [int]1, [int]0)))
 $emptyEconomy.Add($clans[1], $rowCtor.Invoke([object[]]@([double]0, [double]0, [int]3, [int]1)))
 $power = $powerType.GetConstructors($instance)[0].Invoke([object[]]@($emptyEconomy, [double]1000))
 Assert-Near ($relative.Invoke($power, [object[]]@($clans[0], $null))) 0.5
 Assert-Near ($relative.Invoke($power, [object[]]@($clans[1], $null))) 1.5
-Assert-Near ($relative.Invoke($power, [object[]]@($clans[0], $clans[1]))) (2.5 / 35)
+Assert-Near ($relative.Invoke($power, [object[]]@($clans[0], $clans[1]))) (2.5 / 30)
 $projectedAdults=$powerType.GetMethod('ProjectedAdultsPerFief',$instance)
 $kingdomAdults=$powerType.GetMethod('KingdomProjectedAdultsPerFief',$instance)
 $relativeCapacity=$powerType.GetMethod('RelativeCapacity',$static)
@@ -71,6 +71,15 @@ Assert-Near (Read-Property $large Count) -3
 Assert-Near (Read-Property $large Value) (-8.0/3)
 $zero=$powerType.GetConstructors($instance)[0].Invoke([object[]]@($emptyEconomy, [double]0))
 Assert-Near (Read-Property ($evaluate.Invoke($null,[object[]]@($zero,$clans[1]))) Value) 0
+$wealth = [Activator]::CreateInstance($dictionaryType)
+$fromInputs = $rowType.GetMethod('FromInputs', $static)
+foreach ($i in 0,1) {
+    $wealth.Add($clans[$i], $fromInputs.Invoke($null, [object[]]@([double]0,[double]0,0,0,[int](100 * ($i+1) * ($i+1)),[double]0)))
+}
+$funds = $powerType.GetConstructors($instance)[0].Invoke([object[]]@($wealth,[double]1000))
+Assert-Near ($share.Invoke($funds, [object[]]@($clans[0], $null))) (10/3)
+Assert-Near ($relative.Invoke($funds, [object[]]@($clans[1], $null))) (4/3)
+Assert-Near ($share.Invoke($funds, [object[]]@($clans[0], $clans[0]))) (50 + 10/3)
 'PASS political power and projected count/value saturation'
 
 $cooperation = Get-ModelType ClanCooperationModel

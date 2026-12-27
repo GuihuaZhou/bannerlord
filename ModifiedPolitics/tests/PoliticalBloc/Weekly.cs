@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using ModifiedPolitics.PoliticalBloc.Coordinators;
+using ModifiedPolitics.PoliticalBloc.Diagnostics;
 using ModifiedPolitics.PoliticalBloc.Domain;
 using ModifiedPolitics.PoliticalBloc.Models;
 using ModifiedPolitics.PoliticalBloc.Persistence;
@@ -60,7 +61,10 @@ internal static partial class Program
             .Check(all)?.Reason == "HostileBloc", "aggregate veto");
         Check(new ClanBlocRelationModel(c=>-50).Check(all) == null, "neutral aggregate");
         Check(BlocExpansionModel.IndependentFraction(0,0)==0 && BlocExpansionModel.IndependentFraction(3,5)==.6, "independent share");
+        Check(BlocPolicies.Campaign().Relations.Check(all) == null, "neutral member boundary");
+        realm.Relation = (a,b) => b == "C" ? null : -50;
         Check(BlocPolicies.Campaign().Relations.Check(all)?.State == Assessment.NotEvaluated, "no fake relation");
+        realm.Relation = (a,b) => -50;
         foreach (var v in new[]{(2,701,false),(3,600,false),(3,601,true)})
         {
             applicant.Tier=v.Item1; applicant.Influence=v.Item2;
@@ -81,8 +85,9 @@ internal static partial class Program
         s.TryAdmit("k","R","B",s.Find("R"),default,()=>true);
         s.TryAdmit("k","R","C",s.Find("R"),default,()=>true);
         realm.Relation = (a,b) => a=="B" ? -70 : 0;
+        PoliticalInputs.Prepare(realm);
         new BlocWeeklyEngine(realm,s,BlocPolicies.Campaign(), order=>{}).Run(default);
-        Check(s.Cooling("B") && s.Find("C") != null && s.Free("A"),"pending cannot create, leader veto works");
+        Check(s.Cooling("B") && s.Find("C") != null && s.Free("A"),"leader veto and low join score");
         data.TryBegin(8); s.Expire();
         s.TryAdmit("k","R","B",s.Find("R"),default,()=>true);
         realm.Relation=(a,b)=>0;
@@ -99,7 +104,7 @@ internal static partial class Program
         Simulate();
     }
 
-    static string Competition(bool reverse, bool trace)
+    static string Competition(bool reverse, bool trace, BlocWeekDiagnostics report = null)
     {
         var realm = World("A","E","B","C","D","H","X","Y","P","Q","F");
         var data = new BlocLedger();
@@ -142,7 +147,7 @@ internal static partial class Program
                 order.CopyTo(ids,0);
             }
         }
-        new BlocWeeklyEngine(realm,s,models,Order,trace ? (stage,a,b,result)=>traces++ : null).Run(default);
+        new BlocWeeklyEngine(realm,s,models,Order,trace ? (stage,a,b,result)=>traces++ : null,report).Run(default);
         Check(shuffle==2 && intents==7 && invitations==8 && s.All.Length==4 && s.Free("B"),"week structure");
         Check((traces>0)==trace && s.Find("F")==s.Find("R"),"declined first choice fallback");
         Check(reverse ? s.Free("E") && s.Find("C")==s.Find("A") && s.Find("D")==s.Find("R")

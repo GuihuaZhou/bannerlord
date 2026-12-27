@@ -51,12 +51,9 @@ namespace ModifiedPolitics.PoliticalBloc.Models
             Admission = decision;
         }
 
-        /// <summary>Never substitute zero scores, random draws or the old payoff model for unfinished formulas.</summary>
+        /// <summary>Use the same deterministic models for campaign decisions and offline replays.</summary>
         internal static BlocPolicies Campaign() => new BlocPolicies(
-            context => BlocDecisionResult.Pending(),
-            BlocMemberWeightModel.AggregateRelation,
-            context => BlocDecisionResult.Pending(),
-            new LeaderAdmissionDecisionModel(new BlocAdmissionWillingnessModel(
-                (context, voter) => BlocDecisionResult.Pending())));
+            BlocPreferenceModel.Intent, BlocMemberWeightModel.AggregateRelation, BlocPreferenceModel.Join,
+            new LeaderAdmissionDecisionModel(new BlocAdmissionWillingnessModel(BlocPreferenceModel.Admit)));
     }
 }

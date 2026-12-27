@@ -795,7 +795,7 @@
     <string id="MP_BlocAll" text="记录所有王国的派系活动" />
     <string id="MP_BlocAllHint" text="开启后其他王国的派系活动仅写入文件，关闭后只记录玩家所在王国。" />
     <string id="MP_BlocDetail" text="记录派系决策详细过程" />
-    <string id="MP_BlocDetailHint" text="开启后将文件日志等级设为 Debug 可查看决策过程和原因。" />
+    <string id="MP_BlocDetailHint" text="开启文件日志并将等级设为 Debug 后，可查看政治实力、外交态度、各项加减分和接纳复核结果。记录所有王国时日志量较大。" />
     <string id="MP_PBV2_Entry" text="[王国派系] {TEXT}" />
     <string id="MP_PBV2_Unknown" text="未知氏族" />
     <string id="MP_PBV2_Founded" text="{K}的{L}建立派系，{A}成为首位响应者。" />
@@ -818,7 +818,7 @@
     <string id="MP_PBV2_Detail" text="{K}的{A}，{STAGE}{TARGET}，{WHY}{SCORE}。" />
     <string id="MP_PBV2_Target" text="涉及{L}" />
     <string id="MP_PBV2_Score" text="，意愿强度{N}" />
-    <string id="MP_PBV2_Factor" text="，{NAME}修正{N}" />
+    <string id="MP_PBV2_Factor" text="，{NAME}{N}" />
     <string id="MP_PBV2_Pending" text="评分公式尚未启用" />
     <string id="MP_PBV2_RelationshipPending" text="派系整体关系尚未评估" />
     <string id="MP_PBV2_Unavailable" text="资料暂缺" />
@@ -827,12 +827,13 @@
     <string id="MP_PBV2_CannotFound" text="创建条件或名额不满足" />
     <string id="MP_PBV2_Independent" text="保持独立" />
     <string id="MP_PBV2_SeekMembership" text="寻求加入派系" />
-    <string id="MP_PBV2_FoundBloc" text="寻求创建派系" />
+    <string id="MP_PBV2_FoundBloc" text="尝试创建派系" />
     <string id="MP_PBV2_Willing" text="愿意" />
     <string id="MP_PBV2_Declined" text="拒绝" />
     <string id="MP_PBV2_Ineligible" text="不具备资格" />
     <string id="MP_PBV2_NotEvaluated" text="尚未评估" />
     <string id="MP_PBV2_Cleanup" text="成员资格已失效" />
+    <string id="MP_PBV2_ValidationReset" text="本次载入战役时已开启派系重置" />
     <string id="MP_PBV2_Alone" text="成员不足" />
     <string id="MP_PBV2_Succession" text="王位更替后不再具备存续条件" />
     <string id="MP_PBV2_RealmGone" text="王国已灭亡" />
@@ -841,7 +842,95 @@
     <string id="MP_PBV2_Mercenary" text="氏族已成为佣兵" />
     <string id="MP_PBV2_Failure" text="{K}派系处理失败，{ERROR}。" />
     <string id="MP_PBV2_System" text="战役" />
-    <string id="MP_PBV2_Kinship" text="血缘" />
+    <string id="MP_PBV2_Kinship" text="宗族关系" />
+    <string id="MP_PBV2_OneTarget" text="{A}本周只向{L}提出申请。" />
+    <string id="MP_PBV2_SameReview" text="各项评分与发出邀请时相同。" />
+    <string id="MP_PBV2_Direct" text="双方关系为{N}，低于{T}才视为敌对。" />
+    <string id="MP_PBV2_NoFiefs" text="{A}尚无封地，有{N}名成年贵族，持有{G}第纳尔和{I}点影响力。该氏族的政治实力占全国的{P}%，是平均水平的{R}倍。政治地位为{S}，政治野心为{B}，满意度为{D}，王权态度为{T}，封地需求为{H}%。" />
+    <string id="MP_PBV2_FirstKin" text="{A}与{B}同宗，其中一方由另一方直接分家而来。" />
+    <string id="MP_PBV2_SlotsTaken" text="确认前，其他氏族已用完王国的派系名额，未能建派。" />
+    <string id="MP_PBV2_Invalidated" text="确认前，相关氏族的资格或归属发生变化，未能建派。" />
+    <string id="MP_PBV2_TinyGap" text="按未取整的分数计算，还差不到0.0001分。" />
+    <string id="MP_PBV2_Week" text="{K}，{TEXT}" />
+    <string id="MP_PBV2_ClanDetail" text="{K}的{TEXT}" />
+    <string id="MP_PBV2_Plus" text="加{N}分" />
+    <string id="MP_PBV2_Minus" text="扣{N}分" />
+    <string id="MP_PBV2_Flat" text="不加减分" />
+    <string id="MP_PBV2_PowerDetail" text="{A}的政治实力中，封地贡献{E}个百分点，影响力贡献{I}个百分点，成年贵族贡献{N}个百分点，库存财富贡献{G}个百分点。" />
+    <string id="MP_PBV2_Temper" text="{A}的基础野心为{B}分。领袖的谋算为{C}，{X}，英勇为{V}，{Y}，年龄为{AGE}岁，{Z}。最终政治野心为{S}分。" />
+    <string id="MP_PBV2_Beliefs" text="{A}的王权态度为{R}分。威权等级为{A1}，{P1}，寡头等级为{A2}，{P2}，平等倾向等级为{A3}，{P3}，文化倾向{P4}。" />
+    <string id="MP_PBV2_DemandParts" text="封地需求从50%起算，现有封地数量使需求变动{C}个百分点，封地价值使需求变动{V}个百分点。" />
+    <string id="MP_PBV2_DemandFull" text="由于尚无封地，封地需求已达上限。" />
+    <string id="MP_PBV2_SeekParts" text="{A}寻求加入派系的基础分为{B}分。相对实力{W}，政治满意度{S}，封地需求{L}，贵族自主倾向{U}。" />
+    <string id="MP_PBV2_CreateParts" text="创建派系时，政治野心{B}，政治地位{P}，贵族自主倾向{U}。" />
+    <string id="MP_PBV2_ForeignRules" text="对{K}评估时，计入其他交战国后，本国军力为{H}，对方军力为{F}。对方封地价值占两国合计的{V}%。{PACT}{PAY}" />
+    <string id="MP_PBV2_Allied" text="两国已结盟，开战意愿{N}。" />
+    <string id="MP_PBV2_Trading" text="两国签有贸易条约，开战意愿{N}。" />
+    <string id="MP_PBV2_Paying" text="本国每天支付{D}第纳尔贡金，开战意愿{N}。" />
+    <string id="MP_PBV2_Receiving" text="本国每天收取{D}第纳尔贡金，开战意愿{N}。" />
+    <string id="MP_PBV2_Disposition" text="{A}对各国的开战意愿都受以下因素影响。文化倾向{C}，英勇{V}，仁慈{M}。" />
+    <string id="MP_PBV2_ForeignDetail" text="对{K}为{S}分。相邻封地占自家封地价值的{E}%，领地安全{B}，扩张收益{O}，军力对比{M}。" />
+    <string id="MP_PBV2_WeightLine" text="{N}的权重为{W}%，关系为{R}" />
+    <string id="MP_PBV2_WeightDetail" text="{A}与{L}所领导派系的整体关系按以下权重计算。{LIST}。" />
+    <string id="MP_PBV2_SoftLimit" text="扩张参考线原为{T}%，领袖野心为{A}分，调整后为{R}%。申请氏族的实力原可贡献{B}分，考虑扩张意愿后贡献{F}分。" />
+    <string id="MP_PBV2_AdmitDetail" text="申请氏族有{N}名成年贵族，全国每个氏族平均有{M}名。申请氏族占双方政治实力的{P}%，政治野心为{A}分，对领袖的威胁为{H}分，扣分系数为{C}。" />
+    <string id="MP_PBV2_ProtectDetail" text="庇护得分中，派系实力贡献{B}分，领袖实力贡献{L}分。领袖的统御为{U}，魅力为{C}，战术为{T}，管理为{S}，加权技能值为{V}，达到{F}即可获得满分。" />
+    <string id="MP_PBV2_SharedFoes" text="{A}与{B}共同敌对的氏族有{LIST}，合计占全国政治实力的{P}%。" />
+    <string id="MP_PBV2_Profile" text="{A}拥有{F}块封地，总价值为{V}，有{N}名成年贵族，持有{G}第纳尔和{I}点影响力。该氏族的政治实力占全国的{P}%，是平均水平的{R}倍。政治地位为{S}，政治野心为{B}，满意度为{D}，王权态度为{T}，封地需求为{H}%。" />
+    <string id="MP_PBV2_Attitudes" text="{A}对各国的战争态度如下，正值倾向开战，负值倾向和平。{LIST}。" />
+    <string id="MP_PBV2_Foreign" text="对{K}为{N}" />
+    <string id="MP_PBV2_Separator" text="，" />
+    <string id="MP_PBV2_SkipCooling" text="{A}退出派系后的冷却期尚未结束，本周不能申请加入或创建派系。" />
+    <string id="MP_PBV2_SkipData" text="{A}的领袖资料不完整，本周暂不参与派系决策。" />
+    <string id="MP_PBV2_Choice" text="{A}决定{WHY}。保持独立得{I}分，寻求加入派系得{J}分{F}。" />
+    <string id="MP_PBV2_FoundScore" text="，创建派系得{N}分" />
+    <string id="MP_PBV2_NoRoom" text="王国的派系名额已满，上限为{N}个。" />
+    <string id="MP_PBV2_LowTier" text="氏族目前为{N}级，至少需要达到{T}级。" />
+    <string id="MP_PBV2_LowInfluence" text="当前有{N}点影响力，创建派系需要超过{T}点。" />
+    <string id="MP_PBV2_CannotCreate" text="{A}本周无法创建派系。{WHY}" />
+    <string id="MP_PBV2_Stay" text="{A}继续留在{L}领导的派系。{REL}" />
+    <string id="MP_PBV2_Leave" text="{A}因{WHY}，决定退出{L}领导的派系。{REL}" />
+    <string id="MP_PBV2_UnknownRelation" text="{A}暂时无法判断是否要离开{L}领导的派系，原因是{WHY}。本周保留成员资格。" />
+    <string id="MP_PBV2_Relation" text="与领袖的关系为{L}，与派系整体的关系为{B}，低于{T}才视为敌对。" />
+    <string id="MP_PBV2_LeaderVeto" text="与领袖的关系为{L}，低于敌对界限{T}。" />
+    <string id="MP_PBV2_InviteYes" text="{L}邀请{A}共同创建派系。" />
+    <string id="MP_PBV2_InviteNo" text="{L}没有邀请{A}共同创建派系。" />
+    <string id="MP_PBV2_JoinInvitationYes" text="{A}愿意响应{L}的建派邀请。" />
+    <string id="MP_PBV2_JoinInvitationNo" text="{A}拒绝了{L}的建派邀请。" />
+    <string id="MP_PBV2_JoinYes" text="{A}愿意加入{L}领导的派系。" />
+    <string id="MP_PBV2_JoinNo" text="{A}不愿加入{L}领导的派系。" />
+    <string id="MP_PBV2_ConfirmYes" text="{L}复核后同意接纳{A}。" />
+    <string id="MP_PBV2_ConfirmNo" text="{L}复核后拒绝接纳{A}。" />
+    <string id="MP_PBV2_PairPending" text="{A}与{L}暂时无法完成{STAGE}评估，原因是{WHY}。" />
+    <string id="MP_PBV2_VetoReason" text="双方未能通过关系审查，原因是{WHY}。{REL}" />
+    <string id="MP_PBV2_JoinScore" text="加入意愿为{S}分，至少需要{T}分。{DIFF}" />
+    <string id="MP_PBV2_AdmitScore" text="接纳意愿为{S}分，至少需要{T}分。{DIFF}" />
+    <string id="MP_PBV2_Short" text="还差{N}分。" />
+    <string id="MP_PBV2_Gain" text="{NAME}加{N}分" />
+    <string id="MP_PBV2_Loss" text="{NAME}扣{N}分" />
+    <string id="MP_PBV2_Breakdown" text="其中{LIST}。" />
+    <string id="MP_PBV2_Pool" text="{A}占全部独立氏族政治实力的{I}%。接纳后，派系将占全国政治实力的{P}%，本次扩张系数为{E}。" />
+    <string id="MP_PBV2_Lineage" text="{A}与{B}同宗，从双方追溯到最近的共同祖先，合计相隔{D}代。" />
+    <string id="MP_PBV2_Ranked" text="{A}将按意愿高低向各派系领袖提出申请，顺序为{LIST}。" />
+    <string id="MP_PBV2_NoTarget" text="{A}希望加入派系，但本周没有合适的目标。" />
+    <string id="MP_PBV2_Retry" text="{A}的上一份申请未能通过，接下来向{L}提出申请。" />
+    <string id="MP_PBV2_NoMatch" text="{A}的所有申请均未成功，本周继续保持独立。" />
+    <string id="MP_PBV2_LostSeat" text="{A}未能与{L}共同创建派系，王国的派系名额已被其他氏族用完。" />
+    <string id="MP_PBV2_LostFounder" text="{A}未能与{L}共同创建派系，发起人已不具备创建资格。" />
+    <string id="MP_PBV2_LostTarget" text="{A}未能向{L}提出申请，目标派系已经发生变化。" />
+    <string id="MP_PBV2_LostMember" text="{A}向{L}提出的申请未能完成，相关氏族的资格或归属已发生变化。" />
+    <string id="MP_PBV2_FailedWrite" text="{L}已同意接纳{A}，但最终资格检查未通过，成员名单未变。" />
+    <string id="MP_PBV2_FoundReport" text="{L}考察了{N}个有意加入派系的氏族，向其中{I}个发出邀请，{R}个愿意响应。{WHY}" />
+    <string id="MP_PBV2_NoPartners" text="本周没有氏族寻求加入派系，未能建派。" />
+    <string id="MP_PBV2_NoneInvited" text="没有合适的邀请对象，未能建派。" />
+    <string id="MP_PBV2_NoneAnswered" text="没有氏族愿意响应，未能建派。" />
+    <string id="MP_PBV2_OtherChoice" text="愿意响应的氏族都先加入了其他派系，未能建派。" />
+    <string id="MP_PBV2_NoConfirmation" text="最终没有氏族通过接纳复核，未能建派。" />
+    <string id="MP_PBV2_FormedWith" text="{A}率先确认加入，派系成立。" />
+    <string id="MP_PBV2_WeeklyIntent" text="本周有{N}个独立氏族参与决策，其中{E}个具备创建资格。{I}个选择保持独立，{S}个寻求加入派系，{F}个尝试创建派系。" />
+    <string id="MP_PBV2_WeeklyResults" text="本周共发出{I}次建派邀请，获得{R}次积极回应。新成立{F}个派系，另有{J}个氏族加入已成立的派系，{W}个氏族主动退出，{D}个派系解散。" />
+    <string id="MP_PBV2_WeeklyRoster" text="本周结束时，王国已有{N}个派系，上限为{M}个。全国{C}个氏族中，王党有{R}个，普通派系共有{O}个，另有{I}个保持独立，其中{D}个仍在冷却期。" />
+    <string id="MP_PBV2_SkipRoyal" text="王位或王党领袖尚未确定，本周暂停派系决策。" />
     <string id="MP_PBV2_Protection" text="庇护" />
     <string id="MP_PBV2_Adults" text="成年贵族" />
     <string id="MP_PBV2_Power" text="政治实力" />
@@ -851,6 +940,17 @@
     <string id="MP_PBV2_Geography" text="地缘" />
     <string id="MP_PBV2_Diplomacy" text="外交" />
     <string id="MP_PBV2_Leadership" text="领袖能力" />
+    <string id="MP_PBV2_Resistance" text="关系不佳" />
+    <string id="MP_PBV2_Threat" text="领袖地位威胁" />
+    <string id="MP_PBV2_RoyalBonus" text="王党优势" />
+    <string id="MP_PBV2_Expansion" text="扩张系数" />
+    <string id="MP_PBV2_IndependentShare" text="独立氏族实力占比" />
+    <string id="MP_PBV2_Competition" text="内部资源竞争" />
+    <string id="MP_PBV2_Threshold" text="所需分数" />
+    <string id="MP_PBV2_Land" text="土地需求" />
+    <string id="MP_PBV2_Ambition" text="政治野心" />
+    <string id="MP_PBV2_Standing" text="政治地位" />
+    <string id="MP_PBV2_Satisfaction" text="政治满意度" />
     <string id="MP_WarConfigOK" text="[战争倾向] 战争倾向配置加载成功。" />
     <string id="MP_WarConfigFail" text="[战争倾向] 战争倾向配置加载失败，无法启动。错误信息为{ERROR}。" />
     <string id="MP_OfficeConfigOK" text="[官职系统] 官职配置加载成功。" />

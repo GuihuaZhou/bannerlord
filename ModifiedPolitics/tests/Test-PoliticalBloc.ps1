@@ -1,4 +1,4 @@
-# Run the real Debug assembly. The isolated runner supplies facts and unimplemented political preferences only.
+# Run the real Debug assembly. The isolated runner supplies controlled inputs for production scoring and scripted ordering tests.
 $ErrorActionPreference = 'Stop'
 $module = Join-Path $PSScriptRoot '../ModifiedPolitics'
 $bin = (Resolve-Path "$module/bin/Debug/netstandard2.0").Path

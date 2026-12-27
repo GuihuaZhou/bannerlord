@@ -29,7 +29,14 @@ internal static partial class Program
     }
     static void Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--replay")
+        {
+            PhaseThreeReplay.Verify(args[1], args[2]);
+            return;
+        }
         Configuration();
+        PhaseThree();
+        if (args.Length > 1) LogScenarios(args[1]);
         Lifecycle();
         Weekly(args[0]);
         Console.WriteLine("PASS real module: configuration, lifecycle, weekly decisions, simulation and replay inputs");
@@ -55,18 +62,74 @@ internal static partial class Program
             Rules.SoftThreshold == .6 && Rules.Culture("other", "Kinship") == CulturalLevel.Neutral &&
             Rules.Culture("nord", "WarPropensity") == CulturalLevel.Extreme, "XML baseline");
         var w = BlocConfiguration.Power;
-        Check(ReferenceEquals(w, Rules.Weights) && w.Economy == 60 && w.Influence == 30 && w.Adults == 10 && w.Wealth == 0 && w.Office == 0, "power");
+        Check(ReferenceEquals(w, Rules.Weights) && w.Economy == 50 && w.Influence == 30 && w.Adults == 10 && w.Wealth == 10 && w.Office == 0, "power");
         var row = ClanPoliticalPower.FromInputs(800, 601, 4, 2, 73500, 0);
         Check(row.Economy == 800 && row.Influence == 601 && row.Adults == 4 && row.Holdings == 2 &&
-              row.Wealth == 73500 && row.Office == 0 && !row.CalculateWealthPoliticalPower().HasValue, "five inputs");
+              row.Wealth == 73500 && row.Office == 0 && row.CalculateWealthPoliticalPower() == Math.Sqrt(73500), "five inputs");
         var scratch = Directory.CreateTempSubdirectory("BlocRules-");
         try
         {
             string path = Path.Combine(scratch.FullName, BlocConfiguration.FileName);
             File.Copy(BlocConfiguration.FilePath(), path);
+            StartupReset(path);
             ConfigurationErrors(path);
         }
         finally { scratch.Delete(true); }
+    }
+
+    static void StartupReset(string path)
+    {
+        var doc = XElement.Load(path);
+        doc.Element("Validation")?.Remove();
+        doc.Save(path);
+        Check(!BlocConfiguration.Load(path).DissolveAllBlocsOnStartup, "legacy XML opted into reset");
+        var option = new XElement("Startup");
+        doc.Add(new XElement("Validation", option));
+        BlocConfiguration WithOption(string state)
+        {
+            option.SetAttributeValue("DissolveAllBlocs", state);
+            doc.Save(path);
+            return BlocConfiguration.Load(path);
+        }
+        Invalid(() => WithOption("invalid"), "invalid reset switch accepted");
+        var disabled = WithOption("false");
+        var enabled = WithOption("true");
+
+        var data = new BlocLedger();
+        data.TryBegin(7);
+        var saved = new PoliticalBlocService(data, disabled);
+        saved.Settle("one","R",default);
+        saved.Settle("two","S",default);
+        Check(saved.TryAdmit("one","R","A",saved.Find("R"),default,()=>true), "royal fixture");
+        Check(saved.TryAdmit("one","B","C",null,default,()=>true), "ordinary fixture");
+        Check(saved.TryAdmit("two","S","D",saved.Find("S"),default,()=>true), "cooldown fixture");
+        saved.Withdraw("D","S","HostileLeader");
+        saved.BeginTransition("two","S");
+        var disk = new Memory();
+        data.Sync(disk);
+        disk.IsLoading = true;
+        var loaded = new BlocLedger();
+        loaded.Sync(disk);
+        int sequence = loaded.Sequence;
+        var kept = PoliticalBlocService.StartSession(loaded, disabled);
+        Check(kept.All.Length == 3 && kept.Find("A")==kept.Find("R") && kept.Original("two")==kept.Find("S")
+            && kept.Drain().Length == 0, "disabled reset changed the roster");
+        var fresh = PoliticalBlocService.StartSession(loaded, enabled);
+        var changes = fresh.Drain();
+        Check(changes.Length == 3 && changes.All(x=>x.Kind==Change.Dissolved && x.Reason=="ValidationReset"),
+            "reset must be distinct from voluntary withdrawal");
+        Check(fresh.All.Length == 0 && loaded.Members.Count == 0 &&
+            new[]{"R","S","A","B","C"}.All(fresh.Free), "reset left a membership or added a cooldown");
+        Check(fresh.Cooling("D") && !loaded.TryBegin(7) && loaded.Sequence == sequence,
+            "reset lost a cooldown, week or sequence");
+        Check(fresh.Pending("two") && fresh.Original("two")==null, "invalid election anchor");
+        fresh.Settle("one","R",default);
+        Check(fresh.All.Length==1 && fresh.Members(fresh.Find("R")).Length==1, "royal reinitialization");
+        fresh.Settle("two","C",default);
+        Check(!fresh.Pending("two") && fresh.All.Length==2 && fresh.Find("S")==null, "post-election crown");
+        Check(loaded.TryBegin(8) && fresh.TryAdmit("one","B","A",null,default,()=>true),
+            "ordinary founding blocked after reset");
+        Console.WriteLine("PASS validation switch, cross-realm reset, royal succession, cooldown and week preservation");
     }
 
     static void ConfigurationErrors(string path)
@@ -91,15 +154,21 @@ internal static partial class Program
             () => Invalid(() => BlocConfiguration.Load(path), "NaN accepted"));
         ChangeSection("ClanPoliticalPower", x =>
         {
-            x.Element("Weights").SetAttributeValue("Economy", 50);
+            x.Element("Weights").SetAttributeValue("Economy", 40);
             x.Element("Weights").SetAttributeValue("Influence", 40);
         }, () => Check(BlocConfiguration.Load(path).Weights.Influence == 40, "weight reload"));
         ChangeSection("ClanPoliticalPower", x =>
         {
-            x.Element("Weights").SetAttributeValue("Economy", 50);
-            x.Element("Weights").SetAttributeValue("Wealth", 10);
+            x.Element("Weights").SetAttributeValue("Economy", 40);
+            x.Element("Weights").SetAttributeValue("Office", 10);
         },
-            () => Invalid(() => BlocConfiguration.Load(path), "unfinished wealth accepted"));
+            () => Invalid(() => BlocConfiguration.Load(path), "unfinished office accepted"));
+        ChangeSection("Curves", x => x.Element("Age").SetAttributeValue("Points", "18:1 18:2"),
+            () => Invalid(() => BlocConfiguration.Load(path), "duplicate knot accepted"));
+        ChangeSection("ClanBlocRelation", x => x.Element("Inputs").SetAttributeValue("MemberPower", "1.1"),
+            () => Invalid(() => BlocConfiguration.Load(path), "invalid weight accepted"));
+        ChangeSection("BlocAdmissionWillingness", x => x.Element("Inputs").SetAttributeValue("AdmitMinimum", 20),
+            () => Check(BlocConfiguration.Load(path).Scores.AdmitMinimum == 20, "threshold reload"));
         ChangeSection("CulturePoliticalDisposition", x => x.Add(new XElement(x.Elements().First())),
             () => Invalid(() => BlocConfiguration.Load(path), "duplicate culture"));
         ChangeSection("ClanBlocRelation", x => x.Element("Inputs").SetAttributeValue("Fake", "Pending"),
