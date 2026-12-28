@@ -41,7 +41,7 @@ namespace ModifiedPolitics.PoliticalBloc.Models
         internal readonly BlocJoinWillingnessModel Join;
         internal readonly IBlocAdmissionDecisionModel Admission;
 
-        /// <summary>Same gates for invitations and entry. Replacing the voting rule does not modify the weekly engine.</summary>
+        /// <summary>Applicants see the whole roster. The leader evaluates invitations and confirmations personally.</summary>
         internal BlocPolicies(Func<IntentContext, BlocDecisionResult> intent, Func<BlocContext, double?> aggregate,
             Func<BlocContext, BlocDecisionResult> join, IBlocAdmissionDecisionModel decision)
         {

@@ -5,6 +5,7 @@ using System.Linq;
 using ModifiedPolitics.ClanCooperation.Models;
 using ModifiedPolitics.ClanDevelopment.Behaviors;
 using ModifiedPolitics.PoliticalBloc.Domain;
+using ModifiedPolitics.PoliticalBloc.Config;
 using ModifiedPolitics.PoliticalBloc.Diagnostics;
 using ModifiedPolitics.PoliticalBloc.Models;
 using ModifiedPolitics.PoliticalBloc.Services;
@@ -20,7 +21,11 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
     internal static class PoliticalBlocAiCoordinator
     {
         /// <summary>Normalize active dimensions for percentages without changing projected election semantics.</summary>
-        internal static RealmObservation Capture(Kingdom kingdom, PoliticalBlocService store, BlocWeekDiagnostics diagnostics)
+        internal static RealmObservation Capture(Kingdom kingdom, PoliticalBlocService store, BlocWeekDiagnostics diagnostics) =>
+            Observe(kingdom, store.Rules, diagnostics);
+
+        /// <summary>Use the same non-mutating capture for on-demand diplomatic queries and weekly AI.</summary>
+        internal static RealmObservation Observe(Kingdom kingdom, BlocConfiguration rules, BlocWeekDiagnostics diagnostics)
         {
             var clans = kingdom.Clans.Where(c => PoliticalBlocEligibilityModel.Valid(c, kingdom))
                 .OrderBy(c => c.StringId, StringComparer.Ordinal).ToDictionary(c => c.StringId);
@@ -38,7 +43,7 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
             {
                 Kingdom = kingdom.StringId,
                 Ruler = kingdom.RulingClan?.StringId,
-                Enemy = store.Rules.EnemyOverride ?? Campaign.Current.Models.DiplomacyModel.MinNeutralRelationLimit,
+                Enemy = rules.EnemyOverride ?? Campaign.Current.Models.DiplomacyModel.MinNeutralRelationLimit,
                 StillMember = id => clans.TryGetValue(id, out var clan) &&
                     PoliticalBlocEligibilityModel.Valid(clan, kingdom) && clan.Leader?.IsAlive == true
             };
@@ -92,10 +97,10 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                     clan.Leadership = hero.GetSkillValue(DefaultSkills.Leadership);
                 }
                 realm.Clans.Add(clan.Id, clan);
-                diagnostics?.RecordPower(clan.Id, power.Contributions(c), total);
+                diagnostics?.RecordPower(clan.Id, power.Contributions(c), total, () => c.Culture?.Name?.ToString());
             }
             PoliticalInputs.Prepare(realm);
-            BlocDiplomacyCapture.Capture(kingdom, realm, store.Rules, Value, diagnostics);
+            BlocDiplomacyCapture.Capture(kingdom, realm, rules, Value, diagnostics);
             return realm;
         }
 

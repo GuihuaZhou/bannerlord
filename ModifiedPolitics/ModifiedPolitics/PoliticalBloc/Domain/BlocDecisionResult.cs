@@ -4,8 +4,21 @@ using System.Collections.Generic;
 
 namespace ModifiedPolitics.PoliticalBloc.Domain
 {
+    /// <summary>Optional unweighted inputs captured at score time. Never persisted or consumed by AI.</summary>
+    internal sealed class PairEvidence
+    {
+        internal string Member;
+        internal double Weight;
+        internal (double Score, double Strength, int Conflicts, int Matches, int Neutral) Diplomacy;
+        internal (double Enemies, double Friends, double Conflict, int Unknown) Social;
+        internal readonly List<(string Id, int Left, int Right, string Category)> Ties =
+            new List<(string, int, int, string)>();
+        internal readonly Dictionary<string, double> Points = new Dictionary<string, double>();
+    }
+
     internal sealed class BlocDecisionResult
     {
+        internal IReadOnlyList<PairEvidence> Evidence { get; set; }
         internal Assessment State { get; }
         internal bool IsEligible => State == Assessment.Willing || State == Assessment.Declined;
         internal bool IsWilling => State == Assessment.Willing;

@@ -107,5 +107,10 @@ namespace ModifiedPolitics.Utils
         [SettingPropertyBool("{=MP_BlocDetail}Log political bloc decisions", Order = 5,
             RequireRestart = false, HintText = "{=MP_BlocDetailHint}Enable Debug file logging to see power, diplomacy, point adjustments and admissions. Logging all realms produces large files.")]
         public bool LogBlocDecisionDetails { get; set; }
+
+        [SettingPropertyGroup("{=MP_Logging_Group}Logging", GroupOrder = 0)]
+        [SettingPropertyBool("{=MP_BlocFormula}Log detailed bloc calculations", Order = 6,
+            RequireRestart = false, HintText = "{=MP_BlocFormulaHint}With Debug file logging and bloc decisions enabled, include individual clan and kingdom comparisons. This increases file size.")]
+        public bool LogBlocCalculations { get; set; }
     }
 }

@@ -10,7 +10,7 @@ using ModifiedPolitics.PoliticalBloc.Services;
 
 namespace ModifiedPolitics.PoliticalBloc.Diagnostics
 {
-    internal sealed class BlocWeekDiagnostics
+    internal sealed partial class BlocWeekDiagnostics
     {
         internal delegate string Localize(string key, params string[] fields);
         private readonly Localize T;
@@ -18,6 +18,9 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
         private readonly Action<string> _write, _writeRealm;
         private readonly Action<Exception> _error;
         private bool _disabled;
+        internal bool Detailed { get; }
+        private readonly Dictionary<(string, string), double> _scores = new Dictionary<(string, string), double>();
+        private int _targets, _vetoes, _unrated, _below, _passed, _confirmed, _accepted, _noTarget, _noMatch;
         private int _initial, _eligible, _seek, _independent, _joined, _exits;
 
         private sealed class Founding
@@ -33,8 +36,9 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
 
         /// <summary>Inject text and output functions so the same messages can be verified outside a campaign.</summary>
         internal BlocWeekDiagnostics(Localize localize, Func<string, string> name, Func<string, string> country,
-            string kingdom, Action<string> write, Action<Exception> error)
+            string kingdom, Action<string> write, Action<Exception> error, bool detailed = false)
         {
+            Detailed = detailed;
             T = localize;
             _name = name;
             _country = country;
@@ -69,11 +73,13 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
 
         /// <summary>Convert the shared power model's raw points into contributions to the final kingdom percentage.</summary>
         internal void RecordPower(string id, (double Economy, double Influence, double Adults, double Wealth) parts,
-            double total) => Observe(() =>
+            double total, Func<string> culture = null) => Observe(() =>
         {
             string Percent(double n) => N(100 * PoliticalInputs.Ratio(n, total));
             _power[id] = T("PowerDetail", "A", _name(id), "E", Percent(parts.Economy),
                 "I", Percent(parts.Influence), "N", Percent(parts.Adults), "G", Percent(parts.Wealth));
+            string label = culture?.Invoke();
+            if (!string.IsNullOrWhiteSpace(label)) _power[id] += T("ClanCulture", "C", label);
         });
 
         /// <summary>Capture actual signed inputs. Treaties are shared by the realm and personality by the clan.</summary>
@@ -81,6 +87,7 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
             (double Safety, double Opportunity, double Balance, double Treaty, double Tribute,
                 double Culture, double Valor, double Mercy, double Score) parts) => Observe(() =>
         {
+            if (!Detailed) return;
             string country = _country(target);
             if (string.IsNullOrEmpty(country)) return;
             if (!_wars.ContainsKey(target))
@@ -109,28 +116,6 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
             if (f.TryGetValue("FoundAmbition", out double ambition))
                 text += T("CreateParts", "B", Points(ambition), "P", Points(f["FoundPosition"]), "U", Points(f["FoundAutonomy"]));
             return text;
-        }
-
-        /// <summary>Review excludes the applicant. A short-circuit veto never reads additional relations.</summary>
-        private void MemberWeights(BlocContext c, BlocRelation relation)
-        {
-            if (!relation.Overall.HasValue || !relation.Leader.HasValue || relation.Leader < c.Realm.Enemy) return;
-            var others = c.Target.Members.Where(id => id != c.Target.Leader && id != c.Applicant.Id)
-                .Select(id => c.Realm.Clans[id]).ToArray();
-            if (others.Length == 0) return;
-            double total = others.Sum(m => m.Power);
-            double leader = BlocMemberWeightModel.LeaderWeight(c, total);
-            string Item(string id, double weight, double r) =>
-                T("WeightLine", "N", _name(id), "W", N(100 * weight), "R", N(r));
-            var rows = new List<string> { Item(c.Target.Leader, leader, relation.Leader.Value) };
-            foreach (var m in others)
-            {
-                int? r = c.Realm.Relation(c.Applicant.Id, m.Id);
-                if (!r.HasValue) return;
-                double share = BlocMemberWeightModel.MemberShare(m.Power, total, others.Length, c.Rules.Scores.MemberPower);
-                rows.Add(Item(m.Id, (1 - leader) * share, r.Value));
-            }
-            _write(T("WeightDetail", "A", _name(c.Applicant.Id), "L", _name(c.Target.Leader), "LIST", List(rows)));
         }
 
         /// <summary>Explain soft expansion limits separately from the admission threshold and threat penalty.</summary>
@@ -162,6 +147,8 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
         {
             _initial = store.In(realm.Kingdom).Length;
             var rules = store.Rules;
+            Network(realm, rules);
+            RosterWeights(realm, store);
             foreach (string war in _wars.Values) _writeRealm(war);
             foreach (var c in realm.Clans.Values)
             {
@@ -181,37 +168,24 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 if (_power.TryGetValue(c.Id, out string power))
                     _write(power + (c.Holdings == 0 ? T("DemandFull") :
                         T("DemandParts", "C", N(2.5 * c.CountDemand), "V", N(2.5 * c.ValueDemand))));
-                _write(T("Temper", "A", name, "B", N(rules.Scores.BaseAmbition), "C", N(c.Calculating),
-                    "X", Points(ambition.Calculation), "V", N(c.Valor), "Y", Points(ambition.Valor),
-                    "AGE", N(c.Age), "Z", Points(ambition.Age), "S", N(ambition.Score)));
-                _write(T("Beliefs", "A", name, "R", N(authority.Score), "A1", N(c.Authoritarian),
-                    "P1", Points(authority.Authority), "A2", N(c.Oligarchic), "P2", Points(authority.Oligarchy),
-                    "A3", N(c.Egalitarian), "P3", Points(authority.Equality), "P4", Points(authority.Culture)));
-                if (_temper.TryGetValue(c.Id, out string temper)) _write(temper);
-                var foreign = new List<string>();
-                foreach (var pair in c.Attitudes)
-                {
-                    if (_attitudes.TryGetValue((c.Id, pair.Key), out string detail))
-                    {
-                        foreign.Add(detail);
-                        continue;
-                    }
-                    string country = _country(pair.Key);
-                    if (!string.IsNullOrEmpty(country)) foreign.Add(T("Foreign", "K", country, "N", N(pair.Value)));
-                }
-                if (foreign.Count > 0)
-                {
-                    // Bound individual lines in large campaigns. Each target is listed once per clan.
-                    for (int i = 0; i < foreign.Count; i += 3)
-                    {
-                        var batch = foreign.Skip(i).Take(3);
-                        _write(T("Attitudes", "A", name, "LIST", _temper.ContainsKey(c.Id)
-                            ? string.Concat(batch).TrimEnd('.', '\u3002') : List(batch)));
-                    }
-                }
+                if (Detailed) Traits(c, name, rules, ambition, authority);
+                Positions(c, name);
                 if (store.Cooling(c.Id)) _write(T("SkipCooling", "A", name));
             }
         });
+
+        private void Traits(ClanObservation c, string name, BlocConfiguration rules,
+            (double Calculation, double Valor, double Age, double Score) ambition,
+            (double Authority, double Oligarchy, double Equality, double Culture, double Score) authority)
+        {
+            _write(T("Temper", "A", name, "B", N(rules.Scores.BaseAmbition), "C", N(c.Calculating),
+                "X", Points(ambition.Calculation), "V", N(c.Valor), "Y", Points(ambition.Valor),
+                "AGE", N(c.Age), "Z", Points(ambition.Age), "S", N(ambition.Score)));
+            _write(T("Beliefs", "A", name, "R", N(authority.Score), "A1", N(c.Authoritarian),
+                "P1", Points(authority.Authority), "A2", N(c.Oligarchic), "P2", Points(authority.Oligarchy),
+                "A3", N(c.Egalitarian), "P3", Points(authority.Equality), "P4", Points(authority.Culture)));
+            if (_temper.TryGetValue(c.Id, out string temper)) _write(temper);
+        }
 
         private string Relations(BlocRelation relation, int cutoff)
         {
@@ -229,7 +203,7 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
             if (veto?.State == Assessment.Ineligible) _exits++;
             _write(T(key, "A", _name(c.Applicant.Id), "L", _name(c.Target.Leader),
                 "REL", Relations(relation, c.Realm.Enemy), "WHY", veto == null ? "" : T(veto.Reason)));
-            MemberWeights(c, relation);
+            if (Detailed && relation.Overall.HasValue && relation.Leader >= c.Realm.Enemy) ReviewWeights(c);
         });
 
         /// <summary>Creation eligibility and a preference for independence are separate questions.</summary>
@@ -243,6 +217,7 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 var factors = result.Factors;
                 string name = _name(clan.Id);
                 bool eligible = PoliticalBlocEligibilityModel.Founder(clan, rules, room);
+                string eligibility = "";
                 if (eligible) _eligible++;
                 else
                 {
@@ -251,12 +226,16 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                     if (clan.Tier < rules.Tier) reason += T("LowTier", "N", N(clan.Tier), "T", N(rules.Tier));
                     if (clan.Influence <= rules.Influence)
                         reason += T("LowInfluence", "N", N(clan.Influence), "T", N(rules.Influence));
-                    _write(T("CannotCreate", "A", name, "WHY", reason));
+                    eligibility = T("CannotCreate", "A", name, "WHY", reason);
                 }
-                if (factors == null) return;
+                if (factors == null)
+                {
+                    if (eligibility.Length > 0) _write(eligibility);
+                    return;
+                }
                 string found = factors.TryGetValue("FoundBloc", out double score) ? T("FoundScore", "N", N(score)) : "";
                 _write(T("Choice", "A", name, "WHY", T(result.Intent.Value.ToString()),
-                    "I", N(factors["Independent"]), "J", N(factors["SeekMembership"]), "F", found));
+                    "I", N(factors["Independent"]), "J", N(factors["SeekMembership"]), "F", found) + eligibility);
                 string motivation = Motivation(name, factors);
                 if (motivation.Length > 0) _write(motivation);
             });
@@ -264,15 +243,34 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
         /// <summary>Use the actual ordered choices before any applicant can consume a seat.</summary>
         internal void Ranked(string id, List<BlocTarget> choices) => Observe(() =>
         {
-            if (choices.Count == 0) _write(T("NoTarget", "A", _name(id)));
-            else if (choices.Count == 1) _write(T("OneTarget", "A", _name(id), "L", _name(choices[0].Leader)));
-            else _write(T("Ranked", "A", _name(id), "LIST", List(choices.Select(t => _name(t.Leader)))));
+            string Target(BlocTarget t) => _scores.TryGetValue((id, t.Leader), out double score)
+                ? T("RankScore", "L", _name(t.Leader), "N", N(score)) : _name(t.Leader);
+            if (choices.Count == 0) { _noTarget++; _write(T("NoTarget", "A", _name(id))); }
+            else if (choices.Count == 1) _write(T("OneTarget", "A", _name(id), "L", Target(choices[0])));
+            else _write(T("Ranked", "A", _name(id), "LIST", List(choices.Select(Target))));
         });
 
         /// <summary>Distinguish an invitation, willingness to respond and an actual confirmation attempt.</summary>
         internal void Decision(string stage, BlocContext c, BlocRelation relation, BlocDecisionResult result) =>
             Observe(() =>
             {
+                if (stage == "Join")
+                {
+                    _targets++;
+                    if (result.State == Assessment.NotEvaluated) _unrated++;
+                    else if (relation.Veto != null) _vetoes++;
+                    else if (!result.IsWilling) _below++;
+                    else
+                    {
+                        _passed++;
+                        _scores[(c.Applicant.Id, c.Target.Leader)] = result.Score.Value;
+                    }
+                }
+                if (stage == "Confirm")
+                {
+                    _confirmed++;
+                    if (result.IsWilling) _accepted++;
+                }
                 if (_attempts.TryGetValue(c.Target.Leader, out var attempt))
                 {
                     if (stage == "Invite")
@@ -292,14 +290,13 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 string action = stage == "Join" && c.Target.Invitation ? "JoinInvitation" : stage;
                 string message = T(action + (result.IsWilling ? "Yes" : "No"), "A", actor, "L", leader);
                 string relations = Relations(relation, c.Realm.Enemy);
-                if (stage == "Join") MemberWeights(c, relation);
                 if (relation.Veto != null)
                 {
                     _write(message + (result.Reason == "HostileLeader" ? relations :
                         T("VetoReason", "WHY", T(result.Reason), "REL", relations)));
                     return;
                 }
-                if (c.Target.Invitation && relation.Leader.HasValue)
+                if ((stage != "Join" || c.Target.Invitation) && relation.Leader.HasValue)
                     relations = T("Direct", "N", N(relation.Leader.Value), "T", N(c.Realm.Enemy));
                 string details = Score(stage, result) + relations + Evidence(c, result, stage);
                 var pair = (c.Applicant.Id, c.Target.Leader);
@@ -307,6 +304,7 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 if (stage == "Confirm" && result.IsWilling && _invitations.TryGetValue(pair, out var prior) &&
                     details == prior && details.Length > 0) details = T("SameReview");
                 _write(message + details);
+                if (Detailed && result.Evidence != null) PairDetails(c, stage, result.Evidence);
             });
 
         /// <summary>Separate points from thresholds, ratios and multipliers. Show small margins without rounding to zero.</summary>
@@ -320,17 +318,22 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
             string gap = score < minimum ? minimum - score < .0001 ? T("TinyGap") :
                 T("Short", "N", Format(minimum - score)) : "";
             var summary = T(stage == "Join" ? "JoinScore" : "AdmitScore", "S", Format(score), "T", N(minimum), "DIFF", gap);
+            return summary + Breakdown(factors);
+        }
+
+        private string Breakdown(IReadOnlyDictionary<string, double> factors)
+        {
             var parts = new List<string>();
             foreach (var pair in factors.OrderByDescending(f => Math.Abs(f.Value)))
             {
                 if (pair.Key == "Threshold" || pair.Key == "IndependentShare" || pair.Key == "Expansion" ||
-                    Math.Abs(pair.Value) < .005) continue;
-                parts.Add(T(pair.Value > 0 ? "Gain" : "Loss", "NAME", T(pair.Key), "N", N(Math.Abs(pair.Value))));
+                    pair.Value == 0) continue;
+                parts.Add(T(pair.Value > 0 ? "Gain" : "Loss", "NAME", T(pair.Key), "N", Magnitude(pair.Value)));
             }
-            return summary + (parts.Count == 0 ? "" : T("Breakdown", "LIST", List(parts)));
+            return parts.Count == 0 ? "" : T("Breakdown", "LIST", List(parts));
         }
 
-        /// <summary>Only display lineage evidence that affected this score. Distances come from the weekly cache.</summary>
+        /// <summary>Keep the live independent pool visible. Only expand the secondary inputs on request.</summary>
         private string Evidence(BlocContext c, BlocDecisionResult result, string stage)
         {
             var factors = result.Factors;
@@ -338,28 +341,8 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
             string text = "";
             if (factors.TryGetValue("IndependentShare", out double share) && factors.TryGetValue("Expansion", out double scale))
                 text = T("Pool", "A", _name(c.Applicant.Id), "I", N(100 * share),
-                    "P", N(100 * c.ProjectedFraction), "E", N(scale)) + Admission(c, share, factors["Power"]);
-            if (stage == "Join" && factors.ContainsKey("Protection")) text += Protection(c);
-            if (factors.TryGetValue("Enemies", out double enemies) && enemies > 0)
-            {
-                foreach (string member in c.Target.Members)
-                {
-                    if (stage != "Join" && member != c.Target.Leader) continue;
-                    var shared = PoliticalInputs.EnemyClans(c.Applicant, c.Realm.Clans[member], c).ToArray();
-                    if (shared.Length == 0) continue;
-                    text += T("SharedFoes", "A", _name(c.Applicant.Id), "B", _name(member),
-                        "LIST", List(shared.Select(v => _name(v.Id))), "P", N(shared.Sum(v => v.Power)));
-                }
-            }
-            if (factors.TryGetValue("Kinship", out double kin) && kin != 0)
-            {
-                foreach (string member in c.Target.Members)
-                {
-                    if (stage != "Join" && member != c.Target.Leader) continue;
-                    int? distance = c.Realm.LineageDistance?.Invoke(c.Applicant.Id, member);
-                    if (distance > 0) text += T(distance == 1 ? "FirstKin" : "Lineage", "A", _name(c.Applicant.Id), "B", _name(member), "D", N(distance.Value));
-                }
-            }
+                    "P", N(100 * c.ProjectedFraction), "E", N(scale)) + (Detailed ? Admission(c, share, factors["Power"]) : "");
+            if (Detailed && stage == "Join" && factors.ContainsKey("Protection")) text += Protection(c);
             return text;
         }
 
@@ -373,6 +356,7 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
         /// <summary>Report invalidated offers and exhausted options, including failures after a positive score.</summary>
         internal void Failed(string applicant, string leader, string reason) => Observe(() =>
         {
+            if (reason == "NoMatch") _noMatch++;
             if (leader != null && reason != "Retry" && _attempts.TryGetValue(leader, out var attempt))
                 attempt.Failure = reason;
             _write(T(reason, "A", _name(applicant), "L", leader == null ? "" : _name(leader)));
@@ -396,6 +380,10 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
             int royal = groups.Where(g => g.LeaderClanId == realm.Ruler).Sum(g => store.Members(g).Length);
             int other = groups.Where(g => g.LeaderClanId != realm.Ruler).Sum(g => store.Members(g).Length);
             var free = realm.Clans.Keys.Where(id => store.Find(id) == null).ToArray();
+            RosterWeights(realm, store);
+            if (_seek > 0)
+                _writeRealm(T("WeeklyFlow", "N", N(_targets), "V", N(_vetoes), "U", N(_unrated), "B", N(_below),
+                    "P", N(_passed), "C", N(_confirmed), "A", N(_accepted), "X", N(_noTarget), "F", N(_noMatch)));
             _writeRealm(T("WeeklyIntent", "N", N(_independent + _seek + _attempts.Count), "E", N(_eligible),
                 "I", N(_independent), "S", N(_seek), "F", N(_attempts.Count)));
             _writeRealm(T("WeeklyResults", "I", N(_attempts.Values.Sum(f => f.Invited)), "R", N(_attempts.Values.Sum(f => f.Willing)),

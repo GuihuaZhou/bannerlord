@@ -47,11 +47,13 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
             return new BlocContext(_realm, clan, target, _store.Rules, fraction);
         }
 
-        /// <summary>Pass both relationship values to the scoring model after the two vetoes.</summary>
+        /// <summary>Applicants check the entire bloc. Invitations and live confirmations only check its leader.</summary>
         private BlocDecisionResult Evaluate(string stage, BlocContext context, Func<BlocContext, BlocDecisionResult> decision)
         {
-            var relation = _models.Relations.Evaluate(context);
-            var result = relation.Veto ?? decision(context.WithRelation(relation));
+            var relation = _models.Relations.Evaluate(context, leaderOnly: stage != "Join");
+            context = context.WithRelation(relation);
+            context.TracePairs = _week?.Detailed == true;
+            var result = relation.Veto ?? decision(context);
             _week?.Decision(stage, context, relation, result);
             _trace?.Invoke(stage, context.Applicant.Id, context.Target.Leader, result);
             return result;

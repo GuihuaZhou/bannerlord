@@ -12,8 +12,8 @@
     <Founding MinimumTier="3" InfluenceExclusive="600" />
     <!-- The exit week is the first week of the cooldown. -->
     <Withdrawal CooldownWeeks="4" />
-    <!-- NativeMinNeutralRelationLimit or an explicit integral relation in [-100,100]. -->
-    <Hostility Source="NativeMinNeutralRelationLimit" />
+    <!-- Strict cutoffs, including for friends and enemies of other clans. -->
+    <Hostility Source="-50" />
   </PoliticalBlocRules>
 
   <ClanPoliticalPower>
@@ -133,12 +133,16 @@
   <ClanDiplomaticAttitude>
     <Inputs Exposure="60" Expansion="60" Military="30" OtherWars="0.3"
             Calculation="0.3" Alliance="-40" Trade="-15" WarCulture="5"
-            Bravery="8" Mercy="-5" />
+            Bravery="8" Mercy="-5"
+            NeutralMinimum="-20" NeutralMaximum="20" ConsensusMultiplier="0.5" />
   </ClanDiplomaticAttitude>
 
+  <BlocMemberWeight>
+    <Inputs PowerExponent="0.5" LeaderMultiplier="1.5" RoyalLeaderMultiplier="1.8" />
+  </BlocMemberWeight>
+
   <ClanBlocRelation>
-    <Inputs LeaderWeight="0.5" RoyalWeight="0.6" MemberPower="0.5" Resistance="0.5"
-            SameCulture="6" ForeignCulture="-3" />
+    <Inputs Resistance="0.5" FriendAbove="50" />
   </ClanBlocRelation>
 
   <ClanPoliticalWillingness>
@@ -150,28 +154,41 @@
   <BlocJoinWillingness>
     <Inputs JoinMinimum="35" BlocPower="12" LeaderPower="8" LeaderAbility="8"
             FullSkill="250" Leadership="0.4" Charm="0.3" Tactics="0.2"
-            Steward="0.1" JoinKinship="0.25" JoinDiplomacy="0.11" RoyalBonus="5" />
+            Steward="0.1" JoinKinship="0.25" RoyalBonus="5" />
   </BlocJoinWillingness>
 
   <BlocAdmissionWillingness>
     <Inputs AdmitMinimum="10" AdmitKinship="0.3" IndependentShare="25" Adults="15"
-            Conflict="0.75" AdmitEnemies="8" AdmitDiplomacy="0.08" Threat="0.3"
+            Conflict="0.75" Threat="0.3"
             ThresholdShift="0.002" />
   </BlocAdmissionWillingness>
 
   <!-- Each pair is input:score. X must increase. ExpansionFactor uses the 0.6 reference axis.
        Distance counts parent links through the nearest common ancestor.
-       Exclusivity uses the culture level relative to Neutral. Pay and Receive use daily tribute. -->
+       Pay and Receive use daily tribute. -->
   <Curves>
     <Age Points="18:-10 25:0 35:10 45:10 55:5 65:-5 75:-15" />
     <Position Points="0:0 0.25:15 0.5:30 1:50 1.5:65 2:75 3:85 4:95 5:100" />
     <Ideology Points="0:16 20:12 40:6 60:0 80:-4 100:-8 120:-12 150:-16" />
     <ExpansionFactor Points="0:1 0.1:1 0.2:0.95 0.3:0.9 0.4:0.8 0.5:0.65 0.6:0.4 0.7:0.2 0.8:0.1 0.9:0.05 1:0" />
-    <Enemies Points="0:0 5:4 10:7 20:10 30:12 50:14" />
+    <!-- Sum kingdom power percentages separately for each third-party relationship. -->
+    <JoinEnemies Points="0:0 5:4 10:8 20:14 30:18 40:22 50:25" />
+    <JoinFriends Points="0:0 5:2 10:4 20:7 30:9 40:11 50:13" />
+    <JoinConflict Points="0:0 5:-6 10:-12 20:-20 30:-26 40:-32 50:-38" />
+    <AdmitEnemies Points="0:0 5:2 10:4 20:7 30:10 40:12 50:15" />
+    <AdmitFriends Points="0:0 5:1 10:2 20:4 30:5 40:6 50:8" />
+    <AdmitConflict Points="0:0 5:-3 10:-6 20:-11 30:-15 40:-19 50:-23" />
+    <!-- Diplomatic costs are positive magnitudes. Only consensus earns a bonus. -->
+    <JoinDiplomacy Points="0:0 10:2 20:5 30:9 40:13 50:17 60:21 80:26 100:30 150:35" />
+    <AdmitDiplomacy Points="0:0 10:1 20:3 30:5 40:7 50:9 60:11 80:14 100:16 150:20" />
     <BorderStrength Points="0.25:0.3 0.5:0.5 0.75:0.75 1:1 1.5:1.2 2:1.35 3:1.5" />
     <Pay Points="0:0 500:2 1000:4 2000:6 5000:10 10000:15" />
     <Receive Points="0:0 500:-3 1000:-6 2000:-10 5000:-15 10000:-20" />
     <Distance Points="1:100 2:75 3:50 4:25 5:12.5" />
-    <Exclusivity Points="-3:0.7 -2:0.8 -1:0.9 0:1 1:1.1 2:1.2 3:1.4 4:1.5" />
+    <!-- Evaluator's CulturalExclusivity relative to Neutral. -->
+    <JoinSame Points="-1:10 0:12 3:14" />
+    <JoinForeign Points="-1:-4 0:-7 3:-12" />
+    <AdmitSame Points="-1:7 0:8 3:9" />
+    <AdmitForeign Points="-1:-3 0:-5 3:-8" />
   </Curves>
 </PoliticalBloc>

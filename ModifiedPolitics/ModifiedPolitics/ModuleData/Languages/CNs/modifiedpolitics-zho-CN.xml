@@ -794,8 +794,41 @@
     <string id="MP_WarVote_TierStrong" text="强烈" />
     <string id="MP_BlocAll" text="记录所有王国的派系活动" />
     <string id="MP_BlocAllHint" text="开启后其他王国的派系活动仅写入文件，关闭后只记录玩家所在王国。" />
-    <string id="MP_BlocDetail" text="记录派系决策详细过程" />
+    <string id="MP_BlocDetail" text="记录派系决策过程" />
     <string id="MP_BlocDetailHint" text="开启文件日志并将等级设为 Debug 后，可查看政治实力、外交态度、各项加减分和接纳复核结果。记录所有王国时日志量较大。" />
+    <string id="MP_PBV2_VacantDissolved" text="{K}的王党在王位空缺期间解散，{WHY}。" />
+    <string id="MP_PBV2_Vacated" text="{K}的{A}不再领导王党，{WHY}。" />
+    <string id="MP_PBV2_VacantRemoved" text="{K}的{A}在王位空缺期间离开王党，{WHY}。" />
+    <string id="MP_PBV2_JoinedRoyal" text="{K}的{A}加入{L}领导的王党。" />
+    <string id="MP_PBV2_WithdrewRoyal" text="{K}的{A}主动退出{L}领导的王党，{WHY}，冷却期为{W}周。" />
+    <string id="MP_PBV2_Friends" text="共同朋友" />
+    <string id="MP_PBV2_Rivalries" text="敌友冲突" />
+    <string id="MP_PBV2_Friend" text="朋友{A}的关系为{R}" />
+    <string id="MP_PBV2_Enemy" text="敌人{A}的关系为{R}" />
+    <string id="MP_PBV2_Neutral" text="中立" />
+    <string id="MP_PBV2_War" text="战争" />
+    <string id="MP_PBV2_Peace" text="和平" />
+    <string id="MP_PBV2_RankScore" text="{L}的派系，意愿为{N}分" />
+    <string id="MP_PBV2_WeeklyFlow" text="本周评估了{N}个申请目标，关系否决{V}次，资料不足{U}次，意愿不足{B}次，通过{P}次。领袖复核了{C}次，同意接纳{A}次。有{X}个氏族没有合适目标，另有{F}个氏族的申请全部落空。" />
+    <string id="MP_PBV2_Network" text="氏族关系高于{H}为朋友，低于{L}为敌人。全国有{F}对朋友，{E}对敌人，{O}对关系普通，另有{M}对关系不明。" />
+    <string id="MP_PBV2_ClanCulture" text="该氏族属于{C}文化。" />
+    <string id="MP_PBV2_Contacts" text="{A}在国内的朋友和敌人中，{LIST}。" />
+    <string id="MP_PBV2_Voice" text="{A}占{W}%" />
+    <string id="MP_PBV2_Voices" text="{L}领导的派系占全国政治实力的{P}%。话语权按政治实力的{E}次方分配，领袖系数为{M}。{LIST}。" />
+    <string id="MP_PBV2_JoinPair" text="{A}评估{B}，双方关系为{R}，对方占派系话语权的{W}%。以下为加权前的评分。{PARTS}" />
+    <string id="MP_PBV2_AdmitPair" text="{B}以自身立场评估{A}，双方关系为{R}。{PARTS}" />
+    <string id="MP_PBV2_PairNetwork" text="{A}与{B}的共同敌人占全国政治实力的{E}%，共同朋友占{F}%，双方敌友冲突涉及的氏族占{X}%，另有{U}个氏族的关系资料不全。" />
+    <string id="MP_PBV2_PairDiplomacy" text="双方对{X}个国家有分歧，对{F}个国家有共识，对{N}个国家至少一方中立。本次{MODE}，综合强度为{S}。" />
+    <string id="MP_PBV2_Disagree" text="只计外交分歧" />
+    <string id="MP_PBV2_Agree" text="计入外交共识" />
+    <string id="MP_PBV2_NoPosition" text="没有明确的共同立场或分歧" />
+    <string id="MP_PBV2_Third" text="{C}与双方的关系分别为{L}和{R}，政治实力占全国的{P}%" />
+    <string id="MP_PBV2_SharedTies" text="{A}与{B}的{TYPE}涉及以下氏族。{LIST}。" />
+    <string id="MP_PBV2_CompareTarget" text="对{K}的强度为{S}" />
+    <string id="MP_PBV2_Counted" text="{A}与{B}之间{MODE}，{LIST}。" />
+    <string id="MP_PBV2_DiplomaticInputs" text="{A}评估各国时考虑了以下因素。{LIST}" />
+    <string id="MP_BlocFormula" text="记录派系模型详细计算过程" />
+    <string id="MP_BlocFormulaHint" text="开启派系决策记录并将文件日志设为 Debug 后，额外记录各氏族和各国的比较依据。开启后日志量会增加。" />
     <string id="MP_PBV2_Entry" text="[王国派系] {TEXT}" />
     <string id="MP_PBV2_Unknown" text="未知氏族" />
     <string id="MP_PBV2_Founded" text="{K}的{L}建立派系，{A}成为首位响应者。" />
@@ -843,7 +876,7 @@
     <string id="MP_PBV2_Failure" text="{K}派系处理失败，{ERROR}。" />
     <string id="MP_PBV2_System" text="战役" />
     <string id="MP_PBV2_Kinship" text="宗族关系" />
-    <string id="MP_PBV2_OneTarget" text="{A}本周只向{L}提出申请。" />
+    <string id="MP_PBV2_OneTarget" text="{A}本周只选择了{L}。" />
     <string id="MP_PBV2_SameReview" text="各项评分与发出邀请时相同。" />
     <string id="MP_PBV2_Direct" text="双方关系为{N}，低于{T}才视为敌对。" />
     <string id="MP_PBV2_NoFiefs" text="{A}尚无封地，有{N}名成年贵族，持有{G}第纳尔和{I}点影响力。该氏族的政治实力占全国的{P}%，是平均水平的{R}倍。政治地位为{S}，政治野心为{B}，满意度为{D}，王权态度为{T}，封地需求为{H}%。" />
@@ -871,14 +904,14 @@
     <string id="MP_PBV2_Disposition" text="{A}对各国的开战意愿都受以下因素影响。文化倾向{C}，英勇{V}，仁慈{M}。" />
     <string id="MP_PBV2_ForeignDetail" text="对{K}为{S}分。相邻封地占自家封地价值的{E}%，领地安全{B}，扩张收益{O}，军力对比{M}。" />
     <string id="MP_PBV2_WeightLine" text="{N}的权重为{W}%，关系为{R}" />
-    <string id="MP_PBV2_WeightDetail" text="{A}与{L}所领导派系的整体关系按以下权重计算。{LIST}。" />
+    <string id="MP_PBV2_WeightDetail" text="{A}考虑是否退出{L}领导的派系，排除自身后的话语权和关系如下。{LIST}。" />
     <string id="MP_PBV2_SoftLimit" text="扩张参考线原为{T}%，领袖野心为{A}分，调整后为{R}%。申请氏族的实力原可贡献{B}分，考虑扩张意愿后贡献{F}分。" />
     <string id="MP_PBV2_AdmitDetail" text="申请氏族有{N}名成年贵族，全国每个氏族平均有{M}名。申请氏族占双方政治实力的{P}%，政治野心为{A}分，对领袖的威胁为{H}分，扣分系数为{C}。" />
     <string id="MP_PBV2_ProtectDetail" text="庇护得分中，派系实力贡献{B}分，领袖实力贡献{L}分。领袖的统御为{U}，魅力为{C}，战术为{T}，管理为{S}，加权技能值为{V}，达到{F}即可获得满分。" />
     <string id="MP_PBV2_SharedFoes" text="{A}与{B}共同敌对的氏族有{LIST}，合计占全国政治实力的{P}%。" />
     <string id="MP_PBV2_Profile" text="{A}拥有{F}块封地，总价值为{V}，有{N}名成年贵族，持有{G}第纳尔和{I}点影响力。该氏族的政治实力占全国的{P}%，是平均水平的{R}倍。政治地位为{S}，政治野心为{B}，满意度为{D}，王权态度为{T}，封地需求为{H}%。" />
-    <string id="MP_PBV2_Attitudes" text="{A}对各国的战争态度如下，正值倾向开战，负值倾向和平。{LIST}。" />
-    <string id="MP_PBV2_Foreign" text="对{K}为{N}" />
+    <string id="MP_PBV2_Attitudes" text="{A}对各国的外交立场如下。{LIST}。" />
+    <string id="MP_PBV2_Foreign" text="对{K}的立场为{STANCE}，程度为{N}，原始评分为{S}" />
     <string id="MP_PBV2_Separator" text="，" />
     <string id="MP_PBV2_SkipCooling" text="{A}退出派系后的冷却期尚未结束，本周不能申请加入或创建派系。" />
     <string id="MP_PBV2_SkipData" text="{A}的领袖资料不完整，本周暂不参与派系决策。" />
@@ -892,7 +925,7 @@
     <string id="MP_PBV2_Leave" text="{A}因{WHY}，决定退出{L}领导的派系。{REL}" />
     <string id="MP_PBV2_UnknownRelation" text="{A}暂时无法判断是否要离开{L}领导的派系，原因是{WHY}。本周保留成员资格。" />
     <string id="MP_PBV2_Relation" text="与领袖的关系为{L}，与派系整体的关系为{B}，低于{T}才视为敌对。" />
-    <string id="MP_PBV2_LeaderVeto" text="与领袖的关系为{L}，低于敌对界限{T}。" />
+    <string id="MP_PBV2_LeaderVeto" text="与领袖的关系为{L}，低于敌对界限{T}，本次不再评分。" />
     <string id="MP_PBV2_InviteYes" text="{L}邀请{A}共同创建派系。" />
     <string id="MP_PBV2_InviteNo" text="{L}没有邀请{A}共同创建派系。" />
     <string id="MP_PBV2_JoinInvitationYes" text="{A}愿意响应{L}的建派邀请。" />

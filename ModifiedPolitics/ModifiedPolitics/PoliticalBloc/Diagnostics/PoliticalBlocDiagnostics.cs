@@ -115,14 +115,14 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 "Disposition" => "{=MP_PBV2_Disposition}{A} has the following general adjustments to war attitudes. Culture {C}, valor {V}, mercy {M}.",
                 "ForeignDetail" => "{=MP_PBV2_ForeignDetail}Against {K} the final score is {S}. Border holdings represent {E}% of clan value. Safety {B}, expansion {O}, military balance {M}.",
                 "WeightLine" => "{=MP_PBV2_WeightLine}{N} has weight {W}% and relation {R}",
-                "WeightDetail" => "{=MP_PBV2_WeightDetail}The relation of {A} with the bloc led by {L} uses these weights. {LIST}.",
+                "WeightDetail" => "{=MP_PBV2_WeightDetail}{A} excluded itself when reviewing the bloc led by {L}. {LIST}.",
                 "SoftLimit" => "{=MP_PBV2_SoftLimit}The base expansion threshold is {T}%. At leader ambition {A} it is {R}%. The power contribution changes from {B} to {F} points.",
                 "AdmitDetail" => "{=MP_PBV2_AdmitDetail}The applicant has {N} adults versus a mean of {M}. It holds {P}% of the two clans’ combined power. Ambition {A} produces a leadership threat of {H} with cost coefficient {C}.",
                 "ProtectDetail" => "{=MP_PBV2_ProtectDetail}Bloc and leader contribute {B} and {L} protection points. Leadership {U}, charm {C}, tactics {T} and stewardship {S} give a weighted skill of {V} out of {F}.",
                 "SharedFoes" => "{=MP_PBV2_SharedFoes}{A} and {B} both oppose {LIST}, accounting for {P}% of political power.",
                 "Profile" => "{=MP_PBV2_Profile}{A} has {F} fiefs worth {V}, {N} adult nobles, {G} gold and {I} influence. Its share of political power is {P}%, or {R} times the average. Standing {S}, ambition {B}, satisfaction {D}, support for royal authority {T}, land demand {H}%.",
-                "Attitudes" => "{=MP_PBV2_Attitudes}{A} takes the following positions on war. Positive values favor war, negative values favor peace. {LIST}.",
-                "Foreign" => "{=MP_PBV2_Foreign}{K} {N}",
+                "Attitudes" => "{=MP_PBV2_Attitudes}{A} assessed the following foreign targets. {LIST}.",
+                "Foreign" => "{=MP_PBV2_Foreign}{K} favors {STANCE} at intensity {N} from raw score {S}",
                 "Separator" => "{=MP_PBV2_Separator}, ",
                 "SkipCooling" => "{=MP_PBV2_SkipCooling}{A} is still in its withdrawal cooldown and cannot apply or found a bloc this week.",
                 "SkipData" => "{=MP_PBV2_SkipData}{A} did not participate because its leader was unavailable.",
@@ -174,7 +174,7 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 "WeeklyIntent" => "{=MP_PBV2_WeeklyIntent}Of {N} independent AI clans making decisions, {E} could found a bloc. {I} chose independence, {S} sought membership and {F} attempted to found a bloc.",
                 "WeeklyResults" => "{=MP_PBV2_WeeklyResults}There were {I} invitations and {R} willing responses. {F} blocs were founded, {J} clans joined existing blocs, {W} withdrew and {D} blocs dissolved.",
                 "WeeklyRoster" => "{=MP_PBV2_WeeklyRoster}At the end of the week, {N} of {M} bloc seats were occupied. Of {C} clans, {R} were royalists, {O} were in other blocs and {I} were independent, including {D} in cooldown.",
-                "OneTarget" => "{=MP_PBV2_OneTarget}{A} will apply only to {L}.",
+                "OneTarget" => "{=MP_PBV2_OneTarget}{A} chose only {L}.",
                 "SameReview" => "{=MP_PBV2_SameReview}The score and contributing factors are unchanged from the invitation.",
                 "Direct" => "{=MP_PBV2_Direct}Their mutual relation is {N}. Values below {T} are hostile.",
                 "NoFiefs" => "{=MP_PBV2_NoFiefs}{A} has no fiefs, {N} adult nobles, {G} gold and {I} influence. Its political power is {P}% of the total and {R} times the average. Standing {S}, ambition {B}, satisfaction {D}, support for royal authority {T}, land demand {H}%.",
@@ -183,6 +183,37 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 "Invalidated" => "{=MP_PBV2_Invalidated}Eligibility changed before confirmation.",
                 "TinyGap" => "{=MP_PBV2_TinyGap}The unrounded score fell short by less than 0.0001 points.",
                 "SkipRoyal" => "{=MP_PBV2_SkipRoyal}Weekly decisions are suspended until the ruling clan and royal bloc are confirmed.",
+                "VacantDissolved" => "{=MP_PBV2_VacantDissolved}{K} lost its royal bloc while the throne was vacant. {WHY}.",
+                "Vacated" => "{=MP_PBV2_Vacated}{A} stepped down from the royal bloc of {K}. {WHY}.",
+                "VacantRemoved" => "{=MP_PBV2_VacantRemoved}{A} left the royal bloc of {K} during succession. {WHY}.",
+                "JoinedRoyal" => "{=MP_PBV2_JoinedRoyal}{A} joined the royal bloc of {K} led by {L}.",
+                "WithdrewRoyal" => "{=MP_PBV2_WithdrewRoyal}{A} left the royal bloc of {K} led by {L}. {WHY}. Cooldown lasts {W} weeks.",
+                "Friends" => "{=MP_PBV2_Friends}common friends",
+                "Rivalries" => "{=MP_PBV2_Rivalries}conflicting loyalties",
+                "Friend" => "{=MP_PBV2_Friend}friend {A} with relation {R}",
+                "Enemy" => "{=MP_PBV2_Enemy}enemy {A} with relation {R}",
+                "Neutral" => "{=MP_PBV2_Neutral}neutral",
+                "War" => "{=MP_PBV2_War}war",
+                "Peace" => "{=MP_PBV2_Peace}peace",
+                "RankScore" => "{=MP_PBV2_RankScore}{L} with {N} points",
+                "WeeklyFlow" => "{=MP_PBV2_WeeklyFlow}Of {N} target assessments, {V} failed relations, {U} lacked data, {B} fell short and {P} passed. Leaders approved {A} of {C} reviews. {X} clans had no target and {F} exhausted their applications.",
+                "Network" => "{=MP_PBV2_Network}Relations above {H} indicate friendship and below {L} indicate enmity. There are {F} friendly pairs, {E} hostile pairs, {O} ordinary pairs and {M} unknown pairs.",
+                "ClanCulture" => "{=MP_PBV2_ClanCulture}The clan belongs to the {C} culture.",
+                "Contacts" => "{=MP_PBV2_Contacts}{A} has the following ties. {LIST}.",
+                "Voice" => "{=MP_PBV2_Voice}{A} holds {W}%",
+                "Voices" => "{=MP_PBV2_Voices}{L} leads a bloc with {P}% of national power. Voting weights use exponent {E} and leader multiplier {M}. {LIST}.",
+                "JoinPair" => "{=MP_PBV2_JoinPair}{A} considers {B} with relation {R} and weight {W}%. Points before weighting follow. {PARTS}",
+                "AdmitPair" => "{=MP_PBV2_AdmitPair}{B} evaluates {A} personally with relation {R}. {PARTS}",
+                "PairNetwork" => "{=MP_PBV2_PairNetwork}{A} and {B} share enemies with {E}% of power and friends with {F}%. Conflicting loyalties cover {X}%. {U} third-party relations were unavailable.",
+                "PairDiplomacy" => "{=MP_PBV2_PairDiplomacy}They disagree on {X} kingdoms, agree on {F} and have a neutral side for {N}. {MODE} has strength {S}.",
+                "Disagree" => "{=MP_PBV2_Disagree}only disagreements count",
+                "Agree" => "{=MP_PBV2_Agree}consensus counts",
+                "NoPosition" => "{=MP_PBV2_NoPosition}neither position counts",
+                "Third" => "{=MP_PBV2_Third}{C} with respective relations {L} and {R} and power {P}%",
+                "SharedTies" => "{=MP_PBV2_SharedTies}{A} and {B} have these {TYPE}. {LIST}.",
+                "CompareTarget" => "{=MP_PBV2_CompareTarget}{K} at {S}",
+                "Counted" => "{=MP_PBV2_Counted}For {A} and {B}, {MODE}. {LIST}.",
+                "DiplomaticInputs" => "{=MP_PBV2_DiplomaticInputs}{A} weighed these foreign interests. {LIST}",
                 _ => "{=MP_PBV2_Unknown}unknown"
             };
             var text = new TextObject(template);
@@ -194,6 +225,20 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
         private static string N(double n) => n.ToString("0.##", CultureInfo.InvariantCulture);
         private static string Line(string body) => T("Entry", "TEXT", Regex.Replace(body, @"[=;；()（）\r\n]", " "));
 
+        /// <summary>During succession the original royal seat can legally have no leader.</summary>
+        internal static string EventKey(BlocChange row, string ruler)
+        {
+            if (row.Leader == null && row.Kind == Change.Dissolved) return "VacantDissolved";
+            if (row.Kind == Change.Removed)
+            {
+                if (row.Clan == row.Leader) return "Vacated";
+                if (row.Leader == null) return "VacantRemoved";
+            }
+            if (row.Leader == ruler && row.Kind == Change.Joined) return "JoinedRoyal";
+            if (row.Leader == ruler && row.Kind == Change.Withdrew) return "WithdrewRoyal";
+            return row.Kind.ToString();
+        }
+
         /// <summary>Write only completed mutations. Foreign kingdoms never reach notification APIs.</summary>
         internal void Flush(PoliticalBlocService store)
         {
@@ -203,7 +248,8 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 {
                     var k = Kingdom.All.FirstOrDefault(x => x.StringId == row.Realm);
                     if (!Visible(k)) continue;
-                    string text = Line(T(row.Kind.ToString(), "K", k.Name.ToString(), "A", Name(row.Clan),
+                    string key = EventKey(row, k.RulingClan?.StringId);
+                    string text = Line(T(key, "K", k.Name.ToString(), "A", Name(row.Clan),
                         "L", Name(row.Leader), "WHY", T(row.Reason ?? "Unknown"), "W", N(row.Weeks)));
                     if (row.Reason == "Cleanup") ModLogger.FileWarn(text);
                     else ModLogger.FileInfo(text);
@@ -228,7 +274,7 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 string Country(string id) => Kingdom.All.FirstOrDefault(x => x.StringId == id)?.Name?.ToString();
                 return new BlocWeekDiagnostics(T, ClanName, Country, k.Name.ToString(),
                     text => ModLogger.FileDebug(Line(text)),
-                    ex => Error(k, ex));
+                    ex => Error(k, ex), Settings.Instance?.LogBlocCalculations == true);
             }
             catch (Exception ex) { Error(k, ex); return null; }
         }

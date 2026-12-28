@@ -71,26 +71,57 @@ namespace ModifiedPolitics.PoliticalBloc.Models
                     s.Tactics * leader.Tactics + s.Steward * leader.Steward);
         }
 
-        /// <summary>Use identical priorities for a prospective founder and an already established bloc.</summary>
+        /// <summary>Compare the applicant with one clan before weighting. Admission reverses the cultural and lineage perspective.</summary>
+        private static void AddPair(BlocContext c, ClanObservation member, bool admission, double weight,
+            Dictionary<string, double> factors, List<PairEvidence> trace)
+        {
+            var s = c.Rules.Scores;
+            var a = c.Applicant;
+            var evaluator = admission ? member : a;
+            var other = admission ? a : member;
+            var detail = trace == null ? null : new PairEvidence { Member = member.Id, Weight = weight };
+            var ties = ClanSocialRelationModel.Compare(a, member, c, detail);
+            var diplomacy = ClanDiplomaticAttitudeModel.Compare(a, member, s, admission);
+            void Add(string key, double points)
+            {
+                factors.TryGetValue(key, out double previous);
+                factors[key] = previous + weight * points;
+                detail?.Points.Add(key, points);
+            }
+            double alignment = Alignment(a, member, c.Rules);
+            Add("Ideology", admission ? Math.Min(0, s.Conflict * alignment) : alignment);
+            Add("Kinship", (admission ? s.AdmitKinship : s.JoinKinship) * Kinship(evaluator, other, c));
+            Add("Culture", Culture(evaluator, other, c.Rules, admission));
+            Add("Diplomacy", diplomacy.Score);
+            Add("Enemies", (admission ? s.AdmitEnemies : s.JoinEnemies).At(ties.Enemies));
+            Add("Friends", (admission ? s.AdmitFriends : s.JoinFriends).At(ties.Friends));
+            Add("Rivalries", (admission ? s.AdmitConflict : s.JoinConflict).At(ties.Conflict));
+            if (detail != null)
+            {
+                detail.Social = ties;
+                detail.Diplomacy = diplomacy;
+                trace.Add(detail);
+            }
+        }
+
+        /// <summary>Use the same normalized voice for every collective factor, including prospective founders.</summary>
         internal static BlocDecisionResult Join(BlocContext c)
         {
-            var a = c.Applicant;
             var s = c.Rules.Scores;
             var protection = Protection(c);
-            double Weighted(Func<ClanObservation, double> score) =>
-                BlocMemberWeightModel.Aggregate(c, member => score(member)).Value;
-            return Evaluate(new Dictionary<string, double>
+            var factors = new Dictionary<string, double>
             {
                 ["Protection"] = protection.Bloc + protection.Leader,
                 ["Leadership"] = s.LeaderAbility * Math.Min(1, protection.Ability / s.FullSkill),
                 ["Resistance"] = Resistance(c),
-                ["RoyalBonus"] = c.Royal ? s.RoyalBonus : 0,
-                ["Kinship"] = s.JoinKinship * Weighted(m => Kinship(a, m, c)),
-                ["Ideology"] = Weighted(m => Alignment(a, m, c.Rules)),
-                ["Enemies"] = Weighted(m => CommonEnemies(a, m, c)),
-                ["Diplomacy"] = s.JoinDiplomacy * Weighted(m => ClanDiplomaticAttitudeModel.Agreement(a, m)),
-                ["Culture"] = Weighted(m => Culture(a, m, c.Rules))
-            }, s.JoinMinimum);
+                ["RoyalBonus"] = c.Royal ? s.RoyalBonus : 0
+            };
+            var trace = c.TracePairs ? new List<PairEvidence>() : null;
+            foreach (var pair in c.Weights)
+                AddPair(c, c.Realm.Clans[pair.Key], false, pair.Value, factors, trace);
+            var result = Evaluate(factors, s.JoinMinimum);
+            result.Evidence = trace;
+            return result;
         }
 
         /// <summary>The current leader evaluates the live independent pool and projected share on each confirmation.</summary>
@@ -103,18 +134,16 @@ namespace ModifiedPolitics.PoliticalBloc.Models
             double expansion = BlocExpansionModel.Evaluate(c);
             var factors = new Dictionary<string, double>
             {
-                ["Kinship"] = s.AdmitKinship * Kinship(leader, a, c),
                 ["Power"] = s.IndependentShare * Math.Sqrt(c.IndependentFraction) * expansion,
                 ["Adults"] = s.Adults * Ratio(a.Adults, a.Adults + c.Realm.AverageAdults),
-                ["Ideology"] = Math.Min(0, s.Conflict * Alignment(a, leader, c.Rules)),
-                ["Culture"] = Culture(leader, a, c.Rules),
-                ["Enemies"] = s.AdmitEnemies / s.Enemies.Maximum * CommonEnemies(a, leader, c),
-                ["Diplomacy"] = s.AdmitDiplomacy * ClanDiplomaticAttitudeModel.Agreement(a, leader),
-                ["Resistance"] = Resistance(c),
+                ["Resistance"] = s.Resistance * Math.Min(0, c.Relation.Leader.Value),
                 ["Threat"] = -s.Threat * BlocLeadershipThreatModel.Evaluate(c),
                 ["Competition"] = BlocResourceCompetitionModel.CalculateAdmissionAdjustment(c)
             };
+            var trace = c.TracePairs ? new List<PairEvidence>() : null;
+            AddPair(c, leader, true, 1, factors, trace);
             var result = Evaluate(factors, s.AdmitMinimum);
+            result.Evidence = trace;
             factors.Add("IndependentShare", c.IndependentFraction);
             factors.Add("Expansion", expansion);
             return result;

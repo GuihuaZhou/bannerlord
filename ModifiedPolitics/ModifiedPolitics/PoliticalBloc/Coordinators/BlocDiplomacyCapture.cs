@@ -56,7 +56,7 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                     borders.TryGetValue((c.Id, target), out double atRisk);
                     double exposed = Math.Min(1, PoliticalInputs.Ratio(atRisk, c.Economy));
                     var result = ClanDiplomaticAttitudeModel.Assess(c, facts, exposed, rules);
-                    c.Attitudes[target.StringId] = result.Score;
+                    c.Attitudes[target.StringId] = ClanDiplomaticAttitudeModel.Classify(result.Score, rules.Scores);
                     if (c.Available)
                         diagnostics?.RecordDiplomacy(c.Id, target.StringId, facts, exposed, result);
                 }

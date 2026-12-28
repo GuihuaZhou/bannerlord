@@ -71,12 +71,13 @@ namespace ModifiedPolitics.PoliticalBloc.Models
             rules.Scores.Ideology.At(Math.Abs(Authority(a, rules) - Authority(b, rules)));
 
         /// <summary>Directional preference belongs to the evaluator. Unknown identities do not match each other.</summary>
-        internal static double Culture(ClanObservation a, ClanObservation b, BlocConfiguration rules)
+        internal static double Culture(ClanObservation a, ClanObservation b, BlocConfiguration rules, bool admission = false)
         {
-            var s = rules.Scores;
             if (string.IsNullOrEmpty(a.Culture) || string.IsNullOrEmpty(b.Culture)) return 0;
-            return a.Culture == b.Culture ? s.SameCulture :
-                s.ForeignCulture * s.Exclusivity.At(Level(rules, a, "CulturalExclusivity"));
+            var s = rules.Scores;
+            bool same = a.Culture == b.Culture;
+            var curve = admission ? (same ? s.AdmitSame : s.AdmitForeign) : (same ? s.JoinSame : s.JoinForeign);
+            return curve.At(Level(rules, a, "CulturalExclusivity"));
         }
 
         /// <summary>Only parent links through a verified common ancestor contribute.</summary>
@@ -91,59 +92,6 @@ namespace ModifiedPolitics.PoliticalBloc.Models
 
         /// <summary>Marriage has no political effect in this phase.</summary>
         private static double Marriage(ClanObservation a, ClanObservation b) => 0;
-
-        /// <summary>Use the same hostility cutoff as entry and exclude the applicant and all target members.</summary>
-        internal static double CommonEnemies(ClanObservation a, ClanObservation b, BlocContext c)
-        {
-            return c.Rules.Scores.Enemies.At(EnemyClans(a, b, c).Sum(v => v.Power));
-        }
-
-        /// <summary>Keep the exact set of eligible enemies identical for the score and its explanation.</summary>
-        internal static IEnumerable<ClanObservation> EnemyClans(ClanObservation a, ClanObservation b, BlocContext c)
-        {
-            var realm = c.Realm;
-            return realm.Clans.Values.Where(v => v.Id != a.Id && !c.Target.Members.Contains(v.Id)
-                && realm.Relation(a.Id, v.Id) < realm.Enemy && realm.Relation(b.Id, v.Id) < realm.Enemy);
-        }
-    }
-
-    internal static class BlocMemberWeightModel
-    {
-        /// <summary>Combine independent leader weight with member shares. Exclude a withdrawing member upstream.</summary>
-        internal static double? Aggregate(BlocContext c, Func<ClanObservation, double?> measure)
-        {
-            double? leader = measure(c.Leader);
-            if (c.Target.Members.Length == 1 || !leader.HasValue) return leader;
-            var others = c.Target.Members.Where(id => id != c.Target.Leader).Select(id => c.Realm.Clans[id]).ToArray();
-            var s = c.Rules.Scores;
-            double total = others.Sum(m => m.Power);
-            double weight = LeaderWeight(c, total);
-            double result = 0;
-            foreach (var m in others)
-            {
-                double? value = measure(m);
-                if (!value.HasValue) return null;
-                result += value.Value * MemberShare(m.Power, total, others.Length, s.MemberPower);
-            }
-            return weight * leader.Value + (1 - weight) * result;
-        }
-
-        /// <summary>Share of the non-leader portion before the leader weight is applied.</summary>
-        internal static double MemberShare(double power, double total, int count, double powerWeight)
-        {
-            double share = total > 0 ? power / total : 1d / count;
-            return (1 - powerWeight) / count + powerWeight * share;
-        }
-
-        /// <summary>Use the same leader share for diagnostics and every weighted assessment.</summary>
-        internal static double LeaderWeight(BlocContext c, double memberPower)
-        {
-            double basis = c.Royal ? c.Rules.Scores.RoyalWeight : c.Rules.Scores.LeaderWeight;
-            return basis + (1 - basis) * PoliticalInputs.Ratio(c.Leader.Power, c.Leader.Power + memberPower);
-        }
-
-        /// <summary>Missing evidence must never become hostility or consent.</summary>
-        internal static double? AggregateRelation(BlocContext c) => Aggregate(c, m => c.Realm.Relation(c.Applicant.Id, m.Id));
     }
 
     internal static class BlocExpansionModel

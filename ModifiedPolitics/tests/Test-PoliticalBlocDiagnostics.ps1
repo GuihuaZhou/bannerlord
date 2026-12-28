@@ -22,5 +22,6 @@ foreach ($event in 'OnSessionLaunchedEvent','WeeklyTickEvent','TickEvent','Kingd
     if ([regex]::Matches($behavior, "CampaignEvents\.$event\.AddNonSerializedListener").Count -ne 1) { throw $event }
 }
 if ($settings -notmatch 'LogAllKingdomBlocs\s*\{ get; set; \} = true;' -or
+    $settings -notmatch 'LogBlocCalculations\s*\{ get; set; \}\s*\r?\n' -or
     $settings -notmatch 'LogBlocDecisionDetails\s*\{ get; set; \}\s*\r?\n') { throw 'Log defaults changed' }
 Write-Output 'PASS XML distribution, event uniqueness, log defaults and localized template parity'

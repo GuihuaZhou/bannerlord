@@ -38,21 +38,21 @@ internal static partial class Program
         var ctx = Ready(invite);
         var join = policies.Join.Evaluate(ctx);
         var admit = policies.Admission.Evaluate(ctx);
-        Near(join.Score.Value, 38.8);
-        Near(admit.Score.Value, 25 * Math.Sqrt(.1) + 7.5);
+        Near(join.Score.Value, 44.8);
+        Near(admit.Score.Value, 25 * Math.Sqrt(.1) + 9.5);
         Check(join.IsWilling && admit.IsWilling, "ordinary invitation");
         a.Calculating = 2;
-        Near(policies.Admission.Evaluate(ctx).Score.Value, 25 * Math.Sqrt(.1) + 3.9);
+        Near(policies.Admission.Evaluate(ctx).Score.Value, 25 * Math.Sqrt(.1) + 5.9);
         a.Calculating = 0;
         a.Leadership = 0;
         Near(PoliticalInputs.Ambition(a, Rules.Scores), 50);
 
         realm.Relation = (x,y) => y=="C" ? -51 : 0;
-        Near(policies.Join.Evaluate(ctx).Factors["Enemies"], 12);
-        Near(policies.Admission.Evaluate(ctx).Factors["Enemies"], 12 * 8d / 14);
+        Near(policies.Join.Evaluate(ctx).Factors["Enemies"], 18);
+        Near(policies.Admission.Evaluate(ctx).Factors["Enemies"], 10);
         realm.Relation = (x,y) => y=="C" ? 30 : -10;
         var members = new BlocContext(realm,a,new BlocTarget("B",new[]{"B","C"},false),Rules,.1);
-        Near(policies.Relations.Evaluate(members).Overall.Value, -10 + 40 * .5 * 30 / 36);
+        Near(policies.Relations.Evaluate(members).Overall.Value, -10 + 40 * Math.Sqrt(30) / (1.5 * Math.Sqrt(6) + Math.Sqrt(30)));
         Near(policies.Join.Evaluate(Ready(members)).Factors["Resistance"], -5);
         realm.LineageDistance = (x,y) => x=="C" || y=="C" ? 1 : null;
         Check(policies.Join.Evaluate(Ready(members)).Factors["Kinship"] > 0, "joiner sees ordinary members");
@@ -62,10 +62,10 @@ internal static partial class Program
         realm.LineageDistance = null;
         a.Culture = "aserai";
         b.Culture = "nord";
-        Near(PoliticalInputs.Culture(a,b,Rules), -2.7);
-        Near(PoliticalInputs.Culture(b,a,Rules), -4.2);
+        Near(PoliticalInputs.Culture(a,b,Rules), -4);
+        Near(PoliticalInputs.Culture(b,a,Rules), -12);
         a.Culture = "sturgia";
-        Near(PoliticalInputs.Culture(a,b,Rules), -3);
+        Near(PoliticalInputs.Culture(a,b,Rules), -7);
         a.Culture = b.Culture = "default";
         a.Authoritarian = 2;
         b.Oligarchic = 2;
@@ -73,7 +73,7 @@ internal static partial class Program
         a.Authoritarian = b.Oligarchic = 0;
 
         var d = new DiplomaticContext { DomesticStrength=100, ForeignStrength=100, DomesticValue=100, ForeignValue=100 };
-        double Attitude(double exposure) => ClanDiplomaticAttitudeModel.Evaluate(a,d,exposure,Rules);
+        double Attitude(double exposure) => ClanDiplomaticAttitudeModel.Evaluate(a,d,exposure,Rules).RawScore;
         Near(Attitude(0),30);
         Near(Attitude(1),-30);
         d.Trading = true;
@@ -86,11 +86,7 @@ internal static partial class Program
         Near(Attitude(0),-16);
         d.ForeignStrength = 300;
         Near(Attitude(1),-100);
-        a.Attitudes["k2"] = 40;
-        b.Attitudes["k2"] = -80;
-        Near(ClanDiplomaticAttitudeModel.Agreement(a,b),-40);
-        a.Attitudes.Clear();
-        b.Attitudes.Clear();
+        VerifyComparisons();
         b.Power = 56;
         Near(BlocExpansionModel.Evaluate(ctx),.4);
         b.Power = 86;

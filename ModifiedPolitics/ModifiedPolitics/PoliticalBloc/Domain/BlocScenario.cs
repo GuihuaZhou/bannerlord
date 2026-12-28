@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ModifiedPolitics.PoliticalBloc.Config;
+using ModifiedPolitics.PoliticalBloc.Models;
 
 namespace ModifiedPolitics.PoliticalBloc.Domain
 {
@@ -14,7 +15,7 @@ namespace ModifiedPolitics.PoliticalBloc.Domain
         internal string Id, Culture;
         internal int Tier, Adults, Holdings, Gold;
         internal double Influence, Power, Economy, RelativePower, FiefDemand, CountDemand, ValueDemand;
-        internal readonly Dictionary<string, double> Attitudes = new Dictionary<string, double>();
+        internal readonly Dictionary<string, DiplomaticAttitudeResult> Attitudes = new Dictionary<string, DiplomaticAttitudeResult>();
         internal bool Player, Available = true;
         internal int Authoritarian, Oligarchic, Egalitarian, Valor, Honor, Generosity, Mercy, Calculating;
         internal int Charm, Leadership, Tactics, Steward;
@@ -87,14 +88,19 @@ namespace ModifiedPolitics.PoliticalBloc.Domain
         internal readonly BlocConfiguration Rules;
         internal readonly double IndependentFraction;
         internal ClanObservation Leader => Realm.Clans[Target.Leader];
+        internal bool TracePairs;
         internal BlocRelation Relation { get; }
+        private IReadOnlyDictionary<string, double> _weights;
+        internal IReadOnlyDictionary<string, double> Weights => _weights ??= BlocMemberWeightModel.Normalize(
+            Target.Members.ToDictionary(id => id, id => Realm.Clans[id].Power), Target.Leader,
+            Royal, Applicant.Id, Rules.Scores);
         internal bool Royal => Target.Leader == Realm.Ruler;
         internal double ProjectedFraction => Target.Members.Append(Applicant.Id).Distinct()
             .Sum(id => Realm.Clans[id].Power) / 100d;
 
         /// <summary>Pass the exact gate inputs forward without recalculating member weights.</summary>
         internal BlocContext WithRelation(BlocRelation result) =>
-            new BlocContext(Realm, Applicant, Target, Rules, IndependentFraction, result);
+            new BlocContext(Realm, Applicant, Target, Rules, IndependentFraction, result) { _weights = this._weights, TracePairs = this.TracePairs };
 
         /// <summary>Use current membership and a shared kingdom denominator for every attempted admission.</summary>
         internal BlocContext(RealmObservation realm, ClanObservation applicant, BlocTarget target,

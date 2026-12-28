@@ -165,7 +165,9 @@ internal static partial class Program
             () => Invalid(() => BlocConfiguration.Load(path), "unfinished office accepted"));
         ChangeSection("Curves", x => x.Element("Age").SetAttributeValue("Points", "18:1 18:2"),
             () => Invalid(() => BlocConfiguration.Load(path), "duplicate knot accepted"));
-        ChangeSection("ClanBlocRelation", x => x.Element("Inputs").SetAttributeValue("MemberPower", "1.1"),
+        ChangeSection("ClanDiplomaticAttitude", x => x.Element("Inputs").SetAttributeValue("NeutralMaximum", 100),
+            () => Invalid(() => BlocConfiguration.Load(path), "zero diplomatic denominator accepted"));
+        ChangeSection("BlocMemberWeight", x => x.Element("Inputs").SetAttributeValue("PowerExponent", "1.1"),
             () => Invalid(() => BlocConfiguration.Load(path), "invalid weight accepted"));
         ChangeSection("BlocAdmissionWillingness", x => x.Element("Inputs").SetAttributeValue("AdmitMinimum", 20),
             () => Check(BlocConfiguration.Load(path).Scores.AdmitMinimum == 20, "threshold reload"));

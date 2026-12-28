@@ -192,10 +192,13 @@ namespace ModifiedPolitics.PoliticalBloc.Config
             foreach (string key in "default empire vlandia aserai khuzait sturgia battania nord".Split(' '))
                 Check(c._cultures.ContainsKey(key), cultures, key);
 
-            var curves = Read("Curves", "Age", "Position", "Ideology", "ExpansionFactor", "Enemies", "BorderStrength", "Pay", "Receive", "Distance", "Exclusivity");
+            var curves = Read("Curves", "Age", "Position", "Ideology", "ExpansionFactor", "BorderStrength", "Pay", "Receive", "Distance",
+                "JoinEnemies", "JoinFriends", "JoinConflict", "AdmitEnemies", "AdmitFriends", "AdmitConflict",
+                "JoinDiplomacy", "AdmitDiplomacy", "JoinSame", "JoinForeign", "AdmitSame", "AdmitForeign");
             c.Scores = new BlocScoring(
                 (name, keys) => Fields(Read(name, "Inputs").Element("Inputs"), keys), Number,
                 name => new ScoreCurve(Fields(curves.Element(name), "Points")));
+            Check(!c.EnemyOverride.HasValue || c.EnemyOverride.Value < c.Scores.FriendAbove, "ClanBlocRelation", "FriendAbove");
             Check(c.SoftThreshold > 50 * c.Scores.ThresholdShift && c.SoftThreshold < 1 - 50 * c.Scores.ThresholdShift,
                 "BlocExpansion", "SoftThreshold must keep the adjusted threshold inside 0..1");
             foreach (var section in document.Elements())
