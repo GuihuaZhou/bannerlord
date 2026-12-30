@@ -356,19 +356,13 @@ namespace ModifiedArmy.Garrison.Supply.Services
             MobileParty garrison, MobileParty party, Hero payer,
             float packAnimalsPerEscort)
         {
-            int target = Math.Max(1, (int)Math.Floor(
-                party.MemberRoster.TotalManCount * packAnimalsPerEscort));
+            int target = PackAnimalTarget(party.MemberRoster.TotalManCount, packAnimalsPerEscort);
             int fromGranary = TransferPackAnimals(
                 garrison.ItemRoster, party.ItemRoster, target);
             int shortage = target - fromGranary;
             if (shortage <= 0 || payer?.Gold <= 0)
                 return new SupplyAnimalResult(fromGranary, 0, 0);
-            ItemObject packAnimal = MBObjectManager.Instance
-                .GetObjectTypeList<ItemObject>()
-                .Where(item => item.ItemCategory ==
-                        DefaultItemCategories.PackAnimal &&
-                    !item.NotMerchandise)
-                .OrderBy(item => item.Value).FirstOrDefault();
+            ItemObject packAnimal = FindCheapestPackAnimal();
             if (packAnimal == null)
                 return new SupplyAnimalResult(fromGranary, 0, 0);
             int unitPrice = Math.Max(1, packAnimal.Value);
@@ -403,6 +397,11 @@ namespace ModifiedArmy.Garrison.Supply.Services
             return requested - remaining;
         }
 
+        /// <summary>Use the same rounding for initial reserves and departing escorts.</summary>
+        internal static int PackAnimalTarget(int escortSize, float perEscort) =>
+            Math.Max(1, (int)Math.Floor(escortSize * perEscort));
+
+        /// <summary>Select the lowest-value tradeable pack animal for both supply paths.</summary>
         public ItemObject FindCheapestPackAnimal() => MBObjectManager.Instance
             .GetObjectTypeList<ItemObject>()
             .Where(item => item.ItemCategory ==

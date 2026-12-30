@@ -1,3 +1,5 @@
+// Supply missions use the live party inventories and payer gold. Initial
+// granary stock shares the escort ratio without running a paid transaction.
 using ModifiedArmy.Garrison.Models;
 using ModifiedArmy.Garrison.Supply.Services;
 using System;
@@ -19,7 +21,7 @@ namespace ModifiedArmy.Garrison.Supply
     /// </summary>
     public partial class SupplyPartyBehavior
     {
-        private const float PackAnimalsPerEscort = 0.5f;
+        internal const float PackAnimalsPerEscort = 0.5f;
 
         private static int DeliverAidFood(
             MobileParty party,
