@@ -48,13 +48,11 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
         }
 
         /// <summary>Applicants check the entire bloc. Invitations and live confirmations only check its leader.</summary>
-        private BlocDecisionResult Evaluate(string stage, BlocContext context, Func<BlocContext, BlocDecisionResult> decision)
+        private BlocDecisionResult Evaluate(string stage, BlocContext context)
         {
-            var relation = _models.Relations.Evaluate(context, leaderOnly: stage != "Join");
-            context = context.WithRelation(relation);
             context.TracePairs = _week?.Detailed == true;
-            var result = relation.Veto ?? decision(context);
-            _week?.Decision(stage, context, relation, result);
+            var (evaluated, result) = _models.Assess(context, applicant: stage == "Join");
+            _week?.Decision(stage, evaluated, evaluated.Relation, result);
             _trace?.Invoke(stage, context.Applicant.Id, context.Target.Leader, result);
             return result;
         }
@@ -106,19 +104,35 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                 foreach (string id in _offers.Keys)
                 {
                     var c = Context(id, target);
-                    var invitation = Evaluate("Invite", c, _models.Admission.Evaluate);
+                    var invitation = Evaluate("Invite", c);
                     if (invitation.IsWilling) _offers[id].Add(target);
                 }
             }
 
             var current = _store.In(Kingdom).Select(b => new BlocTarget(b.LeaderClanId, _store.Members(b), false)).ToArray();
+            // Existing AI leaders may recruit non-applicants. Seekers retain passive access
+            // to every bloc, including those led by the player. Rank each pair only once.
+            foreach (var id in _intent.Keys)
+            {
+                bool seeking = _intent[id] == Intention.SeekMembership;
+                var choices = seeking ? _offers[id] : new List<BlocTarget>();
+                foreach (var target in current)
+                {
+                    if (!Valid(target.Leader)) continue;
+                    bool invited = !_realm.Clans[target.Leader].Player &&
+                        Evaluate("Invite", Context(id, target)).IsWilling;
+                    if (seeking || invited) choices.Add(target);
+                }
+                if (!seeking && choices.Count > 0) _offers.Add(id, choices);
+            }
+
             foreach (var id in _offers.Keys.ToArray())
             {
                 var ranked = new List<(BlocTarget Target, double Score)>();
-                foreach (var t in _offers[id].Concat(current))
+                foreach (var t in _offers[id])
                 {
                     var c = Context(id, t);
-                    var result = Evaluate("Join", c, _models.Join.Evaluate);
+                    var result = Evaluate("Join", c);
                     if (result.IsWilling) ranked.Add((t, result.Score.Value));
                 }
                 _offers[id] = ranked.OrderByDescending(r => r.Score).ThenBy(r => r.Target.Leader, StringComparer.Ordinal)
@@ -128,7 +142,7 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
         }
 
         /// <summary>Resolve a frozen offer by leader. Late responses join the real organization, even at the seat cap.</summary>
-        private bool Commit(string id, BlocTarget t, CampaignTime now)
+        private bool Commit(string id, BlocTarget t, CampaignTime now, bool playerConsent = false)
         {
             var b = _store.Find(t.Leader);
             if (b == null && (!t.Invitation || !Founder(t.Leader)))
@@ -144,7 +158,7 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                 return false;
             }
             var target = b == null ? t : new BlocTarget(b.LeaderClanId, _store.Members(b), false);
-            bool Current() => Free(id) && Valid(id) && target.Members.All(Valid) &&
+            bool Current() => _store.Free(id) && Valid(id) && _realm.Clans[id].Player == playerConsent && target.Members.All(Valid) &&
                 (b == null ? Founder(t.Leader) : _store.Find(t.Leader) == b && _store.Members(b).SequenceEqual(target.Members));
             if (!Current())
             {
@@ -152,7 +166,7 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                 return false;
             }
             var context = Context(id, target);
-            var accept = Evaluate("Confirm", context, _models.Admission.Evaluate);
+            var accept = Evaluate("Confirm", context);
             if (!accept.IsWilling) return false;
             bool admitted = _store.TryAdmit(Kingdom, t.Leader, id, b, now, Current);
             if (admitted) _week?.Admitted(id, t.Leader, b == null);
@@ -160,18 +174,56 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
             return admitted;
         }
 
-        /// <summary>Consume two independent shuffles. No retry of personal intent or global matching.</summary>
-        internal void Run(CampaignTime now)
+        /// <summary>Resolve founding races before showing offers. Bind replies to the same bloc instance.</summary>
+        private void Present(string id, List<BlocTarget> offers,
+            Action<string, BlocTarget[], Func<string, CampaignTime, bool>> show)
+        {
+            var choices = new Dictionary<string, BlocTarget>();
+            foreach (var t in offers)
+            {
+                var bloc = _store.Find(t.Leader);
+                if (bloc == null && t.Invitation && Founder(t.Leader)) choices.Add(t.Leader, t);
+                else if (bloc?.LeaderClanId == t.Leader && bloc.KingdomId == Kingdom)
+                    choices.Add(t.Leader, new BlocTarget(t.Leader, _store.Members(bloc), false));
+            }
+            if (choices.Count == 0) return;
+            var originals = choices.Keys.ToDictionary(l => l, l => _store.Find(l));
+            bool answered = false;
+            show(id, choices.Values.ToArray(), (leader, time) =>
+            {
+                if (answered || leader == null || !choices.TryGetValue(leader, out var choice)) return false;
+                answered = true;
+                return _store.Find(leader) == originals[leader] && Commit(id, choice, time, playerConsent: true);
+            });
+        }
+
+        /// <summary>Freeze all invitations and rankings before settling any clan.</summary>
+        internal void Run(CampaignTime now,
+            Action<string, BlocTarget[], Func<string, CampaignTime, bool>> show = null)
         {
             if (_store.Pending(Kingdom)) return;
             _week?.Start(_realm, _store);
             ReviewMembers();
             CollectIntent();
             Rank();
-            var applicants = _offers.Keys.OrderBy(id => id, StringComparer.Ordinal).ToArray();
+            var player = show == null ? null : _realm.Clans.Values.FirstOrDefault(c =>
+                c.Player && _store.Free(c.Id) && Valid(c.Id));
+            var invitations = new List<BlocTarget>();
+            if (player != null)
+            {
+                var candidates = _store.In(Kingdom).Select(b =>
+                    new BlocTarget(b.LeaderClanId, _store.Members(b), false))
+                    .Concat(_intent.Keys.Where(Founder).Select(l => new BlocTarget(l, new[] { l }, true)));
+                foreach (var t in candidates)
+                    if (Valid(t.Leader) && !_realm.Clans[t.Leader].Player &&
+                        Evaluate("Invite", Context(player.Id, t)).IsWilling) invitations.Add(t);
+            }
+            var applicants = _offers.Keys.Where(id => _intent[id] == Intention.SeekMembership || _offers[id].Count > 0)
+                .OrderBy(id => id, StringComparer.Ordinal).ToArray();
             _shuffle(applicants);
             foreach (var id in applicants)
             {
+                if (!Free(id)) continue; // An earlier response may have established this founder's bloc.
                 var choices = _offers[id];
                 for (int i = 0; i < choices.Count; i++)
                 {
@@ -185,6 +237,7 @@ namespace ModifiedPolitics.PoliticalBloc.Coordinators
                 }
             }
             _week?.Finish(_realm, _store);
+            if (invitations.Count > 0) Present(player.Id, invitations, show);
         }
     }
 }

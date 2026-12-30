@@ -101,7 +101,58 @@ internal static partial class Program
         Check(s.Free("A"), "player initiated application");
         Check(Competition(false,false) == Competition(false,true), "trace changes outcomes");
         Competition(true,true);
+        var independent = World("L","M","I","N","U");
+        independent.Clans["U"].Player = true;
+        var ledger = new BlocLedger();
+        ledger.TryBegin(1);
+        var clubs = new PoliticalBlocService(ledger, Rules);
+        clubs.Settle("k","R",default);
+        clubs.TryAdmit("k","L","M",null,default,()=>true);
+        int approached = 0;
+        var recruit = Models(c=>Intention.Independent,c=>0,
+            c=>c.Applicant.Id=="I" ? Yes() : new BlocDecisionResult(Assessment.Declined,"Declined",0),c=>Yes());
+        new BlocWeeklyEngine(independent,clubs,recruit,ids=>{},(stage,id,leader,result)=>{
+            if(stage!="Invite") return;
+            Check(leader=="L" && (id=="I" || id=="N"),"player involved in automatic invitation");
+            approached++;
+        }).Run(default);
+        Check(approached==2 && clubs.Find("I")==clubs.Find("L") && clubs.Free("N") && clubs.Free("U"),
+            "existing bloc recruitment and independent refusal");
+        BatchInvitations();
         Simulate();
+    }
+
+    static void BatchInvitations()
+    {
+        foreach (bool decline in new[]{true,false})
+        {
+            var realm = World("L","M","A","U");
+            realm.Clans["R"].Player = false;
+            realm.Clans["U"].Player = true;
+            var data = new BlocLedger();
+            data.TryBegin(1);
+            var store = new PoliticalBlocService(data,Rules);
+            store.Settle("k","R",default);
+            store.TryAdmit("k","L","M",null,default,()=>true);
+            var scores = new List<string>();
+            int offers = 0, prompts = 0;
+            var models = Models(c=>Intention.Independent,c=>0,c=>{
+                Check(c.Applicant.Id=="A" && store.Free("A"),"premature settlement or automatic player score");
+                scores.Add(c.Target.Leader);
+                return Yes(scores.Count);
+            },c=>Yes());
+            new BlocWeeklyEngine(realm,store,models,ids=>{},(stage,id,leader,r)=>{
+                if(stage=="Invite") offers++;
+                if(stage=="Confirm") Check(offers==4 && scores.Count==2,"settled before batch was complete");
+            }).Run(default,(id,choices,accept)=>{
+                prompts++;
+                Check(id=="U" && store.Free(id) && choices.Select(t=>t.Leader).ToHashSet().SetEquals(new[]{"L","R"}),
+                    "missing player invitation");
+                if(!decline) Check(accept("L",default) && !accept("R",default),"player consent must be single use");
+            });
+            Check(prompts==1 && scores.Count==2 && store.Find("A")==store.Find(scores.Last()),"best late offer");
+            Check(decline ? store.Free("U") : store.Find("U")==store.Find("L"),"player choice");
+        }
     }
 
     static string Competition(bool reverse, bool trace, BlocWeekDiagnostics report = null)
@@ -121,13 +172,14 @@ internal static partial class Program
             return c.Clan.Id switch { "B"=>Intention.Independent, "A" or "E"=>Intention.FoundBloc, _=>Intention.SeekMembership };
         },c=>0,c=>
         {
+            if (c.Applicant.Id is "A" or "E" or "B") return new BlocDecisionResult(Assessment.Declined,"Declined",0);
             if (c.Target.Leader=="X") return new BlocDecisionResult(Assessment.Declined,"Declined",1000);
             string first = c.Applicant.Id switch { "H" or "D"=>"E", "F"=>"P", _=>"A" };
             return Yes(c.Target.Leader==first ? 4 : c.Target.Leader=="R" ? -10 : -100);
         },c=>
         {
             Check(c.Relation?.Leader == 0 && c.Relation.Overall == 0, "gate inputs lost");
-            Check(c.Applicant.Id!="B", "independent received invitation");
+            Check(!c.Target.Invitation || c.Applicant.Id!="B", "founder invited independent");
             if (c.Target.Invitation && shuffle==1) invitations++;
             if (!c.Target.Invitation && c.Target.Leader=="E")
             {

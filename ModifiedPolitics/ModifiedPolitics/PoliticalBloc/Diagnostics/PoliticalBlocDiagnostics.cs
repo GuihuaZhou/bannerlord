@@ -32,6 +32,7 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
             {
                 "Entry" => "{=MP_PBV2_Entry}[Kingdom blocs] {TEXT}",
                 "Unknown" => "{=MP_PBV2_Unknown}unknown",
+                "PlayerFounded" => "{=MP_PBV2_PlayerFounded}{L} founded a faction in {K}.",
                 "Founded" => "{=MP_PBV2_Founded}{K}: {A} joined {L} as a founding member.",
                 "Joined" => "{=MP_PBV2_Joined}{K}: {A} joined the bloc led by {L}.",
                 "Withdrew" => "{=MP_PBV2_Withdrew}{K}: {A} left the bloc led by {L}. {WHY}. Cooldown {W} weeks.",
@@ -139,8 +140,8 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
                 "UnknownRelation" => "{=MP_PBV2_UnknownRelation}{A} could not assess the bloc led by {L}. Membership remains unchanged because {WHY}.",
                 "Relation" => "{=MP_PBV2_Relation}The relation with the leader is {L} and with the bloc is {B}. Values below {T} are hostile.",
                 "LeaderVeto" => "{=MP_PBV2_LeaderVeto}The relation with the leader is {L}, below the hostility threshold of {T}.",
-                "InviteYes" => "{=MP_PBV2_InviteYes}{L} invited {A} to found a bloc.",
-                "InviteNo" => "{=MP_PBV2_InviteNo}{L} did not invite {A} to found a bloc.",
+                "InviteYes" => "{=MP_PBV2_InviteYes}{L} invited {A} to join forces.",
+                "InviteNo" => "{=MP_PBV2_InviteNo}{L} did not invite {A} to join forces.",
                 "JoinInvitationYes" => "{=MP_PBV2_JoinInvitationYes}{A} is willing to help {L} found a bloc.",
                 "JoinInvitationNo" => "{=MP_PBV2_JoinInvitationNo}{A} declined the invitation from {L}.",
                 "JoinYes" => "{=MP_PBV2_JoinYes}{A} is willing to join the bloc led by {L}.",
@@ -230,6 +231,7 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
         /// <summary>During succession the original royal seat can legally have no leader.</summary>
         internal static string EventKey(BlocChange row, string ruler)
         {
+            if (row.Kind == Change.Founded && row.Clan == row.Leader) return "PlayerFounded";
             if (row.Leader == null && row.Kind == Change.Dissolved) return "VacantDissolved";
             if (row.Kind == Change.Removed)
             {
@@ -239,6 +241,20 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
             if (row.Leader == ruler && row.Kind == Change.Joined) return "JoinedRoyal";
             if (row.Leader == ruler && row.Kind == Change.Withdrew) return "WithdrewRoyal";
             return row.Kind.ToString();
+        }
+
+        /// <summary>Record explicit offers only, never slider motion. Logging cannot replay a native transfer.</summary>
+        internal static void Invitation(Clan target, Hero payer, Hero recipient, int amount,
+            int before, int receivedBefore, InviteResult outcome)
+        {
+            try
+            {
+                if (target?.Kingdom == null || target.Kingdom != Clan.PlayerClan?.Kingdom) return;
+                ModLogger.FileInfo($"[Bloc] {payer.Name} ({payer.Clan?.Name}) invited {target.Name} ({recipient?.Name}) " +
+                    $"in {target.Kingdom.Name}. result={outcome} offer={amount} payer={before}->{payer.Gold} " +
+                    $"recipient={receivedBefore}->{recipient?.Gold}");
+            }
+            catch (Exception ex) { Error(target?.Kingdom, ex); }
         }
 
         /// <summary>Write only completed mutations. Foreign kingdoms never reach notification APIs.</summary>

@@ -1,3 +1,4 @@
+// Kingdom screen navigation is shared by Offices and Blocs. Campaign behaviors own all domain state.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,11 +13,13 @@ using ModifiedPolitics.HeroOffices.Domain;
 using ModifiedPolitics.HeroOffices.Decisions;
 using ModifiedPolitics.HeroOffices.Models;
 using ModifiedPolitics.HeroOffices.Services;
+using ModifiedPolitics.PoliticalBloc.UI;
 using ModifiedPolitics.Tool;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ImageIdentifiers;
+using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 
@@ -135,34 +138,77 @@ namespace ModifiedPolitics.HeroOffices.UI
 
         public override void OnRefresh()
         {
+            _vm.OnPropertyChangedWithValue(BlocsText, nameof(BlocsText));
+            if (BlocPageVisible)
+                RefreshBlocs();
             AttachOfficeBehavior();
             RefreshText();
             RefreshOfficeList();
         }
+
+        // The barter prefab uses a lazy sprite atlas. Keep it alive across tab refreshes.
+        private TaleWorlds.TwoDimension.SpriteCategory _blocBarter;
 
         public override void OnFinalize()
         {
             if (_officeBehavior != null)
                 _officeBehavior.AssignmentsChanged -= OnAssignmentsChanged;
 
+            _blocBarter?.Unload();
+            _blocBarter = null;
             Instances.Remove(_vm);
             base.OnFinalize();
         }
 
+        [DataSourceProperty] public string BlocsText => new TextObject("{=MP_BlocTab}Factions").ToString();
+        [DataSourceProperty] public BlocPageVM BlocPage { get; private set; }
+        [DataSourceProperty] public bool BlocPageVisible => BlocPage != null;
+
+        /// <summary>Replace the read-only snapshot on entry and release it when leaving the tab.</summary>
+        private void RefreshBlocs(bool hide = false)
+        {
+            if (hide && !BlocPageVisible) return;
+            if (!hide && _vm.PlayerHasKingdom && _blocBarter == null)
+            {
+                _blocBarter = UIResourceManager.GetSpriteCategory("ui_barter");
+                _blocBarter?.Load();
+            }
+            BlocPage = hide || !_vm.PlayerHasKingdom ? null : new BlocPageVM(BlocPage?.Selected?.Key);
+            _vm.OnPropertyChangedWithValue(BlocPage, nameof(BlocPage));
+            _vm.OnPropertyChangedWithValue(BlocPageVisible, nameof(BlocPageVisible));
+        }
+
+        /// <summary>Open the kingdom roster without invoking any political decisions.</summary>
+        [DataSourceMethod]
+        public void ExecuteShowBlocs()
+        {
+            if (!_vm.PlayerHasKingdom || BlocPageVisible) return;
+            RefreshBlocs();
+            OfficePageVisible = false;
+            HideNativePages();
+        }
+
+        /// <summary>Switch from native or faction content to the office list.</summary>
         [DataSourceMethod]
         public void ExecuteShowOffices()
         {
             if (!_vm.PlayerHasKingdom)
                 return;
 
+            RefreshBlocs(hide: true);
+            HideNativePages();
+            RefreshOfficeList();
+            OfficePageVisible = true;
+        }
+
+        private void HideNativePages()
+        {
             // Match native category switching without changing its private category fields.
             _vm.Clan.Show = false;
             _vm.Settlement.Show = false;
             _vm.Policy.Show = false;
             _vm.Army.Show = false;
             _vm.Diplomacy.Show = false;
-            RefreshOfficeList();
-            OfficePageVisible = true;
         }
 
         private void RefreshText()
@@ -760,11 +806,26 @@ namespace ModifiedPolitics.HeroOffices.UI
             }
         }
 
-        internal static void HideOfficePage(KingdomManagementVM vm)
+        /// <summary>Native categories have priority over both inserted pages.</summary>
+        internal static void HideCustomPages(KingdomManagementVM vm)
         {
             if (vm != null && Instances.TryGetValue(vm, out KingdomOfficeManagementVMMixin mixin))
+            {
                 mixin.OfficePageVisible = false;
+                mixin.RefreshBlocs(hide: true);
+            }
         }
+
+        /// <summary>Return false to preserve native navigation when the extension is unavailable.</summary>
+        internal static bool TryShowBlocs(KingdomManagementVM vm)
+        {
+            if (!Instances.TryGetValue(vm, out var mixin)) return false;
+            mixin.ExecuteShowBlocs();
+            return mixin.BlocPageVisible;
+        }
+
+        internal static bool IsBlocPageVisible(KingdomManagementVM vm) =>
+            Instances.TryGetValue(vm, out var mixin) && mixin.BlocPageVisible;
 
         internal static bool TryShowOfficePage(KingdomManagementVM vm)
         {
@@ -792,12 +853,12 @@ namespace ModifiedPolitics.HeroOffices.UI
         [HarmonyPostfix]
         private static void HideOfficePage(KingdomManagementVM __instance)
         {
-            KingdomOfficeManagementVMMixin.HideOfficePage(__instance);
+            KingdomOfficeManagementVMMixin.HideCustomPages(__instance);
         }
     }
 
     /// <summary>
-    /// Inserts the office page between Army and Diplomacy for keyboard and gamepad navigation.
+    /// Navigate Army → Offices → Factions → Diplomacy, leaving native indices unchanged.
     /// </summary>
     [HarmonyPatch]
     internal static class KingdomOfficeCategoryNavigationPatch
@@ -812,7 +873,10 @@ namespace ModifiedPolitics.HeroOffices.UI
             if (__instance.Army.Show)
                 return !KingdomOfficeManagementVMMixin.TryShowOfficePage(__instance);
 
-            if (!KingdomOfficeManagementVMMixin.IsOfficePageVisible(__instance))
+            if (KingdomOfficeManagementVMMixin.IsOfficePageVisible(__instance))
+                return !KingdomOfficeManagementVMMixin.TryShowBlocs(__instance);
+
+            if (!KingdomOfficeManagementVMMixin.IsBlocPageVisible(__instance))
                 return true;
 
             return !TrySelectNativeCategory(__instance, 4);
@@ -823,6 +887,9 @@ namespace ModifiedPolitics.HeroOffices.UI
         private static bool SelectPreviousCategory(KingdomManagementVM __instance)
         {
             if (__instance.Diplomacy.Show)
+                return !KingdomOfficeManagementVMMixin.TryShowBlocs(__instance);
+
+            if (KingdomOfficeManagementVMMixin.IsBlocPageVisible(__instance))
                 return !KingdomOfficeManagementVMMixin.TryShowOfficePage(__instance);
 
             if (!KingdomOfficeManagementVMMixin.IsOfficePageVisible(__instance))

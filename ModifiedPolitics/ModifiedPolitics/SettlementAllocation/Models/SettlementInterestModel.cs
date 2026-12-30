@@ -151,7 +151,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         private static double Clamp(double value) => Math.Max(-1, Math.Min(1, value));
 
         /// <summary>Keep the original units for saved willingness, royal valuation and the money ceiling.</summary>
-        internal static double ClaimCap(double willingness) => Math.Max(0, willingness) * 200d;
+        internal static double ClaimCap(double willingness) => ModifiedPolitics.ClanCooperation.Models.ClanGiftModel.ClaimCap(willingness);
 
         /// <summary>Compare self and cooperation using the committed price, without spending influence.</summary>
         internal static double InfluenceCost(int price, double stock) =>

@@ -1,0 +1,30 @@
+<ButtonWidget
+    Id="BlocsTabButton"
+    DoNotPassEventsToChildren="true"
+    WidthSizePolicy="Fixed"
+    HeightSizePolicy="Fixed"
+    SuggestedWidth="185"
+    SuggestedHeight="!Header.Tab.Center.Height.Scaled"
+    HorizontalAlignment="Right"
+    VerticalAlignment="Center"
+    PositionYOffset="2"
+    Brush="Header.Tab.Center"
+    Command.Click="ExecuteShowBlocs"
+    IsEnabled="@PlayerHasKingdom"
+    IsSelected="@BlocPageVisible"
+    UpdateChildrenStates="true">
+
+  <Children>
+
+    <TextWidget
+        WidthSizePolicy="CoverChildren"
+        HeightSizePolicy="CoverChildren"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Brush="Clan.TabControl.Text"
+        IsEnabled="@PlayerHasKingdom"
+        Text="@BlocsText" />
+
+  </Children>
+
+</ButtonWidget>

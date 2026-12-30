@@ -13,6 +13,7 @@ using ModifiedPolitics.PoliticalBloc.Domain;
 using ModifiedPolitics.PoliticalBloc.Models;
 using ModifiedPolitics.PoliticalBloc.Persistence;
 using ModifiedPolitics.PoliticalBloc.Services;
+using ModifiedPolitics.SettlementAllocation.Models;
 using TaleWorlds.CampaignSystem;
 
 internal static partial class Program
@@ -35,11 +36,54 @@ internal static partial class Program
             return;
         }
         Configuration();
+        PlayerInvitations();
         PhaseThree();
         if (args.Length > 1) LogScenarios(args[1]);
         Lifecycle();
         Weekly(args[0]);
         Console.WriteLine("PASS real module: configuration, lifecycle, weekly decisions, simulation and replay inputs");
+    }
+
+    static void PlayerInvitations()
+    {
+        var ledger = new BlocLedger();
+        var store = new PoliticalBlocService(ledger, Rules, () => "P");
+        store.Settle("K", "R", default);
+        Check(!store.TryCreatePlayerBloc("K", "N", default), "AI founded alone");
+        Check(store.TryCreatePlayerBloc("K", "P", default) && !store.TryCreatePlayerBloc("K","P",default), "player foundation");
+        var disk = new Memory();
+        ledger.Sync(disk);
+        disk.IsLoading = true;
+        var restored = new BlocLedger();
+        restored.Sync(disk);
+        store = PoliticalBlocService.StartSession(restored, Rules, false, () => "P");
+        var bloc = store.Find("P");
+        Check(bloc != null && !store.TooSmall(bloc) && store.Members(bloc).Length == 1, "lost player singleton");
+        Check(!store.TooSmall(store.Find("R"), royal: true) && store.TooSmall(store.Find("R")),
+            "royal singleton exemption leaked to ordinary factions");
+        bool Join(string id) => store.TryAdmit("K","P",id,bloc,default,()=>true);
+        Check(Join("A") && !Join("A"), "duplicate member");
+        store.Withdraw("A","R","HostileLeader");
+        Check(store.Find("P")==bloc && !Join("A"), "player singleton or withdrawal cooldown");
+        Check(Join("B"), "new member");
+        store.Remove("B","K","R","Cleanup");
+        Check(store.Find("P")==bloc, "cleanup removed player singleton");
+        var offer = new PlayerInvitation { Block = null, Decision = new BlocDecisionResult(
+            Assessment.Declined, "Declined", 33, factors: new Dictionary<string,double>{{"Threshold",35}}) };
+        foreach (int wealth in new[] { 0, 100000, int.MaxValue })
+        foreach (int amount in new[] { 0, 10000, int.MaxValue })
+        {
+            offer.Wealth = wealth;
+            Check(offer.Bonus(amount) == CouncilNegotiationModel.Bonus(amount, wealth, false), "cash utility diverged");
+        }
+        offer.Wealth = 0;
+        Check(offer.Margin(0)<0 && offer.Margin(10000)>0, "gift consent");
+        Check(offer.Bonus(20000) < 2*offer.Bonus(10000), "diminishing returns");
+        offer.Wealth = 100000;
+        Check(offer.Margin(10000)<0 && offer.Margin(-1)<0, "wealth or negative offer");
+        offer.Block = "HostileLeader";
+        Check(offer.Margin(int.MaxValue)<0, "gift bypassed veto");
+        Console.WriteLine("PASS player founder, ledger sync, duplicate, withdrawal, gift and veto");
     }
 
     sealed class Memory : IDataStore

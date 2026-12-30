@@ -22,6 +22,54 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
         private readonly PoliticalBlocDiagnostics _log = new PoliticalBlocDiagnostics();
         private readonly HashSet<Kingdom> _deferred = new HashSet<Kingdom>();
         private bool _running;
+        private bool _playerCommand;
+
+        /// <summary>Read current founding gates without changing the roster.</summary>
+        internal string CreationBlock() => _store == null || _running || _playerCommand ? "Unavailable" :
+            new PlayerBlocService(_store).CreationBlock();
+
+        /// <summary>Snapshot the target's current preferences for the negotiation screen.</summary>
+        internal PlayerInvitation Preview(Clan target)
+        {
+            if (_store == null || _running || _playerCommand) return new PlayerInvitation();
+            try { return new PlayerBlocService(_store).Preview(target); }
+            catch (Exception ex)
+            {
+                PoliticalBlocDiagnostics.Error(Clan.PlayerClan?.Kingdom, ex);
+                return new PlayerInvitation();
+            }
+        }
+
+        /// <summary>Route explicit actions through the campaign's guarded diagnostics boundary.</summary>
+        internal bool CreatePlayerBloc()
+        {
+            if (CreationBlock() != null) return false;
+            bool created = false;
+            Handle(Clan.PlayerClan.Kingdom, () => created = new PlayerBlocService(_store).Create());
+            return created;
+        }
+
+        /// <summary>Do not allow nested UI submissions during native gold event delivery.</summary>
+        internal InviteResult Invite(Clan target, Hero recipient, string blocId, int gift)
+        {
+            var result = InviteResult.Changed;
+            if (_store == null || _running || _playerCommand) return result;
+            _playerCommand = true;
+            try
+            {
+                var payer = Hero.MainHero;
+                int before = payer.Gold, receivedBefore = recipient?.Gold ?? 0;
+                Handle(Clan.PlayerClan?.Kingdom, () =>
+                    result = new PlayerBlocService(_store).Submit(target, recipient, blocId, gift));
+                PoliticalBlocDiagnostics.Invitation(target, payer, recipient, gift, before, receivedBefore, result);
+                return result;
+            }
+            finally { _playerCommand = false; }
+        }
+
+        /// <summary>Do not present uninitialized or transitioning kingdoms as entirely independent.</summary>
+        internal bool CanDisplayRosters(Kingdom kingdom) =>
+            kingdom != null && _store != null && !_store.Pending(kingdom.StringId);
 
         /// <summary>Return eligible members grouped by live chair for one meeting. No second membership ledger.</summary>
         internal IEnumerable<Clan[]> MeetingRosters(Kingdom kingdom, Clan[] voters)
@@ -85,7 +133,8 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
                 _log.Reset();
                 _deferred.Clear();
                 _store = PoliticalBlocService.StartSession(_data, BlocConfiguration.Current,
-                    ModifiedPolitics.Utils.Settings.Instance?.DissolveAllBlocsOnStartup == true);
+                    ModifiedPolitics.Utils.Settings.Instance?.DissolveAllBlocsOnStartup == true,
+                    () => Clan.PlayerClan?.StringId);
                 _royal = new RoyalBlocTransitionService(_store);
                 Reconcile();
             }
@@ -112,8 +161,8 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
                     if (!PoliticalBlocEligibilityModel.Valid(c, k))
                         _store.Remove(id, k.StringId, k.RulingClan?.StringId, "Cleanup");
                 }
-                if (_store.Original(k.StringId) != b && b.LeaderClanId != k.RulingClan?.StringId &&
-                    _store.Members(b).Length < 2) _store.Dissolve(b, "Alone");
+                bool royal = _store.Original(k.StringId) == b || b.LeaderClanId == k.RulingClan?.StringId;
+                if (_store.TooSmall(b, royal)) _store.Dissolve(b, "Alone");
             }
             foreach (var k in kingdoms.Values)
                 Handle(k, () => _royal.Resolve(k));
@@ -224,7 +273,19 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
                         var observation = PoliticalBlocAiCoordinator.Capture(k, _store, week);
                         var engine = new BlocWeeklyEngine(observation, _store, BlocPolicies.Campaign(),
                             PoliticalBlocAiCoordinator.Shuffle, diagnostics: week);
-                        engine.Run(CampaignTime.Now);
+                        int offerWeek = _data.LastWeek;
+                        engine.Run(CampaignTime.Now, (player, offers, accept) =>
+                            UI.BlocInvitationInquiry.Show(k, offers, leader =>
+                            {
+                                bool joined = false;
+                                Handle(k, () =>
+                                {
+                                    if (_data.LastWeek == offerWeek && Clan.PlayerClan?.Kingdom == k &&
+                                        Clan.PlayerClan.StringId == player && k.RulingClan == ruler && !k.IsEliminated)
+                                        joined = accept(leader, CampaignTime.Now);
+                                });
+                                return joined;
+                            }));
                         _log.Summary(k, _store, observation);
                     });
                 }

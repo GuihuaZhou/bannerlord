@@ -1,4 +1,5 @@
 // Local policy for fief councils. Bid decisions see only the bidder's own information and public observations.
+using ModifiedPolitics.ClanCooperation.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,19 +12,19 @@ namespace ModifiedPolitics.SettlementAllocation.Models
     {
         internal const int MaxRounds = 4;
         internal const int BaseChance = 75;
-        internal const int BudgetShare = 25;
+        internal const int BudgetShare = ClanGiftModel.BudgetShare;
 
         /// <summary>One ceiling for all concurrent obligations across every round. Instalments reserve their full face value.</summary>
         internal static int Budget(double willingness, int gold) =>
-            (int)Math.Min(WealthCap(gold), SettlementInterestModel.ClaimCap(willingness));
+            ClanGiftModel.Budget(willingness, gold);
 
         /// <summary>Expose the two existing caps to diagnostics without duplicating policy constants.</summary>
         internal static int WealthCap(int gold) =>
-            (int)((long)Math.Max(0, gold) * BudgetShare / 100);
+            ClanGiftModel.WealthCap(gold);
 
         /// <summary>Small bounded utility, evaluated only by the recipient. A delayed promise is discounted.</summary>
         internal static double Bonus(int amount, int gold, bool periodic) =>
-            (periodic ? 4.5 : 5) * amount / (amount + 10000d + 0.1 * Math.Max(0, gold));
+            ClanGiftModel.Bonus(amount, gold, periodic);
 
         /// <summary>A failed low bid costs a round. The caller supplies only public facts, never someone else's scores.</summary>
         internal static int Bid(int remaining, int total, int votes, int otherBid, int relation,

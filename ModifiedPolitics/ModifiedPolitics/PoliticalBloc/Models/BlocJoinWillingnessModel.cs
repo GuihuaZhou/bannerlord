@@ -51,6 +51,15 @@ namespace ModifiedPolitics.PoliticalBloc.Models
             Admission = decision;
         }
 
+        /// <summary>Apply the same vetoes before scoring any invitation. Applicants assess the full
+        /// roster. An AI leader deciding whether to invite or confirm uses the direct relation.</summary>
+        internal (BlocContext Context, BlocDecisionResult Result) Assess(BlocContext context, bool applicant)
+        {
+            var relation = Relations.Evaluate(context, leaderOnly: !applicant);
+            var evaluated = context.WithRelation(relation);
+            return (evaluated, relation.Veto ?? (applicant ? Join.Evaluate(evaluated) : Admission.Evaluate(evaluated)));
+        }
+
         /// <summary>Use the same deterministic models for campaign decisions and offline replays.</summary>
         internal static BlocPolicies Campaign() => new BlocPolicies(
             BlocPreferenceModel.Intent, BlocMemberWeightModel.AggregateRelation, BlocPreferenceModel.Join,

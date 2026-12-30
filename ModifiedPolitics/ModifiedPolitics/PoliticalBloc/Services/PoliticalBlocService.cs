@@ -25,10 +25,12 @@ namespace ModifiedPolitics.PoliticalBloc.Services
         private readonly Dictionary<string, PoliticalBlocRecord> _byClan = new Dictionary<string, PoliticalBlocRecord>();
         private readonly List<BlocChange> _changes = new List<BlocChange>();
         internal readonly BlocConfiguration Rules;
+        private readonly Func<string> _playerId;
 
         /// <summary>Rebuild one index from authoritative rows. Do not silently choose between conflicting memberships.</summary>
-        internal PoliticalBlocService(BlocLedger data, BlocConfiguration rules)
+        internal PoliticalBlocService(BlocLedger data, BlocConfiguration rules, Func<string> playerId = null)
         {
+            _playerId = playerId;
             _data = data;
             Rules = rules;
             var ids = data.Blocs.ToDictionary(b => b.BlocId, StringComparer.Ordinal);
@@ -55,9 +57,10 @@ namespace ModifiedPolitics.PoliticalBloc.Services
 
         /// <summary>Validate loaded rows before a test reset. Normal dissolution removes memberships and
         /// invalidates former royal anchors without adding cooldowns or resetting the weekly clock.</summary>
-        internal static PoliticalBlocService StartSession(BlocLedger data, BlocConfiguration rules, bool resetOnLaunch)
+        internal static PoliticalBlocService StartSession(BlocLedger data, BlocConfiguration rules, bool resetOnLaunch,
+            Func<string> playerId = null)
         {
-            var service = new PoliticalBlocService(data, rules);
+            var service = new PoliticalBlocService(data, rules, playerId);
             if (resetOnLaunch)
                 foreach (var bloc in service.All)
                     service.Dissolve(bloc, "ValidationReset");
@@ -123,7 +126,21 @@ namespace ModifiedPolitics.PoliticalBloc.Services
             return b;
         }
 
-        /// <summary>Only the first confirmed pair consumes a seat. Caller supplies a fresh eligibility check.</summary>
+        /// <summary>Royal seats (including a pending succession) and player-led factions may stand alone.
+        /// Former royal seats are evaluated as ordinary factions once succession is resolved.</summary>
+        internal bool TooSmall(PoliticalBlocRecord bloc, bool royal = false) =>
+            !royal && (bloc.LeaderClanId == null ||
+                (bloc.LeaderClanId != _playerId?.Invoke() && Members(bloc).Length < 2));
+
+        /// <summary>Only an explicit player action may create a non-royal singleton.</summary>
+        internal bool TryCreatePlayerBloc(string kingdom, string leader, CampaignTime now)
+        {
+            if (leader != _playerId?.Invoke() || !Free(leader) || Pending(kingdom) || !HasRoom(kingdom)) return false;
+            Note(Create(kingdom, leader, now), Change.Founded, leader);
+            return true;
+        }
+
+        /// <summary>For AI founders only the first confirmed pair consumes a seat.</summary>
         internal bool TryAdmit(string k, string leader, string clan, PoliticalBlocRecord target, CampaignTime now,
             Func<bool> stillEligible)
         {
@@ -163,7 +180,7 @@ namespace ModifiedPolitics.PoliticalBloc.Services
             Detach(b, clan);
             if (Rules.Cooldown > 0)
                 _data.Cooldowns.Add(new PoliticalBlocCooldownRecord { ClanId = clan, UntilWeek = until });
-            if (b.LeaderClanId != ruler && Members(b).Length < 2) Dissolve(b, "Alone");
+            if (TooSmall(b, royal: b.LeaderClanId == ruler)) Dissolve(b, "Alone");
         }
 
         /// <summary>Preserve the old royal organization through temporary appointments and save/load.</summary>
@@ -189,7 +206,7 @@ namespace ModifiedPolitics.PoliticalBloc.Services
                 b.LeaderClanId = null;
             }
             Detach(b, id);
-            if (!royal && Members(b).Length < 2) Dissolve(b, "Alone");
+            if (TooSmall(b, royal)) Dissolve(b, "Alone");
         }
 
         /// <summary>Transfer the crown without reading a temporary ruler as the former owner or taking a fifth slot.</summary>
@@ -202,18 +219,19 @@ namespace ModifiedPolitics.PoliticalBloc.Services
             {
                 if (old != current)
                 {
-                    if (old != null && (old.LeaderClanId == null || Members(old).Length < 2)) Dissolve(old, "Succession");
+                    if (old != null && TooSmall(old)) Dissolve(old, "Succession");
                     if (Pending(k)) Note(current, Change.Crown, ruler);
                 }
             }
             else
             {
-                if (old == null && !HasRoom(k) && (current == null || Members(current).Length > 2))
+                if (old == null && !HasRoom(k) && (current == null || Members(current).Length > 2 ||
+                    current.LeaderClanId == _playerId?.Invoke()))
                     throw new InvalidOperationException("No royal seat available");
                 if (current != null && current != old)
                 {
                     Detach(current, ruler);
-                    if (Members(current).Length < 2) Dissolve(current, "Alone");
+                    if (TooSmall(current)) Dissolve(current, "Alone");
                 }
                 if (old == null) old = Create(k, ruler, now);
                 else

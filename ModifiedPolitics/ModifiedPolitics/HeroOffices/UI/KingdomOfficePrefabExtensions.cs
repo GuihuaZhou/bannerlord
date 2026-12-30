@@ -1,3 +1,4 @@
+// Office screen resources. Anchor navigation to native tabs independently of faction patch order.
 using System.IO;
 using System.Reflection;
 using System.Xml;
@@ -13,7 +14,7 @@ namespace ModifiedPolitics.HeroOffices.UI
     {
         public override string Id => "ModifiedPolitics_KingdomClanTabWidth";
         public override string Attribute => "SuggestedWidth";
-        public override string Value => "230";
+        public override string Value => "185";
     }
 
     [PrefabExtension(
@@ -23,7 +24,7 @@ namespace ModifiedPolitics.HeroOffices.UI
     {
         public override string Id => "ModifiedPolitics_KingdomFiefsTabWidth";
         public override string Attribute => "SuggestedWidth";
-        public override string Value => "230";
+        public override string Value => "185";
     }
 
     [PrefabExtension(
@@ -33,7 +34,7 @@ namespace ModifiedPolitics.HeroOffices.UI
     {
         public override string Id => "ModifiedPolitics_KingdomPoliciesTabWidth";
         public override string Attribute => "SuggestedWidth";
-        public override string Value => "230";
+        public override string Value => "185";
     }
 
     [PrefabExtension(
@@ -43,7 +44,7 @@ namespace ModifiedPolitics.HeroOffices.UI
     {
         public override string Id => "ModifiedPolitics_KingdomArmiesTabWidth";
         public override string Attribute => "SuggestedWidth";
-        public override string Value => "230";
+        public override string Value => "185";
     }
 
     [PrefabExtension(
@@ -53,22 +54,20 @@ namespace ModifiedPolitics.HeroOffices.UI
     {
         public override string Id => "ModifiedPolitics_KingdomDiplomacyTabWidth";
         public override string Attribute => "SuggestedWidth";
-        public override string Value => "230";
+        public override string Value => "185";
     }
 
     /// <summary>
-    /// Appends the offices tab after the five native kingdom tabs.
+    /// Keep Offices immediately after Armies even when other custom tabs register first.
     /// </summary>
     [PrefabExtension(
         "KingdomManagement",
-        "descendant::KingdomTabControlListPanel/Children")]
-    public sealed class KingdomOfficeTabPrefabExtension : PrefabExtensionInsertPatch
+        "descendant::ButtonWidget[@Id='ArmiesTabButton']")]
+    public sealed class KingdomOfficeTabPrefabExtension : PrefabExtensionInsertAsSiblingPatch
     {
         public override string Id => "ModifiedPolitics_KingdomOfficesTab";
 
-        // UIExtender insert positions are one-based relative to the existing children.
-        // Position 3 places Offices between Armies and Diplomacy in this container.
-        public override int Position => 3;
+        public override InsertType Type => InsertType.Append;
 
         public override XmlDocument GetPrefabExtension()
         {

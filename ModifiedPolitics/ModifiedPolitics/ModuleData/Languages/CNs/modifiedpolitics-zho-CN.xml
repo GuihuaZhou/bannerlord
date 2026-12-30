@@ -930,8 +930,8 @@
     <string id="MP_PBV2_UnknownRelation" text="{A}暂时无法判断是否要离开{L}领导的派系，原因是{WHY}。本周保留成员资格。" />
     <string id="MP_PBV2_Relation" text="与领袖的关系为{L}，与派系整体的关系为{B}，低于{T}才视为敌对。" />
     <string id="MP_PBV2_LeaderVeto" text="与领袖的关系为{L}，低于敌对界限{T}，本次不再评分。" />
-    <string id="MP_PBV2_InviteYes" text="{L}邀请{A}共同创建派系。" />
-    <string id="MP_PBV2_InviteNo" text="{L}没有邀请{A}共同创建派系。" />
+    <string id="MP_PBV2_InviteYes" text="{L}向{A}发出派系邀请。" />
+    <string id="MP_PBV2_InviteNo" text="{L}没有向{A}发出派系邀请。" />
     <string id="MP_PBV2_JoinInvitationYes" text="{A}愿意响应{L}的建派邀请。" />
     <string id="MP_PBV2_JoinInvitationNo" text="{A}拒绝了{L}的建派邀请。" />
     <string id="MP_PBV2_JoinYes" text="{A}愿意加入{L}领导的派系。" />
@@ -1379,5 +1379,77 @@
     <string id="MP_CouncilPublicAbstain" text="{V0}弃权" />
     <string id="MP_CouncilPublicOffer" text="{V0}向{V1}提出{V2}" />
     <string id="MP_CouncilWithdrawalReason" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{VOTER}在第{ROUND}轮第{ORDER}次行动时放弃申请。{SELF}{REVOKED}本派系成员全部弃权，独立氏族仍可继续协商。" />
+    <string id="MP_PBV2_PlayerFounded" text="{L}在{K}创建了派系。" />
+    <string id="MP_BlocCreate" text="创建派系" />
+    <string id="MP_BlocCreateHelp" text="直接创建由你的氏族领导的派系。" />
+    <string id="MP_BlocCooling" text="该氏族退出派系后仍在冷却期内。" />
+    <string id="MP_BlocAlready" text="你的氏族已经属于一个派系。" />
+    <string id="MP_BlocFull" text="本王国的派系数量已达上限。" />
+    <string id="MP_BlocStanding" text="氏族等级须达到{T}级，影响力须超过{I}。" />
+    <string id="MP_BlocNeedLeader" text="只有派系领袖可以邀请氏族加入。" />
+    <string id="MP_BlocHostileHead" text="该氏族与你的氏族敌对，无法邀请。" />
+    <string id="MP_BlocHostileGroup" text="该氏族与你的派系敌对，无法邀请。" />
+    <string id="MP_BlocNotReady" text="当前无法进行这项操作。" />
+    <string id="MP_BlocTalkTo" text="与{CLAN}协商" />
+    <string id="MP_BlocOutcome" text="邀请结果" />
+    <string id="MP_BlocWillingness" text="加入意愿" />
+    <string id="MP_BlocStance" text="政治态度" />
+    <string id="MP_BlocSubmit" text="正式邀请" />
+    <string id="MP_BlocInvite" text="邀请加入" />
+    <string id="MP_BlocDone" text="完成" />
+    <string id="MP_BlocMoney" text="可用金钱：{N}" />
+    <string id="MP_BlocGiftLabel" text="赠送第纳尔" />
+    <string id="MP_BlocTerms" text="只有对方接受邀请才会支付金钱。" />
+    <string id="MP_BlocAccepted" text="{CLAN}已加入你的派系。已赠送{N}第纳尔。" />
+    <string id="MP_BlocRejected" text="对方拒绝了邀请，未支付金钱。" />
+    <string id="MP_BlocPaymentError" text="对方已加入派系，转账时发生异常，请核对双方余额。" />
+    <string id="MP_BlocChanged" text="邀请条件已变化，请重新协商。" />
+    <string id="MP_BlocTopics" text="协商事项" />
+    <string id="MP_BlocKeen" text="欣然接受" />
+    <string id="MP_BlocReady" text="愿意加入" />
+    <string id="MP_BlocUnsure" text="有所顾虑" />
+    <string id="MP_BlocReluctant" text="不太情愿" />
+    <string id="MP_BlocFirm" text="坚决反对" />
+    <string id="MP_BlocFor" text="+ {FACTOR}" />
+    <string id="MP_BlocAgainst" text="− {FACTOR}" />
+    <string id="MP_BlocAmbitious" text="• 希望领导自己的派系。" />
+    <string id="MP_BlocSeeking" text="• 希望加入一个派系。" />
+    <string id="MP_BlocAutonomy" text="• 倾向于保持独立。" />
+    <string id="MP_BlocUnknown" text="暂无明确的政治态度。" />
+    <string id="MP_BlocLand" text="• 希望获得更多封地。" />
+    <string id="MP_BlocPlus" text="+" />
+    <string id="MP_BlocMinus" text="−" />
+    <string id="MP_BlocGiftEffect" text="赠礼提高了对方的加入意愿。" />
+    <string id="MP_BlocTab" text="派系" />
+    <string id="MP_BlocWaiting" text="暂时无法查看派系信息。" />
+    <string id="MP_BlocFree" text="独立氏族" />
+    <string id="MP_BlocFreeInfo" text="这些氏族尚未加入任何派系。" />
+    <string id="MP_BlocOffers" text="派系邀请" />
+    <string id="MP_BlocOfferHelp" text="请选择一份邀请接受，或全部拒绝并保持独立。" />
+    <string id="MP_BlocJoinRow" text="{BLOC}（领袖氏族：{CLAN}）" />
+    <string id="MP_BlocCoFound" text="与{CLAN}共同创建派系" />
+    <string id="MP_BlocAccept" text="接受邀请" />
+    <string id="MP_BlocDecline" text="全部拒绝" />
+    <string id="MP_BlocExpired" text="该邀请已失效。" />
+    <string id="MP_BlocNamed" text="{CLAN}派" />
+    <string id="MP_BlocChair" text="领袖氏族：{CLAN}" />
+    <string id="MP_BlocPlatform" text="政治主张" />
+    <string id="MP_BlocNoPlatform" text="暂无可展示的政治主张。" />
+    <string id="MP_BlocAffairs" text="派系事务" />
+    <string id="MP_BlocTalk" text="派系协商" />
+    <string id="MP_BlocAffairsInfo" text="{NAME}目前没有可在此处理的派系事务。" />
+    <string id="MP_BlocTalkInfo" text="协商对象为{NAME}，由{CLAN}代表。此处暂未开放议题选择。" />
+    <string id="MP_BlocNegotiate" text="协商" />
+    <string id="MP_BlocClanTalk" text="氏族协商" />
+    <string id="MP_BlocClanInfo" text="你将单独与{CLAN}协商。此处暂未开放议题选择。" />
+    <string id="MP_BlocContact" text="{MESSAGE}{NL}领袖：{HERO}" />
+    <string id="MP_BlocViewLeader" text="查看领袖" />
+    <string id="MP_BlocBack" text="返回" />
+    <string id="MP_BlocMembers" text="成员" />
+    <string id="MP_BlocVoice5" text="举足轻重" />
+    <string id="MP_BlocVoice4" text="颇有分量" />
+    <string id="MP_BlocVoice3" text="有所影响" />
+    <string id="MP_BlocVoice2" text="影响有限" />
+    <string id="MP_BlocVoice1" text="人微言轻" />
   </strings>
 </base>
