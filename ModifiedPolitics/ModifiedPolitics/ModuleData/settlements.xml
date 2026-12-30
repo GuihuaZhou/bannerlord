@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <Settlements>
     <!-- ModifiedPolitics V9: targeted new-campaign settlement overrides; based on V8 and the user-supplied vanilla settlements.xml. -->
-    <!-- Only settlements with an effective building/prosperity modification are listed; unrelated vanilla attributes and village entries are left intact. -->
+    <!-- Village overrides below supplement the V9 buildings and prosperity presets for new campaigns. -->
     <!-- Empire culture: all 19 towns receive well-developed military, civil and economic infrastructure; all 25 castles receive strong garrison and logistical facilities. -->
     <!-- No building level is changed or reduced versus V8. All 53 town starting prosperity values are halved from V8 (800-1450, strictly below 1500); vanilla castle prosperity stays unchanged. -->
     <!-- All V8 culture-specific buildings (Empire, Vlandia, Aserai, Battania, Sturgia and Khuzait) and special city exceptions remain untouched. -->
@@ -1607,6 +1607,711 @@
     <Settlement id="town_K6">
         <Components>
             <Town id="town_comp_K6" is_castle="false" prosperity="800"/>
+        </Components>
+    </Settlement>
+    <!-- Bound villages supply at least 110% of prosperity demand without market or military land output. -->
+    <!-- Required households = ceil(prosperity * 25 * 1.10 / 34). Distribute additions by unused cultural capacity. -->
+    <!-- town_EN1: 1375 prosperity, +541 households across bound villages. -->
+    <Settlement id="village_EN1_1">
+        <Components>
+            <Village id="village_comp_EN1_1" hearth="456"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EN1_2">
+        <Components>
+            <Village id="village_comp_EN1_2" hearth="328"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EN1_3">
+        <Components>
+            <Village id="village_comp_EN1_3" hearth="329"/>
+        </Components>
+    </Settlement>
+    <!-- town_EN3: 1275 prosperity, +612 households across bound villages. -->
+    <Settlement id="village_EN3_1">
+        <Components>
+            <Village id="village_comp_EN3_1" hearth="540"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EN3_3">
+        <Components>
+            <Village id="village_comp_EN3_3" hearth="492"/>
+        </Components>
+    </Settlement>
+    <!-- town_EN5: 1175 prosperity, +255 households across bound villages. -->
+    <Settlement id="village_EN5_1">
+        <Components>
+            <Village id="village_comp_EN5_1" hearth="308"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EN5_2">
+        <Components>
+            <Village id="village_comp_EN5_2" hearth="377"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EN5_4">
+        <Components>
+            <Village id="village_comp_EN5_4" hearth="266"/>
+        </Components>
+    </Settlement>
+    <!-- castle_EW1: 880 prosperity, +391 households across bound villages. -->
+    <Settlement id="castle_village_EW1_1">
+        <Components>
+            <Village id="castle_village_comp_EW1_1" hearth="360"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_EW1_2">
+        <Components>
+            <Village id="castle_village_comp_EW1_2" hearth="352"/>
+        </Components>
+    </Settlement>
+    <!-- castle_EW2: 760 prosperity, +151 households across bound villages. -->
+    <Settlement id="castle_village_EW2_1">
+        <Components>
+            <Village id="castle_village_comp_EW2_1" hearth="308"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_EW2_2">
+        <Components>
+            <Village id="castle_village_comp_EW2_2" hearth="307"/>
+        </Components>
+    </Settlement>
+    <!-- castle_EW6: 640 prosperity, +6 households across bound villages. -->
+    <Settlement id="castle_village_EW6_1">
+        <Components>
+            <Village id="castle_village_comp_EW6_1" hearth="349"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_EW6_2">
+        <Components>
+            <Village id="castle_village_comp_EW6_2" hearth="169"/>
+        </Components>
+    </Settlement>
+    <!-- castle_EW8: 610 prosperity, +189 households across bound villages. -->
+    <Settlement id="castle_village_EW8_1">
+        <Components>
+            <Village id="village_comp_EW8_1" hearth="287"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_EW8_2">
+        <Components>
+            <Village id="castle_village_comp_EW8_2" hearth="207"/>
+        </Components>
+    </Settlement>
+    <!-- town_EW1: 1375 prosperity, +648 households across bound villages. -->
+    <Settlement id="village_EW1_1">
+        <Components>
+            <Village id="village_comp_EW1_1" hearth="587"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EW1_2">
+        <Components>
+            <Village id="village_comp_EW1_2" hearth="526"/>
+        </Components>
+    </Settlement>
+    <!-- town_EW2: 1275 prosperity, +425 households across bound villages. -->
+    <Settlement id="village_EW2_2">
+        <Components>
+            <Village id="village_comp_EW2_2" hearth="337"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EW2_3">
+        <Components>
+            <Village id="village_comp_EW2_3" hearth="393"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EW2_4">
+        <Components>
+            <Village id="village_comp_EW2_4" hearth="302"/>
+        </Components>
+    </Settlement>
+    <!-- town_EW5: 1250 prosperity, +638 households across bound villages. -->
+    <Settlement id="village_EW5_1">
+        <Components>
+            <Village id="village_comp_EW5_1" hearth="506"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EW5_2">
+        <Components>
+            <Village id="village_comp_EW5_2" hearth="506"/>
+        </Components>
+    </Settlement>
+    <!-- town_EW6: 1325 prosperity, +362 households across bound villages. -->
+    <Settlement id="village_EW6_1">
+        <Components>
+            <Village id="village_comp_EW6_1" hearth="259"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EW6_3">
+        <Components>
+            <Village id="village_comp_EW6_3" hearth="380"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_EW6_4">
+        <Components>
+            <Village id="village_comp_EW6_4" hearth="433"/>
+        </Components>
+    </Settlement>
+    <!-- castle_ES2: 770 prosperity, +107 households across bound villages. -->
+    <Settlement id="castle_village_ES2_1">
+        <Components>
+            <Village id="castle_village_comp_ES2_1" hearth="312"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_ES2_2">
+        <Components>
+            <Village id="castle_village_comp_ES2_2" hearth="311"/>
+        </Components>
+    </Settlement>
+    <!-- castle_ES4: 1100 prosperity, +134 households across bound villages. -->
+    <Settlement id="castle_village_ES4_1">
+        <Components>
+            <Village id="castle_village_comp_ES4_1" hearth="445"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_ES4_2">
+        <Components>
+            <Village id="castle_village_comp_ES4_2" hearth="445"/>
+        </Components>
+    </Settlement>
+    <!-- castle_ES5: 850 prosperity, +61 households across bound villages. -->
+    <Settlement id="castle_village_ES5_1">
+        <Components>
+            <Village id="castle_village_comp_ES5_1" hearth="513"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_ES5_2">
+        <Components>
+            <Village id="castle_village_ES5_2" hearth="175"/>
+        </Components>
+    </Settlement>
+    <!-- castle_ES6: 670 prosperity, +251 households across bound villages. -->
+    <Settlement id="castle_village_ES6_1">
+        <Components>
+            <Village id="castle_village_comp_ES6_1" hearth="281"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_ES6_2">
+        <Components>
+            <Village id="castle_village_ES6_2" hearth="261"/>
+        </Components>
+    </Settlement>
+    <!-- castle_ES7: 1050 prosperity, +291 households across bound villages. -->
+    <Settlement id="castle_village_ES7_1">
+        <Components>
+            <Village id="castle_village_comp_ES7_1" hearth="440"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_ES7_2">
+        <Components>
+            <Village id="castle_village_ES7_2" hearth="410"/>
+        </Components>
+    </Settlement>
+    <!-- town_ES1: 1325 prosperity, +392 households across bound villages. -->
+    <Settlement id="village_ES1_2">
+        <Components>
+            <Village id="village_comp_ES1_2" hearth="351"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_ES1_3">
+        <Components>
+            <Village id="village_comp_ES1_3" hearth="361"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_ES1_4">
+        <Components>
+            <Village id="village_comp_ES1_4" hearth="360"/>
+        </Components>
+    </Settlement>
+    <!-- town_ES2: 1375 prosperity, +48 households across bound villages. -->
+    <Settlement id="village_ES2_2">
+        <Components>
+            <Village id="village_comp_ES2_2" hearth="371"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_ES2_3">
+        <Components>
+            <Village id="village_comp_ES2_3" hearth="371"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_ES2_4">
+        <Components>
+            <Village id="village_comp_ES2_4" hearth="371"/>
+        </Components>
+    </Settlement>
+    <!-- town_ES3: 1275 prosperity, +117 households across bound villages. -->
+    <Settlement id="village_ES3_1">
+        <Components>
+            <Village id="village_comp_ES3_1" hearth="251"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_ES3_2">
+        <Components>
+            <Village id="village_comp_ES3_2" hearth="466"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_ES3_3">
+        <Components>
+            <Village id="village_comp_ES3_3" hearth="315"/>
+        </Components>
+    </Settlement>
+    <!-- town_ES4: 1275 prosperity, +363 households across bound villages. -->
+    <Settlement id="village_ES4_1">
+        <Components>
+            <Village id="village_comp_ES4_1" hearth="599"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_ES4_3">
+        <Components>
+            <Village id="village_comp_ES4_3" hearth="433"/>
+        </Components>
+    </Settlement>
+    <!-- town_ES6: 950 prosperity, +358 households across bound villages. -->
+    <Settlement id="village_ES6_1">
+        <Components>
+            <Village id="village_comp_ES6_1" hearth="412"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_ES6_2">
+        <Components>
+            <Village id="village_comp_ES6_2" hearth="357"/>
+        </Components>
+    </Settlement>
+    <!-- town_ES7: 1175 prosperity, +460 households across bound villages. -->
+    <Settlement id="village_ES7_1">
+        <Components>
+            <Village id="village_comp_ES7_1" hearth="487"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_ES7_2">
+        <Components>
+            <Village id="village_comp_ES7_3" hearth="464"/>
+        </Components>
+    </Settlement>
+    <!-- castle_S1: 890 prosperity, +380 households across bound villages. -->
+    <Settlement id="castle_village_S1_1">
+        <Components>
+            <Village id="castle_village_comp_S1_1" hearth="402"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_S1_2">
+        <Components>
+            <Village id="castle_village_comp_S1_2" hearth="318"/>
+        </Components>
+    </Settlement>
+    <!-- castle_S2: 830 prosperity, +109 households across bound villages. -->
+    <Settlement id="castle_village_S2_1">
+        <Components>
+            <Village id="castle_village_comp_S2_1" hearth="326"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_S2_2">
+        <Components>
+            <Village id="castle_village_comp_S2_2" hearth="346"/>
+        </Components>
+    </Settlement>
+    <!-- castle_S3: 470 prosperity, +89 households across bound villages. -->
+    <Settlement id="castle_village_S3_1">
+        <Components>
+            <Village id="castle_village_comp_S3_1" hearth="154"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_S3_2">
+        <Components>
+            <Village id="castle_village_comp_S3_2" hearth="227"/>
+        </Components>
+    </Settlement>
+    <!-- castle_S4: 1000 prosperity, +212 households across bound villages. -->
+    <Settlement id="castle_village_S4_1">
+        <Components>
+            <Village id="castle_village_comp_S4_1" hearth="380"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_S4_2">
+        <Components>
+            <Village id="castle_village_comp_S4_2" hearth="429"/>
+        </Components>
+    </Settlement>
+    <!-- castle_S8: 990 prosperity, +366 households across bound villages. -->
+    <Settlement id="castle_village_S8_1">
+        <Components>
+            <Village id="castle_village_comp_S8_1" hearth="363"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_S8_2">
+        <Components>
+            <Village id="castle_village_comp_S8_2" hearth="438"/>
+        </Components>
+    </Settlement>
+    <!-- town_S1: 1025 prosperity, +322 households across bound villages. -->
+    <Settlement id="village_S1_1">
+        <Components>
+            <Village id="village_comp_S1_1" hearth="449"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_S1_3">
+        <Components>
+            <Village id="village_comp_S1_3" hearth="381"/>
+        </Components>
+    </Settlement>
+    <!-- town_S2: 900 prosperity, +294 households across bound villages. -->
+    <Settlement id="village_S2_1">
+        <Components>
+            <Village id="village_comp_S2_1" hearth="295"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_S2_2">
+        <Components>
+            <Village id="village_comp_S2_2" hearth="433"/>
+        </Components>
+    </Settlement>
+    <!-- town_S3: 1050 prosperity, +564 households across bound villages. -->
+    <Settlement id="village_S3_1">
+        <Components>
+            <Village id="village_comp_S3_1" hearth="417"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_S3_2">
+        <Components>
+            <Village id="village_comp_S3_2" hearth="433"/>
+        </Components>
+    </Settlement>
+    <!-- town_S7: 1025 prosperity, +7 households across bound villages. -->
+    <Settlement id="village_S7_1">
+        <Components>
+            <Village id="village_comp_S7_1" hearth="529"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_S7_2">
+        <Components>
+            <Village id="village_comp_S7_2" hearth="301"/>
+        </Components>
+    </Settlement>
+    <!-- castle_A1: 460 prosperity, +88 households across bound villages. -->
+    <Settlement id="castle_village_A1_1">
+        <Components>
+            <Village id="castle_village_comp_A1_1" hearth="191"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_A1_2">
+        <Components>
+            <Village id="castle_village_comp_A1_2" hearth="182"/>
+        </Components>
+    </Settlement>
+    <!-- castle_A3: 980 prosperity, +43 households across bound villages. -->
+    <Settlement id="castle_village_A3_1">
+        <Components>
+            <Village id="castle_village_comp_A3_1" hearth="397"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_A3_2">
+        <Components>
+            <Village id="castle_village_comp_A3_2" hearth="396"/>
+        </Components>
+    </Settlement>
+    <!-- castle_A6: 570 prosperity, +15 households across bound villages. -->
+    <Settlement id="castle_village_A6_1">
+        <Components>
+            <Village id="castle_village_comp_A6_1" hearth="130"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_A6_2">
+        <Components>
+            <Village id="castle_village_comp_A6_2" hearth="332"/>
+        </Components>
+    </Settlement>
+    <!-- town_A1: 1275 prosperity, +314 households across bound villages. -->
+    <Settlement id="village_A1_1">
+        <Components>
+            <Village id="village_comp_A1_1" hearth="384"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_A1_2">
+        <Components>
+            <Village id="village_comp_A1_2" hearth="341"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_A1_4">
+        <Components>
+            <Village id="village_comp_A1_4" hearth="307"/>
+        </Components>
+    </Settlement>
+    <!-- town_A2: 1225 prosperity, +451 households across bound villages. -->
+    <Settlement id="village_A2_2">
+        <Components>
+            <Village id="village_comp_A2_2" hearth="501"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_A2_3">
+        <Components>
+            <Village id="village_comp_A2_3" hearth="490"/>
+        </Components>
+    </Settlement>
+    <!-- town_A3: 825 prosperity, +255 households across bound villages. -->
+    <Settlement id="village_A3_1">
+        <Components>
+            <Village id="village_comp_A3_1" hearth="381"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_A3_3">
+        <Components>
+            <Village id="village_comp_A3_3" hearth="287"/>
+        </Components>
+    </Settlement>
+    <!-- town_A5: 1050 prosperity, +314 households across bound villages. -->
+    <Settlement id="village_A5_1">
+        <Components>
+            <Village id="village_comp_A5_1" hearth="321"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_A5_2">
+        <Components>
+            <Village id="village_comp_A5_2" hearth="263"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_A5_3">
+        <Components>
+            <Village id="village_comp_A5_3" hearth="266"/>
+        </Components>
+    </Settlement>
+    <!-- town_A8: 1275 prosperity, +473 households across bound villages. -->
+    <Settlement id="village_A8_1">
+        <Components>
+            <Village id="village_comp_A8_1" hearth="522"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_A8_2">
+        <Components>
+            <Village id="village_comp_A8_2" hearth="510"/>
+        </Components>
+    </Settlement>
+    <!-- castle_V2: 1020 prosperity, +25 households across bound villages. -->
+    <Settlement id="castle_village_V2_1">
+        <Components>
+            <Village id="castle_village_comp_V2_1" hearth="412"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_V2_2">
+        <Components>
+            <Village id="castle_village_comp_V2_2" hearth="413"/>
+        </Components>
+    </Settlement>
+    <!-- castle_V3: 830 prosperity, +107 households across bound villages. -->
+    <Settlement id="castle_village_V3_1">
+        <Components>
+            <Village id="castle_village_comp_V3_1" hearth="338"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_V3_2">
+        <Components>
+            <Village id="castle_village_comp_V3_2" hearth="334"/>
+        </Components>
+    </Settlement>
+    <!-- castle_V4: 650 prosperity, +356 households across bound villages. -->
+    <Settlement id="castle_village_V4_1">
+        <Components>
+            <Village id="castle_village_comp_V4_1" hearth="526"/>
+        </Components>
+    </Settlement>
+    <!-- castle_V8: 780 prosperity, +60 households across bound villages. -->
+    <Settlement id="castle_village_V8_1">
+        <Components>
+            <Village id="castle_village_V8_1" hearth="263"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_V8_2">
+        <Components>
+            <Village id="castle_village_comp_V8_2" hearth="368"/>
+        </Components>
+    </Settlement>
+    <!-- town_V1: 1275 prosperity, +799 households across bound villages. -->
+    <Settlement id="village_V1_1">
+        <Components>
+            <Village id="village_comp_V1_1" hearth="524"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_V1_2">
+        <Components>
+            <Village id="village_comp_V1_2" hearth="508"/>
+        </Components>
+    </Settlement>
+    <!-- town_V2: 1225 prosperity, +81 households across bound villages. -->
+    <Settlement id="village_V2_1">
+        <Components>
+            <Village id="village_comp_V2_1" hearth="247"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_V2_2">
+        <Components>
+            <Village id="village_comp_V2_2" hearth="372"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_V2_3">
+        <Components>
+            <Village id="village_comp_V2_3" hearth="372"/>
+        </Components>
+    </Settlement>
+    <!-- town_V3: 1050 prosperity, +18 households across bound villages. -->
+    <Settlement id="village_V3_2">
+        <Components>
+            <Village id="village_comp_V3_2" hearth="120"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_V3_3">
+        <Components>
+            <Village id="village_comp_V3_3" hearth="365"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_V3_4">
+        <Components>
+            <Village id="village_comp_V3_4" hearth="365"/>
+        </Components>
+    </Settlement>
+    <!-- town_V9: 975 prosperity, +18 households across bound villages. -->
+    <Settlement id="village_V9_1">
+        <Components>
+            <Village id="village_comp_V9_1" hearth="496"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_V9_2">
+        <Components>
+            <Village id="village_comp_V9_2" hearth="293"/>
+        </Components>
+    </Settlement>
+    <!-- castle_B1: 880 prosperity, +119 households across bound villages. -->
+    <Settlement id="castle_village_B1_1">
+        <Components>
+            <Village id="castle_village_comp_B1_1" hearth="213"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_B1_2">
+        <Components>
+            <Village id="castle_village_comp_B1_2" hearth="499"/>
+        </Components>
+    </Settlement>
+    <!-- castle_B3: 1060 prosperity, +391 households across bound villages. -->
+    <Settlement id="castle_village_B3_1">
+        <Components>
+            <Village id="castle_village_comp_B3_1" hearth="363"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_B3_2">
+        <Components>
+            <Village id="castle_village_comp_B3_2" hearth="495"/>
+        </Components>
+    </Settlement>
+    <!-- castle_B4: 950 prosperity, +501 households across bound villages. -->
+    <Settlement id="castle_village_B4_1">
+        <Components>
+            <Village id="castle_village_comp_B4_1" hearth="393"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_B4_2">
+        <Components>
+            <Village id="castle_village_comp_B4_2" hearth="376"/>
+        </Components>
+    </Settlement>
+    <!-- castle_B5: 860 prosperity, +42 households across bound villages. -->
+    <Settlement id="castle_village_B5_1">
+        <Components>
+            <Village id="castle_village_comp_B5_1" hearth="329"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_B5_2">
+        <Components>
+            <Village id="castle_village_comp_B5_2" hearth="367"/>
+        </Components>
+    </Settlement>
+    <!-- castle_K1: 420 prosperity, +104 households across bound villages. -->
+    <Settlement id="castle_village_K1_1">
+        <Components>
+            <Village id="castle_village_comp_K1_1" hearth="181"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_K1_2">
+        <Components>
+            <Village id="castle_village_comp_K1_2" hearth="159"/>
+        </Components>
+    </Settlement>
+    <!-- castle_K2: 480 prosperity, +45 households across bound villages. -->
+    <Settlement id="castle_village_K2_1">
+        <Components>
+            <Village id="castle_village_comp_K2_1" hearth="215"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_K2_2">
+        <Components>
+            <Village id="castle_village_comp_K2_2" hearth="174"/>
+        </Components>
+    </Settlement>
+    <!-- castle_K3: 660 prosperity, +149 households across bound villages. -->
+    <Settlement id="castle_village_K3_1">
+        <Components>
+            <Village id="castle_village_comp_K3_1" hearth="219"/>
+        </Components>
+    </Settlement>
+    <Settlement id="castle_village_K3_2">
+        <Components>
+            <Village id="castle_village_comp_K3_2" hearth="315"/>
+        </Components>
+    </Settlement>
+    <!-- town_K2: 800 prosperity, +270 households across bound villages. -->
+    <Settlement id="village_K2_1">
+        <Components>
+            <Village id="village_comp_K2_1" hearth="341"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_K2_2">
+        <Components>
+            <Village id="village_comp_K2_2" hearth="307"/>
+        </Components>
+    </Settlement>
+    <!-- town_K3: 1125 prosperity, +381 households across bound villages. -->
+    <Settlement id="village_K3_1">
+        <Components>
+            <Village id="village_comp_K3_1" hearth="327"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_K3_2">
+        <Components>
+            <Village id="village_comp_K3_2" hearth="279"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_K3_3">
+        <Components>
+            <Village id="village_comp_K3_3" hearth="304"/>
+        </Components>
+    </Settlement>
+    <!-- town_K4: 1050 prosperity, +379 households across bound villages. -->
+    <Settlement id="village_K4_2">
+        <Components>
+            <Village id="village_comp_K4_2" hearth="250"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_K4_3">
+        <Components>
+            <Village id="village_comp_K4_3" hearth="315"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_K4_4">
+        <Components>
+            <Village id="village_comp_K4_4" hearth="285"/>
+        </Components>
+    </Settlement>
+    <!-- town_K5: 1175 prosperity, +59 households across bound villages. -->
+    <Settlement id="village_K5_2">
+        <Components>
+            <Village id="village_comp_K5_2" hearth="343"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_K5_3">
+        <Components>
+            <Village id="village_comp_K5_3" hearth="345"/>
+        </Components>
+    </Settlement>
+    <Settlement id="village_K5_4">
+        <Components>
+            <Village id="village_comp_K5_4" hearth="263"/>
         </Components>
     </Settlement>
 </Settlements>
