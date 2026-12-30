@@ -192,7 +192,9 @@ namespace ModifiedPolitics.ClanDevelopment.Diagnostics
         /// <summary>Keep the current person or relation pair for partial failures.</summary>
         internal void Processing(Hero a, Hero b = null) => Safe(() => Actor = a.Name + (b == null ? "" : "/" + b.Name));
         private string Removed => Names(governors.Where(h => h.GovernorOf == null));
-        private string Balances(ClanSplitPlan p) => $"{Before}->{p.Payer.Gold} / {Personal}->{p.Founder.Gold}";
+        private string Balances(ClanSplitPlan p) => Format(
+            "{=MP_ClanDevelopment_BalanceChanges}from {OLD} to {NEW} and from {START} to {END}",
+            Before, p.Payer.Gold, Personal, p.Founder.Gold);
         private string Site(ClanSplitPlan p) => p.Gift == null ? None : site + " / " + LogNames.GetClanDisplayName(p.Gift.OwnerClan);
         private string Verified(ClanSplitPlan p) => Pairs + "/" + ((long)p.Adults * p.Remaining);
 
@@ -205,7 +207,7 @@ namespace ModifiedPolitics.ClanDevelopment.Diagnostics
         /// <summary>Called only after both tendency entries have been removed.</summary>
         internal void Done(ClanSplitPlan p) => Safe(() =>
             Info("{=MP_ClanDevelopment_TraceDone}Completed {NEW}, founder={FOUNDER}, branch adults={ADULTS}, total={SIZE}, parent adults={LEFT}, total={TOTAL}, gift={SITE}, balances={GOLD}, verified pairs={PAIRS}, relation={VALUE}, lineage={IDS}, tendencies=0/0", p.Name, p.Founder.Name, p.Adults, p.Moving.Length, p.Remaining, p.Staying.Length,
-                site, Balances(p), Verified(p), Relation, p.Parent.StringId + " -> " + p.Id));
+                site, Balances(p), Verified(p), Relation, p.Parent.StringId + " / " + p.Id));
 
         /// <summary>Log the exception independently of optional world reads, which may themselves fail.</summary>
         internal void Failed(ClanSplitPlan p, Clan child, string stage, Exception ex, ClanDevelopmentBehavior behavior)

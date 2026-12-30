@@ -7,7 +7,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
     internal static class SettlementOverrideCostModel
     {
         /// <summary>Maps recorded vote weight to standard political investment.</summary>
-        internal static int Investment(int weight) => SettlementVoteTierModel.Investment(weight);
+        internal static int Investment(int weight) => SettlementVoteCostModel.Investment(weight);
 
         internal static double Smooth(double x)
         {
@@ -21,7 +21,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             if (voters < 0 || investments == null || investments.Any(value => value < 0))
                 throw new ArgumentException("InvalidResistanceInputs");
             long total = investments.Sum();
-            if (total > (long)SettlementVoteTierModel.MaxInvestment * voters)
+            if (total > (long)SettlementVoteCostModel.MaxInvestment * voters)
                 throw new ArgumentException("InvestmentExceedsEligibleVoters");
             if (total == 0)
                 return new double[investments.Length];

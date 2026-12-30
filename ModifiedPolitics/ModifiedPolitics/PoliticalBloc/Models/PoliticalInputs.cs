@@ -29,7 +29,7 @@ namespace ModifiedPolitics.PoliticalBloc.Models
             {
                 c.RelativePower = c.Power * clans.Count / 100;
                 double ratio = Ratio(c.Adults * holdings, c.Holdings * adults);
-                var saturation = SettlementFiefSaturationModel.Calculate(ratio, value, c.Adults, c.Economy);
+                var saturation = SettlementInterestModel.CalculateSaturation(ratio, value, c.Adults, c.Economy);
                 c.CountDemand = saturation.Count;
                 c.ValueDemand = saturation.Value;
                 c.FiefDemand = c.Holdings == 0 ? 1 : .5 + saturation.Adjustment / 40;

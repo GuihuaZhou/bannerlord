@@ -113,7 +113,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public string CardBrush => IsOptionForAbstain ? "Kingdom.Voter.Abstain.Tuple" : "Kingdom.Voter.Tuple";
         /// <summary>Native OnLateUpdate switches on enum values 2/3/4, not zero-based indices; fourth tier uses its own button.</summary>
         [DataSourceProperty] public int CurrentSupportWeightIndex => IsSelected && _owner.SelectedWeight >= 1 && _owner.SelectedWeight <= 3
-            ? (int)SettlementVoteTierModel.ToNativeCompatibilityWeight(_owner.SelectedWeight) : -1;
+            ? (int)SettlementVoteCostModel.ToNativeCompatibilityWeight(_owner.SelectedWeight) : -1;
         [DataSourceProperty] public bool SelectedLight => IsSelected && _owner.SelectedWeight == 1;
         [DataSourceProperty] public bool SelectedStrong => IsSelected && _owner.SelectedWeight == 2;
         [DataSourceProperty] public bool SelectedFull => IsSelected && _owner.SelectedWeight == 3;

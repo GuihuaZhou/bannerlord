@@ -214,7 +214,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             decision.Kingdom.RulingClan == Clan.PlayerClan && CanOpenElection(decision);
 
         /// <summary>Captures live votes at actual UI entry or automatic resolution, never for a notice.</summary>
-        private void PrepareElection(SettlementClaimantDecision decision, bool interactive)
+        private void PrepareElection(SettlementClaimantDecision decision, bool interactive, SettlementElectionResult prepared = null)
         {
             if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
                 GetCancellationReason(decision) != null || IsClaimPending(decision) ||
@@ -231,14 +231,25 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
 
                 var result = SettlementElectionPreparationModel.PrepareOnce(interactive, !decision.TriggerTime.IsFuture,
                     RequiresRulerDecision(decision), IsClaimPending(decision), false, _elections, decision,
-                    () => _model.CalculateElection(decision, choice, interactive));
+                    () => prepared ?? _model.CalculateElection(decision, choice, interactive, _behavior.Councils.Read(decision)));
                 if (result == null) return;
-                SettlementAllocationDiagnostics.ElectionPrepared(result);
+                // This is a formal vote, never a notice or preview. Store its outcome before any native event.
+                if (result.Councils.Length > 0 && !_behavior.Councils.Contains(decision))
+                {
+                    if (!SnapshotMatches(result))
+                    {
+                        _elections.Remove(decision);
+                        return;
+                    }
+                    CouncilSettlementService.Confirm(_behavior.Councils, result);
+                }
+                SettlementAllocationDiagnostics.ElectionPrepared(result, choice == PlayerClaimState.Claim);
                 SettlementAllocationDiagnostics.PlayerElectionAction(decision,
                     !interactive ? "AutomaticDeadline" : RequiresRulerDecision(decision) ? "ForcedEntry" : "Opened", null, 0, 0);
             }
             catch (Exception exception)
             {
+                _elections.Remove(decision);
                 if (_failedPreparation.Add(decision))
                     SettlementAllocationDiagnostics.ElectionFailed(decision, exception);
             }
@@ -292,15 +303,33 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                     (!_elections.TryGetValue(decision, out var election) || election?.RequiresPlayerVote == true));
         }
 
-        /// <summary>Starts interactive calculation only after the interface has accepted entry.</summary>
-        internal SettlementElectionResult OpenElection(SettlementClaimantDecision decision)
+        /// <summary>Only an accepted interactive entry may ask questions. Never create a duplicate simulation on refresh.</summary>
+        internal IEnumerable<CouncilPrompt> Questions(SettlementClaimantDecision decision, Action<SettlementElectionResult> finish)
         {
-            if (!CanOpenElection(decision))
+            if (!CanOpenElection(decision)) yield break;
+            if (_elections.TryGetValue(decision, out var cached) && CheckSnapshot(cached))
+            {
+                finish(cached);
+                yield break;
+            }
+            PlayerClaimState? choice = _behavior.TryGetClaimState(decision.Settlement, out var state)
+                ? state : (PlayerClaimState?)null;
+            foreach (var question in _model.Prepare(decision, choice, true, _behavior.Councils.Read(decision), finish))
+                yield return question;
+        }
+
+        /// <summary>Ruling refreshes must reuse a live result without reopening the council.</summary>
+        internal SettlementElectionResult OpenElection(SettlementClaimantDecision decision) =>
+            CanOpenElection(decision) && TryGetElection(decision, out var existing) && CheckSnapshot(existing)
+                ? existing : null;
+
+        /// <summary>Publish the fully answered meeting only while its native decision remains actionable.</summary>
+        internal SettlementElectionResult OpenElection(SettlementClaimantDecision decision, SettlementElectionResult prepared)
+        {
+            if (!CanOpenElection(decision) || prepared == null || prepared.Decision != decision || !SnapshotMatches(prepared))
                 return null;
 
-            if (_elections.TryGetValue(decision, out var existing))
-                CheckSnapshot(existing);
-            PrepareElection(decision, true);
+            PrepareElection(decision, true, prepared);
             if (!TryGetElection(decision, out var election))
                 return null;
             if (election.RequiresPlayerVote || SettlementResolutionModel.GetLegalRecipients(election, decision.Kingdom.RulingClan).Count > 0)
@@ -325,12 +354,12 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             if (weight == 0)
                 return target == null ? 0 : -1;
 
-            if (weight < 1 || weight > SettlementVoteTierModel.MaxWeight || !election.ClaimantClans.Contains(target) ||
+            if (weight < 1 || weight > SettlementVoteCostModel.MaxWeight || !election.ClaimantClans.Contains(target) ||
                 !_model.GetEligibleClans(election.Decision).Contains(target) ||
                 (election.ClaimantClans.Contains(player) && target != player))
                 return -1;
 
-            int quote = SettlementVoteQuoteModel.QuoteForCommitment(election.Decision, player, weight); return quote > 0 ? quote : -1;
+            int quote = SettlementVoteCostModel.QuoteForCommitment(election.Decision, player, weight); return quote > 0 ? quote : -1;
         }
 
         /// <summary>Replaces the immutable tally once without changing or rerolling AI votes.</summary>
@@ -387,8 +416,13 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         {
             var prepared = election.PreparedPlayerVote;
             if (prepared == null) return true;
-            var current = SettlementVoteQuoteModel.HighestPayablePlayerVote(prepared.Voter, prepared.Voter.Influence,
-                weight => SettlementVoteQuoteModel.QuoteForCommitment(election.Decision, prepared.Voter, weight));
+            if (election.HasCouncilVote(prepared.Voter))
+                return prepared.VoteWeight == 0 ? prepared.Target == null && prepared.Influence == 0 :
+                    prepared.Target != null && election.ClaimantClans.Contains(prepared.Target) &&
+                    prepared.Influence <= prepared.Voter.Influence &&
+                    prepared.Influence == SettlementVoteCostModel.QuoteForCommitment(election.Decision, prepared.Voter, prepared.VoteWeight);
+            var current = SettlementVoteCostModel.HighestPayablePlayerVote(prepared.Voter, prepared.Voter.Influence,
+                weight => SettlementVoteCostModel.QuoteForCommitment(election.Decision, prepared.Voter, weight));
             return election.MatchesPreparedVote(current.Target, current.VoteWeight, current.Influence);
         }
 

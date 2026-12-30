@@ -100,7 +100,7 @@ namespace ModifiedPolitics.Utils
 
         [SettingPropertyGroup("{=MP_Logging_Group}Logging", GroupOrder = 0)]
         [SettingPropertyBool("{=MP_BlocAll}Log political blocs in all kingdoms", Order = 4,
-            RequireRestart = false, HintText = "{=MP_BlocAllHint}Include foreign kingdoms in the file only.")]
+            RequireRestart = false, HintText = "{=MP_BlocAllHint}Include foreign blocs and their fief meetings in the file even when you have no kingdom. Disable to log only your kingdom.")]
         public bool LogAllKingdomBlocs { get; set; } = true;
 
         [SettingPropertyGroup("{=MP_Logging_Group}Logging", GroupOrder = 0)]
@@ -112,5 +112,11 @@ namespace ModifiedPolitics.Utils
         [SettingPropertyBool("{=MP_BlocFormula}Log detailed bloc calculations", Order = 6,
             RequireRestart = false, HintText = "{=MP_BlocFormulaHint}With Debug file logging and bloc decisions enabled, include individual clan and kingdom comparisons. This increases file size.")]
         public bool LogBlocCalculations { get; set; }
+
+        /// <summary>Record bargaining independently of weekly bloc evaluation, only in Debug files.</summary>
+        [SettingPropertyGroup("{=MP_Logging_Group}Logging", GroupOrder = 0)]
+        [SettingPropertyBool("{=MP_BlocCouncilDetails}Log fief council details", Order = 7,
+            RequireRestart = false, HintText = "{=MP_BlocCouncilDetailsHint}With Debug file logging, include ballots, budgets, offers, decisions and payments. Disable for summaries and exceptions only. The all-kingdom bloc setting controls coverage independently of weekly evaluations.")]
+        public bool LogFiefCouncilDetails { get; set; } = true;
     }
 }

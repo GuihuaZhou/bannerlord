@@ -150,7 +150,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         internal string VoteCost(Clan clan, int weight)
         {
             return _election?.RequiresPlayerVote == true && clan != null && Clan.PlayerClan != null && !IsResult
-                ? DisplayVoteQuote(SettlementVoteQuoteModel.QuoteForCommitment(_election.Decision, Clan.PlayerClan, weight))
+                ? DisplayVoteQuote(SettlementVoteCostModel.QuoteForCommitment(_election.Decision, Clan.PlayerClan, weight))
                 : "";
         }
 
@@ -208,8 +208,41 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             if (IsOpen)
                 return _election.Decision == decision;
 
+            if (IsAsking) return false;
             var coordinator = SettlementAllocationCoordinator.Current;
-            var snapshot = coordinator?.OpenElection(decision);
+            if (coordinator == null || !coordinator.CanOpenElection(decision)) return false;
+            SettlementElectionResult prepared = null;
+            var questions = coordinator.Questions(decision, value => prepared = value).GetEnumerator();
+            IsAsking = true;
+            bool Advance()
+            {
+                try
+                {
+                    if (IsAsking && coordinator == SettlementAllocationCoordinator.Current &&
+                        coordinator.CanOpenElection(decision) && questions.MoveNext())
+                    {
+                        CouncilInquiry.Ask(decision, questions.Current, () => Advance());
+                        return true;
+                    }
+                }
+                catch (Exception exception)
+                {
+                    SettlementAllocationDiagnostics.ElectionFailed(decision, exception);
+                    prepared = null;
+                }
+                questions.Dispose();
+                if (!IsAsking) return false;
+                IsAsking = false;
+                if (coordinator != SettlementAllocationCoordinator.Current) return false;
+                return BindPrepared(decision, coordinator, prepared);
+            }
+            return Advance();
+        }
+
+        private bool BindPrepared(SettlementClaimantDecision decision, SettlementAllocationCoordinator coordinator,
+            SettlementElectionResult prepared)
+        {
+            var snapshot = coordinator.OpenElection(decision, prepared);
             if (snapshot == null)
             {
                 ShowMessage(new TextObject("{=MP_ElectionUnavailable}This fief vote is not available yet or is no longer valid."));
@@ -482,6 +515,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         /// <summary>Releases UI subscriptions even when the game destroys or invalidates this view.</summary>
         internal void CloseInternal()
         {
+            IsAsking = false;
             if (!IsOpen)
                 return;
             _coordinator.ElectionResolved -= OnResolved;

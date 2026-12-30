@@ -75,7 +75,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     outcome.InitialMerit = ScoreCandidateMerit(election.Decision, outcome);
 
             foreach (var vote in evaluation.Votes)
-                outcomes[vote.Target].AddSupport(new Supporter(vote.Voter) { SupportWeight = SettlementVoteTierModel.ToNativeCompatibilityWeight(vote.VoteWeight) });
+                outcomes[vote.Target].AddSupport(new Supporter(vote.Voter) { SupportWeight = SettlementVoteCostModel.ToNativeCompatibilityWeight(vote.VoteWeight) });
 
             var charges = evaluation.Votes.ToDictionary(vote => vote.Voter,
                 vote => vote.Voter == ruler ? evaluation.RulerCharges[selected.Candidate] : GetOrdinaryCost(election, outcomes[vote.Target], vote, selected.Candidate));
@@ -132,7 +132,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             bool privilege = total > 0 && decision.Kingdom.ActivePolicies.Contains(DefaultPolicies.RoyalPrivilege);
             bool allowed = decision.IsKingsVoteAllowed;
             int quote = rawCosts.Values.Any(value => value > 0) ?
-                SettlementVoteQuoteModel.QuoteRoyalFactor(decision, ruler) : 0;
+                SettlementVoteCostModel.QuoteRoyalFactor(decision, ruler) : 0;
             var listedCosts = rawCosts.ToDictionary(item => item.Key,
                 item => SettlementOverrideCostModel.Price(item.Value, quote, privilege));
             int baseline = recommended == null ? 0 : listedCosts[recommended];
@@ -190,7 +190,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var recorded = new HashSet<Clan>();
             foreach (var vote in ballots)
             {
-                int nominal = SettlementVoteTierModel.Investment(vote.VoteWeight);
+                int nominal = SettlementVoteCostModel.Investment(vote.VoteWeight);
                 if (vote.Voter == null || !voters.Contains(vote.Voter) || !recorded.Add(vote.Voter) ||
                     (vote.Target != null && !targets.Contains(vote.Target)) ||
                     (nominal > 0 && (vote.Target == null || !investments.ContainsKey(vote.Target) || vote.Influence <= 0)) ||
@@ -320,7 +320,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             if (election.EligibleVoters.Count == 1)
                 return (0, null, "SingleEligibleVoter");
 
-            int cost = Math.Max(0, SettlementVoteQuoteModel.QuoteForSettlement(election.Decision, outcome, vote.Voter, vote.VoteWeight));
+            int cost = Math.Max(0, SettlementVoteCostModel.QuoteForSettlement(election.Decision, outcome, vote.Voter, vote.VoteWeight));
             if (vote.VoteWeight == 4 && cost <= 0)
                 throw new InvalidOperationException("InvalidSettlementVoteQuote");
             bool winner = vote.Target == recipient;

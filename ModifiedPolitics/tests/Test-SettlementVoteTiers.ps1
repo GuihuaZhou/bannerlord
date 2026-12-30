@@ -17,7 +17,7 @@ function Reject([scriptblock]$action) {
     try { & $action | Out-Null } catch { $failed = $true }
     if (!$failed) { throw 'Expected rejected input' }
 }
-$tiers = Model SettlementVoteTierModel
+$tiers = Model SettlementVoteCostModel
 $tier = $tiers.GetMethod('TierForLimit',$static)
 $native = $tiers.GetMethod('ToNativeCompatibilityWeight',$static)
 foreach ($case in @(@(19.999,0),@(20,1),@(59.999,1),@(60,2),@(99.999,2),@(100,3),@(149.999,3),@(150,4),@(1000,4))) {
@@ -27,7 +27,7 @@ Reject { $tier.Invoke($null,[object[]]@([double]::NaN)) }
 Reject { $tier.Invoke($null,[object[]]@([double]::PositiveInfinity)) }
 Reject { $native.Invoke($null,[object[]]@(5)) }
 foreach ($weight in 0..4) { Equal ([int]$native.Invoke($null,[object[]]@($weight))) @(1,2,3,4,4)[$weight] }
-$fourth = (Model SettlementVoteQuoteModel).GetMethod('PriceFourth',$static)
+$fourth = (Model SettlementVoteCostModel).GetMethod('PriceFourth',$static)
 foreach ($case in @(@(0,150),@(-0.3,105),@(-0.217,117))) {
     Equal ($fourth.Invoke($null,[object[]]@([single]$case[0]))) $case[1]
 }
@@ -155,7 +155,7 @@ Equal (Read $tie TotalVotes) 6
 'PASS actual four-vote tally, highest-vote ties independent of investment, and no native quote for a sole voter'
 
 # Frozen player self intent uses actual prices; pending tally includes it once, formal submission adds one ballot only.
-$highest=(Model SettlementVoteQuoteModel).GetMethod('HighestPayablePlayerVote',$static)
+$highest=(Model SettlementVoteCostModel).GetMethod('HighestPayablePlayerVote',$static)
 $discount=[Func[int,int]]{param($w)@(0,14,42,70,105)[$w]}
 foreach($case in @(@(105,4),@(104,3),@(13.999,0))){
     $intent=$highest.Invoke($null,[object[]]@($a,[double]$case[0],$discount))
@@ -223,8 +223,11 @@ $sources = Get-ChildItem "$module/SettlementAllocation" -Recurse -Filter '*.cs' 
 foreach ($match in [regex]::Matches(($sources -join "`n"),'\{=(MP_\w+)\}([^"\r\n]*)')) {
     $nodes = @($cn.SelectNodes("//*[@id='$($match.Groups[1].Value)']"))
     Equal $nodes.Count 1
-    $english = [regex]::Matches($match.Groups[2].Value,'\{[A-Z_]+\}').Value | Sort-Object
-    $chinese = [regex]::Matches($nodes[0].text,'\{[A-Z_]+\}').Value | Sort-Object
+    $english = [regex]::Matches($match.Groups[2].Value,'\{[A-Z_][A-Z_0-9]*\}').Value | Sort-Object
+    $chinese = [regex]::Matches($nodes[0].text,'\{[A-Z_][A-Z_0-9]*\}').Value | Sort-Object
+    if ($match.Groups[1].Value -like 'MP_Council*' -and ($match.Groups[2].Value + $nodes[0].text) -match '[\u2190-\u21ff\u2794-\u27bf]|\x2d\x3e') {
+        throw "Use plain language for council messages: $($match.Groups[1].Value)"
+    }
     Equal ($english -join ',') ($chinese -join ',')
 }
 'PASS fourth UI bindings, native enum indices, true vote badges, and full domain localization parity'

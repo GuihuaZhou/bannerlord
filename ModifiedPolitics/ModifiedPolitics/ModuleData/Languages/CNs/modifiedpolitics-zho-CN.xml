@@ -501,7 +501,8 @@
     <string id="MP_GovernorPlanFinished" text="[总督分配] {KINGDOM}规划完成：任命{APPOINTED}，调任{MOVED}，撤职{REMOVED}，留任{RETAINED}，空缺{VACANT}，失败{FAILED}。" />
     <string id="MP_GovernorPlanFailed" text="[总督分配] {KINGDOM}有{COUNT}项总督变更被游戏拒绝；保留实际状态，等待下次每周规划处理。" />
     <string id="MP_GovernorRelationChanged" text="[总督分配] 总督任免后，{RULING_CLAN}与{CLAN}的关系变化{DELTA}。" />
-    <string id="MP_GovernorAssignmentChanged" text="[总督分配] {SETTLEMENT}：{OLD_GOVERNOR} → {NEW_GOVERNOR}。" />
+    <string id="MP_GovernorAssignmentChanged" text="[总督分配] {SETTLEMENT}的总督由{OLD_GOVERNOR}变为{NEW_GOVERNOR}。" />
+    <string id="MP_ClanDevelopment_BalanceChanges" text="从{OLD}变为{NEW}、从{START}变为{END}" />
     <string id="MP_GovernorNoQualifiedCandidate" text="[总督分配] {SETTLEMENT}没有达到能力门槛的候选人；要求能力为{ABILITY}。" />
     <string id="MP_GovernorNoticeAppointmentTitle" text="总督任命：{SETTLEMENT}" />
     <string id="MP_GovernorNoticeTransferTitle" text="总督调任：{SETTLEMENT}" />
@@ -597,9 +598,9 @@
     <string id="MP_ClaimApply" text="申请" />
     <string id="MP_ClaimDecline" text="不申请" />
     <string id="MP_ClaimEvaluation" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{CLAN}有{ADULTS}名成年贵族、{HOLDINGS}处封地和{INFLUENCE}点影响力。申请意愿为{WILLINGNESS}，{DECISION}。初始自投{TIER}票，承诺投入{COST}点影响力。{CHECK}。" />
-    <string id="MP_ClaimThresholdSummary" text="[封地分配] {KINGDOM}的{SETTLEMENT}价值为{ECONOMY}。评估了{COUNT}家氏族，无地氏族中有{LANDLESS}家申请，有地氏族中有{LANDED}家申请。{BELOW}家无意申请，{UNPAYABLE}家付不起任何有效票，{INVALID}家遇到报价异常。{PLAYER}。共{CLAIMANTS}家申请，另有{REMAINING}家未申请的非玩家氏族有投票权。" />
-    <string id="MP_ClaimYes" text="玩家已申请" />
-    <string id="MP_ClaimNo" text="玩家没有申请" />
+    <string id="MP_ClaimThresholdSummary" text="[封地分配] {KINGDOM}的{SETTLEMENT}价值为{ECONOMY}。评估了{COUNT}家非玩家氏族，其中{LANDLESS}家无地氏族和{LANDED}家有地氏族提出申请，{BELOW}家无意申请，{UNPAYABLE}家付不起投票费用。{INVALID}家遇到投票费用异常。{PLAYER}最初共{APPLICATIONS}家申请，派系决议后有{SHORTLIST}家进入王国博弈，博弈结束后还剩{FINAL}家候选。" />
+    <string id="MP_ClaimYes" text="玩家已申请。" />
+    <string id="MP_ClaimNo" text="玩家没有申请。" />
     <string id="MP_NoClaimantsCooperationSummary" text="[封地分配] {KINGDOM}的{SETTLEMENT}无人申请，跳过合作投票。已有{COUNT}家氏族弃权，共计{VOTES}票。" />
     <string id="MP_ElectionCooperation" text="支持该氏族的净收益为{VALUE}" />
     <string id="MP_PoliticalPowerSummary" text="[封地分配] {KINGDOM}的{SETTLEMENT}价值为{ECONOMY}。参与分配的{COUNT}家氏族当前平均实力为{CURRENT}，分封后预计为{PROJECTED}。" />
@@ -677,7 +678,7 @@
       <string id="MP_ElectionUiCompositionReady" text="[决议界面] 界面结构检查通过，已找到一个原版决议面板和自定义容器。运行时数据绑定尚待验证。" />
     <string id="MP_ElectionUiVisibilityChanged" text="[决议界面] {KINGDOM}的决议界面当前为{MODE}，此前为{PREVIOUS}。原版面板{NATIVE}，选项数量为{OPTIONS}。询问窗口{ASKING}，结果窗口{RESULT}，遮罩{OVERLAY}，导航{NAVIGATION}。" />
     <string id="MP_ElectionCampRelationEstimate" text="按最终阵营估算普通投票关系；君主裁决及授封奖励另计。" />
-    <string id="MP_CooperationFinished" text="[封地分配] {KINGDOM}分配{SETTLEMENT}，博弈进行了{ROUNDS}轮，{REASON}。最初申请的氏族有{CANDIDATES}。最终候选为{SURVIVORS}。{POSITIVE}家投出有效票，{ABSTAIN}家弃权。{PLAYER}。{WAITING}。" />
+    <string id="MP_CooperationFinished" text="[封地分配] {KINGDOM}分配{SETTLEMENT}，博弈进行了{ROUNDS}轮，{REASON}。进入王国博弈的候选氏族有{CANDIDATES}。最终候选为{SURVIVORS}。{POSITIVE}家投出有效票，{ABSTAIN}家弃权。{PLAYER}。{WAITING}。" />
     <string id="MP_RulerRelationCost" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，与议会推荐的{COUNCIL}相比，选择{CANDIDATE}的关系机会成本为{RELATION_COST}，影响力主观成本为{INFLUENCE_COST}，净收益为{NET}。" />
     <string id="MP_FixedPlayerIntent" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，玩家氏族{PLAYER}已锁定选择，{VOTE}。{WAITING}。" />
     <string id="MP_ElectionFixedIntentChanged" text="投票条件已变化，请重新进入决议以准备当前意向；尚未扣除影响力。" />
@@ -793,7 +794,9 @@
     <string id="MP_WarVote_TierSlight" text="轻度" />
     <string id="MP_WarVote_TierStrong" text="强烈" />
     <string id="MP_BlocAll" text="记录所有王国的派系活动" />
-    <string id="MP_BlocAllHint" text="开启后其他王国的派系活动仅写入文件，关闭后只记录玩家所在王国。" />
+    <string id="MP_BlocAllHint" text="开启后，即使玩家未加入王国，也会将所有王国的派系活动和派系分封会议写入文件。关闭后只记录玩家所在王国。" />
+    <string id="MP_BlocCouncilDetails" text="记录派系分封详细过程" />
+    <string id="MP_BlocCouncilDetailsHint" text="将文件日志等级设为 Debug 后，记录初始投票、协商预算、各轮报价和改票理由，以及关系与付款结算。关闭后仅记录决议摘要和异常。记录范围由“记录所有王国的派系活动”控制，无需开启派系周检日志。" />
     <string id="MP_BlocDetail" text="记录派系决策过程" />
     <string id="MP_BlocDetailHint" text="开启文件日志并将等级设为 Debug 后，可查看政治实力、外交态度、各项加减分和接纳复核结果。记录所有王国时日志量较大。" />
     <string id="MP_PBV2_VacantDissolved" text="{K}的王党在王位空缺期间解散，{WHY}。" />
@@ -1228,5 +1231,122 @@
     <string id="MP_FiefLogSelfVote" text="给自己投{VOTES}票，需{COST}点影响力" />
     <string id="MP_FiefLogBroke" text="没有可用的影响力来支持其他氏族" />
     <string id="MP_FiefLogExcluded" text="有{COUNT}家候选因排名或票差不合要求被排除。" />
+    <string id="MP_CouncilExit" text="推荐氏族退选，本派系弃权" />
+    <string id="MP_CouncilCredit" text="每周一期，共三期，总计 {V0} 第纳尔" />
+    <string id="MP_CouncilCash" text="一次支付 {V0} 第纳尔" />
+    <string id="MP_CouncilVote" text="{V0} · {V1} 票 · {V2} 影响力" />
+    <string id="MP_CouncilPass" text="维持现状" />
+    <string id="MP_CouncilDecline" text="放弃申请" />
+    <string id="MP_CouncilRun" text="继续参加王国分封" />
+    <string id="MP_CouncilDeal" text="{V0} · 收款方式为{V1}" />
+    <string id="MP_CouncilPick" text="初次投票只能支持自己或弃权。派系内投票会影响关系，影响力仅在王国正式投票时扣除。" />
+    <string id="MP_CouncilBid" text="第 {V0} 轮，向{V1}争取支持。含原有承诺在内，本次最多可提出 {V2} 第纳尔。" />
+    <string id="MP_CouncilAccept" text="第 {V0} 轮，请自行选择报价及支持力度。支持其他候选人将放弃自己的申请。" />
+    <string id="MP_CouncilTie" text="请从并列第一的候选人中选出一家。裁决不改变你的个人投票。" />
+    <string id="MP_CouncilWithdraw" text="你已获派系推荐。放弃申请将使本派系全体弃权，内部交易依然生效。" />
+    <string id="MP_CouncilTitle" text="派系会议 · {V0}" />
+    <string id="MP_CouncilEmpty" text="本次没有推荐人，派系成员在王国投票中弃权。" />
+    <string id="MP_CouncilResult" text="派系推荐{V0}。请确认你的王国选票。若推荐人退选，派系成员全部弃权。" />
+    <string id="MP_CouncilSeparator" text="。" />
+    <string id="MP_CouncilSelf" text="{V0}自投{V1}票，承诺{V2}点影响力" />
+    <string id="MP_CouncilZero" text="保留候选资格，{V0}家成员氏族在王国投票中全部弃权。" />
+    <string id="MP_CouncilNoBudget" text="预算用尽{V0}次" />
+    <string id="MP_CouncilBacked" text="已获支持且无人竞价{V0}次" />
+    <string id="MP_CouncilPassed" text="未通过出价概率判定{V0}次" />
+    <string id="MP_CouncilNotRaised" text="出价未超过原有承诺{V0}次" />
+    <string id="MP_CouncilSkippedBids" text="未报价的情况中，{V0}。" />
+    <string id="MP_CouncilQuiet" text="第{V0}轮，{V1}未提出报价。" />
+    <string id="MP_CouncilWasBlank" text="弃权" />
+    <string id="MP_CouncilWas" text="给{V1}投{V0}票" />
+    <string id="MP_CouncilChanged" text="改为给{V0}投{V1}票，承诺投入{V2}点影响力（原先{V3}）" />
+    <string id="MP_CouncilBasis" text="受邀方已投{V0}票，双方关系{V1}，{V2}宗族关系，竞争报价最高{V3}第纳尔。" />
+    <string id="MP_CouncilKin" text="有" />
+    <string id="MP_CouncilNoKin" text="无" />
+    <string id="MP_CouncilUnattended" text="因玩家未参与协商，未回应{V0}的报价" />
+    <string id="MP_CouncilEnd" text="。" />
+    <string id="MP_CouncilRelationFailed" text="分配{V0}时，{V1}与{V2}的关系结算失败。{V3}。" />
+    <string id="MP_CouncilMissingSite" text="封地不详" />
+    <string id="MP_CouncilPeriod" text="{V0}的分期款已到第{V1}期，共3期。" />
+    <string id="MP_CouncilOverdue" text="补付{V0}的欠款。" />
+    <string id="MP_CouncilClear" text="协议已结清" />
+    <string id="MP_CouncilOutstanding" text="整笔协议尚余{V0}第纳尔" />
+    <string id="MP_CouncilArrears" text="本期尚欠{V0}第纳尔，" />
+    <string id="MP_CouncilTransferError" text="（转账异常，{V0}）" />
+    <string id="MP_CouncilRosterError" text="派系参会名单为空或有氏族重复参会" />
+    <string id="MP_CouncilPaymentError" text="出价方资金不足，或收款方的最终选票与协议不符" />
+    <string id="MP_CouncilOfferError" text="协商金额无效或交易双方不符合要求" />
+    <string id="MP_CouncilInputError" text="派系会议缺少玩家选择" />
+    <string id="MP_CouncilDuplicate" text="这场派系会议已经确认" />
+    <string id="MP_CouncilMore" text="{V0}。另有{V1}项未展开" />
+    <string id="MP_CouncilBlank" text="{V0}弃权" />
+    <string id="MP_CouncilBallot" text="{V0}给{V1}投了{V2}票，承诺{V3}点影响力" />
+    <string id="MP_CouncilScheduled" text="分三周支付{V0}第纳尔" />
+    <string id="MP_CouncilDirect" text="一次支付{V0}第纳尔" />
+    <string id="MP_CouncilLine" text="[派系分封] {V0}" />
+    <string id="MP_CouncilContext" text="{V0}分配{V1}，{V2}主持派系会议。" />
+    <string id="MP_CouncilRoyal" text="{V0}分配{V1}，{V2}主持王党会议。" />
+    <string id="MP_CouncilUnited" text="全体成员在王国投票中支持推荐人，共{V0}票。" />
+    <string id="MP_CouncilImmediate" text="达成{V0}笔协议，约定当场支付共{V1}第纳尔。" />
+    <string id="MP_CouncilNobody" text="无人申请，全体成员在王国投票中弃权。" />
+    <string id="MP_CouncilNoVotes" text="没有有效票，派系未推荐候选人。" />
+    <string id="MP_CouncilStable" text="第{V0}轮结束，连续两轮的申请名单和选票均相同，协商提前结束。" />
+    <string id="MP_CouncilLimit" text="已协商{V0}轮，达到轮次上限。" />
+    <string id="MP_CouncilTiebreak" text="多家氏族以{V1}票并列第一，领袖裁定推荐{V0}。" />
+    <string id="MP_CouncilLandless" text="{V0}虽未得票，仍以无地氏族身份获推荐。" />
+    <string id="MP_CouncilWinner" text="派系共投出{V2}票，{V0}以{V1}票获得推荐。" />
+    <string id="MP_CouncilAbandoned" text="{V0}随后放弃申请，全体成员在王国投票中弃权。" />
+    <string id="MP_CouncilCarried" text="王国投票保留{V0}票，另有{V1}家氏族弃权。" />
+    <string id="MP_CouncilContracts" text="达成{V0}笔协议，共{V1}第纳尔，其中{V2}第纳尔分期支付。" />
+    <string id="MP_CouncilInitial" text="初次投票时，{V0}。" />
+    <string id="MP_CouncilFunds" text="{V0}。" />
+    <string id="MP_CouncilBudget" text="{V0}申请意愿{V1}，对应上限{V2}第纳尔，现有资金{V3}第纳尔，财力上限{V4}第纳尔，取较低值，预算为{V5}第纳尔" />
+    <string id="MP_CouncilSame" text="继续给{V0}投{V1}票" />
+    <string id="MP_CouncilDropped" text="，同时放弃自己的申请" />
+    <string id="MP_CouncilRound" text="第{V0}轮，{V1}共提出{V2}份报价。" />
+    <string id="MP_CouncilFinal" text="生效协议如下。{V0}。" />
+    <string id="MP_CouncilPromise" text="{V0}承诺向{V1}{V2}" />
+    <string id="MP_CouncilMathLimit" text="其中{V0}份展开计算过程。" />
+    <string id="MP_CouncilShortPrice" text="向{V1}{V0}" />
+    <string id="MP_CouncilGroupedPrices" text="{V0}为争取支持，愿{V1}。" />
+    <string id="MP_CouncilBalance" text="出价后还剩{V0}第纳尔可用。" />
+    <string id="MP_CouncilComma" text="，" />
+    <string id="MP_CouncilReply" text="{V0}{V1}，{V2}。" />
+    <string id="MP_CouncilStillSelf" text="继续自投{V0}票" />
+    <string id="MP_CouncilStillBlank" text="继续弃权" />
+    <string id="MP_CouncilNowBlank" text="因{V0}退选，撤回原先的{V1}票并改为弃权" />
+    <string id="MP_CouncilWasSelf" text="自投{V0}票" />
+    <string id="MP_CouncilLostTarget" text="{V0}退选，{V1}撤回原先投给该氏族的{V2}票，改为弃权。" />
+    <string id="MP_CouncilPrice" text="{V0}愿向{V1}{V2}，争取其支持。" />
+    <string id="MP_CouncilReplace" text="原先承诺{V0}第纳尔，本次加价{V1}第纳尔。" />
+    <string id="MP_CouncilPricing" text="出价概率{V0}%，掷点{V1}（0至99），基础报价{V2}第纳尔{V3}{V4}。" />
+    <string id="MP_CouncilRaised" text="，因竞价提高" />
+    <string id="MP_CouncilCapped" text="，受可用预算限制" />
+    <string id="MP_CouncilSelfValue" text="原方案中，自身获封收益为{V0}分，当前得票加成{V1}分。" />
+    <string id="MP_CouncilValue" text="受邀方有{V0}第纳尔，原方案{V1}分，扣除投票成本后支持出价方可得{V2}分，金钱加成{V3}分，合计{V4}分。" />
+    <string id="MP_CouncilPivotal" text="计入金钱后才超过原方案。" />
+    <string id="MP_CouncilConflict" text="原本选中了{V0}的报价，但出价方也决定退选，协议未生效" />
+    <string id="MP_CouncilAccepted" text="暂时接受{V0}的报价" />
+    <string id="MP_CouncilSkipped" text="拒绝了{V0}的报价" />
+    <string id="MP_CouncilNoInfluence" text="没有影响力，无法支持{V0}" />
+    <string id="MP_CouncilLowInterest" text="不愿为{V0}投入一票所需的影响力，拒绝报价" />
+    <string id="MP_CouncilPoor" text="影响力余额不足，无法支持{V0}" />
+    <string id="MP_CouncilQuoteError" text="查询支持{V0}的投票费用时出错，无法接受报价" />
+    <string id="MP_CouncilInvestmentLimit" text="受邀方有{V0}点影响力，合作收益{V1}分，金钱加成{V2}分，合计{V3}分，只愿投入{V4}点影响力，低于一票的标准投入{V5}点。" />
+    <string id="MP_CouncilShortInfluence" text="受邀方仅有{V0}点影响力，投一票实际需要{V1}点。" />
+    <string id="MP_CouncilStrength" text="受邀方有{V0}点影响力，愿投入上限为{V1}点，可投{V2}票，实际需要{V3}点。" />
+    <string id="MP_CouncilUnchanged" text="拒绝了{V0}的报价（收益未超过原方案）" />
+    <string id="MP_CouncilOther" text="拒绝了{V0}的报价（另有更合适的报价）" />
+    <string id="MP_CouncilPair" text="{V0}与{V1}的关系由{V2}变为{V3}" />
+    <string id="MP_CouncilRelations" text="本次各派系内部投票共使{V0}对氏族关系改善，{V1}对关系恶化，{V2}对未变。{V3}" />
+    <string id="MP_CouncilPaid" text="{V0}本次应向{V1}支付{V2}第纳尔，实付{V3}第纳尔，{V4}{V5}{V6}" />
+    <string id="MP_CouncilFailed" text="{V0}笔转账出现异常，{V1}笔未付清。{V2}。" />
+    <string id="MP_CouncilShort" text="{V0}笔款项未付清，后续将补付。{V1}。" />
+    <string id="MP_CouncilSettled" text="本次完成{V0}笔付款，共支付{V1}第纳尔。{V2}。" />
+    <string id="MP_CouncilGone" text="已灭亡的氏族" />
+    <string id="MP_CouncilExpired" text="{V3}的分封协议因一方氏族灭亡而终止，{V0}与{V1}之间尚有{V2}第纳尔未付。" />
+    <string id="MP_CouncilPublic" text="{V0}投给{V1}共{V2}票" />
+    <string id="MP_CouncilPublicAbstain" text="{V0}弃权" />
+    <string id="MP_CouncilPublicOffer" text="{V0}向{V1}提出{V2}" />
+    <string id="MP_CouncilWithdrawalReason" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{VOTER}在第{ROUND}轮放弃申请。{SELF}本派系成员全部弃权，独立氏族仍可继续协商。" />
   </strings>
 </base>

@@ -206,7 +206,8 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             [HarmonyPrefix]
             private static bool Prefix(GauntletKingdomScreen __instance) =>
                 __instance.DataSource?.Decision == null ||
-                SettlementElectionVMMixin.Find(__instance.DataSource.Decision)?.IsOpen != true;
+                SettlementElectionVMMixin.Find(__instance.DataSource.Decision)?.IsOpen != true &&
+                SettlementElectionVMMixin.Find(__instance.DataSource.Decision)?.IsAsking != true;
         }
 
         [HarmonyPatch(typeof(GauntletKingdomScreen), "OnFrameTick")]

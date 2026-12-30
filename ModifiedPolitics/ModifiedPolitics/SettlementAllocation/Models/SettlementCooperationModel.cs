@@ -10,8 +10,67 @@ using TaleWorlds.CampaignSystem.Election;
 
 namespace ModifiedPolitics.SettlementAllocation.Models
 {
+    internal readonly struct SettlementVoteProjection
+    {
+        internal SettlementVoteProjection(int votes, int rank, int gap, int limit)
+        {
+            Votes = votes;
+            Rank = rank;
+            Gap = gap;
+            Limit = limit;
+        }
+
+        internal int Votes { get; }
+        internal int Rank { get; }
+        internal int Gap { get; }
+        internal int Limit { get; }
+        internal bool Allowed => Votes > 0 && Rank <= 4 && Gap <= Limit;
+    }
+
     internal sealed class SettlementCooperationModel
     {
+        private sealed class Standings
+        {
+            // Only four distinct higher scores matter. Rank 5 represents fifth or worse.
+            private readonly int[] _leaders = new int[4];
+            private readonly int _round;
+
+            /// <summary>Build once after removing the old ballot. Tied camps occupy a single rank.</summary>
+            internal Standings(int round, IEnumerable<int> totals)
+            {
+                if (round < 1 || round > 3) throw new ArgumentOutOfRangeException(nameof(round));
+                _round = round;
+                foreach (int score in totals)
+                {
+                    if (score < 0) throw new InvalidOperationException("NegativeCooperationTally");
+                    int next = score;
+                    for (int i = 0; i < _leaders.Length && next > 0; i++)
+                    {
+                        if (next == _leaders[i]) break;
+                        if (next > _leaders[i]) (next, _leaders[i]) = (_leaders[i], next);
+                    }
+                }
+            }
+
+            /// <summary>The target's old tally cannot outrank its own projection after a positive addition.</summary>
+            internal SettlementVoteProjection Project(int projectedVotes)
+            {
+                int rank = 1;
+                foreach (int score in _leaders)
+                    if (score > projectedVotes) rank++;
+                int gap = Math.Max(0, _leaders[0] - projectedVotes);
+                int basis = rank switch
+                {
+                    2 => _round == 1 ? 3 : 2,
+                    3 => _round == 3 ? 1 : 2,
+                    4 => _round == 1 ? 1 : 0,
+                    _ => 0
+                };
+                int limit = rank == 5 ? -1 : rank == 1 ? 0 : basis + projectedVotes / 4;
+                return new SettlementVoteProjection(projectedVotes, rank, gap, limit);
+            }
+        }
+
         internal const int MaxRounds = 3;
         internal const double SwitchThreshold = 1;
 
@@ -29,10 +88,17 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Captures each native input once at formal entry and delegates to the same pure multi-round algorithm.</summary>
         internal static SettlementCooperationResult Run(SettlementClaimantDecision decision, Clan[] voters,
             Clan[] candidates, ClanPoliticalPowerSnapshot power, ClanVote[] seeds,
-            Func<int, int> nextExclusive)
+            Func<int, int> nextExclusive, HashSet<Clan> nominees = null)
         {
-            var saturation = candidates.ToDictionary(c => c, c => SettlementFiefSaturationModel.Evaluate(power, c));
-            return Run(voters, candidates, seeds, voter =>
+            return RunKingdom(voters, candidates, seeds, Capture(decision, candidates, power), nextExclusive, nominees);
+        }
+
+        /// <summary>Use the same native political, saturation and influence inputs in both voting stages.</summary>
+        internal static Func<Clan, CooperationVoter> Capture(SettlementClaimantDecision decision,
+            Clan[] candidates, ClanPoliticalPowerSnapshot power)
+        {
+            var saturation = candidates.ToDictionary(c => c, c => SettlementInterestModel.EvaluateSaturation(power, c));
+            return voter =>
             {
                 var leader = voter.Leader;
                 int authoritarian = leader.GetTraitLevel(DefaultTraits.Authoritarian);
@@ -46,9 +112,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                         double ideology = ClanCooperationModel.IdeologyFactor(candidate == decision.Kingdom.RulingClan,
                             authoritarian, oligarchic, egalitarian);
                         return new CooperationThreat(power.Relative(voter, candidate), power.Relative(candidate, candidate), relation, ideology);
-                    }, weight => SettlementVoteQuoteModel.QuoteForCommitment(decision, voter, weight),
+                    }, weight => SettlementVoteCostModel.QuoteForCommitment(decision, voter, weight),
                     candidate => saturation[candidate], power.GetInputs(voter).Holdings == 0);
-            }, nextExclusive);
+            };
         }
 
         private sealed class Strategy
@@ -83,7 +149,12 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Replaces local ballots in shuffled order. Removing a candidate from totals is irreversible.
         /// Fixed ballots are never scheduled. Only surviving candidates and final votes reach resolution.</summary>
         internal static SettlementCooperationResult Run(Clan[] ordinary, Clan[] candidates, ClanVote[] seeds,
-            Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive)
+            Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive) =>
+            RunKingdom(ordinary, candidates, seeds, inputs, nextExclusive, null);
+
+        /// <summary>Nominees can withdraw but never enter cooperation. Revoke even fixed supporters on withdrawal.</summary>
+        internal static SettlementCooperationResult RunKingdom(Clan[] ordinary, Clan[] candidates, ClanVote[] seeds,
+            Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive, HashSet<Clan> nominees)
         {
             if (ordinary.Distinct().Count() != ordinary.Length || candidates.Distinct().Count() != candidates.Length)
                 throw new InvalidOperationException("DuplicateCooperationIdentity");
@@ -91,7 +162,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var current = new Dictionary<Clan, ClanVote>();
             foreach (var seed in seeds)
             {
-                SettlementVoteTierModel.Investment(seed.VoteWeight);
+                SettlementVoteCostModel.Investment(seed.VoteWeight);
                 if (seed.Voter == null || current.ContainsKey(seed.Voter) ||
                     (seed.VoteWeight > 0 && (!targetSet.Contains(seed.Target) || seed.Influence <= 0)) ||
                     (seed.VoteWeight == 0 && seed.Influence != 0)) throw new InvalidOperationException("InvalidCooperationSeed");
@@ -114,7 +185,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             if (candidates.Length == 0) return Finish("NoClaimants");
             if (ordinary.Length == 0) return Finish("NoAdjustableVoters");
 
-            var captured = ordinary.ToDictionary(voter => voter, voter => new FrozenVoter(inputs(voter), sortedCandidates));
+            var captured = ordinary.Where(c => nominees?.Contains(c) != true)
+                .ToDictionary(voter => voter, voter => new FrozenVoter(inputs(voter), sortedCandidates));
+            var nominated = ordinary.Where(c => nominees?.Contains(c) == true).ToDictionary(c => c, inputs);
             var sortedVoters = ordinary.OrderBy(c => c.StringId, StringComparer.Ordinal).ToArray();
             for (int round = 1; round <= MaxRounds; round++)
             {
@@ -125,7 +198,10 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 for (int index = 0; index < order.Length; index++)
                 {
                     var voter = order[index];
-                    var data = captured[voter];
+                    bool nominee = nominees?.Contains(voter) == true;
+                    if (nominee && !totals.ContainsKey(voter)) continue;
+                    var data = nominee ? null : captured[voter];
+                    var input = nominee ? nominated[voter] : data.Input;
                     var old = current[voter];
                     if (old.VoteWeight > 0) totals[old.Target] -= old.VoteWeight;
                     SettlementVoteProjection? self = null;
@@ -134,21 +210,32 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     {
                         if (old.VoteWeight > 0 && old.Target != voter)
                             throw new InvalidOperationException("ApplicantCannotSupportRival");
-                        self = new SettlementVoteViabilityModel(round, totals.Values).Project(external + old.VoteWeight);
-                        if (data.Input.Landless || self.Value.Allowed)
+                        self = new Standings(round, totals.Values).Project(external + old.VoteWeight);
+                        if (input.Landless || self.Value.Allowed)
                         {
                             totals[voter] += old.VoteWeight;
                             decisions.Add(new SettlementCooperation(round, index + 1, old, old, null,
-                                0, 0, 0, null, 0, 0, data.Input.Landless ? "LandlessClaim" : "RetainClaim",
-                                data.Input.Influence, 0, data.QuoteText, 0, default, self, revoked, 0));
+                                0, 0, 0, null, 0, 0, input.Landless ? "LandlessClaim" : "RetainClaim",
+                                input.Influence, 0, data?.QuoteText ?? "", 0, default, self, revoked, 0));
                             continue;
                         }
 
                         // Revoked supporters wait for their own next turn, including when none remain.
                         totals.Remove(voter);
-                        revoked = sortedVoters.Where(other => other != voter && current[other].Target == voter).ToArray();
+                        revoked = current.Keys.Where(other => other != voter && current[other].Target == voter)
+                            .OrderBy(c => c.StringId, StringComparer.Ordinal).ToArray();
                         foreach (var other in revoked) current[other] = Abstain(other);
                         changed += revoked.Length;
+                        if (nominee)
+                        {
+                            var abstain = Abstain(voter);
+                            current[voter] = abstain;
+                            changed++;
+                            decisions.Add(new SettlementCooperation(round, index + 1, old, abstain, null,
+                                0, 0, 0, null, 0, 0, "BlocWithdrawal", input.Influence, 0, "",
+                                0, default, self, revoked, 0));
+                            continue;
+                        }
                     }
 
                     var step = Cooperate(round, index + 1, old, data, sortedCandidates, totals, self, revoked);
@@ -170,7 +257,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         private static SettlementCooperation Cooperate(int round, int order, ClanVote old, FrozenVoter data,
             Clan[] candidates, Dictionary<Clan, int> totals, SettlementVoteProjection? self, Clan[] revoked)
         {
-            var standings = new SettlementVoteViabilityModel(round, totals.Values);
+            var standings = new Standings(round, totals.Values);
             double maximum = totals.Keys.Select(c => data.Threats[c]).DefaultIfEmpty().Max();
             double stock = data.Input.Influence;
             Strategy best = null, incumbent = null;
@@ -178,24 +265,18 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             foreach (var candidate in candidates)
             {
                 if (!totals.TryGetValue(candidate, out int existing) || stock <= 0) continue;
-                double political = Math.Max(0, maximum - data.Threats[candidate]);
                 var saturation = data.Saturation[candidate];
-                double benefit = Math.Max(0, political + saturation.Adjustment);
-                if (benefit <= 0) continue;
-                double limit = InvestmentLimit(stock, benefit, data.Input.Personality);
-                int desired = SettlementVoteTierModel.TierForLimit(limit);
-                if (desired == 0) continue;
-                var payable = PayableTier(desired, stock, w => data.Quotes[w]);
-                if (payable.Weight == 0) continue;
-                var projection = standings.Project(existing + payable.Weight);
+                var result = SettlementInterestModel.EvaluateSupport(data.Input, maximum, data.Threats[candidate],
+                    saturation, 0, weight => data.Quotes[weight]);
+                if (result.Weight == 0) continue;
+                var projection = standings.Project(existing + result.Weight);
                 if (!projection.Allowed) { rejected++; continue; }
-                double cost = 20d * payable.Cost / stock;
-                double utility = benefit - cost;
+                double utility = result.Utility;
                 var option = new Strategy
                 {
-                    Vote = new ClanVote(old.Voter, candidate, payable.Cost, payable.Weight, (float)utility),
-                    Utility = utility, Benefit = benefit, Limit = limit, PoliticalBenefit = political,
-                    Cost = cost, Saturation = saturation, Projection = projection
+                    Vote = new ClanVote(old.Voter, candidate, result.Price, result.Weight, (float)utility),
+                    Utility = utility, Benefit = result.Benefit, Limit = result.Limit, PoliticalBenefit = result.Political,
+                    Cost = result.Cost, Saturation = saturation, Projection = projection
                 };
                 bool prior = Same(old, option.Vote);
                 if (prior) incumbent = option;
@@ -223,33 +304,5 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         private static bool Same(ClanVote first, ClanVote second) => first.Target == second.Target &&
             first.VoteWeight == second.VoteWeight && first.Influence == second.Influence;
         private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
-
-
-        /// <summary>Applies the minimum nominal budget at benefit 30, still subject to actual affordability.</summary>
-        internal static double InvestmentLimit(double influence, double score, double personality)
-        {
-            if (!Finite(influence) || !Finite(score) || !Finite(personality) || influence < 0 || score < 0 || personality < 0)
-                throw new ArgumentException("InvalidCooperationBudget");
-            double raw = influence * Math.Min(0.15, score / 250) * personality;
-            return Math.Min(SettlementVoteTierModel.MaxInvestment, score >= 30 ? Math.Max(20, raw) : raw);
-        }
-
-        /// <summary>Checks actual quotes only at or below the nominal ceiling, retaining failed attempts.</summary>
-        internal static (int Weight, int Cost, bool Invalid, SettlementClaimQuoteAttempt[] Attempts) PayableTier(int desired, double influence, Func<int, int> quote)
-        {
-            SettlementVoteTierModel.Investment(desired);
-            if (!Finite(influence) || influence < 0) throw new ArgumentOutOfRangeException(nameof(influence));
-            bool invalid = false;
-            var attempts = new List<SettlementClaimQuoteAttempt>();
-            for (int weight = desired; weight > 0; weight--)
-            {
-                int cost = quote(weight);
-                attempts.Add(new SettlementClaimQuoteAttempt(weight, cost, cost <= 0 ? ClaimQuoteResult.InvalidQuote :
-                    cost > influence ? ClaimQuoteResult.Unaffordable : ClaimQuoteResult.Accepted));
-                if (cost <= 0) invalid = true;
-                else if (cost <= influence) return (weight, cost, invalid, attempts.ToArray());
-            }
-            return (0, 0, invalid, attempts.ToArray());
-        }
     }
 }

@@ -43,6 +43,17 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
             HighestVoteClans = Array.AsReadOnly(claimants.Where(clan => highest > 0 && GetVoteCount(clan) == highest).ToArray());
         }
 
+        // Formal meetings are election snapshots, never live references to the membership ledger.
+        internal FiefCouncil[] Councils { get; private set; } = Array.Empty<FiefCouncil>();
+        internal bool HasCouncilVote(Clan voter) => Councils.Any(m => m.Votes.Any(v => v.Voter == voter));
+
+        /// <summary>Attach the meeting snapshots before publishing the election to the coordinator cache.</summary>
+        internal SettlementElectionResult WithCouncils(FiefCouncil[] meetings)
+        {
+            Councils = meetings;
+            return this;
+        }
+
         internal ClanVote PreparedPlayerVote { get; }
         internal SettlementCooperationResult Simulation { get; }
         internal IEnumerable<ClanVote> DisplayVotes => RequiresPlayerVote && PreparedPlayerVote != null
@@ -71,7 +82,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
                 throw new InvalidOperationException("InvalidPlayerVoteSubmission");
             return new SettlementElectionResult(Decision, EligibleClans.ToArray(), EligibleVoters.ToArray(),
                 ClaimantClans.ToArray(), Votes.Concat(new[] { vote }).ToArray(), false, AiClaimEvaluations.ToArray(), Power,
-                Cooperation.ToArray(), PreparedRuler, PreparedPlayerVote, Simulation);
+                Cooperation.ToArray(), PreparedRuler, PreparedPlayerVote, Simulation).WithCouncils(Councils);
         }
 
         /// <summary>Locks the applicant's exact quote and intent while leaving non-applicant manual voting unchanged.</summary>

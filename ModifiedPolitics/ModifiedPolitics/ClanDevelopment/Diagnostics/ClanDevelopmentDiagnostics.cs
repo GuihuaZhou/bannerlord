@@ -43,11 +43,11 @@ namespace ModifiedPolitics.ClanDevelopment.Diagnostics
             {
                 if (!ShouldLog(clan)) return;
                 string template = before == 0 && after > 0 ?
-                    "{=MP_ClanDevelopment_TendencyStarted}[Clan split] {CLAN}: tendency started; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency={OLD}->{NEW}, delta={DELTA}." :
+                    "{=MP_ClanDevelopment_TendencyStarted}[Clan split] {CLAN}: tendency started; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency changed from {OLD} to {NEW}, delta={DELTA}." :
                     before < 100 && after == 100 ?
-                    "{=MP_ClanDevelopment_TendencyReached}[Clan split] {CLAN}: tendency reached its limit; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency={OLD}->{NEW}, delta={DELTA}." :
+                    "{=MP_ClanDevelopment_TendencyReached}[Clan split] {CLAN}: tendency reached its limit; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency changed from {OLD} to {NEW}, delta={DELTA}." :
                     before > 0 && after == 0 ?
-                    "{=MP_ClanDevelopment_TendencyCleared}[Clan split] {CLAN}: tendency cleared after decay; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency={OLD}->{NEW}, delta={DELTA}." : null;
+                    "{=MP_ClanDevelopment_TendencyCleared}[Clan split] {CLAN}: tendency cleared after decay; adults={ADULTS}, minors={MINORS}, fiefs={FIEFS}, tendency changed from {OLD} to {NEW}, delta={DELTA}." : null;
                 if (template == null) return;
                 var text = new TextObject(template);
                 text.SetTextVariable("CLAN", Names.GetClanDisplayName(clan));

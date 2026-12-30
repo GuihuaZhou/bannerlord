@@ -192,7 +192,7 @@ namespace ModifiedPolitics.Governor.Behaviors
                     continue;
 
                 TextObject message = new TextObject(
-                    "{=MP_GovernorAssignmentChanged}[Governor Assignment] {SETTLEMENT}: {OLD_GOVERNOR} -> {NEW_GOVERNOR}.");
+                    "{=MP_GovernorAssignmentChanged}[Governor Assignment] The governor of {SETTLEMENT} changed from {OLD_GOVERNOR} to {NEW_GOVERNOR}.");
                 message.SetTextVariable("SETTLEMENT", town.Settlement.Name);
                 message.SetTextVariable("OLD_GOVERNOR", before?.Name ?? new TextObject("{=MP_NoGovernor}No Governor"));
                 message.SetTextVariable("NEW_GOVERNOR", after?.Name ?? new TextObject("{=MP_NoGovernor}No Governor"));

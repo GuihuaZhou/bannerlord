@@ -80,7 +80,7 @@ namespace ModifiedPolitics.ClanRelations.Diagnostics
                         continue;
                     changed++;
                     if (details.Count < 6)
-                        details.Add(new TextObject("{=MP_RelationPair}{FIRST} ({FIRST_HERO}) / {SECOND} ({SECOND_HERO}): {BEFORE} -> {AFTER}")
+                        details.Add(new TextObject("{=MP_RelationPair}{FIRST} ({FIRST_HERO}) / {SECOND} ({SECOND_HERO}): relation changed from {BEFORE} to {AFTER}")
                             .SetTextVariable("FIRST", pair.First.Name).SetTextVariable("FIRST_HERO", pair.FirstLeader.Name)
                             .SetTextVariable("SECOND", pair.Second.Name).SetTextVariable("SECOND_HERO", pair.SecondLeader.Name)
                             .SetTextVariable("BEFORE", pair.Before).SetTextVariable("AFTER", after).ToString());

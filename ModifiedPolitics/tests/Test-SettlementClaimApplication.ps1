@@ -7,13 +7,13 @@ foreach ($name in 'TaleWorlds.Library','TaleWorlds.ObjectSystem','TaleWorlds.Cam
 }
 $assembly = [Reflection.Assembly]::LoadFrom("$bin/ModifiedPolitics.dll")
 $flags = [Reflection.BindingFlags]'Instance,NonPublic'
-$model = $assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementClaimApplicationModel',$true)
+$model = $assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementInterestModel',$true)
 $static = [Reflection.BindingFlags]'Static,NonPublic'
 $powerType = $assembly.GetType('ModifiedPolitics.ClanCooperation.Models.ClanPoliticalPower',$true)
 $ctor = $powerType.GetConstructors($flags)[0]
-$instance = [Activator]::CreateInstance($model,$true)
-$evaluate = $model.GetMethods($flags).Where({$_.Name -eq 'Evaluate' -and $_.GetParameters()[1].ParameterType -eq $powerType})[0]
-$policy = $assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementClaimWillingnessModel',$true)
+$instance = $null
+$evaluate = $model.GetMethods($static).Where({$_.Name -eq 'EvaluateClaim' -and $_.GetParameters()[1].ParameterType -eq $powerType})[0]
+$policy = $assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementInterestModel',$true)
 $score = $policy.GetMethod('Score',$static)
 function Read-Field($item,$name) { $item.GetType().GetProperty($name,$flags).GetValue($item) }
 function Assert-Near($value,$expected,$tolerance=0.000001) {

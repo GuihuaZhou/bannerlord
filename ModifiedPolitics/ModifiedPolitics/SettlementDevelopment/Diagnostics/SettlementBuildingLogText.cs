@@ -48,7 +48,7 @@ namespace ModifiedPolitics.SettlementDevelopment.Diagnostics
             int reserve)
         {
             TextObject text = new TextObject(
-                "{=MP_BuildingBoostInvested}[Construction] {CLAN} invested {AMOUNT} in construction at {SETTLEMENT}; treasury {GOLD_BEFORE} -> {GOLD_AFTER}; reserve {RESERVE}.");
+                "{=MP_BuildingBoostInvested}[Construction] {CLAN} invested {AMOUNT} in construction at {SETTLEMENT}; treasury went from {GOLD_BEFORE} to {GOLD_AFTER}; reserve {RESERVE}.");
             text.SetTextVariable("SETTLEMENT", settlement);
             text.SetTextVariable("CLAN", clan);
             text.SetTextVariable("AMOUNT", amount);

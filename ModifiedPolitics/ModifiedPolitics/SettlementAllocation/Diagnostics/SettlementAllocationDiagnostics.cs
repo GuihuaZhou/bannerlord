@@ -38,12 +38,12 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             ModLogger.FileDebug(text.ToString());
         }
 
-        /// <summary>Summarizes the recorded application outcomes once during election preparation.</summary>
-        private static void LogApplicationSummary(SettlementElectionResult result)
+        /// <summary>Keep applications separate from the post-council shortlist and the survivors of kingdom voting.</summary>
+        private static void LogApplicationSummary(SettlementElectionResult result, bool playerApplied)
         {
             var assessments = result.AiClaimEvaluations;
-            var initial = result.Simulation?.InitialCandidates ?? result.ClaimantClans;
-            var summary = ElectionText(result.Decision, "{=MP_ClaimThresholdSummary}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: target economy={ECONOMY}, AI evaluated={COUNT}, landless applicants={LANDLESS}, landed applicants={LANDED}, unwilling={BELOW}, no payable tier={UNPAYABLE}, invalid quotes={INVALID}, player applicant={PLAYER}, applicants={CLAIMANTS}, remaining AI voters={REMAINING}.");
+            bool eligible = result.EligibleClans.Contains(Clan.PlayerClan);
+            var summary = ElectionText(result.Decision, "{=MP_ClaimThresholdSummary}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: value {ECONOMY}. Of {COUNT} AI clans, {LANDLESS} landless and {LANDED} landed clans applied, {BELOW} declined and {UNPAYABLE} could not afford a vote. {INVALID} encountered invalid quotes. {PLAYER}Total applications {APPLICATIONS}, entering kingdom bargaining {SHORTLIST}, final candidates {FINAL}.");
             summary.SetTextVariable("ECONOMY", FormatPoliticalValue(result.Power?.TargetEconomy));
             summary.SetTextVariable("COUNT", assessments.Count);
             summary.SetTextVariable("LANDLESS", assessments.Count(row => row.Reason == SettlementClaimReason.Landless));
@@ -51,9 +51,12 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             summary.SetTextVariable("BELOW", assessments.Count(row => row.Reason == SettlementClaimReason.Unwilling));
             summary.SetTextVariable("UNPAYABLE", assessments.Count(row => row.Reason == SettlementClaimReason.NoPayablePositiveTier));
             summary.SetTextVariable("INVALID", assessments.Count(row => row.InvalidQuote));
-            summary.SetTextVariable("PLAYER", new TextObject(result.ClaimantClans.Contains(Clan.PlayerClan) ? "{=MP_ClaimYes}Yes" : "{=MP_ClaimNo}No"));
-            summary.SetTextVariable("CLAIMANTS", initial.Count);
-            summary.SetTextVariable("REMAINING", result.EligibleVoters.Count(clan => clan != Clan.PlayerClan && !initial.Contains(clan)));
+            summary.SetTextVariable("PLAYER", eligible
+                ? new TextObject(playerApplied ? "{=MP_ClaimYes}The player applied. " : "{=MP_ClaimNo}The player did not apply. ").ToString()
+                : "");
+            summary.SetTextVariable("APPLICATIONS", assessments.Count(row => row.ShouldApply) + (eligible && playerApplied ? 1 : 0));
+            summary.SetTextVariable("SHORTLIST", result.Simulation.InitialCandidates.Count);
+            summary.SetTextVariable("FINAL", result.ClaimantClans.Count);
             ModLogger.FileInfo(summary.ToString());
         }
 
@@ -97,10 +100,12 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         private static void MultiRoundCooperation(SettlementElectionResult result)
         {
             var run = result.Simulation;
-            if (run == null) return;
+            if (run == null || !ModLogger.CanWriteToFile(LogLevel.Debug)) return;
             var summary = ElectionText(result.Decision, "{=MP_CooperationFinished}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: algorithm=MultiRoundCooperationV2, rounds={ROUNDS}, reason={REASON}, positive={POSITIVE}, abstentions={ABSTAIN}, fixed player={PLAYER}, waiting confirmation={WAITING}, initial order={CANDIDATES}, remaining={SURVIVORS}.");
             summary.SetTextVariable("CANDIDATES", SettlementLogText.Join(run.InitialCandidates.Select(clan => clan.Name.ToString())));
-            summary.SetTextVariable("SURVIVORS", SettlementLogText.Join(run.RemainingCandidates.Select(clan => clan.Name.ToString())));
+            summary.SetTextVariable("SURVIVORS", run.RemainingCandidates.Count == 0
+                ? new TextObject("{=MP_ElectionNone}None").ToString()
+                : SettlementLogText.Join(run.RemainingCandidates.Select(clan => clan.Name.ToString())));
             summary.SetTextVariable("ROUNDS", run.Rounds.Count);
             summary.SetTextVariable("REASON", SettlementLogText.Reason(run.Reason));
             summary.SetTextVariable("POSITIVE", run.Votes.Count(vote => vote.VoteWeight > 0));
@@ -109,8 +114,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 ? "{=MP_FiefFlagLockedYes}Player ballot locked" : "{=MP_FiefFlagLockedNo}No fixed player ballot"));
             summary.SetTextVariable("WAITING", new TextObject(result.RequiresPlayerVote
                 ? "{=MP_FiefFlagWaitingYes}Awaiting player vote" : "{=MP_FiefFlagWaitingNo}No further confirmation required"));
-            ModLogger.FileInfo(summary.ToString());
-            if (!ModLogger.CanWriteToFile(LogLevel.Debug)) return;
+            ModLogger.FileDebug(summary.ToString());
             foreach (var round in run.Rounds)
             {
                 var text = ElectionText(result.Decision, "{=MP_CooperationRound}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: round={ROUND}, order={ORDER}, start={BEFORE}, end={AFTER}, changes={CHANGES}.");
@@ -123,6 +127,16 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             }
             foreach (var row in run.Decisions)
             {
+                if (row.Reason == "BlocWithdrawal")
+                {
+                    var exit = ElectionText(result.Decision,
+                        "{=MP_CouncilWithdrawalReason}[Fief allocation] In {KINGDOM}, {VOTER} withdrew from the contest for {SETTLEMENT} in round {ROUND}. {SELF}Bloc members abstain. Independent clans may negotiate again.");
+                    exit.SetTextVariable("VOTER", row.Vote.Voter.Name);
+                    exit.SetTextVariable("ROUND", row.Round);
+                    exit.SetTextVariable("SELF", Projection(row.Self.Value));
+                    ModLogger.FileDebug(exit.ToString());
+                    continue;
+                }
                 bool retained = row.Reason == "RetainClaim" || row.Reason == "LandlessClaim";
                 var text = ElectionText(result.Decision, retained
                     ? "{=MP_FiefLogKeep}[Fief cooperation] {KINGDOM} / {SETTLEMENT} round {ROUND}, turn {ORDER}: {VOTER} keeps {VOTES} votes costing {COST}. {SELF}{REASON}."
@@ -254,7 +268,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 SettlementLogText.Failure(exception), true);
 
         /// <summary>Reports the snapshot once without recalculating choices or scoring relations.</summary>
-        internal static void ElectionPrepared(SettlementElectionResult result)
+        internal static void ElectionPrepared(SettlementElectionResult result, bool playerApplied)
         {
             var decision = result.Decision;
             if (Scope(decision) == LogScope.Suppressed)
@@ -277,8 +291,11 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                     LogApplication(result, evaluation);
             }
 
-            LogApplicationSummary(result);
-            if (result.ClaimantClans.Count > 0)
+            // Restored sessions retain final candidates but not the original kingdom shortlist.
+            if (result.Simulation != null)
+                LogApplicationSummary(result, playerApplied);
+            // Preserve the withdrawal evidence even when no candidate survives the final round.
+            if (result.ClaimantClans.Count > 0 || result.Simulation?.InitialCandidates.Count > 0)
                 LogCooperation(result);
             else if (debug)
             {
@@ -301,7 +318,6 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             tally.SetTextVariable("LEADERS", result.HighestVoteClans.Count == 0 ? none :
                 SettlementLogText.Join(result.HighestVoteClans.Select(clan => clan.Name.ToString())));
             ModLogger.FileInfo(tally.ToString());
-            VoteDistribution(result);
         }
 
         private static void LogBallots(SettlementElectionResult result)
@@ -329,7 +345,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         private static void VoteDistribution(SettlementElectionResult election)
         {
             var votes = election.DisplayVotes.ToArray();
-            long investment = votes.Sum(vote => (long)SettlementVoteTierModel.Investment(vote.VoteWeight));
+            long investment = votes.Sum(vote => (long)SettlementVoteCostModel.Investment(vote.VoteWeight));
             var text = ElectionText(election.Decision, "{=MP_VoteDistribution}[Settlement Allocation] {KINGDOM} / {SETTLEMENT}: eligible={N}, positive voters={POSITIVE}, abstentions={ABSTAIN}, tiers={TIERS}, investment={INVESTMENT}, participation={PARTICIPATION}, commitment={COMMITMENT}, waiting player={WAITING}.");
             text.SetTextVariable("N", election.EligibleVoters.Count);
             text.SetTextVariable("POSITIVE", votes.Count(vote => vote.VoteWeight > 0));
@@ -346,8 +362,13 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         }
 
         /// <summary>Reports a failed calculation without exposing a partial snapshot.</summary>
-        internal static void ElectionFailed(SettlementClaimantDecision decision, Exception exception) =>
-            Write(decision, "{=MP_ElectionFailed}[Settlement Allocation] {KINGDOM} could not prepare the election for {SETTLEMENT}. error={REASON}", SettlementLogText.Failure(exception), true);
+        internal static void ElectionFailed(SettlementClaimantDecision decision, Exception exception)
+        {
+            if (!ModLogger.CanWriteToFile(LogLevel.Debug) || Scope(decision) == LogScope.Suppressed) return;
+            var text = ElectionText(decision, "{=MP_ElectionFailed}[Settlement Allocation] {KINGDOM} could not prepare the election for {SETTLEMENT}. error={REASON}");
+            text.SetTextVariable("REASON", SettlementLogText.Failure(exception));
+            ModLogger.FileDebug(text.ToString());
+        }
 
         /// <summary>Logs the ruling and its precomputed effects for kingdoms in the configured scope.</summary>
         internal static void ResolutionPlanned(SettlementResolutionResult plan)
@@ -451,6 +472,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         private static void RulingResistance(SettlementResolutionResult plan)
         {
             LogRulerRelations(plan);
+            // Report the confirmed ballots once, after any pending player vote.
             VoteDistribution(plan.Election);
             var row = plan.Selected;
             var summary = ElectionText(plan.Election.Decision, "{=MP_RulingResistanceSummary}[Fief ruling] {KINGDOM} / {SETTLEMENT}: formula=IndependentSmoothStepV1, K=1000, denominator=100N, max tier=150, native quote={QUOTE}, factor={FACTOR}, RoyalPrivilege={PRIVILEGE}, all resistance={RAW}, council baseline={BASELINE}.");

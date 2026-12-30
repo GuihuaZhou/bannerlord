@@ -21,7 +21,9 @@ namespace ModifiedPolitics.PoliticalBloc.Diagnostics
 
         internal static bool Allowed(string realm, string player, bool all) =>
             !string.IsNullOrEmpty(realm) && (all || realm == player);
-        private static bool Visible(Kingdom k) => Allowed(k?.StringId, Clan.PlayerClan?.Kingdom?.StringId,
+
+        /// <summary>Shared file scope for both weekly bloc activity and fief meetings, including deferred payments.</summary>
+        internal static bool Visible(Kingdom k) => Allowed(k?.StringId, Clan.PlayerClan?.Kingdom?.StringId,
             Settings.Instance?.LogAllKingdomBlocs != false);
 
         private static string T(string key, params string[] fields)

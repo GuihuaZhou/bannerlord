@@ -184,6 +184,17 @@ Assert-Near ($interest.GetType().GetProperty('Benefit',$instance).GetValue($inte
 Assert-Near ($interest.GetType().GetProperty('CapacityAdjustment',$instance).GetValue($interest)) 0
 'PASS ruler uses prepared willingness exactly once without an additional capacity penalty'
 
+# Replay the persisted XML through the real ruler evaluator. A lost claim makes the AI's self-award throw.
+$ruler.StringId = 'council_ruler'
+$archiveType = $assembly.GetType('ModifiedPolitics.SettlementAllocation.Persistence.CouncilArchive',$true)
+$record = $archiveType.GetMethod('Snapshot',$static).Invoke($null,[object[]]@($selfElection,'realm','town'))
+$reloaded = $archiveType.GetMethod('Restore',$static).Invoke($null,[object[]]@(
+    $record.ToString(),$null,$royal,$royal,$power,$false,$null,$ruler))
+$reloadedInterest = $politics.GetMethod('Evaluate',$static).Invoke($null,[object[]]@(
+    $reloaded,$ruler,$ruler,$false,$false,$false,$null))
+Assert-Near ($reloadedInterest.GetType().GetProperty('Benefit',$instance).GetValue($reloadedInterest)) 185.75
+'PASS saved AI ruler application survives a council XML round trip'
+
 $evaluationType = Get-Domain SettlementRulingEvaluation
 $rowCtor = $evaluationType.GetConstructors($instance)[0]
 $rows = [Array]::CreateInstance($evaluationType,2)

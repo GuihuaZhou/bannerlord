@@ -3,7 +3,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ModifiedPolitics.ClanCooperation.Models;
+using ModifiedPolitics.PoliticalBloc.Behaviors;
 using ModifiedPolitics.SettlementAllocation.Domain;
+using ModifiedPolitics.SettlementAllocation.Diagnostics;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.Core;
@@ -14,15 +16,25 @@ namespace ModifiedPolitics.SettlementAllocation.Models
     internal sealed class SettlementAllocationModel
     {
         private readonly SettlementClaimValueModel _claimValue = new SettlementClaimValueModel();
-        private readonly SettlementClaimApplicationModel _applications = new SettlementClaimApplicationModel();
 
         /// <summary>Includes the ruling clan and any excluded former owner who can still vote.</summary>
         internal IEnumerable<Clan> GetEligibleVoters(SettlementClaimantDecision decision) =>
             decision.Kingdom.Clans.Where(clan => clan.Kingdom == decision.Kingdom &&
                 !clan.IsUnderMercenaryService && !clan.IsEliminated && clan.Leader?.IsDead == false);
 
-        /// <summary>Freezes applications and fixed intents at formal entry, then runs one cached multi-round simulation.</summary>
-        internal SettlementElectionResult CalculateElection(SettlementClaimantDecision decision, PlayerClaimState? playerClaim, bool interactive)
+        /// <summary>Unattended deadlines never issue an offer, spend or accept on behalf of the player.</summary>
+        internal SettlementElectionResult CalculateElection(SettlementClaimantDecision decision, PlayerClaimState? playerClaim,
+            bool interactive, string saved)
+        {
+            SettlementElectionResult result = null;
+            foreach (var prompt in Prepare(decision, playerClaim, interactive, saved, value => result = value))
+                throw new InvalidOperationException("MissingCouncilInput");
+            return result;
+        }
+
+        /// <summary>Capture the sovereign and ordinary applicants once. Interactive prompts resume the same calculation.</summary>
+        internal IEnumerable<CouncilPrompt> Prepare(SettlementClaimantDecision decision, PlayerClaimState? playerClaim,
+            bool interactive, string saved, Action<SettlementElectionResult> complete)
         {
             var eligible = GetEligibleClans(decision).Distinct().ToArray();
             var voters = GetEligibleVoters(decision).Distinct().ToArray();
@@ -41,8 +53,14 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             float economicValue = EvaluateEconomy(decision.Settlement);
             var power = voters.Length == 0 ? null : ClanPoliticalPowerSnapshot.Capture(voters, decision.Settlement,
                 economicValue, EvaluateEconomy);
+            if (saved != null)
+            {
+                complete(Persistence.CouncilArchive.Restore(saved, decision, eligible, voters, power, interactive,
+                    player, decision.Kingdom.RulingClan));
+                yield break;
+            }
             var evaluations = eligible.Where(clan => clan != player).ToDictionary(clan => clan,
-                clan => _applications.Evaluate(decision, clan, power));
+                clan => SettlementInterestModel.EvaluateClaim(decision, clan, power));
             var claimants = eligible.Where(clan => clan == player
                 ? playerClaim == PlayerClaimState.Claim
                 : evaluations[clan].ShouldApply).ToArray();
@@ -50,22 +68,70 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var ruler = decision.Kingdom.RulingClan;
             var votes = voters.Where(clan => clan != player).Select(clan =>
                 claimantSet.Contains(clan) && evaluations[clan].Weight > 0 ? evaluations[clan].ToSelfVote() : new ClanVote(clan, null, 0, 0)).ToList();
-            ClanVote fixedPlayer = interactive && claimantSet.Contains(player) && voters.Contains(player)
-                ? SettlementVoteQuoteModel.HighestPayablePlayerVote(player, player.Influence,
-                    weight => SettlementVoteQuoteModel.QuoteForCommitment(decision, player, weight)) : null;
+            var rosters = Campaign.Current.GetCampaignBehavior<PoliticalBlocBehavior>()?.MeetingRosters(decision.Kingdom, voters)
+                .ToArray() ?? Array.Empty<Clan[]>();
+            ClanVote fixedPlayer = interactive && claimantSet.Contains(player) && voters.Contains(player) &&
+                !rosters.Any(r => r.Contains(player))
+                ? SettlementVoteCostModel.HighestPayablePlayerVote(player, player.Influence,
+                    weight => SettlementVoteCostModel.QuoteForCommitment(decision, player, weight)) : null;
             if (fixedPlayer != null) votes.Add(fixedPlayer);
             // An unattended applicant remains eligible without committing a paid player vote.
             else if (claimantSet.Contains(player)) votes.Add(new ClanVote(player, null, 0, 0));
-            var remaining = voters.Where(clan => clan != player && clan != ruler)
+            var meetings = new List<FiefCouncil>();
+            var members = new HashSet<Clan>();
+            var nominees = new HashSet<Clan>();
+            foreach (var roster in rosters)
+            {
+                if (roster.Length == 0 || roster.Any(c => !members.Add(c)))
+                    throw new InvalidOperationException("InvalidCouncilRoster");
+                var council = new FiefCouncil
+                {
+                    Chair = roster[0],
+                    Trace = CouncilDiagnostics.Begin(decision.Kingdom),
+                    Applicants = roster.Where(claimantSet.Contains).ToArray(),
+                    Votes = roster.Select(c => votes.SingleOrDefault(v => v.Voter == c) ?? new ClanVote(c, null, 0, 0)).ToArray()
+                };
+                var willingness = council.Applicants.ToDictionary(c => c, c => c == player
+                    ? SettlementInterestModel.CalculateClaimWillingness(c, decision, power)
+                    : evaluations[c].Willingness);
+                var model = new FiefCouncilModel(council, player, interactive, willingness,
+                    SettlementCooperationModel.Capture(decision, council.Applicants, power), n => MBRandom.RandomInt(n),
+                    c => c.Gold, FactionManager.GetRelationBetweenClans, FiefCouncilModel.Related);
+                foreach (var prompt in model.Convene()) yield return prompt;
+                if (council.Nominee == player && player != null && interactive)
+                {
+                    var withdraw = new CouncilPrompt { Question = CouncilQuestion.Withdraw, PublicVotes = council.Votes,
+                        Published = council.Agreements, Candidates = council.Applicants, Options = new object[] { false, true } };
+                    yield return withdraw;
+                    council.Withdrawn = (bool)withdraw.Answer;
+                }
+                else if (interactive && roster.Contains(player))
+                {
+                    yield return new CouncilPrompt { Question = CouncilQuestion.Result, Subject = council.Nominee,
+                        PublicVotes = council.Votes, Published = council.Agreements, Candidates = council.Applicants,
+                        Options = new object[] { council.KingdomVotes().Single(v => v.Voter == player) } };
+                }
+                if (council.Nominee != null && !council.Withdrawn) nominees.Add(council.Nominee);
+                meetings.Add(council);
+                votes.RemoveAll(v => roster.Contains(v.Voter));
+                votes.AddRange(council.KingdomVotes());
+            }
+            claimants = claimants.Where(c => !members.Contains(c) || nominees.Contains(c)).ToArray();
+            var remaining = voters.Where(clan => clan != player && (!members.Contains(clan) && clan != ruler ||
+                    nominees.Contains(clan)))
                 .OrderBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
             var cooperation = SettlementCooperationModel.Run(decision, remaining, claimants, power, votes.ToArray(),
-                count => MBRandom.RandomInt(count));
+                count => MBRandom.RandomInt(count), nominees);
             var remainingClaimants = cooperation.RemainingCandidates.ToArray();
-            return new SettlementElectionResult(decision, eligible, voters, remainingClaimants,
-                cooperation.Votes.Where(vote => vote.Voter != player || ruler == player).ToArray(),
-                interactive && player != decision.Kingdom.RulingClan && remainingClaimants.Length != 0 && voters.Contains(player),
-                eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray(), power,
-                cooperation.Decisions.ToArray(), ruler, fixedPlayer, cooperation);
+            foreach (var m in meetings)
+                if (m.Nominee != null && !remainingClaimants.Contains(m.Nominee)) m.Withdrawn = true;
+            bool manual = interactive && player != ruler && remainingClaimants.Length != 0 && voters.Contains(player);
+            if (members.Contains(player))
+                fixedPlayer = cooperation.Votes.Single(v => v.Voter == player);
+            complete(new SettlementElectionResult(decision, eligible, voters, remainingClaimants,
+                cooperation.Votes.Where(v => v.Voter != player || ruler == player || !manual && members.Contains(player)).ToArray(),
+                manual, eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray(), power,
+                cooperation.Decisions.ToArray(), ruler, fixedPlayer, cooperation).WithCouncils(meetings.ToArray()));
         }
 
         /// <summary>Checks objective cancellation conditions without scoring or drawing candidates.</summary>

@@ -2,6 +2,8 @@
 using System;
 using System.Collections.Generic;
 using ModifiedPolitics.SettlementAllocation.Notifications;
+using ModifiedPolitics.SettlementAllocation.Persistence;
+using ModifiedPolitics.SettlementAllocation.Services;
 using System.Linq;
 using ModifiedPolitics.SettlementAllocation.Coordinators;
 using ModifiedPolitics.SettlementAllocation.Domain;
@@ -22,6 +24,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
         }
 
         internal SettlementAllocationCoordinator Coordinator { get; }
+        internal CouncilArchive Councils { get; } = new CouncilArchive();
 
         internal event Action<SettlementClaimMapNotification> ClaimNoticeEnded;
 
@@ -32,16 +35,20 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
         public override void RegisterEvents()
         {
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, Coordinator.Tick);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, ProcessCouncilPayments);
             CampaignEvents.OnGameLoadFinishedEvent.AddNonSerializedListener(this, Coordinator.Tick);
             CampaignEvents.KingdomDecisionCancelled.AddNonSerializedListener(this, OnDecisionCancelled);
             CampaignEvents.KingdomDecisionConcluded.AddNonSerializedListener(this, OnDecisionConcluded);
         }
 
-        /// <summary>Persists only player choices. Older saves start with an empty dictionary.</summary>
+        private void ProcessCouncilPayments() => CouncilSettlementService.ProcessDue(Councils);
+
+        /// <summary>Preserve the original claim key. Legacy saves have no formal council commitments.</summary>
         public override void SyncData(IDataStore dataStore)
         {
             dataStore.SyncData("_modifiedPoliticsSettlementClaimStates", ref _playerClaimStates);
             _playerClaimStates ??= new Dictionary<Settlement, PlayerClaimState>();
+            Councils.Sync(dataStore);
         }
 
         /// <summary>Reads an existing choice without creating a pending record.</summary>
@@ -73,6 +80,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
 
         private void OnDecisionCancelled(KingdomDecision decision, bool isPlayerInvolved)
         {
+            if (decision is SettlementClaimantDecision ended) Councils.End(ended);
             if (Coordinator.Handles(decision))
             {
                 var allocation = (SettlementClaimantDecision)decision;
@@ -83,6 +91,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
 
         private void OnDecisionConcluded(KingdomDecision decision, DecisionOutcome outcome, bool isPlayerInvolved)
         {
+            if (decision is SettlementClaimantDecision ended) Councils.End(ended);
             if (Coordinator.Handles(decision))
             {
                 var allocation = (SettlementClaimantDecision)decision;

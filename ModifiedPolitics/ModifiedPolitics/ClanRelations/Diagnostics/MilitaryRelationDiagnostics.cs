@@ -142,7 +142,7 @@ namespace ModifiedPolitics.ClanRelations.Diagnostics
                     if (after == pair.Before) continue;
                     changed++;
                     if (details.Count >= 6) continue;
-                    details.Add(new TextObject("{=MP_MilitaryRelationPair}{FIRST_CLAN} ({FIRST}) / {SECOND_CLAN} ({SECOND}): {BEFORE} -> {AFTER}")
+                    details.Add(new TextObject("{=MP_MilitaryRelationPair}{FIRST_CLAN} ({FIRST}) / {SECOND_CLAN} ({SECOND}): relation changed from {BEFORE} to {AFTER}")
                         .SetTextVariable("FIRST_CLAN", ClanName(pair.First)).SetTextVariable("FIRST", pair.First.Name)
                         .SetTextVariable("SECOND_CLAN", ClanName(pair.Second)).SetTextVariable("SECOND", pair.Second.Name)
                         .SetTextVariable("BEFORE", pair.Before).SetTextVariable("AFTER", after).ToString());

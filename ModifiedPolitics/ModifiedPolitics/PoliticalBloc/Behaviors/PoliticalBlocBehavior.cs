@@ -23,6 +23,19 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
         private readonly HashSet<Kingdom> _deferred = new HashSet<Kingdom>();
         private bool _running;
 
+        /// <summary>Return eligible members grouped by live chair for one meeting. No second membership ledger.</summary>
+        internal IEnumerable<Clan[]> MeetingRosters(Kingdom kingdom, Clan[] voters)
+        {
+            if (_store == null || _store.Pending(kingdom.StringId)) yield break;
+            var byId = voters.ToDictionary(c => c.StringId, StringComparer.Ordinal);
+            foreach (var bloc in _store.In(kingdom.StringId))
+            {
+                if (bloc.LeaderClanId == null || !byId.ContainsKey(bloc.LeaderClanId)) continue;
+                // Members returns the chair first, then stable clan IDs.
+                yield return _store.Members(bloc).Where(byId.ContainsKey).Select(id => byId[id]).ToArray();
+            }
+        }
+
         /// <summary>Use the campaign event bus only. New campaigns and restored worlds share initialization.</summary>
         public override void RegisterEvents()
         {
