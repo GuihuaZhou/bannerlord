@@ -43,7 +43,6 @@ namespace ModifiedPolitics.PoliticalBloc.Config
         internal int Tier { get; private set; }
         internal double Influence { get; private set; }
         internal int Cooldown { get; private set; }
-        internal bool DissolveAllBlocsOnStartup { get; private set; }
         internal int? EnemyOverride { get; private set; }
         internal BlocScoring Scores { get; private set; }
         internal double SoftThreshold { get; private set; }
@@ -157,14 +156,8 @@ namespace ModifiedPolitics.PoliticalBloc.Config
                     "SoftThreshold"), "SoftThreshold", 0, 1)
             };
             Check(c.Tier == Number(f, "MinimumTier", 0, int.MaxValue), "PoliticalBlocRules", "MinimumTier");
-            // An older configuration must never opt into a destructive validation run implicitly.
-            if (document.Element("Validation") != null)
-            {
-                var startup = Fields(Read("Validation", "Startup").Element("Startup"), "DissolveAllBlocs");
-                Check(bool.TryParse((string)startup.Attribute("DissolveAllBlocs"), out bool enabled),
-                    "Validation", "Startup.DissolveAllBlocs");
-                c.DissolveAllBlocsOnStartup = enabled;
-            }
+            // Ignore the retired validation section in older installations. Only MCM controls resets.
+            known.Add("Validation");
             var h = Fields(r.Element("Hostility"), "Source");
             if ((string)h.Attribute("Source") != "NativeMinNeutralRelationLimit")
             {

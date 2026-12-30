@@ -1,3 +1,4 @@
+// ModifiedPolitics global preferences belong to MCM. Campaign membership remains in the bloc ledger.
 using MCM.Abstractions.Attributes;
 using MCM.Abstractions.Attributes.v2;
 using MCM.Abstractions.Base.Global;
@@ -118,5 +119,11 @@ namespace ModifiedPolitics.Utils
         [SettingPropertyBool("{=MP_BlocCouncilDetails}Log fief council details", Order = 7,
             RequireRestart = false, HintText = "{=MP_BlocCouncilDetailsHint}With Debug file logging, include ballots, budgets, offers, decisions and payments. Disable for summaries and exceptions only. The all-kingdom bloc setting controls coverage independently of weekly evaluations.")]
         public bool LogFiefCouncilDetails { get; set; } = true;
+
+        /// <summary>Sample only at session launch so changing the preference never mutates a running campaign.</summary>
+        [SettingPropertyGroup("{=MP_BlocSettingsGroup}Political blocs", GroupOrder = 1)]
+        [SettingPropertyBool("{=MP_BlocStartupReset}Reset all political blocs on campaign start or load", Order = 0,
+            RequireRestart = false, HintText = "{=MP_BlocStartupResetHint}While enabled, every new or loaded campaign dissolves all kingdoms' blocs and rebuilds royal blocs under confirmed rulers. Saving records the reset. Turning this off cannot restore lost memberships.")]
+        public bool DissolveAllBlocsOnStartup { get; set; } = false;
     }
 }

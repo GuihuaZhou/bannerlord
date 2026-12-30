@@ -80,20 +80,11 @@ internal static partial class Program
     static void StartupReset(string path)
     {
         var doc = XElement.Load(path);
-        doc.Element("Validation")?.Remove();
+        Check(doc.Element("Validation") == null, "obsolete validation settings shipped");
+        var disabled = BlocConfiguration.Load(path);
+        doc.Add(new XElement("Validation", new XElement("Startup", new XAttribute("DissolveAllBlocs", true))));
         doc.Save(path);
-        Check(!BlocConfiguration.Load(path).DissolveAllBlocsOnStartup, "legacy XML opted into reset");
-        var option = new XElement("Startup");
-        doc.Add(new XElement("Validation", option));
-        BlocConfiguration WithOption(string state)
-        {
-            option.SetAttributeValue("DissolveAllBlocs", state);
-            doc.Save(path);
-            return BlocConfiguration.Load(path);
-        }
-        Invalid(() => WithOption("invalid"), "invalid reset switch accepted");
-        var disabled = WithOption("false");
-        var enabled = WithOption("true");
+        var enabled = BlocConfiguration.Load(path);
 
         var data = new BlocLedger();
         data.TryBegin(7);
@@ -111,10 +102,10 @@ internal static partial class Program
         var loaded = new BlocLedger();
         loaded.Sync(disk);
         int sequence = loaded.Sequence;
-        var kept = PoliticalBlocService.StartSession(loaded, disabled);
+        var kept = PoliticalBlocService.StartSession(loaded, enabled, resetOnLaunch: false);
         Check(kept.All.Length == 3 && kept.Find("A")==kept.Find("R") && kept.Original("two")==kept.Find("S")
             && kept.Drain().Length == 0, "disabled reset changed the roster");
-        var fresh = PoliticalBlocService.StartSession(loaded, enabled);
+        var fresh = PoliticalBlocService.StartSession(loaded, disabled, resetOnLaunch: true);
         var changes = fresh.Drain();
         Check(changes.Length == 3 && changes.All(x=>x.Kind==Change.Dissolved && x.Reason=="ValidationReset"),
             "reset must be distinct from voluntary withdrawal");

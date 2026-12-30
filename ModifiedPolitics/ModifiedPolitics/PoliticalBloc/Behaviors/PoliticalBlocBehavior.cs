@@ -84,7 +84,8 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
             {
                 _log.Reset();
                 _deferred.Clear();
-                _store = PoliticalBlocService.StartSession(_data, BlocConfiguration.Current);
+                _store = PoliticalBlocService.StartSession(_data, BlocConfiguration.Current,
+                    ModifiedPolitics.Utils.Settings.Instance?.DissolveAllBlocsOnStartup == true);
                 _royal = new RoyalBlocTransitionService(_store);
                 Reconcile();
             }

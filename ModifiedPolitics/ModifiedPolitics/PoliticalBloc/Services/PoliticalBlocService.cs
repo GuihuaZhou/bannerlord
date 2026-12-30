@@ -55,10 +55,10 @@ namespace ModifiedPolitics.PoliticalBloc.Services
 
         /// <summary>Validate loaded rows before a test reset. Normal dissolution removes memberships and
         /// invalidates former royal anchors without adding cooldowns or resetting the weekly clock.</summary>
-        internal static PoliticalBlocService StartSession(BlocLedger data, BlocConfiguration rules)
+        internal static PoliticalBlocService StartSession(BlocLedger data, BlocConfiguration rules, bool resetOnLaunch)
         {
             var service = new PoliticalBlocService(data, rules);
-            if (rules.DissolveAllBlocsOnStartup)
+            if (resetOnLaunch)
                 foreach (var bloc in service.All)
                     service.Dissolve(bloc, "ValidationReset");
             return service;

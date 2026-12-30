@@ -11,6 +11,9 @@
     <string id="MP_HearthError" text="[户数变化] {SITE}在{ACTION}处置后未能完成户数结算，原因是{ERROR}。" />
     <string id="MP_HearthLogError" text="[户数变化] {SITE}在{ACTION}处置后已扣减户数，但日志记录失败，原因是{ERROR}。" />
     <!-- MCM UI. -->
+    <string id="MP_BlocSettingsGroup" text="王国派系" />
+    <string id="MP_BlocStartupReset" text="开局或读档时重置所有派系" />
+    <string id="MP_BlocStartupResetHint" text="开启后，每次开局或读档都会解散所有王国的派系，已有正式君主的王国将重建王党。保存游戏会写入重置后的名单，关闭开关无法恢复原成员。" />
     <string id="MP_Settings_DisplayName" text="内政优化" />
     <string id="MP_Logging_Group" text="日志" />
     <string id="MP_MinLogLevel" text="最低日志等级" />
