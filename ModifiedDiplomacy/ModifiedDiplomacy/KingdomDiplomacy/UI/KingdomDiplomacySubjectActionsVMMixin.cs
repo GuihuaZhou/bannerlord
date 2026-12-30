@@ -1,3 +1,4 @@
+// Selection-scoped diplomacy entry. Native diplomacy owns the detail panel and its relation caches.
 using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.ViewModels;
 using ModifiedDiplomacy.KingdomDiplomacy.Negotiation;
@@ -57,10 +58,6 @@ namespace ModifiedDiplomacy.KingdomDiplomacy.UI
         private void RefreshNegotiationAction()
         {
             SubjectActions.Clear();
-
-            // Keep the relation icons above the button synchronized with the
-            // currently selected kingdom.
-            _vm?.CurrentSelectedDiplomacyItem?.RefreshValues();
 
             Kingdom playerKingdom = Clan.PlayerClan?.Kingdom;
             Kingdom target = _vm?.CurrentSelectedDiplomacyItem

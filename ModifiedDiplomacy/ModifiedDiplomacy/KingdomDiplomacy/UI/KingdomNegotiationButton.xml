@@ -1,0 +1,14 @@
+<ListPanel DataSource="{SubjectActions}" WidthSizePolicy="CoverChildren" HeightSizePolicy="CoverChildren">
+  <ItemTemplate>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="227" SuggestedHeight="30" MarginBottom="2">
+      <Children>
+        <NavigationScopeTargeter ScopeID="KingdomDiplomacyActionScope" ScopeParent="..\KingdomDiplomacyAction" ScopeMovements="Horizontal" ExtendDiscoveryAreaLeft="100" ExtendDiscoveryAreaRight="100" DiscoveryAreaOffsetY="-35" />
+        <ButtonWidget Id="KingdomDiplomacyAction" DoNotPassEventsToChildren="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="ButtonBrush2" UpdateChildrenStates="true" Command.Click="ExecuteAction" IsEnabled="@IsEnabled" GamepadNavigationIndex="0">
+          <Children>
+            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Text="@Name" />
+          </Children>
+        </ButtonWidget>
+      </Children>
+    </Widget>
+  </ItemTemplate>
+</ListPanel>

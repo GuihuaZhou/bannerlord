@@ -15,7 +15,7 @@
              Link="GUI\Prefabs\KingdomNegotiationItemTuple.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <None Update="KingdomDiplomacy\UI\KingdomDiplomacyScrollableDetails.xml">
+    <None Update="KingdomDiplomacy\UI\KingdomNegotiationButton.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="KingdomDiplomacy\UI\KingdomDiplomacyCategoryList.xml">
