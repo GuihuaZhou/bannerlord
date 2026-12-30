@@ -10,13 +10,16 @@ namespace ModifiedPolitics.SettlementAllocation.Models
     internal static class CouncilNegotiationModel
     {
         internal const int MaxRounds = 4;
+        internal const int BaseChance = 75;
+        internal const int BudgetShare = 25;
 
         /// <summary>One ceiling for all concurrent obligations across every round. Instalments reserve their full face value.</summary>
         internal static int Budget(double willingness, int gold) =>
             (int)Math.Min(WealthCap(gold), SettlementInterestModel.ClaimCap(willingness));
 
         /// <summary>Expose the two existing caps to diagnostics without duplicating policy constants.</summary>
-        internal static int WealthCap(int gold) => Math.Max(0, gold) / 4;
+        internal static int WealthCap(int gold) =>
+            (int)((long)Math.Max(0, gold) * BudgetShare / 100);
 
         /// <summary>Small bounded utility, evaluated only by the recipient. A delayed promise is discounted.</summary>
         internal static double Bonus(int amount, int gold, bool periodic) =>
@@ -32,7 +35,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             int remaining, int total, int votes, int otherBid, int relation, bool related, int round, int random)
         {
             if (remaining <= 0 || total <= 0) return default;
-            int chance = Math.Max(10, Math.Min(95, 75 - 8 * votes + relation / 4 + (related ? 12 : 0)));
+            int chance = Math.Max(10, Math.Min(95, BaseChance - 8 * votes + relation / 4 + (related ? 12 : 0)));
             int roll = random % 100;
             if (roll >= chance) return (0, chance, roll, 0, false, false);
             double fraction = (10 + votes * 3 + random / 100 % 16 + 5 * (round - 1)) / 100d;

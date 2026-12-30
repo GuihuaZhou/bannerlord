@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem;
+using ModifiedPolitics.SettlementAllocation.Models;
 
 namespace ModifiedPolitics.SettlementAllocation.Domain
 {
@@ -81,19 +82,35 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     internal sealed class CouncilRoundTrace
     {
         internal int Round, Bids, Accepted;
-        internal int NoBudget, AlreadyBacked, Passed, NotRaised;
-        internal Clan[] Applicants;
-        internal ClanVote[] Changed;
-        internal Clan[] Withdrawals;
-        internal readonly Dictionary<CouncilOffer, CouncilBidTrace> Details = new Dictionary<CouncilOffer, CouncilBidTrace>();
-        internal readonly Dictionary<Clan, (double Score, double Cost)> SelfScores = new Dictionary<Clan, (double, double)>();
+        internal int Released;
+        internal readonly List<CouncilActionTrace> Actions = new List<CouncilActionTrace>();
+    }
+
+    internal enum CouncilBidSkip { None, Budget, Backed, Probability, Existing, Manual }
+
+    // Capture each change before the next response can replace the same voter's ballot.
+    internal sealed class CouncilActionTrace
+    {
+        internal ClanVote Before, After;
+        internal CouncilOffer Offer, Replaced;
+        internal Clan Bidder;
+        internal CouncilBidSkip Skip;
+        internal int Proposed;
+        internal Clan[] Supporters;
+        internal CouncilOffer[] CancelledOffers;
+        internal List<(Clan Candidate, SettlementSupport Support)> Alternatives;
+        internal CouncilBidTrace Bid;
+        internal SettlementVoteProjection? Elimination;
+        internal int Revoked;
+        internal bool Withdrew;
+        internal double? SelfNet;
     }
 
     internal enum SupportFailure { None, NoInfluence, LowInterest, Unaffordable, InvalidQuote }
 
     internal sealed class CouncilBidTrace
     {
-        internal int Sequence, Available, Votes, Competing, Reserved;
+        internal int Available, Votes, Competing, Reserved;
         internal int Chance, Roll, BaseAmount, RecipientGold;
         internal bool Raised, Capped;
         internal double Support;
@@ -104,6 +121,6 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal bool Related, Unattended, NoImprovement;
         internal double? Before, Value, Standing;
         internal double Bonus;
-        internal bool Accepted, Conflict, Player;
+        internal bool Accepted, Player;
     }
 }

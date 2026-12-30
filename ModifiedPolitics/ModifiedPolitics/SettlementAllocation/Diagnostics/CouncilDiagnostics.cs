@@ -38,15 +38,8 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         private static void Write(string message) =>
             ModLogger.FileDebug(T("{=MP_CouncilLine}[Council] {V0}", message));
 
-        // Keep the count exact even when only the most useful examples fit on a single line.
-        private static string Samples<TItem>(IEnumerable<TItem> source, Func<TItem, string> render, int limit = 6, bool namesOnly = false)
-        {
-            var items = source.ToArray();
-            int extra = items.Length - limit;
-            var entries = items.Take(limit).Select(render);
-            string names = namesOnly ? SettlementLogText.Join(entries) : string.Join(T("{=MP_CouncilSeparator} | "), entries);
-            return extra > 0 ? T("{=MP_CouncilMore}{V0} and {V1} more", names, extra) : names;
-        }
+        private static string Sentences<TItem>(IEnumerable<TItem> source, Func<TItem, string> render) =>
+            string.Join(T("{=MP_CouncilSeparator}. "), source.Select(render));
 
         private static string Ballot(ClanVote vote)
         {
@@ -64,17 +57,15 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         internal static void Meetings(SettlementElectionResult election)
         {
             var d = election.Decision;
-            if (!Enabled || !Visible(d.Kingdom)) return;
+            if (!Details || !Visible(d.Kingdom)) return;
             foreach (var m in election.Councils)
             {
-                if (m.Nominee == null && m.Votes.Length <= 1 && m.Applicants.Length == 0) continue;
                 string context = T(m.Chair == election.PreparedRuler
                     ? "{=MP_CouncilRoyal}{V0} is allocating {V1}. {V2} chaired the royal bloc meeting. "
                     : "{=MP_CouncilContext}{V0} is allocating {V1}. {V2} chaired the bloc meeting. ",
                     d.Kingdom.Name, d.Settlement.Name, m.Chair.Name);
-                // Append the opening to the initial vote or, with detail off, to the conclusion.
-                bool detailed = m.Trace?.Initial != null && Details;
-                if (detailed)
+                if (m.Trace == null) continue;
+                if (m.Trace.Initial != null)
                 {
                     Rounds(context, m);
                     context = "";
@@ -88,10 +79,15 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 }
 
                 int winner = m.Votes.Where(v => v.Target == m.Nominee).Sum(v => v.VoteWeight);
-                string reason = m.Rounds == 0 ? "" : T(m.Stable && m.Rounds < CouncilNegotiationModel.MaxRounds
-                    ? "{=MP_CouncilStable}After {V0} rounds the ballots had held steady for two rounds. "
+                string reason = m.Applicants.Length == 1
+                    ? T(m.Rounds == 0 ? "{=MP_CouncilSoleStart}Only one clan applied. No bargaining was needed. "
+                        : "{=MP_CouncilSoleEnd}Bargaining stopped in round {V0} with one applicant remaining. ", m.Rounds)
+                    : T(m.Stable && m.Rounds < CouncilNegotiationModel.MaxRounds
+                    ? "{=MP_CouncilStable}Round {V0} ended without changes and no further rank cuts were possible. "
                     : "{=MP_CouncilLimit}Bargaining ended at the limit of {V0} rounds. ", m.Rounds);
-                string decision = m.Tied
+                string decision = m.Applicants.Length == 1
+                    ? T("{=MP_CouncilSoleName}{V0} was nominated with {V1} votes. ", m.Nominee.Name, winner)
+                    : m.Tied
                     ? T("{=MP_CouncilTiebreak}The lead was tied on {V1} votes. The chair selected {V0}. ", m.Nominee.Name, winner)
                     : winner == 0
                         ? T("{=MP_CouncilLandless}The landless applicant {V0} remains eligible despite having no votes. ", m.Nominee.Name)
@@ -116,9 +112,9 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                     : T("{=MP_CouncilContracts}The {V0} final agreements total {V1} denars, including {V2} in instalments.",
                         m.Agreements.Length, total, deferred);
                 Write(context + reason + decision + transfer + deals);
-                if (detailed && m.Agreements.Length > 0)
+                if (m.Agreements.Length > 0)
                     Write(T("{=MP_CouncilFinal}Final obligations. {V0}.",
-                        Samples(m.Agreements, a => T("{=MP_CouncilPromise}{V0} owes {V1} {V2}", a.From.Name, a.To.Name, Terms(a)))));
+                        Sentences(m.Agreements, a => T("{=MP_CouncilPromise}{V0} owes {V1} {V2}", a.From.Name, a.To.Name, Terms(a)))));
             }
         }
 
@@ -127,122 +123,105 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             var trace = m.Trace;
             bool calculations = trace.Calculations;
             Write(context + T("{=MP_CouncilInitial}Initial ballots were {V0}.",
-                Samples(trace.Initial, Ballot)));
+                Sentences(trace.Initial, Ballot)) + T("{=MP_CouncilSettings}Base offer chance is {V0} percent. The budget may use up to {V1} percent of funds. ", CouncilNegotiationModel.BaseChance, CouncilNegotiationModel.BudgetShare));
             if (calculations)
                 Write(T("{=MP_CouncilFunds}Bargaining limits were {V0}.",
-                    Samples(trace.Budgets, pair => T("{=MP_CouncilBudget}{V0} willingness {V1}, claim cap {V2}, funds {V3}, wealth cap {V4}, budget {V5} denars",
+                    Sentences(trace.Budgets, pair => T("{=MP_CouncilBudget}{V0} willingness {V1}, claim cap {V2}, funds {V3}, wealth cap {V4}, budget {V5} denars",
                         pair.Key.Name, trace.Willingness[pair.Key].ToString("0.##"),
                         SettlementInterestModel.ClaimCap(trace.Willingness[pair.Key]).ToString("0.##"),
                         trace.Wealth[pair.Key], CouncilNegotiationModel.WealthCap(trace.Wealth[pair.Key]), pair.Value))));
-            var current = trace.Initial.ToDictionary(v => v.Voter);
             foreach (var r in trace.Rounds)
-            {
-                foreach (string line in RoundLines(r, current, calculations)) Write(line);
-                if (calculations && r.SelfScores.Count > 0)
-                    Write(T("{=MP_CouncilSelfScores}Round {V0} self votes. {V1}.", r.Round,
-                        Samples(r.SelfScores, pair => T("{=MP_CouncilSelfNet}{V0} score {V1}, influence cost {V2}, net {V3}",
-                            pair.Key.Name, pair.Value.Score.ToString("0.###"), pair.Value.Cost.ToString("0.###"),
-                            (pair.Value.Score - pair.Value.Cost).ToString("0.###")))));
-                foreach (var vote in r.Changed) current[vote.Voter] = vote;
-            }
+                foreach (string line in RoundLines(r)) Write(line);
         }
 
-        /// <summary>Report offers first, then each recipient's simultaneous decision and actual end-of-round ballot.</summary>
-        private static IEnumerable<string> RoundLines(CouncilRoundTrace round,
-            IReadOnlyDictionary<Clan, ClanVote> previous, bool calculations)
+        /// <summary>Read every recorded action in execution order, including attempts that produced no offer.</summary>
+        private static IEnumerable<string> RoundLines(CouncilRoundTrace round)
         {
-            var offers = round.Details.Keys.OrderBy(o => round.Details[o].Sequence).ToArray();
-            var senders = offers.GroupBy(o => o.From).ToArray();
-            string skipped = calculations ? SkippedOffers(round) : "";
-            if (offers.Length == 0)
+            int index = 0;
+            foreach (var a in round.Actions)
             {
-                yield return T("{=MP_CouncilQuiet}Round {V0}. No offers from {V1}. ", round.Round,
-                    SettlementLogText.Join(round.Applicants.Select(c => c.Name.ToString()))) + skipped;
-                foreach (var vote in round.Changed) yield return UnpaidChange(previous[vote.Voter], vote);
-                yield break;
-            }
-
-            const int detailLimit = 4;
-            var expanded = calculations
-                ? new HashSet<CouncilOffer>(offers.OrderByDescending(o => round.Details[o].Accepted || round.Details[o].Conflict)
-                    .ThenByDescending(o => round.Details[o].Player).Take(detailLimit))
-                : new HashSet<CouncilOffer>();
-            string summary = T("{=MP_CouncilRound}Round {V0}. {V1} made {V2} offers. ", round.Round,
-                SettlementLogText.Join(senders.Select(g => g.Key.Name.ToString())), offers.Length);
-            if (calculations && offers.Length > detailLimit)
-                summary += T("{=MP_CouncilMathLimit}Showing calculations for {V0} offers. ", detailLimit);
-            yield return summary + skipped;
-
-            // Keep every price visible. Group unexpanded offers by sender in busy rounds.
-            foreach (var sender in senders)
-            {
-                var compact = new List<string>();
-                foreach (var offer in sender)
+                var voter = a.Before.Voter;
+                string message = T("{=MP_CouncilStep}Round {V0}, decision {V1}. ", round.Round, ++index);
+                if (a.Skip != CouncilBidSkip.None)
                 {
-                    if (offers.Length > detailLimit && !expanded.Contains(offer))
-                    {
-                        compact.Add(T("{=MP_CouncilShortPrice}{V0} to {V1}", Terms(offer), offer.To.Name));
-                        continue;
-                    }
-                    string price = T("{=MP_CouncilPrice}{V0} offered {V1} {V2} for support. ",
-                        offer.From.Name, offer.To.Name, Terms(offer));
-                    yield return expanded.Contains(offer) ? price + Calculation(offer, round.Details[offer]) : price;
+                    yield return message + SkippedOffer(a);
+                    continue;
                 }
-                if (compact.Count > 0)
-                    yield return T("{=MP_CouncilGroupedPrices}{V0} offered {V1} for support.",
-                        sender.Key.Name, SettlementLogText.Join(compact));
+                if (a.Elimination is SettlementVoteProjection rank)
+                    message += rank.Rank >= 5
+                        ? T("{=MP_CouncilOutsideRank}{V0} withdrew with {V1} votes, ranking fifth or lower. Only the first four ranks qualify. ", voter.Name, rank.Votes)
+                        : T("{=MP_CouncilCut}{V0} withdrew with {V1} votes at rank {V2}. The gap was {V3} votes. {V4} ",
+                        voter.Name, rank.Votes, rank.Rank, rank.Gap, rank.Limit < 0
+                            ? T("{=MP_CouncilRankLimit}Only the first four ranks qualify.")
+                            : T("{=MP_CouncilGapLimit}The allowed gap was {V0}.", rank.Limit));
+                else
+                {
+                    if (a.Offer != null)
+                    {
+                        message += T("{=MP_CouncilPrice}{V0} offered {V1} {V2} for support. ", a.Offer.From.Name, voter.Name, Terms(a.Offer));
+                        message += T("{=MP_CouncilDecision}{V0} {V1}. ", voter.Name, T(Response(a.Bid), a.Offer.From.Name));
+                    }
+                    if (a.Offer == null && a.Before == a.After)
+                        message += a.After.Target == null
+                            ? T("{=MP_CouncilStillBlank}{V0} continued to abstain. ", voter.Name)
+                            : T("{=MP_CouncilKeepSelf}{V0} kept {V1} self votes for {V2} influence. ", voter.Name, a.After.VoteWeight, a.After.Influence);
+                    if (a.Withdrew) message += T("{=MP_CouncilLeft}{V0} withdrew its claim. ", voter.Name);
+                    if (a.After != a.Before)
+                        message += a.After.Target != null && a.Bid?.Accepted != true
+                            ? T("{=MP_CouncilFree}{V0} voluntarily backed {V1} with {V2} votes for {V3} influence without payment. ",
+                                voter.Name, a.After.Target.Name, a.After.VoteWeight, a.After.Influence)
+                            : Ballot(a.After) + T("{=MP_CouncilEnd}.");
+                    if (a.SelfNet.HasValue && a.Bid?.Value == null)
+                        message += T("{=MP_CouncilNet}The net value of retaining the claim was {V0}. ", a.SelfNet.Value.ToString("0.###"));
+                }
+                if (a.Replaced != null)
+                    message += T("{=MP_CouncilReleased}{V0} released the previous commitment of {V1} denars. ",
+                        a.Replaced.From.Name, a.Replaced.Amount);
+                if (a.CancelledOffers?.Length > 0)
+                    message += Sentences(a.CancelledOffers, o => T("{=MP_CouncilCancelledParty}The commitment to pay {V0} {V1} was cancelled", o.To.Name, Terms(o))) + T("{=MP_CouncilEnd}.");
+                if (a.Supporters?.Length > 0)
+                    message += T("{=MP_CouncilRevokedNames}{V0} withdrew their support and abstained. ", SettlementLogText.Join(a.Supporters.Select(c => c.Name.ToString())));
+                if (a.Alternatives != null)
+                    foreach (var option in a.Alternatives)
+                        message += Alternative(option.Candidate, option.Support);
+                if (a.Bid != null) message += Calculation(a.Offer, a.Bid);
+                yield return message;
             }
+        }
 
-            var changes = round.Changed.ToDictionary(v => v.Voter);
-            var received = offers.ToLookup(o => o.To);
-            foreach (var group in received)
+        /// <summary>Explain the actual branch taken without calling the pricing model again.</summary>
+        private static string SkippedOffer(CouncilActionTrace action)
+        {
+            var b = action.Bid;
+            string reason = action.Skip switch
             {
-                var voter = group.Key;
-                var before = previous[voter];
-                var after = changes.TryGetValue(voter, out var changed) ? changed : before;
-                var responses = group.OrderByDescending(o => round.Details[o].Accepted || round.Details[o].Conflict)
-                    .GroupBy(o => Response(round.Details[o]))
-                    .Select(g => T(g.Key, SettlementLogText.Join(g.Select(o => o.From.Name.ToString()))));
-                string answer = string.Join(T("{=MP_CouncilComma}, "), responses);
-                if (round.Withdrawals.Contains(voter)) answer += T("{=MP_CouncilDropped}, withdrew its own claim");
-                string result = changes.ContainsKey(voter) && after.Target != null && !group.Any(o => round.Details[o].Accepted)
-                    ? T("{=MP_CouncilFreeChoice}voluntarily backed {V0} without payment for {V1} votes ({V2} influence)",
-                        after.Target.Name, after.VoteWeight, after.Influence)
-                    : VoteResult(before, after);
-                yield return T("{=MP_CouncilReply}{V0} {V1} and {V2}.", voter.Name, answer, result);
-            }
-
-            // A withdrawal can also cancel a ballot belonging to a clan that received no offer.
-            foreach (var vote in round.Changed.Where(v => !received.Contains(v.Voter)))
-                yield return UnpaidChange(previous[vote.Voter], vote);
+                CouncilBidSkip.Budget => T("{=MP_CouncilEmptyBudget}No uncommitted funds remained."),
+                CouncilBidSkip.Backed => T("{=MP_CouncilHasSupport}The clan already supported the bidder and had no competing pledge."),
+                CouncilBidSkip.Manual => T("{=MP_CouncilManualPass}The player declined to bid."),
+                CouncilBidSkip.Probability => T("{=MP_CouncilMiss}The roll had to be lower than the offer threshold. "),
+                _ => T("{=MP_CouncilBelowPledge}The proposed amount of {V0} denars did not exceed the existing commitment of {V1}.", action.Proposed, b.Reserved)
+            };
+            return T("{=MP_CouncilNoOffer}{V0} made no offer to {V1}. Uncommitted budget was {V2} denars. ", action.Bidder.Name, action.Before.Voter.Name, b.Available)
+                + reason + Pricing(b);
         }
 
-        private static string UnpaidChange(ClanVote before, ClanVote after)
+        private static string Alternative(Clan candidate, SettlementSupport support)
         {
-            if (after.Target != null)
-                return T("{=MP_CouncilFree}{V0} voluntarily backed {V1} with {V2} votes for {V3} influence without payment.",
-                    after.Voter.Name, after.Target.Name, after.VoteWeight, after.Influence);
-            if (before.Target == before.Voter)
-                return T("{=MP_CouncilSelfExit}{V0} withdrew its claim and abstained.", before.Voter.Name);
-            return T("{=MP_CouncilLostTarget}{V0} withdrew. {V1} abstained instead of casting {V2} votes for that clan.",
-                before.Target.Name, after.Voter.Name, before.VoteWeight);
+            string result = support.Failure switch
+            {
+                SupportFailure.NoInfluence => T("{=MP_CouncilFreeEmpty}No influence was available."),
+                SupportFailure.LowInterest => T("{=MP_CouncilFreeLow}The investment limit was below the minimum for one vote."),
+                SupportFailure.Unaffordable => T("{=MP_CouncilFreePoor}One vote would cost {V0} influence, exceeding available influence.", support.Price),
+                SupportFailure.InvalidQuote => T("{=MP_CouncilFreeInvalid}The vote cost was unavailable."),
+                _ => T("{=MP_CouncilFreeValue}{V0} votes would cost {V1} influence for a net score of {V2}.", support.Weight, support.Price, support.Utility.ToString("0.######"))
+            };
+            return T("{=MP_CouncilAlternative}Voluntary support for {V0} had benefit {V1} and an investment limit of {V2}. {V3} ",
+                candidate.Name, support.Benefit.ToString("0.######"), support.Limit.ToString("0.######"), result);
         }
 
-        /// <summary>Aggregate skipped AI attempts without logging a row for each pair or drawing again.</summary>
-        private static string SkippedOffers(CouncilRoundTrace round)
-        {
-            var reasons = new List<string>();
-            if (round.NoBudget > 0) reasons.Add(T("{=MP_CouncilNoBudget}{V0} without budget", round.NoBudget));
-            if (round.AlreadyBacked > 0) reasons.Add(T("{=MP_CouncilBacked}{V0} already supporting without competition", round.AlreadyBacked));
-            if (round.Passed > 0) reasons.Add(T("{=MP_CouncilPassed}{V0} skipped by the probability check", round.Passed));
-            if (round.NotRaised > 0) reasons.Add(T("{=MP_CouncilNotRaised}{V0} below the existing pledge", round.NotRaised));
-            return reasons.Count == 0 ? "" : T("{=MP_CouncilSkippedBids}AI skipped offers. {V0}. ", SettlementLogText.Join(reasons));
-        }
-
-        /// <summary>Each response names its bidder(s). Lack of player input and conflicts are not refusals.</summary>
+        /// <summary>Each response names its bidder(s). An absent player has no implicit response.</summary>
         private static string Response(CouncilBidTrace bid) =>
-            bid.Conflict ? "{=MP_CouncilConflict}chose {V0}'s offer but the bidder also chose to withdraw, voiding the deal"
-            : bid.Accepted ? "{=MP_CouncilAccepted}provisionally accepted the offer from {V0}"
+            bid.Accepted ? "{=MP_CouncilAccepted}provisionally accepted the offer from {V0}"
             : bid.Unattended ? "{=MP_CouncilUnattended}did not respond to {V0} while the player was absent"
             : bid.Failure == SupportFailure.NoInfluence ? "{=MP_CouncilNoInfluence}had no influence to support {V0}"
             : bid.Failure == SupportFailure.LowInterest ? "{=MP_CouncilLowInterest}declined to invest even one vote in {V0}"
@@ -252,37 +231,34 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             : bid.NoImprovement ? "{=MP_CouncilUnchanged}rejected {V0}'s offer because it did not improve the current choice"
             : "{=MP_CouncilOther}declined the offer from {V0} in favor of another option";
 
-        private static string VoteResult(ClanVote before, ClanVote after)
-        {
-            if (after.Target == null)
-                return before.Target == null ? T("{=MP_CouncilStillBlank}continued to abstain")
-                    : T("{=MP_CouncilNowBlank}abstained after {V0} withdrew, cancelling {V1} votes",
-                        before.Target.Name, before.VoteWeight);
-            if (after.Target == before.Target && after.VoteWeight == before.VoteWeight)
-                return after.Target == after.Voter
-                    ? T("{=MP_CouncilStillSelf}kept {V0} votes for itself", after.VoteWeight)
-                    : T("{=MP_CouncilSame}kept {V1} votes for {V0}", after.Target.Name, after.VoteWeight);
-            string prior = before.Target == null ? T("{=MP_CouncilWasBlank}abstention")
-                : before.Target == before.Voter ? T("{=MP_CouncilWasSelf}{V0} votes for itself", before.VoteWeight)
-                : T("{=MP_CouncilWas}{V0} votes for {V1}", before.VoteWeight, before.Target.Name);
-            return T("{=MP_CouncilChanged}now backs {V0} with {V1} votes ({V2} influence), previously {V3}",
-                after.Target.Name, after.VoteWeight, after.Influence, prior);
-        }
-
         private static string Calculation(CouncilOffer offer, CouncilBidTrace bid)
         {
-            string price = T("{=MP_CouncilBalance}The bidder has {V0} denars left in its budget. ", bid.Available);
+            string price = T("{=MP_CouncilBalance}After the response the bidder has {V0} denars available. ", bid.Available);
             if (bid.Reserved > 0)
                 price += T("{=MP_CouncilReplace}Previous pledge {V0} denars, increase {V1}. ", bid.Reserved, offer.Amount - bid.Reserved);
+            price += Pricing(bid);
+            return price + Comparison(bid);
+        }
+
+        private static string Pricing(CouncilBidTrace bid)
+        {
+            string price = "";
             if (bid.Relation.HasValue)
             {
-                price += T("{=MP_CouncilBasis}Public votes {V0}, relation {V1}, kinship {V2}, highest competing offer {V3} denars. ",
+                price += T("{=MP_CouncilBasis}Before the offer the recipient held {V0} votes, relation {V1}, kinship {V2}, competing pledge {V3} denars. ",
                     bid.Votes, bid.Relation.Value, T(bid.Related ? "{=MP_CouncilKin}yes" : "{=MP_CouncilNoKin}no"), bid.Competing);
-                price += T("{=MP_CouncilPricing}Bid chance {V0}%, roll {V1} of 0-99, base {V2} denars{V3}{V4}. ",
+                if (bid.Roll >= bid.Chance)
+                    return price + T("{=MP_CouncilChanceRoll}The offer chance was {V0} percent. The roll was {V1} on a scale from zero to 99. ", bid.Chance, bid.Roll);
+                price += T("{=MP_CouncilPricing}Bid chance {V0} percent, roll {V1} of 0-99, base {V2} denars{V3}{V4}. ",
                     bid.Chance, bid.Roll, bid.BaseAmount,
                     bid.Raised ? T("{=MP_CouncilRaised}, raised to compete") : "",
                     bid.Capped ? T("{=MP_CouncilCapped}, capped by available funds") : "");
             }
+            return price;
+        }
+
+        private static string Comparison(CouncilBidTrace bid)
+        {
             string comparison = "";
             if (bid.Before.HasValue && bid.Failure == SupportFailure.LowInterest)
                 comparison = T("{=MP_CouncilInvestmentLimit}With {V0} influence, a benefit of {V1} and a bonus of {V2}, the combined score is {V3}. The recipient would invest {V4}, below the minimum of {V5}. ",
@@ -305,21 +281,17 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 if (bid.Accepted && bid.Support <= bid.Before.Value && bid.Value.Value > bid.Before.Value)
                     comparison += T("{=MP_CouncilPivotal}Only the payment put this offer ahead of the original choice. ");
             }
-            return price + comparison;
+            return comparison;
         }
 
-        /// <summary>Summarize actual changes once for the fief, not once for every pair of members.</summary>
+        /// <summary>Keep relation changes in settlement order.</summary>
         internal static void Relations(SettlementClaimantDecision d,
             List<(SettlementRelationChange Pair, int Before, int After)> changes)
         {
             if (!Details || !Visible(d.Kingdom) || changes.Count == 0) return;
-            int improved = changes.Count(item => item.After > item.Before);
-            int worsened = changes.Count(item => item.After < item.Before);
-            string examples = Samples(changes.OrderByDescending(item => Math.Abs(item.After - item.Before)), item =>
-                T("{=MP_CouncilPair}{V0} and {V1} went from {V2} to {V3}",
-                    item.Pair.FirstClan.Name, item.Pair.SecondClan.Name, item.Before, item.After), 5) + T("{=MP_CouncilEnd}.");
-            Write(T("{=MP_CouncilRelations}Voting improved {V0} relations, worsened {V1} and left {V2} unchanged. {V3}",
-                improved, worsened, changes.Count - improved - worsened, examples));
+            foreach (var item in changes)
+                Write(T("{=MP_CouncilPair}{V0} and {V1} went from {V2} to {V3}",
+                    item.Pair.FirstClan.Name, item.Pair.SecondClan.Name, item.Before, item.After) + T("{=MP_CouncilEnd}."));
         }
 
         /// <summary>A failure affects this pair only. Other members can still settle their relations.</summary>
@@ -341,7 +313,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             string balance = p.Remaining == 0 ? T("{=MP_CouncilClear}paid in full")
                 : T("{=MP_CouncilOutstanding}{V0} outstanding in total", p.Remaining);
             string shortage = p.Paid < p.Due ? T("{=MP_CouncilArrears}{V0} overdue, ", p.Due - p.Paid) : "";
-            string error = p.Error == null ? "" : T("{=MP_CouncilTransferError} (transfer error: {V0})", SettlementLogText.Failure(p.Error));
+            string error = p.Error == null ? "" : T("{=MP_CouncilTransferError}. Transfer error. {V0}", SettlementLogText.Failure(p.Error));
             return term + T("{=MP_CouncilPaid}{V0} owed {V1} {V2} denars, paid {V3}, {V4}{V5}{V6}",
                 p.Payer.Name, p.Payee.Name, p.Due, p.Paid, shortage, balance, error);
         }
@@ -350,18 +322,12 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         internal static void Payments(List<CouncilPaymentTrace> rows)
         {
             if (!Enabled || rows.Count == 0) return;
-            var visible = rows.Where(p => Visible(p.Payer.Kingdom) || Visible(p.Payee.Kingdom)).ToArray();
-            if (visible.Length == 0) return;
-            int failures = visible.Count(p => p.Error != null);
-            int shortfalls = visible.Count(p => p.Paid < p.Due);
-            if (failures == 0 && shortfalls == 0 && !Details) return;
-            string details = Samples(visible.OrderByDescending(p => p.Error != null).ThenByDescending(p => p.Due - p.Paid), Payment);
-            if (failures > 0)
-                Write(T("{=MP_CouncilFailed}{V0} transfer errors, {V1} shortfalls. {V2}.", failures, shortfalls, details));
-            else if (shortfalls > 0)
-                Write(T("{=MP_CouncilShort}{V0} payments fell short. Outstanding amounts will be retried. {V1}.", shortfalls, details));
-            else Write(T("{=MP_CouncilSettled}Processed {V0} payments for {V1} denars. {V2}.",
-                visible.Length, visible.Sum(p => (long)p.Paid), details));
+            foreach (var row in rows)
+            {
+                if (!Visible(row.Payer.Kingdom) && !Visible(row.Payee.Kingdom)) continue;
+                if (Details || row.Error != null || row.Paid < row.Due)
+                    Write(Payment(row) + T("{=MP_CouncilEnd}."));
+            }
         }
 
         internal static void Expired(Clan payer, Clan payee, int outstanding, string site)

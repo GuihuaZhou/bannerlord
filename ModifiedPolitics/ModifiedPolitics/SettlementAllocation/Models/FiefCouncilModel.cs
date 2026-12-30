@@ -25,7 +25,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         private readonly Func<Clan, Clan, bool> _related;
         private readonly CooperationVoter _personal;
         private readonly int[] _personalQuotes = new int[SettlementVoteCostModel.MaxWeight + 1];
-        private readonly List<CouncilOffer> _bids = new List<CouncilOffer>();
+        private bool _changed;
         private CouncilRoundTrace _roundTrace;
 
         /// <summary>Capture voter inputs without pricing any cooperation options at the opening ballot.</summary>
@@ -69,7 +69,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             {
                 Question = question, Options = options, Subject = subject, Available = available,
                 Round = _meeting.Rounds, PublicVotes = _meeting.Votes, Candidates = _meeting.Applicants,
-                Published = _meeting.Agreements.Concat(_bids).ToArray()
+                Published = _meeting.Agreements
             };
 
         /// <summary>Only actual affordability restricts a player's explicit choice of strength.</summary>
@@ -113,38 +113,34 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 m.Trace.Willingness = _willingness;
                 if (m.Trace.Calculations) m.Trace.Wealth = _wealth;
             }
-            if (m.Votes.Length > 1)
+            if (m.Applicants.Length > 1)
             {
                 for (int round = 1; round <= MaxRounds; round++)
                 {
                     m.Rounds = round;
-                    if (m.Trace != null) _roundTrace = new CouncilRoundTrace { Round = round };
-                    var oldVotes = m.Votes;
-                    var oldCandidates = m.Applicants;
-                    _bids.Clear();
-                    foreach (var prompt in Propose()) yield return prompt;
-                    foreach (var prompt in Decide()) yield return prompt;
+                    _changed = false;
+                    if (m.Trace != null)
+                        _roundTrace = new CouncilRoundTrace { Round = round };
+                    foreach (var prompt in PlayRound()) yield return prompt;
                     if (_roundTrace != null)
-                    {
-                        _roundTrace.Applicants = oldCandidates;
-                        _roundTrace.Bids = _bids.Count;
-                        _roundTrace.Accepted = m.Agreements.Count(a => _bids.Contains(a));
-                        _roundTrace.Withdrawals = oldCandidates.Except(m.Applicants).ToArray();
-                        _roundTrace.Changed = m.Votes.Where((v, i) => v.Target != oldVotes[i].Target ||
-                            v.VoteWeight != oldVotes[i].VoteWeight).ToArray();
                         m.Trace.Rounds.Add(_roundTrace);
-                    }
-                    if (m.Applicants.Length == 0) break;
-                    if (round >= 2 && Stable(oldCandidates, m.Applicants, oldVotes, m.Votes))
+                    if (m.Applicants.Length <= 1) break;
+                    // A quiet round cannot bypass a stricter upcoming cut.
+                    if (round >= 2 && round < MaxRounds && !_changed &&
+                        !m.Applicants.Any(c => Elimination(c, MaxRounds).HasValue))
                     {
                         m.Stable = true;
                         break;
                     }
                 }
             }
-            _bids.Clear();
             var leaders = Leaders(m.Applicants, m.Votes);
             if (leaders.Length == 0) yield break;
+            if (leaders.Length == 1 && m.Applicants.Length == 1)
+            {
+                m.Nominee = leaders[0];
+                yield break;
+            }
             if (m.Votes.All(v => v.VoteWeight == 0))
             {
                 // Only actual zero-vote landless applications survive unanimous abstention.
@@ -173,102 +169,126 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             return lineage != null && lineage.TryGetCommonAncestorId(from.StringId, to.StringId, out _);
         }
 
-        /// <summary>Only accepted promises from previous rounds encumber the budget. During a round all new bids do.</summary>
-        private IEnumerable<CouncilPrompt> Propose()
+        /// <summary>Check the live standings on the applicant's own turn. Later rounds use stricter kingdom gaps.</summary>
+        private SettlementVoteProjection? Elimination(Clan voter, int round)
+        {
+            if (round == 1 || _landless.Contains(voter) || !_meeting.Applicants.Contains(voter)) return null;
+            int Total(Clan c) => _meeting.Votes.Where(v => v.Target == c).Sum(v => v.VoteWeight);
+            var table = new SettlementCooperationModel.Standings(round - 1, _meeting.Applicants.Select(Total));
+            var position = table.Project(Total(voter));
+            return position.Allowed ? (SettlementVoteProjection?)null : position;
+        }
+
+        /// <summary>One active turn per member. Each invitation is answered before any further bid.</summary>
+        private IEnumerable<CouncilPrompt> PlayRound()
         {
             var m = _meeting;
-            var order = m.Applicants.ToArray();
+            var order = m.Votes.Select(v => v.Voter).ToArray();
             SettlementCooperationModel.Shuffle(order, _draw);
-            foreach (var from in order)
+            foreach (var actor in order)
             {
-                if (from == _player && from != _manual) continue;
-                int budget = _budgets[from];
-                int free = budget - m.Agreements.Where(a => a.From == from).Sum(a => a.Amount);
-                var targets = m.Votes.Select(v => v.Voter).Where(c => c != from).ToArray();
-                SettlementCooperationModel.Shuffle(targets, _draw);
-                foreach (var to in targets)
+                if (m.Applicants.Length <= 1) yield break;
+                var exit = Elimination(actor, m.Rounds);
+                if (exit.HasValue)
                 {
-                    var old = m.Agreements.SingleOrDefault(a => a.From == from && a.To == to);
-                    int reserved = old?.Amount ?? 0;
-                    int available = free + reserved;
-                    var current = m.Votes.Single(v => v.Voter == to);
-                    int competing = _bids.Concat(m.Agreements).Where(b => b.From != from && b.To == to)
-                        .Select(b => b.Amount).DefaultIfEmpty().Max();
-                    CouncilOffer offer = null;
-                    CouncilBidTrace detail = null;
-                    if (available > reserved && from == _manual)
+                    ApplyChoice(actor, Abstain(actor), null, exit);
+                    if (m.Applicants.Length == 1) yield break;
+                }
+                if (actor == _player && actor != _manual) continue;
+                foreach (var prompt in Decide(actor, null, null)) yield return prompt;
+                if (m.Applicants.Length <= 1) yield break;
+                if (m.Applicants.Contains(actor))
+                    foreach (var prompt in Propose(actor)) yield return prompt;
+            }
+        }
+
+        /// <summary>Only live agreements reserve funds. Recompute available gold after every reply.</summary>
+        private IEnumerable<CouncilPrompt> Propose(Clan from)
+        {
+            var m = _meeting;
+            int budget = _budgets[from];
+            var targets = m.Votes.Select(v => v.Voter).Where(c => c != from).ToArray();
+            SettlementCooperationModel.Shuffle(targets, _draw);
+            foreach (var to in targets)
+            {
+                if (m.Applicants.Length <= 1) yield break;
+                int free = Remaining(from);
+                var old = m.Agreements.SingleOrDefault(a => a.From == from && a.To == to);
+                int reserved = old?.Amount ?? 0;
+                int available = free + reserved;
+                var current = m.Votes.Single(v => v.Voter == to);
+                int competing = m.Agreements.Where(b => b.From != from && b.To == to)
+                    .Select(b => b.Amount).DefaultIfEmpty().Max();
+                CouncilOffer offer = null;
+                CouncilBidTrace detail = null;
+                int proposed = 0;
+                if (available > reserved && from == _manual)
+                {
+                    var options = new List<object> { null };
+                    foreach (int sum in new[] { Math.Max(1, available / 10), available / 4, available / 2, available }
+                        .Distinct().Where(x => x > reserved))
                     {
-                        var options = new List<object> { null };
-                        foreach (int sum in new[] { Math.Max(1, available / 10), available / 4, available / 2, available }
-                            .Distinct().Where(x => x > reserved))
-                        {
-                            options.Add(new CouncilOffer(from, to, sum, false));
-                            options.Add(new CouncilOffer(from, to, sum, true));
-                        }
-                        var prompt = Ask(CouncilQuestion.Bid, options.ToArray(), to, available);
-                        yield return prompt;
-                        offer = (CouncilOffer)prompt.Answer;
+                        options.Add(new CouncilOffer(from, to, sum, false));
+                        options.Add(new CouncilOffer(from, to, sum, true));
                     }
-                    else if (available > reserved && (current.Target != from || competing > 0))
+                    var prompt = Ask(CouncilQuestion.Bid, options.ToArray(), to, available);
+                    yield return prompt;
+                    offer = (CouncilOffer)prompt.Answer;
+                }
+                else if (available > reserved && (current.Target != from || competing > 0))
+                {
+                    int relation = _relation(from, to);
+                    bool related = _related(from, to);
+                    var quote = QuoteBid(available, budget, current.VoteWeight, competing,
+                        relation, related, m.Rounds, _draw(10000));
+                    proposed = quote.Amount;
+                    if (quote.Amount > reserved)
+                        offer = new CouncilOffer(from, to, quote.Amount, _draw(4) == 0);
+                    if (m.Trace?.Calculations == true)
+                        detail = new CouncilBidTrace
+                        {
+                            Votes = current.VoteWeight, Competing = competing, Relation = relation, Related = related,
+                            Chance = quote.Chance, Roll = quote.Roll, BaseAmount = quote.BaseAmount,
+                            Raised = quote.Raised, Capped = quote.Capped
+                        };
+                }
+                if (offer == null && _roundTrace != null)
+                {
+                    detail ??= new CouncilBidTrace();
+                    detail.Available = free;
+                    detail.Reserved = reserved;
+                    _roundTrace.Actions.Add(new CouncilActionTrace
                     {
-                        int relation = _relation(from, to);
-                        bool related = _related(from, to);
-                        var quote = QuoteBid(available, budget, current.VoteWeight, competing,
-                            relation, related, m.Rounds, _draw(10000));
-                        if (quote.Amount > reserved)
-                        {
-                            offer = new CouncilOffer(from, to, quote.Amount, _draw(4) == 0);
-                            if (m.Trace?.Calculations == true)
-                                detail = new CouncilBidTrace
-                                {
-                                    Votes = current.VoteWeight, Competing = competing, Relation = relation, Related = related,
-                                    Chance = quote.Chance, Roll = quote.Roll, BaseAmount = quote.BaseAmount,
-                                    Raised = quote.Raised, Capped = quote.Capped
-                                };
-                        }
-                        else if (m.Trace?.Calculations == true)
-                        {
-                            if (quote.Amount == 0) _roundTrace.Passed++;
-                            else _roundTrace.NotRaised++;
-                        }
-                    }
-                    else if (from != _manual && m.Trace?.Calculations == true)
+                        Before = current, After = current, Bidder = from, Bid = detail, Proposed = proposed,
+                        Skip = available <= reserved ? CouncilBidSkip.Budget : from == _manual ? CouncilBidSkip.Manual
+                            : current.Target == from && competing == 0 ? CouncilBidSkip.Backed
+                            : proposed == 0 ? CouncilBidSkip.Probability : CouncilBidSkip.Existing
+                    });
+                }
+                if (offer != null)
+                {
+                    if (_roundTrace != null)
                     {
-                        if (available <= reserved) _roundTrace.NoBudget++;
-                        else _roundTrace.AlreadyBacked++;
+                        _roundTrace.Bids++;
+                        detail ??= new CouncilBidTrace();
+                        detail.Reserved = reserved;
+                        detail.Player = to == _player;
+                        detail.Unattended = detail.Player && _manual == null;
                     }
-                    if (offer != null)
-                    {
-                        free -= offer.Amount - reserved;
-                        _bids.Add(offer);
-                        // Keep the parties and outcome even when private calculation details are off.
-                        if (_roundTrace != null)
-                        {
-                            detail ??= new CouncilBidTrace();
-                            detail.Sequence = _bids.Count;
-                            if (m.Trace.Calculations)
-                            {
-                                detail.Available = free;
-                                detail.Reserved = reserved;
-                            }
-                            detail.Player = to == _player;
-                            detail.Unattended = to == _player && _manual == null;
-                            _roundTrace.Details.Add(offer, detail);
-                        }
-                    }
+                    foreach (var prompt in Decide(to, offer, detail)) yield return prompt;
                 }
             }
         }
 
         /// <summary>Only the recipient can see its own utility. Neither price nor old votes specify the new strength.</summary>
-        private (CouncilOffer Deal, ClanVote Vote) Consider(ClanVote old, CouncilOffer[] offers)
+        private (CouncilOffer Deal, ClanVote Vote) Consider(ClanVote old, CouncilOffer invitation, CouncilActionTrace action)
         {
             var m = _meeting;
             var voter = old.Voter;
             var input = _inputs[voter];
             if (!_threats.TryGetValue(voter, out var threats))
             {
-                // Applicants only leave. Reuse the private inputs but recompute the live maximum each round.
+                // Applicants only leave. Reuse the private inputs but recompute the live maximum at every decision.
                 threats = m.Applicants.ToDictionary(c => c, c => input.Threat(c).Value);
                 _threats.Add(voter, threats);
             }
@@ -285,8 +305,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 input.Influence, Total(voter), m.Applicants.Max(Total)) : default;
             // A zero-vote landless claim remains eligible. Only a paid self ballot bears a cost.
             double selfCost = applying ? SettlementInterestModel.InfluenceCost(old.Influence, input.Influence) : 0;
-            if (applying && _roundTrace != null && m.Trace.Calculations)
-                _roundTrace.SelfScores[voter] = (self.Score, selfCost);
+            if (applying && action != null) action.SelfNet = self.Score - selfCost;
             double baseline = applying ? self.Score - selfCost
                 : old.Target == null ? 0 : Support(old.Target, held == null ? 0 : Money(held), old).Utility;
             double best = Math.Max(0, baseline);
@@ -294,17 +313,18 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             if (applying && old.VoteWeight > 0 && baseline <= 0) choice = (null, Abstain(voter));
 
             // Each bidder competes once. Only applicants and abstainers seek new unpaid partners.
-            var byBidder = offers.ToDictionary(o => o.From);
             foreach (var candidate in m.Applicants)
             {
                 if (candidate == voter) continue;
-                byBidder.TryGetValue(candidate, out var offer);
+                var offer = invitation?.From == candidate ? invitation : null;
                 if (offer == null && !applying && old.Target != null) continue;
                 double bonus = offer == null ? 0 : Money(offer);
                 var result = Support(candidate, bonus);
+                if (action != null && offer == null)
+                    (action.Alternatives ??= new List<(Clan, SettlementSupport)>()).Add((candidate, result));
                 if (offer != null && _roundTrace != null)
                 {
-                    var trace = _roundTrace.Details[offer];
+                    var trace = action.Bid;
                     trace.Failure = result.Failure;
                     trace.NoImprovement = result.Utility <= Math.Max(0, baseline);
                     if (m.Trace.Calculations)
@@ -332,68 +352,95 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             return choice;
         }
 
-        /// <summary>Simultaneous acceptance. Chains and cycles cannot sell a vote for a withdrawing payer.
-        /// Reject those edges together before replacing any incumbent, so no ordering can revive an applicant.</summary>
-        private IEnumerable<CouncilPrompt> Decide()
+        /// <summary>Resolve one active choice or one offer. A rejected offer cannot be accepted later.</summary>
+        private IEnumerable<CouncilPrompt> Decide(Clan voter, CouncilOffer offer, CouncilBidTrace detail)
         {
             var m = _meeting;
-            var choices = new Dictionary<Clan, (CouncilOffer Deal, ClanVote Vote)>();
-            foreach (var old in m.Votes)
+            var old = m.Votes.Single(v => v.Voter == voter);
+            bool applying = m.Applicants.Contains(voter);
+            if (offer == null && !applying && old.Target != null) yield break;
+            (CouncilOffer Deal, ClanVote Vote) choice = default;
+            var trace = _roundTrace == null ? null : new CouncilActionTrace { Before = old, Offer = offer, Bid = detail };
+            if (voter == _manual)
             {
-                var voter = old.Voter;
-                var offers = _bids.Where(b => b.To == voter).ToArray();
-                if (voter == _player && _manual == null) continue;
-                bool applying = m.Applicants.Contains(voter);
-                if (!applying && old.Target != null && offers.Length == 0) continue;
-                if (voter == _manual)
+                var options = new List<object> { null };
+                if (offer != null)
                 {
-                    var options = new List<object> { null };
-                    foreach (var deal in offers)
+                    foreach (var vote in ManualVotes(offer.From)) options.Add((offer, vote));
+                    if (detail != null && options.Count == 1)
                     {
-                        int before = options.Count;
-                        foreach (var vote in ManualVotes(deal.From))
-                            options.Add((deal, vote));
-                        if (_roundTrace != null && options.Count == before)
-                        {
-                            var detail = _roundTrace.Details[deal];
-                            detail.Stock = _personal.Influence;
-                            var unavailable = SettlementVoteCostModel.PayableTier(SettlementVoteCostModel.MaxWeight,
-                                detail.Stock, weight => _personalQuotes[weight]);
-                            detail.Failure = unavailable.Failure;
-                            detail.Price = unavailable.LastPrice;
-                        }
+                        detail.Stock = _personal.Influence;
+                        var unavailable = SettlementVoteCostModel.PayableTier(SettlementVoteCostModel.MaxWeight,
+                            detail.Stock, weight => _personalQuotes[weight]);
+                        detail.Failure = unavailable.Failure;
+                        detail.Price = unavailable.LastPrice;
                     }
-                    if (applying) options.Add(Abstain(voter));
-                    if (applying || old.Target == null)
-                        foreach (var candidate in m.Applicants.Where(c => c != voter && !offers.Any(o => o.From == c)))
-                            options.AddRange(ManualVotes(candidate));
-                    if (options.Count == 1) continue;
-                    var prompt = Ask(CouncilQuestion.Accept, options.ToArray());
-                    yield return prompt;
-                    if (prompt.Answer is ClanVote free) choices[voter] = (null, free);
-                    else if (prompt.Answer != null) choices[voter] = ((CouncilOffer, ClanVote))prompt.Answer;
                 }
-                else
+                if (applying) options.Add(Abstain(voter));
+                if (applying || old.Target == null)
+                    foreach (var candidate in m.Applicants.Where(c => c != voter && c != offer?.From))
+                        options.AddRange(ManualVotes(candidate));
+                if (options.Count > 1)
                 {
-                    var choice = Consider(old, offers);
-                    if (choice.Vote != null) choices[voter] = choice;
+                    var prompt = Ask(CouncilQuestion.Accept, options.ToArray(), offer?.From);
+                    if (offer != null) prompt.Published = m.Agreements.Concat(new[] { offer }).ToArray();
+                    yield return prompt;
+                    if (prompt.Answer is ClanVote free) choice = (null, free);
+                    else if (prompt.Answer != null) choice = ((CouncilOffer, ClanVote))prompt.Answer;
                 }
             }
-            var exiting = new HashSet<Clan>(m.Applicants.Where(choices.ContainsKey));
-            foreach (var invalid in choices.Where(pair => exiting.Contains(pair.Value.Vote.Target)).ToArray())
+            else if (voter != _player) choice = Consider(old, offer, trace);
+
+            if (choice.Vote != null)
+                ApplyChoice(voter, choice.Vote, choice.Deal, null, trace);
+            if (trace != null && offer != null)
             {
-                if (_roundTrace != null && invalid.Value.Deal != null) _roundTrace.Details[invalid.Value.Deal].Conflict = true;
-                choices.Remove(invalid.Key);
+                detail.Accepted = choice.Deal != null;
+                detail.Available = Remaining(offer.From);
+                if (detail.Accepted) _roundTrace.Accepted++;
             }
-            var acceptedDeals = choices.Values.Select(c => c.Deal).Where(d => d != null).ToArray();
-            if (_roundTrace != null)
-                foreach (var deal in acceptedDeals) _roundTrace.Details[deal].Accepted = true;
-            exiting.IntersectWith(choices.Keys);
-            m.Applicants = m.Applicants.Where(c => !exiting.Contains(c)).ToArray();
-            m.Agreements = m.Agreements.Where(a => !exiting.Contains(a.From) && !choices.ContainsKey(a.To))
-                .Concat(acceptedDeals).ToArray();
-            m.Votes = m.Votes.Select(old => choices.TryGetValue(old.Voter, out var accepted) ? accepted.Vote :
-                old.Target != null && exiting.Contains(old.Target) ? Abstain(old.Voter) : old).ToArray();
+            if (trace != null && choice.Vote == null)
+            {
+                trace.After = old;
+                _roundTrace.Actions.Add(trace);
+            }
+        }
+
+        private int Remaining(Clan payer) =>
+            _budgets[payer] - _meeting.Agreements.Where(a => a.From == payer).Sum(a => a.Amount);
+
+        /// <summary>Publish the new ballot immediately. Retire outgoing claims and their promises
+        /// together. Displaced supporters abstain until their next turn or invitation. No gold changes hands.</summary>
+        private void ApplyChoice(Clan voter, ClanVote vote, CouncilOffer deal, SettlementVoteProjection? exit,
+            CouncilActionTrace trace = null)
+        {
+            var m = _meeting;
+            bool leaving = m.Applicants.Contains(voter);
+            var before = m.Votes.Single(v => v.Voter == voter);
+            var prior = m.Agreements.SingleOrDefault(a => a.To == voter);
+            int count = m.Agreements.Length;
+            int revoked = m.Votes.Count(v => v.Voter != voter && v.Target == voter);
+            if (_roundTrace != null && leaving)
+            {
+                trace ??= new CouncilActionTrace { Before = before };
+                trace.Supporters = m.Votes.Where(v => v.Voter != voter && v.Target == voter).Select(v => v.Voter).ToArray();
+                trace.CancelledOffers = m.Agreements.Where(a => a.From == voter).ToArray();
+            }
+            if (leaving) m.Applicants = m.Applicants.Where(c => c != voter).ToArray();
+            var kept = m.Agreements.Where(a => a.From != voter && a.To != voter);
+            m.Agreements = (deal == null ? kept : kept.Append(deal)).ToArray();
+            m.Votes = m.Votes.Select(v => v.Voter == voter ? vote :
+                v.Target == voter ? Abstain(v.Voter) : v).ToArray();
+            _changed = true;
+            if (_roundTrace == null) return;
+            _roundTrace.Released += count + (deal == null ? 0 : 1) - m.Agreements.Length;
+            trace ??= new CouncilActionTrace { Before = before };
+            trace.After = vote;
+            trace.Revoked = revoked;
+            trace.Withdrew = leaving;
+            trace.Elimination = exit;
+            trace.Replaced = prior;
+            _roundTrace.Actions.Add(trace);
         }
     }
 }

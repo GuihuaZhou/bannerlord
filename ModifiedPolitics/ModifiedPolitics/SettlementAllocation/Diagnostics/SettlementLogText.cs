@@ -77,6 +77,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             "RulerChanged" => "{=MP_FiefLogRulerChanged}The ruler changed",
             "NoAdjustableVoters" => "{=MP_FiefLogNoAdjustableVoters}No ballots can be changed",
             "NoClaimants" => "{=MP_FiefLogNoClaimants}Nobody applied",
+            "SoleCandidate" => "{=MP_FiefSoleCandidate}Only one candidate remains. Voting has ended and the ballots stand",
             "ThreeRounds" => "{=MP_FiefLogThreeRounds}All rounds completed",
             "LandlessClaim" => "{=MP_FiefLogLandlessClaim}Landless claim protected",
             "InvalidCouncilRoster" => "{=MP_CouncilRosterError}A meeting has no members or contains a duplicate clan",

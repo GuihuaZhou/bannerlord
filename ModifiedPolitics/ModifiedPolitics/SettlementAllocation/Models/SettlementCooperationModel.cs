@@ -29,7 +29,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
 
     internal sealed class SettlementCooperationModel
     {
-        private sealed class Standings
+        internal sealed class Standings
         {
             // Only four distinct higher scores matter. Rank 5 represents fifth or worse.
             private readonly int[] _leaders = new int[4];
@@ -184,6 +184,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 current.Values.OrderBy(vote => vote.Voter.StringId, StringComparer.Ordinal), decisions, rounds, reason,
                 sortedCandidates, candidates.Where(totals.ContainsKey).ToArray());
             if (candidates.Length == 0) return Finish("NoClaimants");
+            if (candidates.Length == 1) return Finish("SoleCandidate");
             if (ordinary.Length == 0) return Finish("NoAdjustableVoters");
 
             var captured = ordinary.Where(c => nominees?.Contains(c) != true)
@@ -196,7 +197,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 Shuffle(order, nextExclusive);
                 int[] before = Tally();
                 int changed = 0;
-                for (int index = 0; index < order.Length; index++)
+                // Complete the withdrawal and its replacement ballot, then freeze all surviving commitments.
+                int index = 0;
+                for (; index < order.Length && totals.Count > 1; index++)
                 {
                     var voter = order[index];
                     bool nominee = nominees?.Contains(voter) == true;
@@ -249,11 +252,12 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                         totals[step.Vote.Target] = checked(totals[step.Vote.Target] + step.Vote.VoteWeight);
                     decisions.Add(step);
                 }
-                rounds.Add(new SettlementCooperationRound(round, order, before, Tally(), changed));
+                rounds.Add(new SettlementCooperationRound(round, order.Take(index).ToArray(), before, Tally(), changed));
+                if (totals.Count == 1) break;
             }
             if (current.Values.Any(vote => vote.VoteWeight > 0 && !totals.ContainsKey(vote.Target)))
                 throw new InvalidOperationException("WithdrawnCooperationTarget");
-            return Finish("ThreeRounds");
+            return Finish(totals.Count == 1 ? "SoleCandidate" : "ThreeRounds");
         }
 
         /// <summary>Recompute the threat baseline among survivors and project each affordable vote independently.

@@ -101,38 +101,20 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         {
             var run = result.Simulation;
             if (run == null || !ModLogger.CanWriteToFile(LogLevel.Debug)) return;
-            var summary = ElectionText(result.Decision, "{=MP_CooperationFinished}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: algorithm=MultiRoundCooperationV2, rounds={ROUNDS}, reason={REASON}, positive={POSITIVE}, abstentions={ABSTAIN}, fixed player={PLAYER}, waiting confirmation={WAITING}, initial order={CANDIDATES}, remaining={SURVIVORS}.");
-            summary.SetTextVariable("CANDIDATES", SettlementLogText.Join(run.InitialCandidates.Select(clan => clan.Name.ToString())));
-            summary.SetTextVariable("SURVIVORS", run.RemainingCandidates.Count == 0
-                ? new TextObject("{=MP_ElectionNone}None").ToString()
-                : SettlementLogText.Join(run.RemainingCandidates.Select(clan => clan.Name.ToString())));
-            summary.SetTextVariable("ROUNDS", run.Rounds.Count);
-            summary.SetTextVariable("REASON", SettlementLogText.Reason(run.Reason));
-            summary.SetTextVariable("POSITIVE", run.Votes.Count(vote => vote.VoteWeight > 0));
-            summary.SetTextVariable("ABSTAIN", run.Votes.Count(vote => vote.VoteWeight == 0));
-            summary.SetTextVariable("PLAYER", new TextObject(result.PreparedPlayerVote != null
-                ? "{=MP_FiefFlagLockedYes}Player ballot locked" : "{=MP_FiefFlagLockedNo}No fixed player ballot"));
-            summary.SetTextVariable("WAITING", new TextObject(result.RequiresPlayerVote
-                ? "{=MP_FiefFlagWaitingYes}Awaiting player vote" : "{=MP_FiefFlagWaitingNo}No further confirmation required"));
-            ModLogger.FileDebug(summary.ToString());
-            foreach (var round in run.Rounds)
-            {
-                var text = ElectionText(result.Decision, "{=MP_CooperationRound}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: round={ROUND}, order={ORDER}, start={BEFORE}, end={AFTER}, changes={CHANGES}.");
-                text.SetTextVariable("ROUND", round.Number);
-                text.SetTextVariable("ORDER", SettlementLogText.Join(round.Order.Select(clan => clan.Name.ToString())));
-                text.SetTextVariable("BEFORE", Tally(run, round.Before));
-                text.SetTextVariable("AFTER", Tally(run, round.After));
-                text.SetTextVariable("CHANGES", round.Changes);
-                ModLogger.FileDebug(text.ToString());
-            }
+            // The solver appends decisions in turn order, including unchanged votes and abstentions.
             foreach (var row in run.Decisions)
             {
+                string revoked = row.Revoked.Count == 0 ? string.Empty :
+                    new TextObject("{=MP_FiefLogRevoke}Support revoked for {NAMES}. ")
+                        .SetTextVariable("NAMES", SettlementLogText.Join(row.Revoked.Select(c => c.Name.ToString()))).ToString();
                 if (row.Reason == "BlocWithdrawal")
                 {
                     var exit = ElectionText(result.Decision,
-                        "{=MP_CouncilWithdrawalReason}[Fief allocation] In {KINGDOM}, {VOTER} withdrew from the contest for {SETTLEMENT} in round {ROUND}. {SELF}Bloc members abstain. Independent clans may negotiate again.");
+                        "{=MP_CouncilWithdrawalReason}[Fief allocation] In {KINGDOM}, {VOTER} withdrew from the contest for {SETTLEMENT} in round {ROUND}, turn {ORDER}. {SELF}{REVOKED}Bloc members abstain. Independent clans may negotiate again.");
                     exit.SetTextVariable("VOTER", row.Vote.Voter.Name);
                     exit.SetTextVariable("ROUND", row.Round);
+                    exit.SetTextVariable("ORDER", row.Order);
+                    exit.SetTextVariable("REVOKED", revoked);
                     exit.SetTextVariable("SELF", Projection(row.Self.Value));
                     ModLogger.FileDebug(exit.ToString());
                     continue;
@@ -140,7 +122,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 bool retained = row.Reason == "RetainClaim" || row.Reason == "LandlessClaim";
                 var text = ElectionText(result.Decision, retained
                     ? "{=MP_FiefLogKeep}[Fief cooperation] {KINGDOM} / {SETTLEMENT} round {ROUND}, turn {ORDER}: {VOTER} keeps {VOTES} votes costing {COST}. {SELF}{REASON}."
-                    : "{=MP_CooperationDecision}[Fief cooperation] {KINGDOM} / {SETTLEMENT} round {ROUND}, turn {ORDER}: {VOTER} changed from {OLD} to {CHOSEN}. {REASON}. {SELF}{REVOKED}Highest threat {MAX_THREAT}, available influence {STOCK}. {REJECTED}{DETAIL}Quotes: {QUOTES}.");
+                    : "{=MP_CooperationDecision}[Fief cooperation] {KINGDOM} / {SETTLEMENT} round {ROUND}, turn {ORDER}: {VOTER} previously chose {OLD}. The current choice is {CHOSEN}. {REASON}. {SELF}{REVOKED}Highest threat {MAX_THREAT}, available influence {STOCK}. {REJECTED}{DETAIL}Quotes: {QUOTES}.");
                 text.SetTextVariable("ROUND", row.Round);
                 text.SetTextVariable("ORDER", row.Order);
                 text.SetTextVariable("VOTER", row.Vote.Voter.Name);
@@ -159,9 +141,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 {
                     text.SetTextVariable("OLD", Intent(row.OldVote));
                     text.SetTextVariable("CHOSEN", Intent(row.Vote));
-                    text.SetTextVariable("REVOKED", row.Revoked.Count == 0 ? string.Empty :
-                        new TextObject("{=MP_FiefLogRevoke}Support revoked for {NAMES}. ")
-                            .SetTextVariable("NAMES", SettlementLogText.Join(row.Revoked.Select(c => c.Name.ToString()))).ToString());
+                    text.SetTextVariable("REVOKED", revoked);
                     text.SetTextVariable("REJECTED", row.Rejected == 0 ? string.Empty :
                         new TextObject("{=MP_FiefLogExcluded}{COUNT} candidates were outside rank or gap limits. ")
                             .SetTextVariable("COUNT", row.Rejected).ToString());
@@ -172,6 +152,9 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 }
                 ModLogger.FileDebug(text.ToString());
             }
+            var end = ElectionText(result.Decision, "{=MP_CooperationEnd}[Fief cooperation] {KINGDOM} ended negotiations for {SETTLEMENT}. {REASON}.");
+            end.SetTextVariable("REASON", SettlementLogText.Reason(run.Reason));
+            ModLogger.FileDebug(end.ToString());
             if (result.PreparedPlayerVote != null)
             {
                 var text = ElectionText(result.Decision, "{=MP_FixedPlayerIntent}[Fief cooperation] {KINGDOM} / {SETTLEMENT}: player={PLAYER}, fixed={VOTE}, awaiting confirmation={WAITING}.");
@@ -217,12 +200,6 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 .SetTextVariable("CLAN", vote.Target.Name).SetTextVariable("VOTES", vote.VoteWeight)
                 .SetTextVariable("COST", vote.Influence).ToString();
         }
-
-        // Round vectors keep their initial order even after a candidate withdraws.
-        private static string Tally(SettlementCooperationResult run, System.Collections.Generic.IReadOnlyList<int> votes) =>
-            SettlementLogText.Join(run.InitialCandidates.Select((clan, index) =>
-                new TextObject("{=MP_FiefLogScore}{NAME} has {VOTES} votes")
-                    .SetTextVariable("NAME", clan.Name).SetTextVariable("VOTES", votes[index]).ToString()));
 
         private static string Quote(string recorded)
         {

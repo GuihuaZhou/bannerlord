@@ -223,7 +223,8 @@ $turn=Simulate @($a) @($a,$b) (Votes @((Vote $a $a 1 20),(Vote $b $b 4 150)))
 $steps=Read-Property $turn Decisions
 Equal (Read-Property $steps[0] Reason) 'RetainClaim'
 Equal (Read-Property $steps[1] Reason) 'WithdrawClaim/NoViableSupport'
-Equal (Read-Property $steps[2] Self) $null
+Equal $steps.Count 2
+Equal (Read-Property $turn Reason) 'SoleCandidate'
 Equal (Read-Property $turn RemainingCandidates) $b
 Equal (Read-Property (Ballot $turn $a) Influence) 0
 Assert-Near (Read-Property $steps[1] MaxThreat) 0
@@ -241,7 +242,8 @@ Equal (Read-Property (Read-Property $switch Decisions)[2] Self) $null
 # Revoked support is removed before the next turn. The departed threat cannot fuel a vote.
 $exitRun=Simulate @($a,$x) @($a,$b) (Votes @((Vote $a $a 1 20),(Vote $x $a 1 20),(Vote $b $b 4 150),(Vote $king $b 4 150)))
 Equal (Read-Property (Read-Property $exitRun Decisions)[0] Revoked) $x
-Equal (Read-Property (Read-Property (Read-Property $exitRun Decisions)[1] OldVote) VoteWeight) 0
+Equal (Read-Property $exitRun Decisions).Count 1
+Equal (Read-Property (Read-Property $exitRun Rounds)[0] Order).Count 1
 Equal (Read-Property (Ballot $exitRun $x) Influence) 0
 Equal ((Read-Property (Read-Property $exitRun Rounds)[0] After) -join ',') '0,8'
 # B has 2 against 4 and 3. On round three the gap limit shrinks and X must pick again.
@@ -276,7 +278,11 @@ $script:protectedClan=$null
 $empty=Simulate @($x) @() (Votes @((Vote $x $null 0 0)))
 Equal (Read-Property $empty Reason) 'NoClaimants'
 $fixed=Simulate @() @($a) (Votes @((Vote $a $null 0 0),(Vote $king $a 4 150)))
-Equal (Read-Property $fixed Reason) 'NoAdjustableVoters'
+Equal (Read-Property $fixed Reason) 'SoleCandidate'
+Equal (Read-Property (Simulate @() @($a,$b) $seeds) Reason) 'NoAdjustableVoters'
+$solo=Simulate @($x) @($a) (Votes @((Vote $a $a 4 150),(Vote $x $a 2 60)))
+Equal (Read-Property $solo Rounds).Count 0
+Equal (Read-Property (Ballot $solo $x) VoteWeight) 2
 Reject {Simulate @($x) @($a) (Votes @((Vote $x $a 4 150),(Vote $x $a 4 150)))}
 Reject {Simulate @($x,$x) @($a) (Votes @((Vote $x $null 0 0)))}
 Reject {Simulate @($x) @($a) (Votes @((Vote $x $b 4 150)))}
@@ -319,6 +325,7 @@ $offer = $policy.GetMethod('Bid',$static)
 Equal ($budget.Invoke($null,[object[]]@([double]300,160000))) 40000
 Equal ($budget.Invoke($null,[object[]]@([double]300,500000))) 60000
 Equal ($budget.Invoke($null,[object[]]@([double]0,500000))) 0
+Equal ($budget.Invoke($null,[object[]]@([double]300,[int]::MaxValue))) 60000
 Assert-Near ($utility.Invoke($null,[object[]]@(20000,100000,$false))) 2.5
 Assert-Near ($utility.Invoke($null,[object[]]@(20000,100000,$true))) 2.25
 Equal ($utility.Invoke($null,[object[]]@([int]::MaxValue,0,$false)) -lt 5) $true
@@ -379,9 +386,10 @@ $withdrawn = $runKingdom.Invoke($null,[object[]]@(
     [TaleWorlds.CampaignSystem.Clan[]]@($a,$y),[TaleWorlds.CampaignSystem.Clan[]]@($a,$b),$seedVotes,$provider,$next,$nominees,$null))
 Equal (Read-Property (Ballot $withdrawn $a) VoteWeight) 0
 Equal (Read-Property (Ballot $withdrawn $x) VoteWeight) 0
-Equal (Read-Property (Ballot $withdrawn $y) Target) $b
+Equal (Read-Property (Ballot $withdrawn $y) Target) $null
 Equal ((Read-Property $withdrawn RemainingCandidates) -contains $a) $false
-'PASS withdrawal releases independent supporters only'
+Equal (Read-Property $withdrawn Reason) 'SoleCandidate'
+'PASS nominee withdrawal revokes all affected ballots and ends a two-clan race'
 
 # Compare all viable options before restricting the target, including ties in both directions.
 $binding = [Collections.Generic.Dictionary[TaleWorlds.CampaignSystem.Clan,TaleWorlds.CampaignSystem.Clan]]::new()
@@ -446,14 +454,16 @@ function Invoke-CouncilReplay([string]$mode, [bool]$traceEnabled = $false) {
             Ballot { throw 'Non-applicant received an opening ballot' }
             Accept {
                 $answers++
-                if($round -eq 1) { Equal $options.Length 9 }
-                if ($mode -eq 'Switch' -or ($mode -eq 'Commit' -and $round -eq 1)) {
-                    $wanted = if($round % 2) { $b } else { $z }
-                    for($i=1;$i -lt $options.Length;$i++) {
-                        $vote=$options[$i].Item2
-                        if((Read-Property $vote Target) -eq $wanted -and (Read-Property $vote VoteWeight) -eq 4) { $index=$i }
+                $bidder=Get-CouncilField $question Subject
+                if ($null -eq $bidder) { break }
+                if ($mode -eq 'Switch' -or ($mode -eq 'Revoke' -and $bidder -eq $z) -or ($mode -eq 'Commit' -and $round -eq 1 -and $bidder -eq $b)) {
+                    $index=4
+                    Equal (Read-Property $options[$index].Item2 Target) $bidder
+                    Equal (Read-Property $options[$index].Item2 VoteWeight) 4
+                    if ($round -eq 1 -and $bidder -eq $b -and $mode -eq 'Switch') {
+                        Equal (Read-Property (Get-CouncilField $question PublicVotes)[2] Target) $z
+                        Equal (Get-CouncilField $m Agreements).Length 1
                     }
-                    Equal ($index -gt 0) $true
                 }
             }
             Tie { Equal $mode 'Reject'; Equal $options.Length 2; $index = 1 }
@@ -467,7 +477,8 @@ function Invoke-CouncilReplay([string]$mode, [bool]$traceEnabled = $false) {
 }
 $acceptedMeeting = Invoke-CouncilReplay Commit
 Equal (Get-CouncilField $acceptedMeeting Nominee) $b
-Equal (Get-CouncilField $acceptedMeeting Rounds) 2
+Equal (Get-CouncilField $acceptedMeeting Rounds) 3
+Equal (Get-CouncilField $acceptedMeeting Applicants).Length 1
 Equal (Get-CouncilField $acceptedMeeting Agreements).Length 1
 Equal (Get-CouncilField (Get-CouncilField $acceptedMeeting Agreements)[0] From) $b
 Equal ((@($carry.Invoke($acceptedMeeting,@())) | ForEach-Object {Read-Property $_ VoteWeight}) -join ',') '4,0,4'
@@ -476,31 +487,48 @@ Equal (Get-CouncilField $rejectedMeeting Tied) $true
 Equal (Get-CouncilField $rejectedMeeting Nominee) $z
 Equal (Get-CouncilField $rejectedMeeting Agreements).Length 0
 $changedMeeting = Invoke-CouncilReplay Switch
-Equal (Get-CouncilField $changedMeeting Rounds) 4
+Equal (Get-CouncilField $changedMeeting Rounds) 3
 Equal (Get-CouncilField $changedMeeting Stable) $false
-Equal (Get-CouncilField $changedMeeting Nominee) $z
+Equal (Get-CouncilField $changedMeeting Nominee) $b
 Equal (Get-CouncilField $changedMeeting Agreements).Length 1
-Equal (Get-CouncilField (Get-CouncilField $changedMeeting Agreements)[0] From) $z
-'PASS actual council iterator, simultaneous bids, rejection, chair tie, two-round stability and four-round replacement'
+Equal (Get-CouncilField (Get-CouncilField $changedMeeting Agreements)[0] From) $b
+'PASS live prompts, chair tie, same-round switches and stricter third-round withdrawal'
 
-# With the detailed log enabled the same inputs must not change votes, draw order or obligations.
 Equal (Get-CouncilField $changedMeeting Trace) $null
 $traced = Invoke-CouncilReplay Switch $true
 $rounds = Get-CouncilField (Get-CouncilField $traced Trace) Rounds
-Equal $rounds.Count 4
-foreach($round in $rounds) {
-    $entries = Get-CouncilField $round Details
-    Equal $entries.Count (Get-CouncilField $round Bids)
-    Equal (Get-CouncilField $round Accepted) 1
-    Equal (Get-CouncilField $round Changed).Length 1
-    foreach($bid in $entries.Keys) {
-        Equal ((Get-CouncilField $bid Amount) -gt 0) $true
-        Equal ((Get-CouncilField $entries[$bid] Available) -ge 0) $true
+Equal $rounds.Count 3
+foreach($round in $rounds[0..1]) {
+    Equal (Get-CouncilField $round Accepted) 2
+    $events=Get-CouncilField $round Actions
+    $deals=@($events | Where-Object { $bidInfo=Get-CouncilField $_ Bid; $bidInfo -and (Get-CouncilField $bidInfo Accepted) })
+    Equal $deals.Count 2
+    Equal (Get-CouncilField $deals[1] Replaced) (Get-CouncilField $deals[0] Offer)
+    foreach($action in $deals){
+        $amount=Get-CouncilField (Get-CouncilField $action Offer) Amount
+        Equal (Get-CouncilField (Get-CouncilField $action Bid) Available) (40000-$amount)
     }
 }
+Equal (Read-Property (Get-CouncilField (Get-CouncilField $rounds[2] Actions)[0] Elimination) Gap) 4
 Equal (Get-CouncilField $traced Nominee) (Get-CouncilField $changedMeeting Nominee)
 Equal (Get-CouncilField (Get-CouncilField $traced Agreements)[0] Amount) (Get-CouncilField (Get-CouncilField $changedMeeting Agreements)[0] Amount)
 'PASS optional diagnostics record real bids and vote changes without changing decisions'
+
+# The first payer accepts a rival bid and exits. Its promise and the player's ballot disappear together.
+$script:preferred=$b
+$script:bonus=7.2
+$revokedMeeting=Invoke-CouncilReplay Revoke $true
+Equal (Get-CouncilField $revokedMeeting Rounds) 1
+Equal (Get-CouncilField $revokedMeeting Nominee) $b
+Equal (Get-CouncilField $revokedMeeting Agreements).Length 1
+Equal (Get-CouncilField (Get-CouncilField $revokedMeeting Agreements)[0] To) $z
+Equal (Read-Property (Get-CouncilField $revokedMeeting Votes)[2] VoteWeight) 0
+$revokedRound=(Get-CouncilField (Get-CouncilField $revokedMeeting Trace) Rounds)[0]
+Equal (Get-CouncilField $revokedRound Released) 1
+Equal (Get-CouncilField (Get-CouncilField $revokedRound Actions)[-1] Revoked) 1
+$script:preferred=$null
+$script:bonus=0.0
+'PASS outgoing payer releases its deal, revokes the supporter and cannot be targeted again'
 
 # Round trip both the private commitment and kingdom ballot. The latter is locked, not counted twice.
 $roster = [TaleWorlds.CampaignSystem.Clan[]]@($b,$z,$x)
@@ -579,12 +607,7 @@ function Test-OpeningBallot([bool]$interactive,[bool]$landless) {
         $m,$b,$interactive,$willing,$provider,$draw,$empty,$social,$kin))
     $prompts=@($councilModel.GetMethod('Convene',$instance).Invoke($modelInstance,@()))
     if($interactive) {
-        Equal $prompts.Count 3
-        foreach ($q in $prompts[1..2]) {
-            Equal (Get-CouncilField $q Question).ToString() 'Accept'
-            Equal (Get-CouncilField $q Options).Length 2
-            Equal (Read-Property (Get-CouncilField $q Options)[1] Target) $null
-        }
+        Equal $prompts.Count 1
         Equal (Get-CouncilField $prompts[0] Question).ToString() 'Ballot'
         Equal (Get-CouncilField $prompts[0] PublicVotes).Length 0
         $choices=Get-CouncilField $prompts[0] Options
@@ -597,11 +620,11 @@ function Test-OpeningBallot([bool]$interactive,[bool]$landless) {
     } else {
         Equal $prompts.Count 0
     }
-    Equal $script:threats 1
+    Equal $script:threats 0
     $finalVotes=Get-CouncilField $m Votes
     Equal (Read-Property $finalVotes[0] VoteWeight) 0
-    Equal (Read-Property $finalVotes[1] Target) $b
-    Equal (Read-Property $finalVotes[1] VoteWeight) 2
+    Equal (Read-Property $finalVotes[1] Target) $null
+    Equal (Read-Property $finalVotes[1] VoteWeight) 0
     Equal (Get-CouncilField $m Agreements).Length 0
     Equal (Get-CouncilField $m Nominee) $b
     $script:protectedClan=$null
@@ -609,56 +632,8 @@ function Test-OpeningBallot([bool]$interactive,[bool]$landless) {
 }
 Test-OpeningBallot $true $false
 Test-OpeningBallot $false $true
-'PASS private opening, explicit player withdrawal option, unpaid AI support and no automatic player spending'
+'PASS sole applicant keeps the private opening without any cooperation turns'
 
-# Give both live applicants the same cooperation benefit. Each chooses to withdraw
-# in exchange for the other's vote, so neither new promise may be charged or counted.
-function Test-CouncilConflicts([bool]$mutual) {
-    $m=[Activator]::CreateInstance($meetingType,$true)
-    $traceType=Get-DomainType CouncilTrace
-    $trace=[Activator]::CreateInstance($traceType,$true)
-    $traceType.GetField('Calculations',$instance).SetValue($trace,$true)
-    $meetingType.GetField('Trace',$instance).SetValue($m,$trace)
-    $meetingType.GetField('Chair',$instance).SetValue($m,$b)
-    $meetingType.GetField('Applicants',$instance).SetValue($m,$pair)
-    $seed=Votes @((Vote $b $b 4 150),(Vote $z $z 4 150),(Vote $x $null 0 0))
-    $meetingType.GetField('Votes',$instance).SetValue($m,$seed)
-    $script:preferred=$b
-    $script:bonus=20.0
-    $previousNeutral=$script:neutral
-    if ($mutual) { $script:neutral=$satType.GetConstructors($instance)[0].Invoke([object[]]@([double]12,[double]8)) }
-    try {
-        $modelInstance=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@(
-            $m,$null,$false,$willing,$provider,$draw,$wealth,$social,$kin))
-        $prompts=@($councilModel.GetMethod('Convene',$instance).Invoke($modelInstance,@()))
-        Equal $prompts.Count 0
-        Equal (Read-Property (Get-CouncilField $trace Initial)[2] VoteWeight) 0
-        $entries=Get-CouncilField (Get-CouncilField $trace Rounds)[0] Details
-        Equal $entries.Count 4
-        $conflicts=@($entries.Values | Where-Object { Get-CouncilField $_ Conflict })
-        if ($mutual) {
-            Equal $conflicts.Count 3
-            Equal (Get-CouncilField $m Agreements).Length 0
-            Equal (Get-CouncilField $m Applicants).Length 2
-            Equal (Read-Property (Get-CouncilField $m Votes)[2] VoteWeight) 0
-        } else {
-            Equal $conflicts.Count 0
-            Equal (Get-CouncilField $m Agreements).Length 2
-            Equal (Get-CouncilField $m Applicants).Length 1
-            Equal (Get-CouncilField $m Nominee) $b
-            foreach($deal in (Get-CouncilField $m Agreements)) {Equal (Get-CouncilField $deal From) $b}
-            foreach($voteRow in (Get-CouncilField $m Votes)) {Equal (Read-Property $voteRow Target) $b}
-        }
-    } finally {
-        $script:neutral=$previousNeutral
-        $script:preferred=$null
-    }
-}
-Test-CouncilConflicts $true
-Test-CouncilConflicts $false
-'PASS simultaneous AI withdrawals void dependent deals, valid support survives, and initial non-applicants abstain'
-
-# Only z has a bid budget. Both z and the abstainer should prefer unpaid support for b.
 function Invoke-UnpaidMeeting($applicants,$ballots,$funds) {
     $m=[Activator]::CreateInstance($meetingType,$true)
     $meetingType.GetField('Chair',$instance).SetValue($m,$b)
@@ -676,37 +651,41 @@ $script:preferred=$b
 $script:bonus=20.0
 $onlyZ=[Func[TaleWorlds.CampaignSystem.Clan,int]]{param($v) if ($v -eq $z) {160000} else {0}}
 $freeMeeting=Invoke-UnpaidMeeting $pair $seedBloc $onlyZ
-Equal (Get-CouncilField (Get-CouncilField (Get-CouncilField $freeMeeting Trace) Rounds)[0] Bids) 2
+Equal (Get-CouncilField (Get-CouncilField (Get-CouncilField $freeMeeting Trace) Rounds)[0] Bids) 0
 Equal (Get-CouncilField $freeMeeting Applicants).Length 1
-foreach($ballot in (Get-CouncilField $freeMeeting Votes)) {Equal (Read-Property $ballot Target) $b}
+Equal (Read-Property (Get-CouncilField $freeMeeting Votes)[1] Target) $b
+Equal (Read-Property (Get-CouncilField $freeMeeting Votes)[2] Target) $null
+# A strong z stays in the race and offers x money. x prefers unpaid support for b.
+$willing[$z]=1100.0
+$strong=Invoke-UnpaidMeeting $pair $seedBloc $onlyZ
+Equal (Get-CouncilField (Get-CouncilField (Get-CouncilField $strong Trace) Rounds)[0] Bids) 2
+Equal (Read-Property (Get-CouncilField $strong Votes)[2] Target) $b
+# The next decision sees the extra vote immediately, rather than waiting for another round.
+$willing[$z]=300.0
+$script:bonus=7.2
+$live=Invoke-UnpaidMeeting $pair (Votes @((Vote $b $b 4 150),(Vote $x $null 0 0),(Vote $z $z 4 150))) $onlyZ
+Equal (Get-CouncilField $live Rounds) 1
+Equal (Read-Property (Get-CouncilField $live Votes)[2] Target) $b
 
-# Equal self standing, different influence reserves. A sole applicant can withdraw without any bidder.
+# A weak self vote can withdraw even without offers. No later action changes the survivor.
 $emptyFunds=[Func[TaleWorlds.CampaignSystem.Clan,int]]{param($v) 0}
 $script:preferred=$null
 $willing[$b]=100.0
-$small=Votes @((Vote $b $b 1 20),(Vote $x $null 0 0))
+$small=Votes @((Vote $b $b 1 20),(Vote $z $z 1 20),(Vote $x $null 0 0))
+$willing[$z]=600.0
 foreach ($case in @(@(40.0,0),@(100.0,1))) {
     $script:stock=$case[0]
-    $m=Invoke-UnpaidMeeting @($b) $small $emptyFunds
-    Equal (Get-CouncilField $m Applicants).Length $case[1]
+    $m=Invoke-UnpaidMeeting $pair $small $emptyFunds
     Equal (Read-Property (Get-CouncilField $m Votes)[0] VoteWeight) $case[1]
 }
 $script:stock=1000.0
 $willing[$b]=300.0
-# Round 1: z keeps 7 net over 6.8, x adds a vote for b. Round 2: z now has 6.33 and switches.
-$script:preferred=$b
-$script:bonus=7.2
-$late=Invoke-UnpaidMeeting $pair $seedBloc $emptyFunds
-$lateRounds=Get-CouncilField (Get-CouncilField $late Trace) Rounds
-Equal (Get-CouncilField $lateRounds[0] Withdrawals).Length 0
-Equal (Get-CouncilField $lateRounds[1] Withdrawals)[0] $z
-Equal (Read-Property (Get-CouncilField $late Votes)[1] Target) $b
-$script:preferred=$null
+$willing[$z]=300.0
 $script:protectedClan=$b
-$m=Invoke-UnpaidMeeting @($b) (Votes @((Vote $b $null 0 0),(Vote $x $null 0 0))) $emptyFunds
-Equal (Get-CouncilField $m Nominee) $b
+$m=Invoke-UnpaidMeeting $pair (Votes @((Vote $b $null 0 0),(Vote $z $z 4 150))) $emptyFunds
+Equal (Get-CouncilField $m Applicants).Length 2
 $script:protectedClan=$null
-'PASS voluntary support beats offers, self cost can trigger abstention, zero-vote landless nominee preserved'
+'PASS voluntary support beats offers, self cost can trigger abstention, zero-vote landless protection'
 
 # A negative saturation adjustment must survive payment, pricing and revaluation of a signed vote.
 $script:stock=2000.0
