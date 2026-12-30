@@ -25,7 +25,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 throw new ArgumentException("InvestmentExceedsEligibleVoters");
             if (total == 0)
                 return new double[investments.Length];
-            return investments.Select(value => 1000 * total / (100.0 * voters) * Smooth(value / (double)total)).ToArray();
+            return investments.Select(value => 3000 * total / (100.0 * voters) * Smooth(value / (double)total)).ToArray();
         }
 
         /// <summary>Prices all losing camps independently, including when the recipient has the highest vote.</summary>

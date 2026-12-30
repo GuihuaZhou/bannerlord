@@ -40,15 +40,15 @@ foreach ($weight in 0..4) {
     Assert-Equal ($investment.Invoke($null,[object[]]@($weight))) @(0,20,60,100,150)[$weight]
 }
 $mathCases = @(
-    @(10,@(0,0),0,0), @(10,@(1000),0,0), @(10,@(500,200,200,100),236,235),
-    @(10,@(600,200,200),208,205), @(10,@(100,900),972,970),
-    @(10,@(100,1350),1430.26159334126,1430), @(10,@(150,1350),1458,1455),
-    @(10,@(0,1350),1350,1350), @(10,@(0,900),900,900),
-    @(10,@(100,100,100,100,100,100,100,100,100,100),252,250),
-    @(10,@(150,150,150,150,150,150,150,150,150,150),378,375),
-    @(10,@(100,300,300,300),648,645), @(10,@(0,1500),1500,1500),
-    @(19,@(20,20,20,20,20,0,0,0,0),21.8947368421,20),
-    @(11,@(100,100,100,100,100,100,100,100,100,100,20),225.9690326088,225)
+    @(10,@(0,0),0,0), @(10,@(1000),0,0), @(10,@(500,200,200,100),708,705),
+    @(10,@(600,200,200),624,620), @(10,@(100,900),2916,2915),
+    @(10,@(100,1350),4290.78478002378,4290), @(10,@(150,1350),4374,4370),
+    @(10,@(0,1350),4050,4050), @(10,@(0,900),2700,2700),
+    @(10,@(100,100,100,100,100,100,100,100,100,100),756,755),
+    @(10,@(150,150,150,150,150,150,150,150,150,150),1134,1130),
+    @(10,@(100,300,300,300),1944,1940), @(10,@(0,1500),4500,4500),
+    @(19,@(20,20,20,20,20,0,0,0,0),65.6842105263,65),
+    @(11,@(100,100,100,100,100,100,100,100,100,100,20),677.9070978264,675)
 )
 foreach ($case in $mathCases) {
     $value = $raw.Invoke($null,[object[]]@([int]$case[0],[long[]]$case[1],0))
@@ -68,10 +68,15 @@ foreach ($run in 1..200) {
     $total = ($distribution | Measure-Object -Sum).Sum
     foreach ($chosen in 0..3) {
         $value = $raw.Invoke($null,[object[]]@(10,$distribution,$chosen))
-        if ($value -lt 0 -or $value -gt $total + 1e-6) { throw 'Natural raw bound failed' }
+        if ($value -lt 0 -or $value -gt 3 * $total + 1e-6) { throw 'Natural raw bound failed' }
         $extended = [long[]]@($distribution + 0)
         Assert-Near ($raw.Invoke($null,[object[]]@(10,$extended,$chosen))) $value
     }
+}
+# Zeonica: compare the recorded split with the same opposition united behind one claimant.
+foreach ($case in @(@(@(150,150,150,150,150,150,150,150,150,60,40,20,20),260),@(@(150,1340),1085))) {
+    $value = $raw.Invoke($null,[object[]]@(28,[long[]]$case[0],0))
+    Assert-Equal ($price.Invoke($null,[object[]]@([double]$value,70,$false))) $case[1]
 }
 Assert-Equal ($price.Invoke($null,[object[]]@([double]236,70,$false))) 165
 Assert-Equal ($price.Invoke($null,[object[]]@([double]236,70,$true))) 132
