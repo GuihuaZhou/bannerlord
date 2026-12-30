@@ -88,9 +88,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Captures each native input once at formal entry and delegates to the same pure multi-round algorithm.</summary>
         internal static SettlementCooperationResult Run(SettlementClaimantDecision decision, Clan[] voters,
             Clan[] candidates, ClanPoliticalPowerSnapshot power, ClanVote[] seeds,
-            Func<int, int> nextExclusive, HashSet<Clan> nominees = null)
+            Func<int, int> nextExclusive, HashSet<Clan> nominees = null, IReadOnlyDictionary<Clan, Clan> restricted = null)
         {
-            return RunKingdom(voters, candidates, seeds, Capture(decision, candidates, power), nextExclusive, nominees);
+            return RunKingdom(voters, candidates, seeds, Capture(decision, candidates, power), nextExclusive, nominees, restricted);
         }
 
         /// <summary>Use the same native political, saturation and influence inputs in both voting stages.</summary>
@@ -154,7 +154,8 @@ namespace ModifiedPolitics.SettlementAllocation.Models
 
         /// <summary>Nominees can withdraw but never enter cooperation. Revoke even fixed supporters on withdrawal.</summary>
         internal static SettlementCooperationResult RunKingdom(Clan[] ordinary, Clan[] candidates, ClanVote[] seeds,
-            Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive, HashSet<Clan> nominees)
+            Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive, HashSet<Clan> nominees,
+            IReadOnlyDictionary<Clan, Clan> restricted = null)
         {
             if (ordinary.Distinct().Count() != ordinary.Length || candidates.Distinct().Count() != candidates.Length)
                 throw new InvalidOperationException("DuplicateCooperationIdentity");
@@ -200,6 +201,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     var voter = order[index];
                     bool nominee = nominees?.Contains(voter) == true;
                     if (nominee && !totals.ContainsKey(voter)) continue;
+                    Clan required = null;
+                    if (restricted != null && restricted.TryGetValue(voter, out required) && !totals.ContainsKey(required))
+                        continue; // Withdrawal already revoked all ballots for this nominee.
                     var data = nominee ? null : captured[voter];
                     var input = nominee ? nominated[voter] : data.Input;
                     var old = current[voter];
@@ -238,7 +242,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                         }
                     }
 
-                    var step = Cooperate(round, index + 1, old, data, sortedCandidates, totals, self, revoked);
+                    var step = Cooperate(round, index + 1, old, data, sortedCandidates, totals, self, revoked, required);
                     current[voter] = step.Vote;
                     if (!Same(old, step.Vote)) changed++;
                     if (step.Vote.VoteWeight > 0)
@@ -255,7 +259,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Recompute the threat baseline among survivors and project each affordable vote independently.
         /// The rank gate filters strategies, never scales their political utility.</summary>
         private static SettlementCooperation Cooperate(int round, int order, ClanVote old, FrozenVoter data,
-            Clan[] candidates, Dictionary<Clan, int> totals, SettlementVoteProjection? self, Clan[] revoked)
+            Clan[] candidates, Dictionary<Clan, int> totals, SettlementVoteProjection? self, Clan[] revoked, Clan required)
         {
             var standings = new Standings(round, totals.Values);
             double maximum = totals.Keys.Select(c => data.Threats[c]).DefaultIfEmpty().Max();
@@ -280,7 +284,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 };
                 bool prior = Same(old, option.Vote);
                 if (prior) incumbent = option;
-                if (utility > 0 && (best == null || utility > best.Utility || (prior && utility == best.Utility)))
+                // An equally good outside option rules out voluntary bloc support, independent of iteration order.
+                bool preferTie = required == null ? prior : candidate != required && best?.Vote.Target == required;
+                if (utility > 0 && (best == null || utility > best.Utility || (preferTie && utility == best.Utility)))
                     best = option;
             }
 
@@ -289,9 +295,12 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             bool invalid = old.VoteWeight > 0 && (incumbent == null || oldUtility <= 0);
             var selected = best;
             if (best != null && !invalid && best.Utility - oldUtility < SwitchThreshold) selected = incumbent;
+            bool outside = required != null && best != null && best.Vote.Target != required;
+            if (outside) selected = null;
             var chosen = selected?.Vote ?? Abstain(old.Voter);
             string reason = best == null ? (data.Quotes.Skip(1).All(q => q <= 0) ? "InvalidQuote" : "NoViableSupport")
-                : selected != best ? "BelowSwitchThreshold" : Same(old, chosen) ? "KeepIncumbent" : "CooperationSupport";
+                : outside ? "BlocOutside" : selected != best ? "BelowSwitchThreshold"
+                : Same(old, chosen) ? "KeepIncumbent" : required != null ? "BlocSupport" : "CooperationSupport";
             if (self.HasValue) reason = "WithdrawClaim/" + reason;
             return new SettlementCooperation(round, order, old, chosen, best?.Vote,
                 oldUtility, best?.Utility ?? 0, best?.Benefit ?? 0, best?.Projection, best?.Cost ?? 0,

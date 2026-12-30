@@ -39,7 +39,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             Weight = weight;
             Price = price;
             Failure = failure;
-            Cost = weight > 0 ? 20d * price / influence : 0;
+            Cost = weight > 0 ? SettlementInterestModel.InfluenceCost(price, influence) : 0;
             Utility = benefit + bonus - Cost;
         }
     }
@@ -152,6 +152,10 @@ namespace ModifiedPolitics.SettlementAllocation.Models
 
         /// <summary>Keep the original units for saved willingness, royal valuation and the money ceiling.</summary>
         internal static double ClaimCap(double willingness) => Math.Max(0, willingness) * 200d;
+
+        /// <summary>Compare self and cooperation using the committed price, without spending influence.</summary>
+        internal static double InfluenceCost(int price, double stock) =>
+            price <= 0 ? 0 : stock > 0 ? 20d * price / stock : double.PositiveInfinity;
 
         /// <summary>Public support changes the value of retaining a claim, never the price of its existing ballot.</summary>
         internal static (double Score, double Limit, double Standing) EvaluateSelf(double willingness, double influence,

@@ -80,6 +80,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var meetings = new List<FiefCouncil>();
             var members = new HashSet<Clan>();
             var nominees = new HashSet<Clan>();
+            var restricted = new Dictionary<Clan, Clan>();
             foreach (var roster in rosters)
             {
                 if (roster.Length == 0 || roster.Any(c => !members.Add(c)))
@@ -98,30 +99,45 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     SettlementCooperationModel.Capture(decision, council.Applicants, power), n => MBRandom.RandomInt(n),
                     c => c.Gold, FactionManager.GetRelationBetweenClans, FiefCouncilModel.Related);
                 foreach (var prompt in model.Convene()) yield return prompt;
+                var carried = council.KingdomVotes().ToArray();
                 if (council.Nominee == player && player != null && interactive)
                 {
                     var withdraw = new CouncilPrompt { Question = CouncilQuestion.Withdraw, PublicVotes = council.Votes,
                         Published = council.Agreements, Candidates = council.Applicants, Options = new object[] { false, true } };
                     yield return withdraw;
                     council.Withdrawn = (bool)withdraw.Answer;
+                    if (council.Withdrawn) carried = council.KingdomVotes().ToArray();
                 }
                 else if (interactive && roster.Contains(player))
                 {
-                    yield return new CouncilPrompt { Question = CouncilQuestion.Result, Subject = council.Nominee,
+                    // Players choose explicitly. A carried pledge is fixed and internal ballots stay intact.
+                    int index = Array.FindIndex(carried, v => v.Voter == player);
+                    var options = new List<object> { carried[index] };
+                    if (carried[index].VoteWeight == 0 && council.Nominee != null)
+                        options.AddRange(model.ManualVotes(council.Nominee));
+                    var result = new CouncilPrompt { Question = CouncilQuestion.Result, Subject = council.Nominee,
                         PublicVotes = council.Votes, Published = council.Agreements, Candidates = council.Applicants,
-                        Options = new object[] { council.KingdomVotes().Single(v => v.Voter == player) } };
+                        Options = options.ToArray() };
+                    yield return result;
+                    carried[index] = (ClanVote)result.Answer;
                 }
-                if (council.Nominee != null && !council.Withdrawn) nominees.Add(council.Nominee);
+                if (council.Nominee != null && !council.Withdrawn)
+                {
+                    nominees.Add(council.Nominee);
+                    foreach (var v in carried)
+                        if (v.VoteWeight == 0 && v.Voter != council.Nominee && v.Voter != player)
+                            restricted.Add(v.Voter, council.Nominee);
+                }
                 meetings.Add(council);
                 votes.RemoveAll(v => roster.Contains(v.Voter));
-                votes.AddRange(council.KingdomVotes());
+                votes.AddRange(carried);
             }
             claimants = claimants.Where(c => !members.Contains(c) || nominees.Contains(c)).ToArray();
             var remaining = voters.Where(clan => clan != player && (!members.Contains(clan) && clan != ruler ||
-                    nominees.Contains(clan)))
+                    nominees.Contains(clan) || restricted.ContainsKey(clan)))
                 .OrderBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
             var cooperation = SettlementCooperationModel.Run(decision, remaining, claimants, power, votes.ToArray(),
-                count => MBRandom.RandomInt(count), nominees);
+                count => MBRandom.RandomInt(count), nominees, restricted);
             var remainingClaimants = cooperation.RemainingCandidates.ToArray();
             foreach (var m in meetings)
                 if (m.Nominee != null && !remainingClaimants.Contains(m.Nominee)) m.Withdrawn = true;

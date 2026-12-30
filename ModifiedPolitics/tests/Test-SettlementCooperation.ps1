@@ -376,12 +376,32 @@ $script:bonus = 20.0
 $script:protectedClan = $null
 $seedVotes = Votes @((Vote $a $a 1 20),(Vote $x $a 1 20),(Vote $b $b 4 150),(Vote $king $b 4 150),(Vote $y $a 1 20))
 $withdrawn = $runKingdom.Invoke($null,[object[]]@(
-    [TaleWorlds.CampaignSystem.Clan[]]@($a,$y),[TaleWorlds.CampaignSystem.Clan[]]@($a,$b),$seedVotes,$provider,$next,$nominees))
+    [TaleWorlds.CampaignSystem.Clan[]]@($a,$y),[TaleWorlds.CampaignSystem.Clan[]]@($a,$b),$seedVotes,$provider,$next,$nominees,$null))
 Equal (Read-Property (Ballot $withdrawn $a) VoteWeight) 0
 Equal (Read-Property (Ballot $withdrawn $x) VoteWeight) 0
 Equal (Read-Property (Ballot $withdrawn $y) Target) $b
 Equal ((Read-Property $withdrawn RemainingCandidates) -contains $a) $false
 'PASS withdrawal releases independent supporters only'
+
+# Compare all viable options before restricting the target, including ties in both directions.
+$binding = [Collections.Generic.Dictionary[TaleWorlds.CampaignSystem.Clan,TaleWorlds.CampaignSystem.Clan]]::new()
+$seedBloc = Votes @((Vote $b $b 4 150),(Vote $z $z 4 150),(Vote $x $null 0 0))
+$beforeNeutral=$script:neutral
+$script:neutral=$satType.GetConstructors($instance)[0].Invoke([object[]]@([double]12,[double]0))
+foreach($case in @(@($b,$b,$b),@($b,$z,$null),@($b,$null,$null),@($z,$null,$null))) {
+    $binding[$x]=$case[0]
+    $script:preferred=$case[1]
+    $r=$runKingdom.Invoke($null,[object[]]@([TaleWorlds.CampaignSystem.Clan[]]@($x),
+        [TaleWorlds.CampaignSystem.Clan[]]@($b,$z),$seedBloc,$provider,$next,$null,$binding))
+    Equal (Read-Property (Ballot $r $x) Target) $case[2]
+}
+$script:neutral=$beforeNeutral
+$binding[$x]=$a
+$script:preferred=$b
+$r=$runKingdom.Invoke($null,[object[]]@([TaleWorlds.CampaignSystem.Clan[]]@($a,$x),
+    [TaleWorlds.CampaignSystem.Clan[]]@($a,$b),$seedVotes,$provider,$next,$nominees,$binding))
+Equal (Read-Property (Ballot $r $x) VoteWeight) 0
+'PASS strict bloc preference, outside restriction and nominee withdrawal'
 
 # Drive the production meeting iterator. Two equally strong applicants compete for a player chair.
 # Neither bidder can read the recipient's private utility or buy a specified number of votes.
@@ -542,7 +562,7 @@ Assert-Near (Get-CouncilField $held Utility) 14.72
 $script:stock=1000.0
 'PASS same underlying claim, live standing, gold before vote selection, signed pledge, and four distinct refusals'
 
-# Verify actual ballot prompts and initial AI behavior without any offers or other interactions.
+# Initial ballots remain private. Unpaid support begins only in negotiation.
 function Test-OpeningBallot([bool]$interactive,[bool]$landless) {
     $m=[Activator]::CreateInstance($meetingType,$true)
     $meetingType.GetField('Chair',$instance).SetValue($m,$b)
@@ -559,7 +579,12 @@ function Test-OpeningBallot([bool]$interactive,[bool]$landless) {
         $m,$b,$interactive,$willing,$provider,$draw,$empty,$social,$kin))
     $prompts=@($councilModel.GetMethod('Convene',$instance).Invoke($modelInstance,@()))
     if($interactive) {
-        Equal $prompts.Count 1
+        Equal $prompts.Count 3
+        foreach ($q in $prompts[1..2]) {
+            Equal (Get-CouncilField $q Question).ToString() 'Accept'
+            Equal (Get-CouncilField $q Options).Length 2
+            Equal (Read-Property (Get-CouncilField $q Options)[1] Target) $null
+        }
         Equal (Get-CouncilField $prompts[0] Question).ToString() 'Ballot'
         Equal (Get-CouncilField $prompts[0] PublicVotes).Length 0
         $choices=Get-CouncilField $prompts[0] Options
@@ -571,17 +596,20 @@ function Test-OpeningBallot([bool]$interactive,[bool]$landless) {
         }
     } else {
         Equal $prompts.Count 0
-        Equal $script:quotes 0
     }
-    Equal $script:threats 0
-    foreach ($voteRow in (Get-CouncilField $m Votes)) {Equal (Read-Property $voteRow VoteWeight) 0}
-    if($landless){Equal (Get-CouncilField $m Nominee) $b}else{Equal (Get-CouncilField $m Nominee) $null}
+    Equal $script:threats 1
+    $finalVotes=Get-CouncilField $m Votes
+    Equal (Read-Property $finalVotes[0] VoteWeight) 0
+    Equal (Read-Property $finalVotes[1] Target) $b
+    Equal (Read-Property $finalVotes[1] VoteWeight) 2
+    Equal (Get-CouncilField $m Agreements).Length 0
+    Equal (Get-CouncilField $m Nominee) $b
     $script:protectedClan=$null
     $script:preferred=$null
 }
 Test-OpeningBallot $true $false
 Test-OpeningBallot $false $true
-'PASS player self or abstain, no automatic support or hidden opening evaluation, zero-vote landless exception'
+'PASS private opening, explicit player withdrawal option, unpaid AI support and no automatic player spending'
 
 # Give both live applicants the same cooperation benefit. Each chooses to withdraw
 # in exchange for the other's vote, so neither new promise may be charged or counted.
@@ -629,6 +657,56 @@ function Test-CouncilConflicts([bool]$mutual) {
 Test-CouncilConflicts $true
 Test-CouncilConflicts $false
 'PASS simultaneous AI withdrawals void dependent deals, valid support survives, and initial non-applicants abstain'
+
+# Only z has a bid budget. Both z and the abstainer should prefer unpaid support for b.
+function Invoke-UnpaidMeeting($applicants,$ballots,$funds) {
+    $m=[Activator]::CreateInstance($meetingType,$true)
+    $meetingType.GetField('Chair',$instance).SetValue($m,$b)
+    $meetingType.GetField('Applicants',$instance).SetValue($m,[TaleWorlds.CampaignSystem.Clan[]]$applicants)
+    $meetingType.GetField('Votes',$instance).SetValue($m,$ballots)
+    $trace=[Activator]::CreateInstance((Get-DomainType CouncilTrace),$true)
+    $meetingType.GetField('Trace',$instance).SetValue($m,$trace)
+    $solver=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@(
+        $m,$null,$false,$willing,$provider,$draw,$funds,$social,$kin))
+    Equal @($councilModel.GetMethod('Convene',$instance).Invoke($solver,@())).Count 0
+    Equal (Get-CouncilField $m Agreements).Length 0
+    return $m
+}
+$script:preferred=$b
+$script:bonus=20.0
+$onlyZ=[Func[TaleWorlds.CampaignSystem.Clan,int]]{param($v) if ($v -eq $z) {160000} else {0}}
+$freeMeeting=Invoke-UnpaidMeeting $pair $seedBloc $onlyZ
+Equal (Get-CouncilField (Get-CouncilField (Get-CouncilField $freeMeeting Trace) Rounds)[0] Bids) 2
+Equal (Get-CouncilField $freeMeeting Applicants).Length 1
+foreach($ballot in (Get-CouncilField $freeMeeting Votes)) {Equal (Read-Property $ballot Target) $b}
+
+# Equal self standing, different influence reserves. A sole applicant can withdraw without any bidder.
+$emptyFunds=[Func[TaleWorlds.CampaignSystem.Clan,int]]{param($v) 0}
+$script:preferred=$null
+$willing[$b]=100.0
+$small=Votes @((Vote $b $b 1 20),(Vote $x $null 0 0))
+foreach ($case in @(@(40.0,0),@(100.0,1))) {
+    $script:stock=$case[0]
+    $m=Invoke-UnpaidMeeting @($b) $small $emptyFunds
+    Equal (Get-CouncilField $m Applicants).Length $case[1]
+    Equal (Read-Property (Get-CouncilField $m Votes)[0] VoteWeight) $case[1]
+}
+$script:stock=1000.0
+$willing[$b]=300.0
+# Round 1: z keeps 7 net over 6.8, x adds a vote for b. Round 2: z now has 6.33 and switches.
+$script:preferred=$b
+$script:bonus=7.2
+$late=Invoke-UnpaidMeeting $pair $seedBloc $emptyFunds
+$lateRounds=Get-CouncilField (Get-CouncilField $late Trace) Rounds
+Equal (Get-CouncilField $lateRounds[0] Withdrawals).Length 0
+Equal (Get-CouncilField $lateRounds[1] Withdrawals)[0] $z
+Equal (Read-Property (Get-CouncilField $late Votes)[1] Target) $b
+$script:preferred=$null
+$script:protectedClan=$b
+$m=Invoke-UnpaidMeeting @($b) (Votes @((Vote $b $null 0 0),(Vote $x $null 0 0))) $emptyFunds
+Equal (Get-CouncilField $m Nominee) $b
+$script:protectedClan=$null
+'PASS voluntary support beats offers, self cost can trigger abstention, zero-vote landless nominee preserved'
 
 # A negative saturation adjustment must survive payment, pricing and revaluation of a signed vote.
 $script:stock=2000.0

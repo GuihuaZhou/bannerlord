@@ -73,7 +73,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             };
 
         /// <summary>Only actual affordability restricts a player's explicit choice of strength.</summary>
-        private IEnumerable<ClanVote> ManualVotes(Clan candidate)
+        internal IEnumerable<ClanVote> ManualVotes(Clan candidate)
         {
             for (int weight = 1; weight <= SettlementVoteCostModel.MaxWeight; weight++)
             {
@@ -134,6 +134,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                             v.VoteWeight != oldVotes[i].VoteWeight).ToArray();
                         m.Trace.Rounds.Add(_roundTrace);
                     }
+                    if (m.Applicants.Length == 0) break;
                     if (round >= 2 && Stable(oldCandidates, m.Applicants, oldVotes, m.Votes))
                     {
                         m.Stable = true;
@@ -274,22 +275,34 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             double maximum = m.Applicants.Max(c => threats[c]);
             int Total(Clan c) => m.Votes.Where(v => v.Target == c).Sum(v => v.VoteWeight);
             double Money(CouncilOffer deal) => Bonus(deal.Amount, _wealth[voter], deal.Periodic);
-            SettlementSupport Support(CouncilOffer deal, double bonus, ClanVote pledge = null) =>
-                SettlementInterestModel.EvaluateSupport(input, maximum, threats[deal.From],
-                    input.Saturation(deal.From), bonus, input.Quote, pledge);
+            SettlementSupport Support(Clan candidate, double bonus, ClanVote pledge = null) =>
+                SettlementInterestModel.EvaluateSupport(input, maximum, threats[candidate],
+                    input.Saturation(candidate), bonus, input.Quote, pledge);
 
             var held = m.Agreements.SingleOrDefault(x => x.To == voter);
             bool applying = m.Applicants.Contains(voter);
             var self = applying ? SettlementInterestModel.EvaluateSelf(_willingness[voter],
                 input.Influence, Total(voter), m.Applicants.Max(Total)) : default;
-            double baseline = held == null ? self.Score : Support(held, Money(held), old).Utility;
+            // A zero-vote landless claim remains eligible. Only a paid self ballot bears a cost.
+            double selfCost = applying ? SettlementInterestModel.InfluenceCost(old.Influence, input.Influence) : 0;
+            if (applying && _roundTrace != null && m.Trace.Calculations)
+                _roundTrace.SelfScores[voter] = (self.Score, selfCost);
+            double baseline = applying ? self.Score - selfCost
+                : old.Target == null ? 0 : Support(old.Target, held == null ? 0 : Money(held), old).Utility;
             double best = Math.Max(0, baseline);
             (CouncilOffer Deal, ClanVote Vote) choice = default;
-            foreach (var offer in offers)
+            if (applying && old.VoteWeight > 0 && baseline <= 0) choice = (null, Abstain(voter));
+
+            // Each bidder competes once. Only applicants and abstainers seek new unpaid partners.
+            var byBidder = offers.ToDictionary(o => o.From);
+            foreach (var candidate in m.Applicants)
             {
-                double bonus = Money(offer);
-                var result = Support(offer, bonus);
-                if (_roundTrace != null)
+                if (candidate == voter) continue;
+                byBidder.TryGetValue(candidate, out var offer);
+                if (offer == null && !applying && old.Target != null) continue;
+                double bonus = offer == null ? 0 : Money(offer);
+                var result = Support(candidate, bonus);
+                if (offer != null && _roundTrace != null)
                 {
                     var trace = _roundTrace.Details[offer];
                     trace.Failure = result.Failure;
@@ -314,7 +327,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 }
                 if (result.Weight == 0 || result.Utility <= best) continue;
                 best = result.Utility;
-                choice = (offer, new ClanVote(voter, offer.From, result.Price, result.Weight, (float)best));
+                choice = (offer, new ClanVote(voter, candidate, result.Price, result.Weight, (float)best));
             }
             return choice;
         }
@@ -329,7 +342,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             {
                 var voter = old.Voter;
                 var offers = _bids.Where(b => b.To == voter).ToArray();
-                if (offers.Length == 0 || (voter == _player && _manual == null)) continue;
+                if (voter == _player && _manual == null) continue;
+                bool applying = m.Applicants.Contains(voter);
+                if (!applying && old.Target != null && offers.Length == 0) continue;
                 if (voter == _manual)
                 {
                     var options = new List<object> { null };
@@ -348,29 +363,35 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                             detail.Price = unavailable.LastPrice;
                         }
                     }
+                    if (applying) options.Add(Abstain(voter));
+                    if (applying || old.Target == null)
+                        foreach (var candidate in m.Applicants.Where(c => c != voter && !offers.Any(o => o.From == c)))
+                            options.AddRange(ManualVotes(candidate));
                     if (options.Count == 1) continue;
                     var prompt = Ask(CouncilQuestion.Accept, options.ToArray());
                     yield return prompt;
-                    if (prompt.Answer != null) choices[voter] = ((CouncilOffer, ClanVote))prompt.Answer;
+                    if (prompt.Answer is ClanVote free) choices[voter] = (null, free);
+                    else if (prompt.Answer != null) choices[voter] = ((CouncilOffer, ClanVote))prompt.Answer;
                 }
                 else
                 {
                     var choice = Consider(old, offers);
-                    if (choice.Deal != null) choices[voter] = choice;
+                    if (choice.Vote != null) choices[voter] = choice;
                 }
             }
             var exiting = new HashSet<Clan>(m.Applicants.Where(choices.ContainsKey));
-            foreach (var invalid in choices.Where(pair => exiting.Contains(pair.Value.Deal.From)).ToArray())
+            foreach (var invalid in choices.Where(pair => exiting.Contains(pair.Value.Vote.Target)).ToArray())
             {
-                if (_roundTrace != null) _roundTrace.Details[invalid.Value.Deal].Conflict = true;
+                if (_roundTrace != null && invalid.Value.Deal != null) _roundTrace.Details[invalid.Value.Deal].Conflict = true;
                 choices.Remove(invalid.Key);
             }
+            var acceptedDeals = choices.Values.Select(c => c.Deal).Where(d => d != null).ToArray();
             if (_roundTrace != null)
-                foreach (var choice in choices.Values) _roundTrace.Details[choice.Deal].Accepted = true;
+                foreach (var deal in acceptedDeals) _roundTrace.Details[deal].Accepted = true;
             exiting.IntersectWith(choices.Keys);
             m.Applicants = m.Applicants.Where(c => !exiting.Contains(c)).ToArray();
             m.Agreements = m.Agreements.Where(a => !exiting.Contains(a.From) && !choices.ContainsKey(a.To))
-                .Concat(choices.Values.Select(p => p.Deal)).ToArray();
+                .Concat(acceptedDeals).ToArray();
             m.Votes = m.Votes.Select(old => choices.TryGetValue(old.Voter, out var accepted) ? accepted.Vote :
                 old.Target != null && exiting.Contains(old.Target) ? Abstain(old.Voter) : old).ToArray();
         }

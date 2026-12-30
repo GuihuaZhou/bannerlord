@@ -82,7 +82,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 if (m.Nominee == null)
                 {
                     Write(context + T(m.Applicants.Length == 0
-                        ? "{=MP_CouncilNobody}Nobody applied. The bloc abstains."
+                        ? "{=MP_CouncilNobody}No applicants remain. The bloc abstains."
                         : "{=MP_CouncilNoVotes}No valid votes. The bloc made no nomination."));
                     continue;
                 }
@@ -97,15 +97,18 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                         ? T("{=MP_CouncilLandless}The landless applicant {V0} remains eligible despite having no votes. ", m.Nominee.Name)
                         : T("{=MP_CouncilWinner}{V0} won the nomination with {V1} of {V2} votes. ",
                             m.Nominee.Name, winner, m.Votes.Sum(v => v.VoteWeight));
-                int abstained = m.KingdomVotes().Count(v => v.VoteWeight == 0);
+                var members = new HashSet<Clan>(m.Votes.Select(v => v.Voter));
+                var final = election.DisplayVotes.Where(v => members.Contains(v.Voter) && v.Target == m.Nominee).ToArray();
+                int abstained = members.Count - final.Length;
+                int carried = final.Sum(v => v.VoteWeight);
                 string transfer = m.Withdrawn
                     ? T("{=MP_CouncilAbandoned}{V0} withdrew. All members abstained in the kingdom vote. ", m.Nominee.Name)
-                    : winner == 0
+                    : carried == 0
                         ? T("{=MP_CouncilZero}The nomination stands, but all {V0} clans abstain in the kingdom vote. ", abstained)
                     : abstained == 0
-                        ? T("{=MP_CouncilUnited}All members supported the nominee with {V0} kingdom votes. ", winner)
+                        ? T("{=MP_CouncilUnited}All members supported the nominee with {V0} kingdom votes. ", carried)
                         : T("{=MP_CouncilCarried}The bloc brought {V0} votes to the kingdom vote. {V1} clans abstained. ",
-                            winner, abstained);
+                            carried, abstained);
                 long total = m.Agreements.Sum(a => (long)a.Amount);
                 long deferred = m.Agreements.Where(a => a.Periodic).Sum(a => (long)a.Amount);
                 string deals = total == 0 ? "" : deferred == 0
@@ -135,6 +138,11 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             foreach (var r in trace.Rounds)
             {
                 foreach (string line in RoundLines(r, current, calculations)) Write(line);
+                if (calculations && r.SelfScores.Count > 0)
+                    Write(T("{=MP_CouncilSelfScores}Round {V0} self votes. {V1}.", r.Round,
+                        Samples(r.SelfScores, pair => T("{=MP_CouncilSelfNet}{V0} score {V1}, influence cost {V2}, net {V3}",
+                            pair.Key.Name, pair.Value.Score.ToString("0.###"), pair.Value.Cost.ToString("0.###"),
+                            (pair.Value.Score - pair.Value.Cost).ToString("0.###")))));
                 foreach (var vote in r.Changed) current[vote.Voter] = vote;
             }
         }
@@ -150,6 +158,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             {
                 yield return T("{=MP_CouncilQuiet}Round {V0}. No offers from {V1}. ", round.Round,
                     SettlementLogText.Join(round.Applicants.Select(c => c.Name.ToString()))) + skipped;
+                foreach (var vote in round.Changed) yield return UnpaidChange(previous[vote.Voter], vote);
                 yield break;
             }
 
@@ -196,13 +205,27 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                     .Select(g => T(g.Key, SettlementLogText.Join(g.Select(o => o.From.Name.ToString()))));
                 string answer = string.Join(T("{=MP_CouncilComma}, "), responses);
                 if (round.Withdrawals.Contains(voter)) answer += T("{=MP_CouncilDropped}, withdrew its own claim");
-                yield return T("{=MP_CouncilReply}{V0} {V1} and {V2}.", voter.Name, answer, VoteResult(before, after));
+                string result = changes.ContainsKey(voter) && after.Target != null && !group.Any(o => round.Details[o].Accepted)
+                    ? T("{=MP_CouncilFreeChoice}voluntarily backed {V0} without payment for {V1} votes ({V2} influence)",
+                        after.Target.Name, after.VoteWeight, after.Influence)
+                    : VoteResult(before, after);
+                yield return T("{=MP_CouncilReply}{V0} {V1} and {V2}.", voter.Name, answer, result);
             }
 
             // A withdrawal can also cancel a ballot belonging to a clan that received no offer.
             foreach (var vote in round.Changed.Where(v => !received.Contains(v.Voter)))
-                yield return T("{=MP_CouncilLostTarget}{V0} withdrew. {V1} abstained instead of casting {V2} votes for that clan.",
-                    previous[vote.Voter].Target.Name, vote.Voter.Name, previous[vote.Voter].VoteWeight);
+                yield return UnpaidChange(previous[vote.Voter], vote);
+        }
+
+        private static string UnpaidChange(ClanVote before, ClanVote after)
+        {
+            if (after.Target != null)
+                return T("{=MP_CouncilFree}{V0} voluntarily backed {V1} with {V2} votes for {V3} influence without payment.",
+                    after.Voter.Name, after.Target.Name, after.VoteWeight, after.Influence);
+            if (before.Target == before.Voter)
+                return T("{=MP_CouncilSelfExit}{V0} withdrew its claim and abstained.", before.Voter.Name);
+            return T("{=MP_CouncilLostTarget}{V0} withdrew. {V1} abstained instead of casting {V2} votes for that clan.",
+                before.Target.Name, after.Voter.Name, before.VoteWeight);
         }
 
         /// <summary>Aggregate skipped AI attempts without logging a row for each pair or drawing again.</summary>
@@ -227,7 +250,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             : bid.Failure == SupportFailure.InvalidQuote ? "{=MP_CouncilQuoteError}could not confirm the cost of voting for {V0}"
             : bid.Player ? "{=MP_CouncilSkipped}declined the offer from {V0}"
             : bid.NoImprovement ? "{=MP_CouncilUnchanged}rejected {V0}'s offer because it did not improve the current choice"
-            : "{=MP_CouncilOther}rejected {V0}'s offer in favor of another bid";
+            : "{=MP_CouncilOther}declined the offer from {V0} in favor of another option";
 
         private static string VoteResult(ClanVote before, ClanVote after)
         {
@@ -274,7 +297,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                     bid.RecipientGold, bid.Before.Value.ToString("0.###"), bid.Support.ToString("0.###"),
                     bid.Bonus.ToString("0.###"), bid.Value.Value.ToString("0.###"));
                 if (bid.Standing.HasValue)
-                    comparison += T("{=MP_CouncilSelfValue}The original claim includes {V0} for the land and {V1} for current support. ",
+                    comparison += T("{=MP_CouncilSelfValue}The claim includes {V0} after influence cost and {V1} for current support. ",
                         (bid.Before.Value - bid.Standing.Value).ToString("0.###"), bid.Standing.Value.ToString("0.###"));
                 if (bid.Weight > 0)
                     comparison += T("{=MP_CouncilStrength}With {V0} influence, the recipient would invest up to {V1} and cast {V2} votes costing {V3}. ",

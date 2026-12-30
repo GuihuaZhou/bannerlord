@@ -156,7 +156,14 @@ Set-LogValue $round Accepted 0
 Set-LogValue $round Bids 0
 $quiet=@(Get-LogLines $false)
 if ($quiet.Count -ne 1 -or $quiet[0] -notlike '*甲氏族、乙氏族未提出报价。') {throw 'Unidentified empty round'}
-foreach ($entry in $basic+$detail+$busy+$exits+$quiet) {
+$changes[0]=New-LogVote $re $rb 60 2
+$changes[1]=New-LogVote $ra $null 0 0
+Set-LogValue $round Changed $changes
+Set-LogValue $round Withdrawals ([TaleWorlds.CampaignSystem.Clan[]]@($ra))
+$free=@(Get-LogLines $true)
+if ($free[1] -notlike '*戊氏族主动无偿支持乙氏族*2票*60点*' -or
+    $free[2] -notlike '*甲氏族放弃申请*弃权*') {throw 'Missing voluntary support or self withdrawal'}
+foreach ($entry in $basic+$detail+$busy+$exits+$quiet+$free) {
     if (!$entry.StartsWith('[派系分封] ') -or $entry -match '\{V\d+\}') {throw "Badly formatted line: $entry"}
 }
 'PASS recipient decisions, old and new ballots, no offers, conflicts, absence and bounded calculations'

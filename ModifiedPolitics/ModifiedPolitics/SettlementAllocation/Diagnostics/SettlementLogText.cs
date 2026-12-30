@@ -87,6 +87,8 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             "BlocWithdrawal" => "{=MP_CouncilExit}Nominee withdrew; bloc abstains",
             "RetainClaim" => "{=MP_FiefLogRetainClaim}Within the allowed gap",
             "BelowSwitchThreshold" => "{=MP_FiefLogBelowSwitchThreshold}The gain is below one",
+            "BlocOutside" => "{=MP_BlocOutside}An outside candidate is at least as good as the bloc nominee or the nominee is ineligible. Bloc rules require abstention",
+            "BlocSupport" => "{=MP_BlocSupport}The bloc nominee is the unique best viable choice",
             "CooperationSupport" => "{=MP_FiefLogCooperationSupport}The best eligible offer was accepted",
             "KeepIncumbent" => "{=MP_FiefLogKeepIncumbent}The original choice remains best",
             "InvalidQuote" => "{=MP_FiefLogInvalidQuote}No valid price",

@@ -86,6 +86,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         internal ClanVote[] Changed;
         internal Clan[] Withdrawals;
         internal readonly Dictionary<CouncilOffer, CouncilBidTrace> Details = new Dictionary<CouncilOffer, CouncilBidTrace>();
+        internal readonly Dictionary<Clan, (double Score, double Cost)> SelfScores = new Dictionary<Clan, (double, double)>();
     }
 
     internal enum SupportFailure { None, NoInfluence, LowInterest, Unaffordable, InvalidQuote }

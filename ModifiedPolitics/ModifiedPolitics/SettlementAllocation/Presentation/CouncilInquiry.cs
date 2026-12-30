@@ -45,7 +45,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             {
                 CouncilQuestion.Ballot => Text("{=MP_CouncilPick}Vote for yourself or abstain. Internal votes affect relations. Influence is spent only in the kingdom vote."),
                 CouncilQuestion.Bid => Text("{=MP_CouncilBid}Round {V0}. Ask {V1} for support. At most {V2} denars, including any previous pledge.", p.Round, p.Subject.Name, p.Available),
-                CouncilQuestion.Accept => Text("{=MP_CouncilAccept}Round {V0}. Choose an offer and your own vote strength. Supporting a rival ends your claim.", p.Round),
+                CouncilQuestion.Accept => Text("{=MP_CouncilAccept}Round {V0}. Keep your position or select a new ballot. Only offers showing payment earn money. Switching to another clan or withdrawing ends your claim.", p.Round),
                 CouncilQuestion.Tie => Text("{=MP_CouncilTie}Select one of the tied leaders. This does not change your own vote."),
                 CouncilQuestion.Result => p.Subject == null
                     ? Text("{=MP_CouncilEmpty}No nomination. Your bloc abstains in the kingdom vote.")
@@ -59,7 +59,8 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 Text("{=MP_CouncilPublicOffer}{V0} offers {V1} {V2}", o.From.Name, o.To.Name, Payment(o))));
             string prompt = string.Join("\n", new[] { request, votes, bids }.Where(s => s.Length != 0));
             var options = p.Options.Select((choice, index) =>
-                new InquiryElement(index, Label(choice), null, true, request)).ToList();
+                new InquiryElement(index, p.Question == CouncilQuestion.Accept && choice is ClanVote v && v.Target == null
+                    ? Text("{=MP_CouncilDropClaim}Withdraw my claim and abstain") : Label(choice), null, true, request)).ToList();
             bool answered = false;
             MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
                 Text("{=MP_CouncilTitle}Bloc council · {V0}", d.Settlement.Name), prompt,

@@ -1244,7 +1244,12 @@
     <string id="MP_CouncilDeal" text="{V0} · 收款方式为{V1}" />
     <string id="MP_CouncilPick" text="初次投票只能支持自己或弃权。派系内投票会影响关系，影响力仅在王国正式投票时扣除。" />
     <string id="MP_CouncilBid" text="第 {V0} 轮，向{V1}争取支持。含原有承诺在内，本次最多可提出 {V2} 第纳尔。" />
-    <string id="MP_CouncilAccept" text="第 {V0} 轮，请自行选择报价及支持力度。支持其他候选人将放弃自己的申请。" />
+    <string id="MP_CouncilAccept" text="第 {V0} 轮，可维持原立场或重新投票。只有标明报酬的选项才有收入。转投其他氏族或退选将放弃本次申请。" />
+    <string id="MP_CouncilDropClaim" text="放弃申请并弃权" />
+    <string id="MP_CouncilFree" text="{V0}主动无偿支持{V1}，投出{V2}票，承诺投入{V3}点影响力。" />
+    <string id="MP_CouncilSelfExit" text="{V0}放弃申请，改为弃权。" />
+    <string id="MP_BlocOutside" text="派系外有不逊于本派系推荐人的选择，或本派系推荐人不符合投票条件，受派系限制只能弃权" />
+    <string id="MP_BlocSupport" text="本派系推荐人是净收益唯一最高的可行人选" />
     <string id="MP_CouncilTie" text="请从并列第一的候选人中选出一家。裁决不改变你的个人投票。" />
     <string id="MP_CouncilWithdraw" text="你已获派系推荐。放弃申请将使本派系全体弃权，内部交易依然生效。" />
     <string id="MP_CouncilTitle" text="派系会议 · {V0}" />
@@ -1290,7 +1295,7 @@
     <string id="MP_CouncilRoyal" text="{V0}分配{V1}，{V2}主持王党会议。" />
     <string id="MP_CouncilUnited" text="全体成员在王国投票中支持推荐人，共{V0}票。" />
     <string id="MP_CouncilImmediate" text="达成{V0}笔协议，约定当场支付共{V1}第纳尔。" />
-    <string id="MP_CouncilNobody" text="无人申请，全体成员在王国投票中弃权。" />
+    <string id="MP_CouncilNobody" text="已无候选人，全体成员在王国投票中弃权。" />
     <string id="MP_CouncilNoVotes" text="没有有效票，派系未推荐候选人。" />
     <string id="MP_CouncilStable" text="第{V0}轮结束，连续两轮的申请名单和选票均相同，协商提前结束。" />
     <string id="MP_CouncilLimit" text="已协商{V0}轮，达到轮次上限。" />
@@ -1324,7 +1329,10 @@
     <string id="MP_CouncilPricing" text="出价概率{V0}%，掷点{V1}（0至99），基础报价{V2}第纳尔{V3}{V4}。" />
     <string id="MP_CouncilRaised" text="，因竞价提高" />
     <string id="MP_CouncilCapped" text="，受可用预算限制" />
-    <string id="MP_CouncilSelfValue" text="原方案中，自身获封收益为{V0}分，当前得票加成{V1}分。" />
+    <string id="MP_CouncilSelfValue" text="原方案中，获封收益扣除影响力成本后为{V0}分，当前得票加成{V1}分。" />
+    <string id="MP_CouncilSelfScores" text="第{V0}轮自投评估。{V1}。" />
+    <string id="MP_CouncilSelfNet" text="{V0}自投评分{V1}，影响力成本{V2}，净收益{V3}" />
+    <string id="MP_CouncilFreeChoice" text="主动无偿支持{V0}，投出{V1}票，承诺投入{V2}点影响力" />
     <string id="MP_CouncilValue" text="受邀方有{V0}第纳尔，原方案{V1}分，扣除投票成本后支持出价方可得{V2}分，金钱加成{V3}分，合计{V4}分。" />
     <string id="MP_CouncilPivotal" text="计入金钱后才超过原方案。" />
     <string id="MP_CouncilConflict" text="原本选中了{V0}的报价，但出价方也决定退选，协议未生效" />
@@ -1338,7 +1346,7 @@
     <string id="MP_CouncilShortInfluence" text="受邀方仅有{V0}点影响力，投一票实际需要{V1}点。" />
     <string id="MP_CouncilStrength" text="受邀方有{V0}点影响力，愿投入上限为{V1}点，可投{V2}票，实际需要{V3}点。" />
     <string id="MP_CouncilUnchanged" text="拒绝了{V0}的报价（收益未超过原方案）" />
-    <string id="MP_CouncilOther" text="拒绝了{V0}的报价（另有更合适的报价）" />
+    <string id="MP_CouncilOther" text="拒绝了{V0}的报价（另有更合适的选择）" />
     <string id="MP_CouncilPair" text="{V0}与{V1}的关系由{V2}变为{V3}" />
     <string id="MP_CouncilRelations" text="本次各派系内部投票共使{V0}对氏族关系改善，{V1}对关系恶化，{V2}对未变。{V3}" />
     <string id="MP_CouncilPaid" text="{V0}本次应向{V1}支付{V2}第纳尔，实付{V3}第纳尔，{V4}{V5}{V6}" />
