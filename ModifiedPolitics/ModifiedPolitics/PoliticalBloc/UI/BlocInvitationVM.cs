@@ -71,11 +71,12 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private InviteResult? _result;
         private static string T(string source) => new TextObject(source).ToString();
 
-        internal BlocInvitationVM(PoliticalBlocBehavior behavior, Clan target, string affiliation, double relativePower, Action<bool> close)
+        internal BlocInvitationVM(PoliticalBlocBehavior behavior, Clan target, BlocRowVM roster, double relativePower, Action<bool> close)
         {
-            _affiliated = affiliation != null;
+            _affiliated = roster.HasChair;
+            _sameFaction = roster.IncludesPlayer;
 
-            Affiliation = affiliation ?? T("{=MP_BlocIndependentLabel}Independent");
+            Affiliation = roster.HasChair ? roster.Name : T("{=MP_BlocIndependentLabel}Independent");
             Power = relativePower.ToString("0");
             Relation = FactionManager.GetRelationBetweenClans(Clan.PlayerClan, target).ToString();
             Banner = new BannerImageIdentifierVM(target.Banner, true);
@@ -110,6 +111,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private readonly bool _affiliated;
         [DataSourceProperty] public string Title => T("{=MP_BlocClanTalk}Negotiation");
         [DataSourceProperty] public string ClanName => _target.Name.ToString();
+        private readonly bool _sameFaction;
         [DataSourceProperty] public string Category => T("{=MP_BlocTab}Factions");
         [DataSourceProperty] public string Attitude => T("{=MP_BlocStance}Position");
         [DataSourceProperty] public string Topics => T("{=MP_BlocTopics}Proposal");
@@ -169,7 +171,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             Proposals.Count == 1 && !Leaving && _offer.Block == null;
         [DataSourceProperty] public string Notice => _result.HasValue ? Feedback :
             Leaving ? T("{=MP_BlocLeavePending}Negotiating a departure is not available yet.") :
-            Proposals.Count == 0 ? string.Empty :
+            Proposals.Count == 0 ? (HasGift ? T("{=MP_BlocGiftOnlyPending}Gold can currently be sent only with an invitation.") : string.Empty) :
             _affiliated ? T("{=MP_BlocNotFree}This clan must leave its current faction before accepting an invitation.") :
             _offer.Block == null ? string.Empty : Reason(_offer.Block).ToString();
 
@@ -227,11 +229,11 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             }
         }
 
-        /// <summary>Only affiliated clans can receive a departure request.</summary>
+        /// <summary>Use the same roster snapshot on open and reset. Gold remains a separate choice for all three groups.</summary>
         private void PopulateTopics()
         {
-            Choices.Add(new BlocProposalVM(InviteLabel, false, Move));
-            if (_affiliated) Choices.Add(new BlocProposalVM(LeaveLabel, true, Move));
+            if (_sameFaction) return;
+            Choices.Add(new BlocProposalVM(_affiliated ? LeaveLabel : InviteLabel, _affiliated, Move));
         }
 
         /// <summary>Move the same row between candidate and draft lists, never duplicating a request.</summary>
@@ -274,12 +276,13 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             OnPropertyChanged(nameof(CanAct));
         }
 
-        /// <summary>Keep the existing slot when updating a gift.</summary>
+        /// <summary>Only positive gifts occupy a draft slot. Confirming zero removes a previous gift or leaves a new draft unchanged.</summary>
         public void ExecuteConfirmGift()
         {
             if (!EditingGift) return;
-            bool changed = !HasGift || Gift != _savedGift;
-            if (!HasGift) _giftSlot = Proposals.Count;
+            bool changed = Gift != _savedGift || HasGift != (Gift > 0);
+            if (Gift == 0) _giftSlot = -1;
+            else if (!HasGift) _giftSlot = Proposals.Count;
             EditingGift = false;
             RefreshStage(draftChanged: changed);
         }

@@ -29,17 +29,38 @@ if ($row.SuggestedHeight -ne $officePanel.SelectSingleNode("//ButtonWidget[@Comm
 if ($portrait.SuggestedWidth -ne $governor.SuggestedWidth -or $portrait.SuggestedHeight -ne $governor.SuggestedHeight) {
     throw 'Faction portrait does not match the governor card'
 }
-$detail = $panel.SelectSingleNode("//ListPanel[@DataSource='{Selected}']")
+if (!$panel.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteMembers' and @IsSelected='@ShowingMembers']") -or
+    !$panel.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteDecisions' and @IsSelected='@ShowingDecisions']") -or
+    !$panel.SelectSingleNode("//Widget[@IsVisible='@ShowingMembers']//ListPanel[@DataSource='{Selected\Members}']") -or
+    !$panel.SelectSingleNode("//Widget[@IsVisible='@ShowingDecisions']//ListPanel[@DataSource='{Issues}']//ButtonWidget[@Command.Click='ExecuteInspect']") -or
+    !$panel.SelectSingleNode("//ListPanel[@DataSource='{Current}']//ButtonWidget[@Command.Click='ExecuteJoin' and @IsEnabled='@CanJoin']") -or
+    !$panel.SelectSingleNode("//ListPanel[@DataSource='{Current}']//ListPanel[@DataSource='{Votes}']//TextWidget[@Text='@Position']")) {
+    throw 'Faction overview, decision list, member positions or guarded election entry missing'
+}
+$detail = $panel.SelectSingleNode("//ListPanel[@Id='BlocDetails']")
 if (!$detail.SelectSingleNode(".//Widget[@IsVisible='@HasChair']//ButtonWidget[@Command.Click='ExecuteBlocAction']//TextWidget[@Text='@BlocActionText']")) {
     throw 'Faction action must be bound inside the chair panel'
 }
-$members = $detail.SelectSingleNode(".//ListPanel[@DataSource='{Members}']")
+$sectionSwitch = $detail.SelectSingleNode("./Children/Widget[@Id='BlocSectionSwitch' and @IsVisible='@CanShowDecisions']")
+if (!$sectionSwitch -or $sectionSwitch.SelectNodes("./Children/ButtonWidget").Count -ne 2 -or
+    $sectionSwitch.SelectSingleNode("descendant-or-self::*[@Sprite or (@Brush and not(self::TextWidget))]") -or
+    !$sectionSwitch.SelectSingleNode("preceding-sibling::ListPanel[@DataSource='{Selected}']//TextWidget[@Text='@Summary']") -or
+    !$sectionSwitch.SelectSingleNode("following-sibling::Widget[@IsVisible='@ShowingDecisions']")) {
+    throw 'Expected two frameless section switches below the shared faction summary'
+}
+foreach ($name in 'Members','Decisions') {
+    $button = $sectionSwitch.SelectSingleNode("./Children/ButtonWidget[@Command.Click='Execute$name' and @IsSelected='@Showing$name' and @UpdateChildrenStates='true']")
+    if (!$button -or !$button.SelectSingleNode("./Children/TextWidget[@Brush='Clan.TabControl.Text' and @Brush.FontSize='42' and @Text='@${name}Text' and @AlphaFactor='@${name}Alpha']")) {
+        throw "Missing native text tab or selection style for $name"
+    }
+}
+$members = $detail.SelectSingleNode(".//ListPanel[@DataSource='{Selected\Members}']")
 if ($members.SelectNodes(".//ButtonWidget[@Command.Click='ExecuteClanLink']").Count -ne 2 -or
     !$members.SelectSingleNode(".//ImageIdentifierWidget[@DataSource='{LeaderVisual\ImageIdentifier}']") -or
     !$panel.SelectSingleNode("//ListPanel[@Id='BlocList']//ButtonWidget[@Command.Click='ExecuteCreate' and @IsEnabled='@CanCreate']")) {
     throw 'Missing leader portrait, clan link or founding command'
 }
-if (!$detail.SelectSingleNode(".//TextWidget[@Text='@MembersTitle' and @IsVisible='@HasChair']") -or
+if (!$detail.SelectSingleNode(".//TextWidget[@Text='@MembersTitle' and @IsVisible='@Independent']") -or
     $members.SelectSingleNode(".//*[@Sprite='GradientDivider_9']")) {
     throw 'Unexpected independent heading or member row divider'
 }
@@ -61,6 +82,10 @@ if (!$trade -or $dialog.SelectSingleNode(".//ScrollablePanel|.//*[@Text='@Feedba
 $menu = $dialog.SelectSingleNode("./Children/BrushWidget[@Id='ProposalMenu' and @Brush='SPOptions.Dropdown.Extension']")
 $profile = $dialog.SelectSingleNode("./Children/Widget[@Id='ClanProfile']")
 $category = $dialog.SelectSingleNode("./Children/Widget[.//TextWidget[@Text='@Category']]")
+if (!$category -or $category.SelectSingleNode("descendant-or-self::*[@IsVisible or @IsHidden]") -or
+    !$menu.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteAddGold' and @IsVisible='@CanOfferGold']")) {
+    throw 'Keep faction navigation visible regardless of the available proposals'
+}
 if (!$profile.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteClanLink' and @SuggestedHeight='68']//TextWidget[@Text='@ClanName']") -or
     $profile.SelectNodes(".//TextWidget[@MarginTop='71']").Count -ne 7 -or
     $profile.SelectSingleNode(".//Widget[@SuggestedWidth='1']") -or
@@ -153,7 +178,7 @@ foreach ($order in 'office-first','bloc-first') {
     $anchor = $screen.SelectSingleNode("//DiplomacyPanel[@Id='DiplomacyPanel']")
     [void]$anchor.ParentNode.InsertAfter($screen.ImportNode($panel.DocumentElement, $true), $anchor)
     if (!$screen.SelectSingleNode("//Widget[@Id='BlocsPanel']//NavigatableListPanel[@DataSource='{Rows}']//ButtonWidget[@Command.Click='ExecuteSelect']") -or
-        !$screen.SelectSingleNode("//ListPanel[@DataSource='{Selected}']//ListPanel[@DataSource='{Members}']")) {
+        !$screen.SelectSingleNode("//ListPanel[@Id='BlocDetails']//ListPanel[@DataSource='{Selected\Members}']")) {
         throw 'Missing roster selection or member binding'
     }
 }

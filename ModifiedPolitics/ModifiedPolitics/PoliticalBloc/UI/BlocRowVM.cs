@@ -17,6 +17,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private readonly bool _ownBloc;
         private readonly Clan _chair;
         [DataSourceProperty] public string BlocActionText { get; } = string.Empty;
+        internal bool IncludesPlayer { get; }
         internal string Key { get; }
         [DataSourceProperty] public bool IsSelected { get; private set; }
         [DataSourceProperty] public string Name { get; }
@@ -28,6 +29,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public HeroVM Portrait { get; }
         [DataSourceProperty] public BannerImageIdentifierVM Banner { get; }
         [DataSourceProperty] public bool HasChair => Key != null;
+        [DataSourceProperty] public bool Independent => !HasChair;
         [DataSourceProperty] public bool HasPortrait => Portrait != null;
         [DataSourceProperty] public MBBindingList<BlocMemberVM> Members { get; } = new MBBindingList<BlocMemberVM>();
 
@@ -37,6 +39,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         {
             _select = select;
             Key = chair?.StringId;
+            IncludesPlayer = chair != null && clans.Contains(Clan.PlayerClan);
             Banner = new BannerImageIdentifierVM(chair == null ? kingdom.Banner : chair.Banner, true);
             if (chair == null)
             {

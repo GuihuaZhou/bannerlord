@@ -48,82 +48,141 @@
         <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.CurrentArmyValues.Text" Text="@Status" IsVisible="@Unavailable" />
         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@HasSelection">
           <Children>
-            <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="BlocDetailsClipRect" InnerPanel="BlocDetailsClipRect\BlocDetails" VerticalScrollbar="..\BlocDetailsScrollbar\Scrollbar">
+            <TextWidget DataSource="{Selected}" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="56" Brush="Kingdom.TitleMedium.Text" Brush.TextHorizontalAlignment="Center" Text="@Name" />
+            <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" MarginTop="56" ClipRect="BlocDetailsClipRect" InnerPanel="BlocDetailsClipRect\BlocDetails" VerticalScrollbar="..\BlocDetailsScrollbar\Scrollbar">
               <Children>
                 <Widget Id="BlocDetailsClipRect" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>
-                    <ListPanel Id="BlocDetails" DataSource="{Selected}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="35" MarginLeft="200" MarginRight="200" MarginBottom="25" StackLayout.LayoutMethod="VerticalTopToBottom">
+                    <ListPanel Id="BlocDetails" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginTop="8" MarginLeft="200" MarginRight="200" MarginBottom="25" StackLayout.LayoutMethod="VerticalTopToBottom">
                       <Children>
-                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="56" Brush="Kingdom.TitleMedium.Text" Brush.TextHorizontalAlignment="Center" Text="@Name" />
-                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" Brush="Kingdom.TitleMedium.Text" Brush.TextHorizontalAlignment="Left" Text="@LeaderTitle" IsVisible="@HasChair" />
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" Sprite="GradientDivider_9" AlphaFactor="0.5" />
-                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="109" IsVisible="@HasChair">
+                        <ListPanel DataSource="{Selected}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
                           <Children>
-                            <ButtonWidget Command.Click="ExecuteChairLink" DoNotPassEventsToChildren="true" HoveredCursorState="RightClickLink" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="115" SuggestedHeight="85" VerticalAlignment="Center" IsVisible="@HasPortrait">
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" Brush="Kingdom.TitleMedium.Text" Brush.TextHorizontalAlignment="Left" Text="@LeaderTitle" IsVisible="@HasChair" />
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" IsVisible="@HasChair" Sprite="GradientDivider_9" AlphaFactor="0.5" />
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="109" IsVisible="@HasChair">
                               <Children>
-                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPClan.RoleSelectionButton.GoldFrame" />
-                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="TownManagement.GovernorPopup.Governor.Background" />
-                                <ImageIdentifierWidget MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" IsDisabled="true" DataSource="{Portrait\ImageIdentifier}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" HideWhenNull="true" />
+                                <ButtonWidget Command.Click="ExecuteChairLink" DoNotPassEventsToChildren="true" HoveredCursorState="RightClickLink" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="115" SuggestedHeight="85" VerticalAlignment="Center" IsVisible="@HasPortrait">
+                                  <Children>
+                                    <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPClan.RoleSelectionButton.GoldFrame" />
+                                    <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="TownManagement.GovernorPopup.Governor.Background" />
+                                    <ImageIdentifierWidget MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" IsDisabled="true" DataSource="{Portrait\ImageIdentifier}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" HideWhenNull="true" />
+                                  </Children>
+                                </ButtonWidget>
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="140" MarginRight="175" Brush="Kingdom.CurrentArmyValues.Text" Brush.TextHorizontalAlignment="Left" Text="@Chair" />
+                                <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" SuggestedWidth="155" HeightSizePolicy="Fixed" SuggestedHeight="45" HorizontalAlignment="Right" VerticalAlignment="Center" Brush="ButtonBrush2" Command.Click="ExecuteBlocAction" UpdateChildrenStates="true">
+                                  <Children>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Text="@BlocActionText" />
+                                  </Children>
+                                </ButtonWidget>
+                              </Children>
+                            </Widget>
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" Brush="Kingdom.TitleMedium.Text" Brush.TextHorizontalAlignment="Left" MarginTop="30" Text="@Heading" IsVisible="@HasChair" />
+                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" IsVisible="@HasChair" Sprite="GradientDivider_9" AlphaFactor="0.5" />
+                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="72" Brush="Kingdom.CurrentArmyValues.Text" Brush.TextHorizontalAlignment="Left" Text="@Summary" />
+                          </Children>
+                        </ListPanel>
+                        <Widget Id="BlocSectionSwitch" IsVisible="@CanShowDecisions" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" MarginTop="30">
+                          <Children>
+                            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="200" MarginLeft="0" Command.Click="ExecuteMembers" IsSelected="@ShowingMembers" ButtonType="Radio" UpdateChildrenStates="true" DoNotPassEventsToChildren="true">
+                              <Children>
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Clan.TabControl.Text" Brush.FontSize="42" Brush.TextHorizontalAlignment="Left" AlphaFactor="@MembersAlpha" Text="@MembersText" />
                               </Children>
                             </ButtonWidget>
-                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="140" MarginRight="175" Brush="Kingdom.CurrentArmyValues.Text" Brush.TextHorizontalAlignment="Left" Text="@Chair" />
-                            <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" SuggestedWidth="155" HeightSizePolicy="Fixed" SuggestedHeight="45" HorizontalAlignment="Right" VerticalAlignment="Center" Brush="ButtonBrush2" Command.Click="ExecuteBlocAction" UpdateChildrenStates="true">
+                            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="390" MarginLeft="220" Command.Click="ExecuteDecisions" IsSelected="@ShowingDecisions" ButtonType="Radio" UpdateChildrenStates="true" DoNotPassEventsToChildren="true">
                               <Children>
-                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Text="@BlocActionText" />
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Clan.TabControl.Text" Brush.FontSize="42" Brush.TextHorizontalAlignment="Left" AlphaFactor="@DecisionsAlpha" Text="@DecisionsText" />
                               </Children>
                             </ButtonWidget>
                           </Children>
                         </Widget>
-                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" Brush="Kingdom.TitleMedium.Text" Brush.TextHorizontalAlignment="Left" MarginTop="30" Text="@Heading" IsVisible="@HasChair" />
+                        <TextWidget DataSource="{Selected}" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" Brush="Kingdom.TitleMedium.Text" Brush.TextHorizontalAlignment="Left" MarginTop="30" Text="@MembersTitle" IsVisible="@Independent" />
                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" Sprite="GradientDivider_9" AlphaFactor="0.5" />
-                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="72" Brush="Kingdom.CurrentArmyValues.Text" Brush.TextHorizontalAlignment="Left" Text="@Summary" />
-                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" Brush="Kingdom.TitleMedium.Text" Brush.TextHorizontalAlignment="Left" MarginTop="30" Text="@MembersTitle" IsVisible="@HasChair" />
-                        <Widget IsVisible="@HasChair" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" Sprite="GradientDivider_9" AlphaFactor="0.5" />
-                        <ListPanel DataSource="{Members}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
-                          <ItemTemplate>
-                            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="88">
-                              <Children>
-                                <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="HorizontalLeftToRight">
+                        <Widget IsVisible="@ShowingMembers" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
+                          <Children>
+                            <ListPanel DataSource="{Selected\Members}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                              <ItemTemplate>
+                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="88">
                                   <Children>
-                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+                                    <ListPanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" StackLayout.LayoutMethod="HorizontalLeftToRight">
                                       <Children>
-                                        <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="90" HeightSizePolicy="Fixed" SuggestedHeight="67" VerticalAlignment="Center" IsVisible="@HasLeader" Command.Click="ExecuteClanLink" Command.HoverBegin="ExecuteLeaderHint" Command.HoverEnd="ExecuteEndLeaderHint" DoNotPassEventsToChildren="true">
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
                                           <Children>
-                                            <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPClan.RoleSelectionButton.GoldFrame" />
-                                            <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="TownManagement.GovernorPopup.Governor.Background" />
-                                            <ImageIdentifierWidget DataSource="{LeaderVisual\ImageIdentifier}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" HideWhenNull="true" />
+                                            <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="90" HeightSizePolicy="Fixed" SuggestedHeight="67" VerticalAlignment="Center" IsVisible="@HasLeader" Command.Click="ExecuteClanLink" Command.HoverBegin="ExecuteLeaderHint" Command.HoverEnd="ExecuteEndLeaderHint" DoNotPassEventsToChildren="true">
+                                              <Children>
+                                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPClan.RoleSelectionButton.GoldFrame" />
+                                                <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="TownManagement.GovernorPopup.Governor.Background" />
+                                                <ImageIdentifierWidget DataSource="{LeaderVisual\ImageIdentifier}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="3" MarginRight="3" MarginTop="3" MarginBottom="3" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" HideWhenNull="true" />
+                                              </Children>
+                                            </ButtonWidget>
+                                            <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="100" MarginRight="8" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteClanLink" DoNotPassEventsToChildren="true">
+                                              <Children>
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Name" />
+                                              </Children>
+                                            </ButtonWidget>
                                           </Children>
-                                        </ButtonWidget>
-                                        <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="100" MarginRight="8" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteClanLink" DoNotPassEventsToChildren="true">
+                                        </Widget>
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
                                           <Children>
-                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Name" />
+                                            <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" SuggestedWidth="155" HeightSizePolicy="Fixed" SuggestedHeight="45" HorizontalAlignment="Right" VerticalAlignment="Center" Brush="ButtonBrush2" Command.Click="ExecuteNegotiate" IsVisible="@CanNegotiate" UpdateChildrenStates="true">
+                                              <Children>
+                                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Text="@NegotiateText" />
+                                              </Children>
+                                            </ButtonWidget>
                                           </Children>
-                                        </ButtonWidget>
+                                        </Widget>
                                       </Children>
-                                    </Widget>
-                                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
-                                      <Children>
-                                        <ButtonWidget DoNotPassEventsToChildren="true" WidthSizePolicy="Fixed" SuggestedWidth="155" HeightSizePolicy="Fixed" SuggestedHeight="45" HorizontalAlignment="Right" VerticalAlignment="Center" Brush="ButtonBrush2" Command.Click="ExecuteNegotiate" IsVisible="@CanNegotiate" UpdateChildrenStates="true">
-                                          <Children>
-                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Text="@NegotiateText" />
-                                          </Children>
-                                        </ButtonWidget>
-                                      </Children>
-                                    </Widget>
+                                    </ListPanel>
                                   </Children>
+                                </Widget>
+                              </ItemTemplate>
+                            </ListPanel>
+                          </Children>
+                        </Widget>
+                        <Widget IsVisible="@ShowingDecisions" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
+                          <Children>
+                            <ListPanel DataSource="{Agenda}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                              <Children>
+                                <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="84" IsVisible="@Empty" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="26" Brush.TextHorizontalAlignment="Center" DoNotAcceptEvents="true" Text="@EmptyText" />
+                                <ListPanel Id="BlocIssues" DataSource="{Issues}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginRight="20" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <ItemTemplate>
+                                    <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" IsSelected="@Chosen" Brush="Kingdom.Policy.Active.Tuple" Command.Click="ExecuteInspect" UpdateChildrenStates="true" DoNotPassEventsToChildren="true">
+                                      <Children>
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="26" Brush.TextHorizontalAlignment="Center" DoNotAcceptEvents="true" Text="@Title" />
+                                      </Children>
+                                    </ButtonWidget>
+                                  </ItemTemplate>
                                 </ListPanel>
-
+                                <Widget IsVisible="@HasIssue" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren">
+                                  <Children>
+                                    <ListPanel DataSource="{Current}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                      <Children>
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="68" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="26" Brush.TextHorizontalAlignment="Center" DoNotAcceptEvents="true" Text="@Outcome" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="48" IsVisible="@HasVotes" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="26" Brush.TextHorizontalAlignment="Center" DoNotAcceptEvents="true" Text="@Positions" />
+                                        <ListPanel Id="BlocVotes" DataSource="{Votes}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginRight="20" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                          <ItemTemplate>
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="48" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="26" Brush.TextHorizontalAlignment="Center" DoNotAcceptEvents="true" Text="@Position" />
+                                          </ItemTemplate>
+                                        </ListPanel>
+                                        <ButtonWidget Command.Click="ExecuteJoin" IsEnabled="@CanJoin" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="280" SuggestedHeight="52" Brush="ButtonBrush2" HorizontalAlignment="Center" UpdateChildrenStates="true" DoNotPassEventsToChildren="true">
+                                          <Children>
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="26" Brush.TextHorizontalAlignment="Center" DoNotAcceptEvents="true" Text="@JoinText" />
+                                          </Children>
+                                        </ButtonWidget>
+                                      </Children>
+                                    </ListPanel>
+                                  </Children>
+                                </Widget>
                               </Children>
-                            </Widget>
-                          </ItemTemplate>
-                        </ListPanel>
+                            </ListPanel>
+                          </Children>
+                        </Widget>
                       </Children>
                     </ListPanel>
                   </Children>
                 </Widget>
               </Children>
             </ScrollablePanel>
-            <Standard.VerticalScrollbar Id="BlocDetailsScrollbar" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" MarginRight="12" MarginTop="20" MarginBottom="20" />
+            <Standard.VerticalScrollbar Id="BlocDetailsScrollbar" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" MarginRight="12" MarginTop="65" MarginBottom="20" />
           </Children>
         </Widget>
       </Children>

@@ -1,5 +1,6 @@
 // Kingdom roster and contact dialog. Only explicit actions request changes from PoliticalBlocBehavior.
 using System;
+using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Decisions;
 using System.Collections.Generic;
 using System.Linq;
 using ModifiedPolitics.ClanCooperation.Models;
@@ -30,8 +31,52 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public BlocInvitationVM Dialog { get; private set; }
         [DataSourceProperty] public bool Talking => Dialog != null;
 
-        internal BlocPageVM(string previous)
+        private readonly KingdomDecisionsVM _host;
+        [DataSourceProperty] public bool ShowingDecisions { get; private set; }
+        [DataSourceProperty] public bool CanShowDecisions => Selected?.HasChair == true;
+        [DataSourceProperty] public bool ShowingMembers => !ShowingDecisions;
+        [DataSourceProperty] public string MembersText => new TextObject("{=MP_BlocMemberClans}Member clans").ToString();
+        [DataSourceProperty] public string DecisionsText => Agenda?.HasIssue == true
+            ? new TextObject("{=MP_BlocCount}Faction decisions ({N})").SetTextVariable("N", Agenda.Issues.Count).ToString()
+            : new TextObject("{=MP_BlocAgenda}Faction decisions").ToString();
+
+        // Without the native tab frame, dim the inactive label to reinforce the brush's subtle color change.
+        [DataSourceProperty] public float MembersAlpha => ShowingMembers ? 1f : 0.62f;
+        [DataSourceProperty] public float DecisionsAlpha => ShowingDecisions ? 1f : 0.62f;
+        [DataSourceProperty] public BlocAgendaVM Agenda { get; private set; }
+
+        /// <summary>Return to the roster without changing the selected faction.</summary>
+        public void ExecuteMembers() => SwitchTab(false);
+
+        /// <summary>Read the current queue without preparing or committing a ballot.</summary>
+        public void ExecuteDecisions() => SwitchTab(true);
+
+        private void SwitchTab(bool decisions)
         {
+            if (Talking || Selected == null) return;
+            ShowingDecisions = decisions && Selected.HasChair;
+            RefreshAgenda();
+            OnPropertyChanged(nameof(CanShowDecisions));
+            OnPropertyChanged(nameof(ShowingMembers));
+            OnPropertyChanged(nameof(ShowingDecisions));
+            OnPropertyChanged(nameof(MembersAlpha));
+            OnPropertyChanged(nameof(DecisionsAlpha));
+        }
+
+        /// <summary>Update the count after the election closes without switching the visible section.</summary>
+        internal void RefreshAgenda()
+        {
+            if (Selected == null || Talking) return;
+            Agenda = new BlocAgendaVM(Selected, _host);
+            OnPropertyChangedWithValue(Agenda, nameof(Agenda));
+            OnPropertyChanged(nameof(DecisionsText));
+        }
+
+        /// <summary>Preserve the open tab when the kingdom overlay refreshes after voting.</summary>
+        internal BlocPageVM(string previous, KingdomDecisionsVM host, bool decisions)
+        {
+            _host = host;
+            ShowingDecisions = decisions;
             _behavior = Campaign.Current?.GetCampaignBehavior<PoliticalBlocBehavior>();
             Load(previous);
         }
@@ -96,7 +141,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private void OpenContact(Clan target, double relativePower)
         {
             if (Talking || target == Clan.PlayerClan) return;
-            Dialog = new BlocInvitationVM(_behavior, target, Selected?.HasChair == true ? Selected.Name : null, relativePower, changed =>
+            Dialog = new BlocInvitationVM(_behavior, target, Selected, relativePower, changed =>
             {
                 Dialog = null;
                 OnPropertyChanged(nameof(Talking));
@@ -114,6 +159,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             Selected?.SetHighlight(false);
             Selected = row;
             row.SetHighlight(true);
+            SwitchTab(ShowingDecisions);
             OnPropertyChangedWithValue(row, nameof(Selected));
         }
     }

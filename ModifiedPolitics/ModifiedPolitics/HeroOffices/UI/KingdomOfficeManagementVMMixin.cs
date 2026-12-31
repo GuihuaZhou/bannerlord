@@ -14,6 +14,7 @@ using ModifiedPolitics.HeroOffices.Decisions;
 using ModifiedPolitics.HeroOffices.Models;
 using ModifiedPolitics.HeroOffices.Services;
 using ModifiedPolitics.PoliticalBloc.UI;
+using ModifiedPolitics.SettlementAllocation.Presentation;
 using ModifiedPolitics.Tool;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement;
@@ -154,6 +155,7 @@ namespace ModifiedPolitics.HeroOffices.UI
             if (_officeBehavior != null)
                 _officeBehavior.AssignmentsChanged -= OnAssignmentsChanged;
 
+            if (_blocElection != null) _blocElection.Closed -= RefreshAgenda;
             _blocBarter?.Unload();
             _blocBarter = null;
             Instances.Remove(_vm);
@@ -164,6 +166,14 @@ namespace ModifiedPolitics.HeroOffices.UI
         [DataSourceProperty] public BlocPageVM BlocPage { get; private set; }
         [DataSourceProperty] public bool BlocPageVisible => BlocPage != null;
 
+        private SettlementElectionVM _blocElection;
+
+        /// <summary>Drop stale agenda rows when the election overlay releases this screen.</summary>
+        private void RefreshAgenda()
+        {
+            BlocPage?.RefreshAgenda();
+        }
+
         /// <summary>Replace the read-only snapshot on entry and release it when leaving the tab.</summary>
         private void RefreshBlocs(bool hide = false)
         {
@@ -173,7 +183,10 @@ namespace ModifiedPolitics.HeroOffices.UI
                 _blocBarter = UIResourceManager.GetSpriteCategory("ui_barter");
                 _blocBarter?.Load();
             }
-            BlocPage = hide || !_vm.PlayerHasKingdom ? null : new BlocPageVM(BlocPage?.Selected?.Key);
+            if (_blocElection != null) _blocElection.Closed -= RefreshAgenda;
+            _blocElection = hide || _vm.Decision == null ? null : SettlementElectionVMMixin.Find(_vm.Decision);
+            if (_blocElection != null) _blocElection.Closed += RefreshAgenda;
+            BlocPage = hide || !_vm.PlayerHasKingdom ? null : new BlocPageVM(BlocPage?.Selected?.Key, _vm.Decision, BlocPage?.ShowingDecisions == true);
             _vm.OnPropertyChangedWithValue(BlocPage, nameof(BlocPage));
             _vm.OnPropertyChangedWithValue(BlocPageVisible, nameof(BlocPageVisible));
         }

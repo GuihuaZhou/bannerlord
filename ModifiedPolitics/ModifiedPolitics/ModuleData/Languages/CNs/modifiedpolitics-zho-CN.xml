@@ -1395,7 +1395,7 @@
     <string id="MP_BlocWillingness" text="加入意愿" />
     <string id="MP_BlocStance" text="立场" />
     <string id="MP_BlocSubmit" text="提交" />
-    <string id="MP_BlocInvite" text="邀请加入" />
+    <string id="MP_BlocInvite" text="加入派系" />
     <string id="MP_BlocDone" text="完成" />
     <string id="MP_BlocMoney" text="可用金钱：{N}" />
     <string id="MP_BlocRemove" text="×" />
@@ -1415,6 +1415,7 @@
     <string id="MP_BlocTopics" text="提议" />
     <string id="MP_BlocConditions" text="条件" />
     <string id="MP_BlocLeaveTopic" text="脱离派系" />
+    <string id="MP_BlocGiftOnlyPending" text="目前只能在邀请氏族加入派系时附赠金钱。" />
     <string id="MP_BlocLeavePending" text="暂未开放劝说氏族脱离派系的协商。" />
     <string id="MP_BlocAlreadyFree" text="该氏族目前独立，无需脱离派系。" />
     <string id="MP_BlocNotFree" text="该氏族需先脱离当前派系，才能接受邀请。" />
@@ -1434,6 +1435,22 @@
     <string id="MP_BlocMinus" text="−" />
     <string id="MP_BlocGiftEffect" text="赠礼提高了对方的加入意愿。" />
     <string id="MP_BlocTab" text="派系" />
+    <string id="MP_BlocMemberClans" text="成员氏族" />
+    <string id="MP_BlocAgenda" text="派系决议" />
+    <string id="MP_BlocCount" text="派系决议（{N}）" />
+    <string id="MP_BlocEmpty" text="当前没有待处理的派系决议。" />
+    <string id="MP_BlocIssue" text="封地分封  ·  {SITE}" />
+    <string id="MP_BlocJoin" text="参与决议" />
+    <string id="MP_BlocCouncilWaiting" text="派系尚未议事。应当推举哪个氏族获得这块封地？" />
+    <string id="MP_BlocClaimFirst" text="请先处理封地申领通知。" />
+    <string id="MP_BlocWinner" text="派系推举  ·  {CLAN}" />
+    <string id="MP_BlocWithdrawn" text="获推举的氏族已退出。" />
+    <string id="MP_BlocNoneChosen" text="派系未推举候选氏族。" />
+    <string id="MP_BlocCouncilSupport" text="{VOTER} 支持 {TARGET}（{N} 票）" />
+    <string id="MP_BlocAbstains" text="{VOTER} 弃权" />
+    <string id="MP_BlocBallots" text="成员立场" />
+    <string id="MP_BlocSaved" text="议事结果已保存。有参会资格时可重新进入决议查看。" />
+    <string id="MP_BlocOther" text="仅本派系成员可以参与。" />
     <string id="MP_BlocWaiting" text="暂时无法查看派系信息。" />
     <string id="MP_BlocFree" text="独立氏族" />
     <string id="MP_BlocFreeInfo" text="这些氏族尚未加入任何派系。" />
