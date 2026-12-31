@@ -70,6 +70,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             if (!completed || !kingdom.UnresolvedDecisions.Contains(decision))
                 return;
 
+            _behavior.Councils.ClearPledges(decision);
             SettlementAllocationDiagnostics.Queued(decision);
             if (GetCancellationReason(decision) != null)
                 return;

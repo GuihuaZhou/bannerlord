@@ -229,9 +229,27 @@
             <Widget Id="ProfileDivider" WidthSizePolicy="Fixed" SuggestedWidth="950" HeightSizePolicy="Fixed" SuggestedHeight="2" HorizontalAlignment="Center" MarginTop="182" Sprite="GradientDivider_9" AlphaFactor="0.65" DoNotAcceptEvents="true" />
             <Widget WidthSizePolicy="Fixed" SuggestedWidth="180" HeightSizePolicy="Fixed" SuggestedHeight="50" MarginLeft="25" MarginTop="198">
               <Children>
-                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="52" Brush="Header.Tab.Center" IsSelected="true" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
+                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="52" Brush="Header.Tab.Center" IsSelected="@FactionActive" Command.Click="ExecuteFaction" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
                   <Children>
                     <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Text="@Category" />
+                  </Children>
+                </ButtonWidget>
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" SuggestedWidth="180" HeightSizePolicy="Fixed" SuggestedHeight="50" MarginLeft="25" MarginTop="258">
+              <Children>
+                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="52" Brush="Header.Tab.Center" IsSelected="@FiefActive" IsEnabled="@CanDiscussFiefs" Command.Click="ExecuteFiefs" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Text="@FiefsText" />
+                  </Children>
+                </ButtonWidget>
+              </Children>
+            </Widget>
+            <Widget WidthSizePolicy="Fixed" SuggestedWidth="180" HeightSizePolicy="Fixed" SuggestedHeight="50" MarginLeft="25" MarginTop="318">
+              <Children>
+                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="52" Brush="Header.Tab.Center" IsEnabled="false" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
+                  <Children>
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Text="@DiplomacyText" />
                   </Children>
                 </ButtonWidget>
               </Children>
@@ -240,40 +258,80 @@
               <Children>
                 <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="694" HeightSizePolicy="Fixed" SuggestedHeight="38" MarginLeft="28" MarginTop="6" Brush="Kingdom.TitleSmall.Text" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Attitude" />
                 <Widget WidthSizePolicy="Fixed" SuggestedWidth="694" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginTop="45" HorizontalAlignment="Center" Sprite="GradientDivider_9" AlphaFactor="0.48" />
-                <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="676" HeightSizePolicy="Fixed" SuggestedHeight="64" MarginTop="47" HorizontalAlignment="Center" Brush="Kingdom.CurrentArmyValues.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="21" Text="@Details" />
+                <TextWidget IsVisible="@FactionActive" WidthSizePolicy="Fixed" SuggestedWidth="676" HeightSizePolicy="Fixed" SuggestedHeight="64" MarginTop="47" HorizontalAlignment="Center" Brush="Kingdom.CurrentArmyValues.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="21" Text="@Details" />
+                <Widget WidthSizePolicy="Fixed" SuggestedWidth="694" HeightSizePolicy="Fixed" SuggestedHeight="64" MarginTop="47" HorizontalAlignment="Center" IsVisible="@FiefActive">
+                  <Children>
+                    <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="FiefPositionsClip" InnerPanel="FiefPositionsClip\FiefPositionsInner" VerticalScrollbar="..\FiefPositionsBar\Scrollbar">
+                      <Children>
+                        <Widget Id="FiefPositionsClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+                          <Children>
+                            <ListPanel Id="FiefPositionsInner" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                              <Children>
+                                <ListPanel DataSource="{Positions}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <ItemTemplate>
+                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="32" MarginLeft="8" MarginRight="24" Brush="Kingdom.CurrentArmyValues.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="20" Text="@Position" />
+                                  </ItemTemplate>
+                                </ListPanel>
+                              </Children>
+                            </ListPanel>
+                          </Children>
+                        </Widget>
+                      </Children>
+                    </ScrollablePanel>
+                    <Standard.VerticalScrollbar Id="FiefPositionsBar" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" />
+                  </Children>
+                </Widget>
                 <Widget Id="TradeBox" WidthSizePolicy="Fixed" SuggestedWidth="694" HeightSizePolicy="Fixed" SuggestedHeight="276" HorizontalAlignment="Center" MarginTop="112">
                   <Children>
                 <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="694" HeightSizePolicy="Fixed" SuggestedHeight="38" MarginTop="2" Brush="Kingdom.TitleSmall.Text" Brush.FontSize="24" Brush.TextHorizontalAlignment="Left" Text="@Topics" />
                 <Widget WidthSizePolicy="Fixed" SuggestedWidth="694" HeightSizePolicy="Fixed" SuggestedHeight="2" MarginTop="50" HorizontalAlignment="Center" Sprite="GradientDivider_9" AlphaFactor="0.48" />
-                    <GridWidget Id="ProposalGrid" DataSource="{DisplayItems}" WidthSizePolicy="Fixed" SuggestedWidth="712" HeightSizePolicy="CoverChildren" MarginTop="62" DefaultCellWidth="356" DefaultCellHeight="100" ColumnCount="2">
-                      <ItemTemplate>
-                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="356" HeightSizePolicy="Fixed" SuggestedHeight="100">
+                    <Widget WidthSizePolicy="Fixed" SuggestedWidth="720" HeightSizePolicy="Fixed" SuggestedHeight="206" MarginTop="62">
+                      <Children>
+                        <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="DraftCardsClip" InnerPanel="DraftCardsClip\DraftCardsInner" VerticalScrollbar="..\DraftCardsBar\Scrollbar">
                           <Children>
-                            <Widget IsVisible="@IsItem" WidthSizePolicy="Fixed" SuggestedWidth="338" HeightSizePolicy="Fixed" SuggestedHeight="88" Sprite="Barter\barter_item_tuple">
+                            <Widget Id="DraftCardsClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                               <Children>
-                                <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="240" HeightSizePolicy="Fixed" SuggestedHeight="38" MarginLeft="52" MarginTop="5" Brush="Kingdom.CurrentArmyValues.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="22" Text="@Title" />
-                                <Widget WidthSizePolicy="Fixed" SuggestedWidth="270" HeightSizePolicy="Fixed" SuggestedHeight="1" MarginLeft="52" MarginTop="44" Sprite="GradientDivider_9" AlphaFactor="0.4" />
-                                <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="268" HeightSizePolicy="Fixed" SuggestedHeight="36" MarginLeft="52" MarginTop="46" Brush="Kingdom.TitleSmall.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@Summary" />
-                                <ButtonWidget IsVisible="@IsGold" WidthSizePolicy="Fixed" SuggestedWidth="285" HeightSizePolicy="StretchToParent" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteActivate" />
-                            <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="34" HeightSizePolicy="Fixed" SuggestedHeight="38" HorizontalAlignment="Right" MarginTop="6" MarginRight="5" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteRemove" DoNotPassEventsToChildren="true" UpdateChildrenStates="true" >
-                                <Children>
-                                  <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Text="@RemoveText" />
-                                </Children>
-                            </ButtonWidget>
+                                <ListPanel Id="DraftCardsInner" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <Children>
+                                    <GridWidget Id="ProposalGrid" DataSource="{DisplayItems}" WidthSizePolicy="Fixed" SuggestedWidth="712" HeightSizePolicy="CoverChildren" DefaultCellWidth="356" DefaultCellHeight="100" ColumnCount="2">
+                                      <ItemTemplate>
+                                        <Widget WidthSizePolicy="Fixed" SuggestedWidth="356" HeightSizePolicy="Fixed" SuggestedHeight="100">
+                                          <Children>
+                                            <Widget IsVisible="@IsItem" WidthSizePolicy="Fixed" SuggestedWidth="338" HeightSizePolicy="Fixed" SuggestedHeight="88" Sprite="Barter\barter_item_tuple">
+                                              <Children>
+                                                <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="240" HeightSizePolicy="Fixed" SuggestedHeight="38" MarginLeft="52" MarginTop="5" Brush="Kingdom.CurrentArmyValues.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="@TitleSize" Text="@Title" />
+                                                <Widget WidthSizePolicy="Fixed" SuggestedWidth="270" HeightSizePolicy="Fixed" SuggestedHeight="1" MarginLeft="52" MarginTop="44" Sprite="GradientDivider_9" AlphaFactor="0.4" />
+                                                <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="268" HeightSizePolicy="Fixed" SuggestedHeight="36" MarginLeft="52" MarginTop="46" Brush="Kingdom.TitleSmall.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="18" Text="@Summary" />
+                                                <HintWidget IsVisible="@HasHint" WidthSizePolicy="Fixed" SuggestedWidth="285" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteShowHint" Command.HoverEnd="ExecuteHideHint" IsDisabled="true" />
+                                                <ButtonWidget IsVisible="@IsGold" WidthSizePolicy="Fixed" SuggestedWidth="285" HeightSizePolicy="StretchToParent" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteActivate" />
+                                                <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="34" HeightSizePolicy="Fixed" SuggestedHeight="38" HorizontalAlignment="Right" MarginTop="6" MarginRight="5" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteRemove" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
+                                                  <Children>
+                                                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Text="@RemoveText" />
+                                                  </Children>
+                                                </ButtonWidget>
+                                              </Children>
+                                            </Widget>
+                                            <ButtonWidget IsVisible="@IsAdd" WidthSizePolicy="Fixed" SuggestedWidth="338" HeightSizePolicy="Fixed" SuggestedHeight="88" Brush="Standard.DropdownItem.SoundBrush" Command.Click="ExecuteActivate" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
+                                              <Children>
+                                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="Barter\barter_item_tuple" AlphaFactor="0.8" />
+                                                <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Standard.DropdownItem" />
+                                                <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="30" HeightSizePolicy="Fixed" SuggestedHeight="30" VerticalAlignment="Center" MarginLeft="97" Brush="CustomBattle.Menu.AddTroopType.Button" DoNotAcceptEvents="true" />
+                                                <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="188" HeightSizePolicy="StretchToParent" MarginLeft="138" Brush="Kingdom.TitleSmall.Text" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Text="@Title" />
+                                              </Children>
+                                            </ButtonWidget>
+                                          </Children>
+                                        </Widget>
+                                      </ItemTemplate>
+                                    </GridWidget>
+                                  </Children>
+                                </ListPanel>
                               </Children>
                             </Widget>
-                            <ButtonWidget IsVisible="@IsAdd" WidthSizePolicy="Fixed" SuggestedWidth="338" HeightSizePolicy="Fixed" SuggestedHeight="88" Brush="Standard.DropdownItem.SoundBrush" Command.Click="ExecuteActivate" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
-                              <Children>
-                                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="Barter\barter_item_tuple" AlphaFactor="0.8" />
-                                <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Standard.DropdownItem" />
-                                <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="30" HeightSizePolicy="Fixed" SuggestedHeight="30" VerticalAlignment="Center" MarginLeft="97" Brush="CustomBattle.Menu.AddTroopType.Button" DoNotAcceptEvents="true" />
-                                <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="188" HeightSizePolicy="StretchToParent" MarginLeft="138" Brush="Kingdom.TitleSmall.Text" Brush.FontSize="22" Brush.TextHorizontalAlignment="Left" Text="@Title" />
-                              </Children>
-                            </ButtonWidget>
                           </Children>
-                        </Widget>
-                      </ItemTemplate>
-                    </GridWidget>
+                        </ScrollablePanel>
+                        <Standard.VerticalScrollbar Id="DraftCardsBar" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" />
+                      </Children>
+                    </Widget>
                   </Children>
                 </Widget>
                 <TextWidget WidthSizePolicy="Fixed" SuggestedWidth="704" HeightSizePolicy="Fixed" SuggestedHeight="31" HorizontalAlignment="Center" MarginTop="390" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="18" Brush.TextHorizontalAlignment="Center" Text="@Notice" />
@@ -290,28 +348,45 @@
               </Children>
             </Widget>
             <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteProposals" IsVisible="@ProposalOpen" />
-            <BrushWidget Id="ProposalMenu" IsVisible="@ProposalOpen" WidthSizePolicy="Fixed" SuggestedWidth="338" HeightSizePolicy="CoverChildren" MarginLeft="@MenuLeft" MarginTop="@MenuTop" Brush="SPOptions.Dropdown.Extension">
+            <BrushWidget Id="ProposalMenu" IsVisible="@ProposalOpen" WidthSizePolicy="Fixed" SuggestedWidth="442" HeightSizePolicy="Fixed" SuggestedHeight="@MenuHeight" MarginLeft="@MenuLeft" MarginTop="@MenuTop" Brush="SPOptions.Dropdown.Extension">
               <Children>
-                <ListPanel WidthSizePolicy="Fixed" SuggestedWidth="324" HorizontalAlignment="Center" HeightSizePolicy="CoverChildren" MarginTop="4" MarginBottom="12" StackLayout.LayoutMethod="VerticalTopToBottom">
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
                   <Children>
-                    <ListPanel DataSource="{Choices}" WidthSizePolicy="Fixed" SuggestedWidth="324" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
-                      <ItemTemplate>
-                        <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="324" HeightSizePolicy="Fixed" SuggestedHeight="36" Brush="Standard.DropdownItem.SoundBrush" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" Command.Click="ExecuteMove">
+                    <ScrollablePanel WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AutoHideScrollBars="true" ClipRect="DraftOptionsClip" InnerPanel="DraftOptionsClip\DraftOptionsInner" VerticalScrollbar="..\DraftOptionsBar\Scrollbar">
+                      <Children>
+                        <Widget Id="DraftOptionsClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                           <Children>
-                            <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" Brush="Standard.DropdownItem" />
-                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.Dropdown.Item.Text" Brush.FontSize="19" Text="@Label" />
+                            <ListPanel Id="DraftOptionsInner" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                              <Children>
+                                <ListPanel WidthSizePolicy="Fixed" SuggestedWidth="408" HorizontalAlignment="Center" HeightSizePolicy="CoverChildren" MarginTop="4" MarginBottom="12" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <Children>
+                                    <ListPanel DataSource="{Choices}" WidthSizePolicy="Fixed" SuggestedWidth="408" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                      <ItemTemplate>
+                                        <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="408" HeightSizePolicy="Fixed" SuggestedHeight="36" Brush="Standard.DropdownItem.SoundBrush" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" Command.Click="ExecuteMove">
+                                          <Children>
+                                            <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" Brush="Standard.DropdownItem" />
+                                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.Dropdown.Item.Text" Brush.FontSize="@LabelSize" Text="@Label" />
+                                          </Children>
+                                        </ButtonWidget>
+                                      </ItemTemplate>
+                                    </ListPanel>
+                                    <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="408" HeightSizePolicy="Fixed" SuggestedHeight="36" Brush="Standard.DropdownItem.SoundBrush" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" Command.Click="ExecuteAddGold" IsVisible="@CanOfferGold">
+                                      <Children>
+                                        <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" Brush="Standard.DropdownItem" />
+                                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.Dropdown.Item.Text" Brush.FontSize="19" Text="@GiftLabel" />
+                                      </Children>
+                                    </ButtonWidget>
+                                  </Children>
+                                </ListPanel>
+                              </Children>
+                            </ListPanel>
                           </Children>
-                        </ButtonWidget>
-                      </ItemTemplate>
-                    </ListPanel>
-                        <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="324" HeightSizePolicy="Fixed" SuggestedHeight="36" Brush="Standard.DropdownItem.SoundBrush" UpdateChildrenStates="true" DoNotPassEventsToChildren="true" Command.Click="ExecuteAddGold" IsVisible="@CanOfferGold">
-                          <Children>
-                            <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="5" MarginRight="5" Brush="Standard.DropdownItem" />
-                            <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.Dropdown.Item.Text" Brush.FontSize="19" Text="@GiftLabel" />
-                          </Children>
-                        </ButtonWidget>
+                        </Widget>
+                      </Children>
+                    </ScrollablePanel>
+                    <Standard.VerticalScrollbar Id="DraftOptionsBar" WidthSizePolicy="CoverChildren" HeightSizePolicy="StretchToParent" HorizontalAlignment="Right" />
                   </Children>
-                </ListPanel>
+                </Widget>
               </Children>
             </BrushWidget>
             <ButtonWidget WidthSizePolicy="Fixed" SuggestedWidth="44" HeightSizePolicy="Fixed" SuggestedHeight="44" HorizontalAlignment="Right" VerticalAlignment="Top" MarginTop="8" MarginRight="8" Brush="Popup.CloseButton" Command.Click="ExecuteBack" />

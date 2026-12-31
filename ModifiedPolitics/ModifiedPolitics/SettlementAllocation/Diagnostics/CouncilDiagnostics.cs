@@ -49,6 +49,25 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 : T("{=MP_CouncilBallot}{V0} cast {V2} votes for {V1} ({V3} influence)", vote.Voter.Name, vote.Target.Name, vote.VoteWeight, vote.Influence);
         }
 
+        /// <summary>One bounded diagnostic per submitted package, including the reason for a failed quote.</summary>
+        internal static void Package(Clan target, SettlementClaimantDecision[] decisions, int[] prices,
+            long minimum, int gift, Services.FiefDealResult result)
+        {
+            if (!Enabled || !Visible(target.Kingdom)) return;
+            string sites = string.Join(", ", decisions.Select((d, i) =>
+                $"{d.Settlement.Name}={(prices[i] < 0 ? "unavailable" : prices[i].ToString())}"));
+            Write($"{target.Name} in {target.Kingdom.Name} support quote: {sites}; " +
+                $"result={result} minimum={(result == Services.FiefDealResult.Impossible ? "unavailable" : minimum.ToString())} gift={gift}");
+        }
+
+        /// <summary>Log actual balances separately from the minimum quote. No transfers are initiated here.</summary>
+        internal static void Paid(Clan target, Hero payer, Hero recipient, int before, int received, int gift)
+        {
+            if (!Enabled || !Visible(target.Kingdom)) return;
+            Write($"{payer.Name} paid {recipient.Name} ({target.Name}) for fief support. " +
+                $"gift={gift} payer={before}->{payer.Gold} recipient={received}->{recipient.Gold} refundOnCancellation=false");
+        }
+
         private static string Terms(CouncilOffer offer) => T(offer.Periodic
             ? "{=MP_CouncilScheduled}{V0} denars in three weekly payments"
             : "{=MP_CouncilDirect}{V0} denars immediately", offer.Amount);

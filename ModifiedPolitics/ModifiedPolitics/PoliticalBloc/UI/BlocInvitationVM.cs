@@ -1,6 +1,10 @@
 // Clan negotiations. The roster and payments remain owned by the campaign. Local preview changes no balances; only Submit reaches the campaign service.
 using System;
 using System.Linq;
+using TaleWorlds.CampaignSystem.Election;
+using ModifiedPolitics.SettlementAllocation.Behaviors;
+using ModifiedPolitics.SettlementAllocation.Domain;
+using ModifiedPolitics.SettlementAllocation.Services;
 
 
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
@@ -21,6 +25,8 @@ namespace ModifiedPolitics.PoliticalBloc.UI
     public sealed class BlocProposalVM : ViewModel
     {
         private readonly Action<BlocProposalVM> _move;
+        internal SettlementClaimantDecision Decision { get; }
+        [DataSourceProperty] public int LabelSize => Label.Length > 20 ? 15 : 19;
         internal bool Departure { get; }
         [DataSourceProperty] public string Label { get; }
         internal BlocProposalVM(string label, bool departure, Action<BlocProposalVM> move)
@@ -29,6 +35,14 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             Departure = departure;
             _move = move;
         }
+        /// <summary>Bind a support request to a specific live decision, never to its localized label.</summary>
+        internal BlocProposalVM(SettlementClaimantDecision decision, Action<BlocProposalVM> move)
+            : this(new TextObject("{=MP_BlocSeekSite}Support {CLAN} in obtaining {SITE}")
+                .SetTextVariable("CLAN", Clan.PlayerClan.Name).SetTextVariable("SITE", decision.Settlement.Name).ToString(), false, move)
+        {
+            Decision = decision;
+        }
+
         /// <summary>Add or remove this proposal from the open draft.</summary>
         public void ExecuteMove() => _move(this);
     }
@@ -45,12 +59,35 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public bool IsGold => IsItem && _activate != null;
         [DataSourceProperty] public string RemoveText => new TextObject("{=MP_BlocRemove}×").ToString();
 
-        internal BlocTileVM(string title, string summary, Action activate, Action remove)
+        private readonly HintViewModel _hint;
+        [DataSourceProperty] public bool HasHint => _hint != null;
+        [DataSourceProperty] public int TitleSize => Title.Length > 10 ? 16 : 22;
+
+        /// <summary>Keep the complete request available even when the card must truncate long names.</summary>
+        public void ExecuteShowHint() => _hint?.ExecuteBeginHint();
+        /// <summary>Release the tooltip when leaving the support card.</summary>
+        public void ExecuteHideHint() => _hint?.ExecuteEndHint();
+
+        internal BlocTileVM(string title, string summary, Action activate, Action remove, string hint = null)
         {
-            Title = title;
-            Summary = summary;
+            Title = hint == null ? title : FitLine(title);
+            Summary = hint == null ? summary : FitLine(summary);
             _activate = activate;
             _remove = remove;
+            if (hint != null) _hint = new HintViewModel(new TextObject("{=!}" + hint));
+        }
+
+        // Keep wide CJK names inside the 240-unit text area without splitting a Unicode text element.
+        private static string FitLine(string text)
+        {
+            var elements = System.Globalization.StringInfo.GetTextElementEnumerator(text);
+            int width = 0;
+            while (elements.MoveNext())
+            {
+                width += elements.GetTextElement()[0] < 128 ? 6 : 10;
+                if (width > 130) return text.Substring(0, elements.ElementIndex) + "…";
+            }
+            return text;
         }
 
         /// <summary>Open the chooser or edit the displayed amount.</summary>
@@ -65,9 +102,11 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private readonly Hero _recipient;
         private readonly PoliticalBlocBehavior _behavior;
         private readonly Action<bool> _close;
-        private readonly PlayerInvitation _offer;
+        private PlayerInvitation _offer;
         private int _gift;
         private bool _submitting;
+        private bool _rosterChanged;
+        private string _outcome;
         private InviteResult? _result;
         private static string T(string source) => new TextObject(source).ToString();
 
@@ -108,10 +147,10 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             _ => new TextObject("{=MP_BlocNotReady}This action is currently unavailable.")
         };
 
-        private readonly bool _affiliated;
+        private bool _affiliated;
         [DataSourceProperty] public string Title => T("{=MP_BlocClanTalk}Negotiation");
         [DataSourceProperty] public string ClanName => _target.Name.ToString();
-        private readonly bool _sameFaction;
+        private bool _sameFaction;
         [DataSourceProperty] public string Category => T("{=MP_BlocTab}Factions");
         [DataSourceProperty] public string Attitude => T("{=MP_BlocStance}Position");
         [DataSourceProperty] public string Topics => T("{=MP_BlocTopics}Proposal");
@@ -126,7 +165,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public string PowerLabel => T("{=MP_BlocPowerLabel}Political power");
         [DataSourceProperty] public string Tier => _target.Tier.ToString();
         [DataSourceProperty] public string Relation { get; }
-        [DataSourceProperty] public string Affiliation { get; }
+        [DataSourceProperty] public string Affiliation { get; private set; }
         [DataSourceProperty] public string Power { get; }
         [DataSourceProperty] public HintViewModel PowerHint => new HintViewModel(new TextObject(
             "{=MP_BlocPowerHint}The average political power of clans in this kingdom is 100."));
@@ -147,18 +186,59 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public string CancelText => T("{=MP_BlocCancelEdit}Cancel");
         [DataSourceProperty] public MBBindingList<BlocTileVM> DisplayItems { get; } = new MBBindingList<BlocTileVM>();
 
-        // Grid starts at (252,372) in dialog coordinates. Match the 356 x 100 cell pitch.
-        private int AddIndex => Proposals.Count + (HasGift ? 1 : 0);
-        [DataSourceProperty] public float MenuLeft => 252 + AddIndex % 2 * 356;
-        [DataSourceProperty] public float MenuTop
+        [DataSourceProperty] public bool FiefActive { get; private set; }
+        [DataSourceProperty] public bool FactionActive => !FiefActive;
+        [DataSourceProperty] public string FiefsText => T("{=MP_BlocFiefsText}Fiefs");
+        [DataSourceProperty] public string DiplomacyText => T("{=MP_BlocDiplomacyText}Diplomacy");
+        [DataSourceProperty] public MBBindingList<BlocPositionVM> Positions { get; } = new MBBindingList<BlocPositionVM>();
+        [DataSourceProperty] public bool CanDiscussFiefs => _sameFaction && !Finished && Positions.Count > 0;
+
+        /// <summary>Return to membership negotiations without carrying a fief bid into an invitation.</summary>
+        public void ExecuteFaction() => SwitchCategory(false);
+
+        /// <summary>Show all fief stances without opening an election.</summary>
+        public void ExecuteFiefs()
         {
-            get
-            {
-                int top = 372 + AddIndex / 2 * 100;
-                int height = 16 + 36 * (Choices.Count + (CanOfferGold ? 1 : 0));
-                return top + 92 + height <= 588 ? top + 92 : top - height - 4;
-            }
+            if (CanDiscussFiefs) SwitchCategory(true);
         }
+
+        private sealed class Draft
+        {
+            internal BlocProposalVM[] Rows = Array.Empty<BlocProposalVM>();
+            internal int Amount;
+            internal int Slot = -1;
+        }
+
+        private readonly Draft _membership = new Draft(), _fiefs = new Draft();
+
+        /// <summary>Each tab owns a window-local draft. Only the visible tab can submit.</summary>
+        private void SwitchCategory(bool fiefs)
+        {
+            if (FiefActive == fiefs || EditingGift || _submitting || Finished) return;
+            var prior = FiefActive ? _fiefs : _membership;
+            prior.Rows = Proposals.ToArray();
+            prior.Amount = Gift;
+            prior.Slot = _giftSlot;
+            _outcome = null;
+            FiefActive = fiefs;
+            var draft = fiefs ? _fiefs : _membership;
+            Proposals.Clear();
+            Choices.Clear();
+            _gift = Math.Min(Balance, draft.Amount);
+            _giftSlot = _gift > 0 ? draft.Slot : -1;
+            foreach (var item in draft.Rows) Proposals.Add(item);
+            PopulateTopics();
+            OnPropertyChanged(nameof(Gift));
+            OnPropertyChanged(nameof(FiefActive));
+            OnPropertyChanged(nameof(FactionActive));
+            RefreshStage();
+        }
+
+        // Anchor long menus inside the dialog even after the draft grid has scrolled.
+        private int AddIndex => Proposals.Count + (HasGift ? 1 : 0);
+        [DataSourceProperty] public float MenuLeft => AddIndex % 2 == 0 ? 252 : 524;
+        [DataSourceProperty] public float MenuHeight => Math.Min(304, 16 + 36 * (Choices.Count + (CanOfferGold ? 1 : 0)));
+        [DataSourceProperty] public float MenuTop => Math.Min(464 + AddIndex / 2 * 100, 584 - MenuHeight);
         // A refusal occurs before admission and payment. Other outcomes require closing the dialog.
         [DataSourceProperty] public bool Finished => _result.HasValue && _result != InviteResult.Declined;
         [DataSourceProperty] public bool CanChoose => !Finished && (Choices.Count > 0 || CanOfferGold);
@@ -166,16 +246,17 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public bool CanReset => !Finished && (HasGift || Proposals.Count > 0);
 
         private bool Leaving => Proposals.Any(p => p.Departure);
-        // Never submit a subset of a package: the existing service only accepts a single invitation.
-        [DataSourceProperty] public bool CanAct => !EditingGift && !_submitting && !Finished && !_affiliated &&
-            Proposals.Count == 1 && !Leaving && _offer.Block == null;
-        [DataSourceProperty] public string Notice => _result.HasValue ? Feedback :
-            Leaving ? T("{=MP_BlocLeavePending}Negotiating a departure is not available yet.") :
-            Proposals.Count == 0 ? (HasGift ? T("{=MP_BlocGiftOnlyPending}Gold can currently be sent only with an invitation.") : string.Empty) :
-            _affiliated ? T("{=MP_BlocNotFree}This clan must leave its current faction before accepting an invitation.") :
-            _offer.Block == null ? string.Empty : Reason(_offer.Block).ToString();
+        // Select exactly one submission path. A gift alone is never a support package.
+        [DataSourceProperty] public bool CanAct => !EditingGift && !_submitting && !Finished &&
+            (FiefActive ? _sameFaction && Proposals.Count > 0 && Proposals.All(p => p.Decision != null)
+                : !_affiliated && Proposals.Count == 1 && !Leaving && _offer.Block == null);
+        [DataSourceProperty] public string Notice => _outcome ?? string.Empty;
 
-        [DataSourceProperty] public int Balance { get; }
+        private static string OutcomeText(bool accepted) => accepted
+            ? T("{=MP_BlocNegotiated}Negotiation successful")
+            : T("{=MP_BlocNegotiationFailed}Negotiation failed");
+
+        [DataSourceProperty] public int Balance { get; private set; }
         [DataSourceProperty] public int SliderMax => Math.Max(1, Balance);
         [DataSourceProperty] public bool HasGold => Balance > 0;
         [DataSourceProperty] public string GiftLabel => T("{=MP_BlocGiftLabel}Offer gold");
@@ -196,21 +277,6 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             }
         }
 
-        [DataSourceProperty] public string Feedback
-        {
-            get
-            {
-                if (_result.HasValue) return _result switch
-                {
-                    InviteResult.Joined => T("{=MP_BlocAccepted}The clan accepted the proposal."),
-                    InviteResult.Declined => T("{=MP_BlocRejected}The clan declined the proposal."),
-                    InviteResult.PaymentError => T("{=MP_BlocPaymentError}The clan joined, but payment raised an error. Check both balances."),
-                    _ => T("{=MP_BlocChanged}The offer is no longer valid. Reopen negotiations.")
-                };
-
-                return string.Empty;
-            }
-        }
 
         [DataSourceProperty] public string Details
         {
@@ -229,10 +295,50 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             }
         }
 
+        /// <summary>List all live allocations, including those the player did not claim. Never simulate an unpublished vote.</summary>
+        private void ReadPositions()
+        {
+            Positions.Clear();
+            if (!_sameFaction || Campaign.Current == null) return;
+            var player = Clan.PlayerClan;
+            var kingdom = player?.Kingdom;
+            var behavior = Campaign.Current?.GetCampaignBehavior<SettlementAllocationBehavior>();
+            if (kingdom == null || behavior == null || _target.Kingdom != kingdom) return;
+            var coordinator = behavior.Coordinator;
+            foreach (var decision in kingdom.UnresolvedDecisions.OfType<SettlementClaimantDecision>())
+            {
+                if (!coordinator.Handles(decision) || coordinator.GetCancellationReason(decision) != null) continue;
+                var signed = behavior.Councils.Pledge(decision, _target, player);
+                if (signed != null)
+                {
+                    Positions.Add(new BlocPositionVM(new TextObject("{=MP_BlocPledgedSite}• {SITE} — Pledged to {CLAN} ({N} votes)")
+                        .SetTextVariable("SITE", decision.Settlement.Name).SetTextVariable("CLAN", player.Name)
+                        .SetTextVariable("N", signed.VoteWeight).ToString()));
+                    continue;
+                }
+                var vote = behavior.Councils.PublishedVote(decision, _target, player);
+                if (vote == null && coordinator.TryGetElection(decision, out var election))
+                    vote = election.Councils.FirstOrDefault(m => m.Votes.Any(v => v.Voter == player))
+                        ?.Votes.FirstOrDefault(v => v.Voter == _target);
+                var stance = vote == null ? new TextObject("{=MP_BlocUndecidedSite}• {SITE} — No position yet")
+                    : vote.Target == null ? new TextObject("{=MP_BlocAbstainedSite}• {SITE} — Abstained")
+                    : new TextObject("{=MP_BlocSupportedSite}• {SITE} — Supports {CLAN} ({N} votes)")
+                        .SetTextVariable("CLAN", vote.Target.Name).SetTextVariable("N", vote.VoteWeight);
+                Positions.Add(new BlocPositionVM(stance.SetTextVariable("SITE", decision.Settlement.Name).ToString()));
+                if (!FiefActive || vote != null || behavior.Councils.Contains(decision) ||
+                    !behavior.TryGetClaimState(decision.Settlement, out var state) || state != PlayerClaimState.Claim ||
+                    !coordinator.CanOpenElection(decision) || decision.ClanToExclude == player ||
+                    Proposals.Any(p => p.Decision == decision)) continue;
+                Choices.Add(new BlocProposalVM(decision, Move));
+            }
+            OnPropertyChanged(nameof(CanDiscussFiefs));
+        }
+
         /// <summary>Use the same roster snapshot on open and reset. Gold remains a separate choice for all three groups.</summary>
         private void PopulateTopics()
         {
-            if (_sameFaction) return;
+            ReadPositions();
+            if (_sameFaction || FiefActive) return;
             Choices.Add(new BlocProposalVM(_affiliated ? LeaveLabel : InviteLabel, _affiliated, Move));
         }
 
@@ -321,25 +427,71 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         public void ExecuteDecrease() => Gift -= 100;
 
 
-        /// <summary>Only a validated invitation can reach the existing payment and admission service.</summary>
+        /// <summary>Refresh the live balance and positions before releasing the command guard.
+        /// Ordinary refusals keep their editable draft. Committed packages never leave a second submit action.</summary>
+        private void SubmitFiefs()
+        {
+            var result = _behavior.NegotiateFiefs(_target, _recipient, Proposals.Select(p => p.Decision).ToArray(), Gift);
+            _outcome = OutcomeText(result == FiefDealResult.Accepted);
+            Balance = Math.Max(0, Hero.MainHero.Gold);
+            if (result != FiefDealResult.Insufficient && result != FiefDealResult.Impossible)
+            {
+                Proposals.Clear();
+                _gift = 0;
+                _giftSlot = -1;
+            }
+            Choices.Clear();
+            ReadPositions();
+            foreach (var name in new[] { nameof(Balance), nameof(SliderMax), nameof(HasGold), nameof(Gift) })
+                OnPropertyChanged(name);
+        }
+
+        /// <summary>Keep the window open and immediately refresh after submitting the active category.</summary>
         public void ExecuteAction()
         {
             if (!CanAct) return;
             _submitting = true;
-            try { _result = _behavior.Invite(_target, _recipient, _offer.BlocId, Gift); }
+            try
+            {
+                if (FiefActive)
+                {
+                    SubmitFiefs();
+                    return;
+                }
+                _result = _behavior.Invite(_target, _recipient, _offer.BlocId, Gift);
+                _outcome = OutcomeText(_result == InviteResult.Joined);
+                if (_result == InviteResult.Joined)
+                {
+                    // Admission has already committed. Never resubmit the old draft on a refresh.
+                    _rosterChanged = true;
+                    _affiliated = _sameFaction = true;
+                    Proposals.Clear();
+                    Choices.Clear();
+                    _gift = 0;
+                    _giftSlot = -1;
+                    Balance = Math.Max(0, Hero.MainHero.Gold);
+                    _offer = _behavior.Preview(_target);
+                    Affiliation = new TextObject("{=MP_BlocJoinedOurs}Our faction").ToString();
+                    _result = null;
+                    ReadPositions();
+                    foreach (var name in new[] { nameof(Balance), nameof(SliderMax), nameof(HasGold),
+                        nameof(Gift), nameof(Affiliation), nameof(Details) }) OnPropertyChanged(name);
+                }
+            }
             finally { _submitting = false; RefreshStage(); }
         }
 
         /// <summary>Refresh roster only after a potentially successful submission.</summary>
         public void ExecuteBack()
         {
-            if (!_submitting) _close(Finished);
+            if (!_submitting) _close(_rosterChanged || Finished);
         }
 
         /// <summary>Project the ordered draft into native grid cells, appending the chooser only when needed.</summary>
         private void RefreshStage(bool draftChanged = false)
         {
             ProposalOpen = false;
+            if (draftChanged) _outcome = null;
             if (draftChanged && _result == InviteResult.Declined) _result = null;
             DisplayItems.Clear();
             for (int i = 0; i < AddIndex; i++)
@@ -352,6 +504,13 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                     continue;
                 }
                 var row = Proposals[HasGift && i > _giftSlot ? i - 1 : i];
+                if (row.Decision != null)
+                {
+                    var title = new TextObject("{=MP_BlocSupportClan}Support {CLAN}").SetTextVariable("CLAN", Clan.PlayerClan.Name);
+                    var site = new TextObject("{=MP_BlocObtainSite}Obtain {SITE}").SetTextVariable("SITE", row.Decision.Settlement.Name);
+                    DisplayItems.Add(new BlocTileVM(title.ToString(), site.ToString(), null, row.ExecuteMove, row.Label));
+                    continue;
+                }
                 string summary = row.Departure ? T("{=MP_BlocLeaveSummary}Leave current faction")
                                                : T("{=MP_BlocJoinSummary}Join our faction");
                 DisplayItems.Add(new BlocTileVM(row.Label, summary, null, row.ExecuteMove));
@@ -360,6 +519,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                 DisplayItems.Add(new BlocTileVM(T("{=MP_BlocAdd}Add proposal"), string.Empty, ExecuteProposals, null));
             OnPropertyChanged(nameof(MenuLeft));
             OnPropertyChanged(nameof(MenuTop));
+            OnPropertyChanged(nameof(MenuHeight));
             OnPropertyChanged(nameof(EditingGift));
             foreach (string name in new[] { nameof(ProposalOpen), nameof(HasGift),
                 nameof(CanChoose), nameof(CanOfferGold), nameof(CanReset), nameof(Notice), nameof(Finished),

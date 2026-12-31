@@ -41,6 +41,8 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
 
     internal sealed class FiefCouncil
     {
+        // A prepaid promise belongs to this ballot only. It is never a CouncilOffer or a debt.
+        internal readonly HashSet<Clan> Prepaid = new HashSet<Clan>();
         internal Clan Chair;
         internal Clan[] Applicants;
         internal ClanVote[] Votes;

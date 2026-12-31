@@ -17,6 +17,25 @@ namespace ModifiedPolitics.SettlementAllocation.Models
     {
         private readonly SettlementClaimValueModel _claimValue = new SettlementClaimValueModel();
 
+        /// <summary>Share the same settlement valuation and voter power snapshot with read-only offer pricing.</summary>
+        internal ClanPoliticalPowerSnapshot CapturePower(SettlementClaimantDecision decision, Clan[] voters)
+        {
+            var values = new Dictionary<Settlement, float>();
+            float EvaluateEconomy(Settlement site)
+            {
+                if (!values.TryGetValue(site, out float value))
+                {
+                    value = _claimValue.CalculateSettlementEconomicValue(site);
+                    values.Add(site, value);
+                }
+                return value;
+            }
+
+            float economicValue = EvaluateEconomy(decision.Settlement);
+            return voters.Length == 0 ? null : ClanPoliticalPowerSnapshot.Capture(voters, decision.Settlement,
+                economicValue, EvaluateEconomy);
+        }
+
         /// <summary>Includes the ruling clan and any excluded former owner who can still vote.</summary>
         internal IEnumerable<Clan> GetEligibleVoters(SettlementClaimantDecision decision) =>
             decision.Kingdom.Clans.Where(clan => clan.Kingdom == decision.Kingdom &&
@@ -39,20 +58,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var eligible = GetEligibleClans(decision).Distinct().ToArray();
             var voters = GetEligibleVoters(decision).Distinct().ToArray();
             var player = Clan.PlayerClan;
-            var values = new Dictionary<Settlement, float>();
-            float EvaluateEconomy(Settlement site)
-            {
-                if (!values.TryGetValue(site, out float value))
-                {
-                    value = _claimValue.CalculateSettlementEconomicValue(site);
-                    values.Add(site, value);
-                }
-                return value;
-            }
-
-            float economicValue = EvaluateEconomy(decision.Settlement);
-            var power = voters.Length == 0 ? null : ClanPoliticalPowerSnapshot.Capture(voters, decision.Settlement,
-                economicValue, EvaluateEconomy);
+            var power = CapturePower(decision, voters);
             if (saved != null)
             {
                 complete(Persistence.CouncilArchive.Restore(saved, decision, eligible, voters, power, interactive,
@@ -92,6 +98,8 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     Applicants = roster.Where(claimantSet.Contains).ToArray(),
                     Votes = roster.Select(c => votes.SingleOrDefault(v => v.Voter == c) ?? new ClanVote(c, null, 0, 0)).ToArray()
                 };
+                if (council.Applicants.Contains(player))
+                    ApplyPrepaidVotes(decision, council, player);
                 var willingness = council.Applicants.ToDictionary(c => c, c => c == player
                     ? SettlementInterestModel.CalculateClaimWillingness(c, decision, power)
                     : evaluations[c].Willingness);
@@ -148,6 +156,26 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 cooperation.Votes.Where(v => v.Voter != player || ruler == player || !manual && members.Contains(player)).ToArray(),
                 manual, eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray(), power,
                 cooperation.Decisions.ToArray(), ruler, fixedPlayer, cooperation).WithCouncils(meetings.ToArray()));
+        }
+
+        /// <summary>Apply agreements only to current co-members. Reprice influence at entry, falling back to
+        /// the highest affordable tier up to the signed weight. A gift never authorizes an overdraft.</summary>
+        private static void ApplyPrepaidVotes(SettlementClaimantDecision decision, FiefCouncil council, Clan player)
+        {
+            var archive = Campaign.Current.GetCampaignBehavior<Behaviors.SettlementAllocationBehavior>()?.Councils;
+            if (archive == null) return;
+            for (int i = 0; i < council.Votes.Length; i++)
+            {
+                var voter = council.Votes[i].Voter;
+                var signed = archive.Pledge(decision, voter, player);
+                if (signed == null) continue;
+                var price = SettlementVoteCostModel.PayableTier(signed.VoteWeight, Math.Max(0, voter.Influence),
+                    weight => SettlementVoteCostModel.QuoteForCommitment(decision, voter, weight));
+                council.Prepaid.Add(voter);
+                council.Votes[i] = new ClanVote(voter, price.Weight > 0 ? player : null, price.Cost, price.Weight);
+            }
+            if (council.Prepaid.Count != 0)
+                council.Applicants = council.Applicants.Where(c => !council.Prepaid.Contains(c)).ToArray();
         }
 
         /// <summary>Checks objective cancellation conditions without scoring or drawing candidates.</summary>

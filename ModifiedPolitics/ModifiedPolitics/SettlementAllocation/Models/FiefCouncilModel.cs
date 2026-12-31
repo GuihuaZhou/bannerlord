@@ -92,6 +92,11 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             foreach (var seed in m.Votes)
             {
                 var voter = seed.Voter;
+                if (m.Prepaid.Contains(voter))
+                {
+                    initial.Add(seed);
+                    continue;
+                }
                 bool applying = m.Applicants.Contains(voter);
                 var ballot = applying && seed.Target == voter && seed.VoteWeight > 0 ? seed : Abstain(voter);
                 if (applying && voter == _manual)
@@ -188,6 +193,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             foreach (var actor in order)
             {
                 if (m.Applicants.Length <= 1) yield break;
+                if (m.Prepaid.Contains(actor)) continue;
                 var exit = Elimination(actor, m.Rounds);
                 if (exit.HasValue)
                 {
@@ -207,7 +213,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         {
             var m = _meeting;
             int budget = _budgets[from];
-            var targets = m.Votes.Select(v => v.Voter).Where(c => c != from).ToArray();
+            var targets = m.Votes.Select(v => v.Voter).Where(c => c != from && !m.Prepaid.Contains(c)).ToArray();
             SettlementCooperationModel.Shuffle(targets, _draw);
             foreach (var to in targets)
             {

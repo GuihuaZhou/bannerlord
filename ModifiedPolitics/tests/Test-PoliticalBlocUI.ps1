@@ -72,12 +72,20 @@ foreach ($section in '@LeaderTitle','@Heading','@MembersTitle') {
 }
 $surface = $dialog.SelectSingleNode(".//Widget[@Id='NegotiationSurface']")
 $trade = $surface.SelectSingleNode(".//Widget[@Id='TradeBox']")
-if (!$trade -or $dialog.SelectSingleNode(".//ScrollablePanel|.//*[@Text='@Feedback' or @Text='@HintSymbol' or @DataSource='{FactorHint}']") -or
+if (!$trade -or $dialog.SelectSingleNode(".//*[@Text='@Feedback' or @Text='@HintSymbol' or @DataSource='{FactorHint}']") -or
     !$dialog.SelectSingleNode("./Children/Widget[@Id='ClanProfile']//ButtonWidget[@Command.Click='ExecuteClanLink' and .//ImageIdentifierWidget[@DataSource='{LeaderVisual\ImageIdentifier}'] and .//MaskedTextureWidget[@DataSource='{Banner}']]") -or
     !$dialog.SelectSingleNode("./Children/ButtonWidget[@Command.Click='ExecuteBack' and @Brush='Popup.CloseButton' and @HorizontalAlignment='Right' and @VerticalAlignment='Top' and @MarginTop='8' and @MarginRight='8']") -or
     !$surface.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteReset']") -or
     $dialog.SelectSingleNode(".//*[@Id='Acceptance' or @Text='@BackText']")) {
     throw 'Check profile, reset, close button and removal of acceptance bar'
+}
+if ($dialog.SelectNodes(".//ScrollablePanel").Count -ne 3 -or
+    !$dialog.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteFaction' and @IsSelected='@FactionActive']") -or
+    !$dialog.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteFiefs' and @IsEnabled='@CanDiscussFiefs']") -or
+    !$surface.SelectSingleNode(".//Widget[@IsVisible='@FiefActive']//ScrollablePanel//ListPanel[@DataSource='{Positions}']") -or
+    !$trade.SelectSingleNode(".//ScrollablePanel//GridWidget[@Id='ProposalGrid']//HintWidget[@IsVisible='@HasHint']") -or
+    !$dialog.SelectSingleNode(".//BrushWidget[@Id='ProposalMenu']//ScrollablePanel//ListPanel[@DataSource='{Choices}']")) {
+    throw 'Negotiation tabs, scrollable stances, draft cards or proposal menu are missing'
 }
 $menu = $dialog.SelectSingleNode("./Children/BrushWidget[@Id='ProposalMenu' and @Brush='SPOptions.Dropdown.Extension']")
 $profile = $dialog.SelectSingleNode("./Children/Widget[@Id='ClanProfile']")
@@ -193,5 +201,13 @@ foreach ($match in [regex]::Matches($source, '\{=(MP_(?:Bloc\w+|PBV2_Royal))\}([
         ([regex]::Matches($nodes[0].GetAttribute('text'), $argsPattern).Value -join ',')) {
         throw "Placeholder mismatch: $id"
     }
+}
+foreach ($expected in @{ MP_BlocNegotiated='协商成功'; MP_BlocNegotiationFailed='协商失败' }.GetEnumerator()) {
+    if ($strings.SelectSingleNode("//string[@id='$($expected.Key)']").text -cne $expected.Value) {
+        throw "Unexpected negotiation result text: $($expected.Key)"
+    }
+}
+if ($source.Contains('MP_BlocPackageTerms') -or !$dialog.SelectSingleNode(".//TextWidget[@Text='@Notice']")) {
+    throw 'Show only the negotiation result in the dialog'
 }
 'PASS faction resources, both tab orders, selection paths and Chinese placeholders'

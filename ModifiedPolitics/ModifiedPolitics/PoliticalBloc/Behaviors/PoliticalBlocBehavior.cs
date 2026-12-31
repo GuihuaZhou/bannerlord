@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ModifiedPolitics.PoliticalBloc.Config;
+using ModifiedPolitics.SettlementAllocation.Services;
 using ModifiedPolitics.PoliticalBloc.Coordinators;
 using ModifiedPolitics.PoliticalBloc.Diagnostics;
 using ModifiedPolitics.PoliticalBloc.Models;
@@ -63,6 +64,20 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
                     result = new PlayerBlocService(_store).Submit(target, recipient, blocId, gift));
                 PoliticalBlocDiagnostics.Invitation(target, payer, recipient, gift, before, receivedBefore, result);
                 return result;
+            }
+            finally { _playerCommand = false; }
+        }
+
+        /// <summary>Share the player command guard with admission so native payment callbacks cannot submit twice.</summary>
+        internal FiefDealResult NegotiateFiefs(Clan target, Hero recipient, SettlementClaimantDecision[] decisions, int gift)
+        {
+            if (_running || _playerCommand || _store == null) return FiefDealResult.Changed;
+            _playerCommand = true;
+            try { return FiefNegotiationService.Submit(this, target, recipient, decisions, gift); }
+            catch (Exception ex)
+            {
+                PoliticalBlocDiagnostics.Error(Clan.PlayerClan?.Kingdom, ex);
+                return FiefDealResult.Changed;
             }
             finally { _playerCommand = false; }
         }

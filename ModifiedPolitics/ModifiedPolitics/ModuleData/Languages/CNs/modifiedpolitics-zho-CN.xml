@@ -1435,6 +1435,18 @@
     <string id="MP_BlocMinus" text="−" />
     <string id="MP_BlocGiftEffect" text="赠礼提高了对方的加入意愿。" />
     <string id="MP_BlocTab" text="派系" />
+    <string id="MP_BlocJoinedOurs" text="我方派系" />
+    <string id="MP_BlocNegotiated" text="协商成功" />
+    <string id="MP_BlocNegotiationFailed" text="协商失败" />
+    <string id="MP_BlocPledgedSite" text="• {SITE}的归属，已承诺支持{CLAN}，{N}票" />
+    <string id="MP_BlocFiefsText" text="封地" />
+    <string id="MP_BlocDiplomacyText" text="外交" />
+    <string id="MP_BlocSeekSite" text="支持{CLAN}获得{SITE}" />
+    <string id="MP_BlocSupportClan" text="支持{CLAN}" />
+    <string id="MP_BlocObtainSite" text="获得{SITE}" />
+    <string id="MP_BlocUndecidedSite" text="• {SITE}的归属，尚未表态" />
+    <string id="MP_BlocAbstainedSite" text="• {SITE}的归属，弃权" />
+    <string id="MP_BlocSupportedSite" text="• {SITE}的归属，支持{CLAN}，{N}票" />
     <string id="MP_BlocMemberClans" text="成员氏族" />
     <string id="MP_BlocAgenda" text="派系决议" />
     <string id="MP_BlocCount" text="派系决议（{N}）" />

@@ -634,11 +634,12 @@ Test-OpeningBallot $true $false
 Test-OpeningBallot $false $true
 'PASS sole applicant keeps the private opening without any cooperation turns'
 
-function Invoke-UnpaidMeeting($applicants,$ballots,$funds) {
+function Invoke-UnpaidMeeting($applicants,$ballots,$funds,$signed=$null) {
     $m=[Activator]::CreateInstance($meetingType,$true)
     $meetingType.GetField('Chair',$instance).SetValue($m,$b)
     $meetingType.GetField('Applicants',$instance).SetValue($m,[TaleWorlds.CampaignSystem.Clan[]]$applicants)
     $meetingType.GetField('Votes',$instance).SetValue($m,$ballots)
+    if ($signed) { [void](Get-CouncilField $m Prepaid).Add($signed) }
     $trace=[Activator]::CreateInstance((Get-DomainType CouncilTrace),$true)
     $meetingType.GetField('Trace',$instance).SetValue($m,$trace)
     $solver=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@(
@@ -712,3 +713,93 @@ Equal (Get-CouncilField $priorDeal Weight) 1
 Assert-Near (Get-CouncilField $priorDeal Utility) -14.2
 $script:stock=1000.0
 'PASS signed land penalties, exact cancellation, partial recovery, and existing commitment costs'
+
+# A prepaid supporter cannot be solicited or paid again by the formal council.
+$prepaid = Invoke-UnpaidMeeting @($b) (Votes @((Vote $b $b 1 20),(Vote $x $b 2 60))) $emptyFunds $x
+Equal (Read-Property (Get-CouncilField $prepaid Votes)[1] Target) $b
+Equal (Read-Property (Get-CouncilField $prepaid Votes)[1] VoteWeight) 2
+Equal (Get-CouncilField $prepaid Agreements).Length 0
+'PASS prepaid ballot retained without a second agreement'
+
+$minimumMethod=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.FiefSupportPriceModel',$true).GetMethod('Minimum',$static)
+$evalType=$minimumMethod.GetParameters()[3].ParameterType
+$score=[Management.Automation.LanguagePrimitives]::ConvertTo({param([double]$bonusValue)
+    Test-SupportOption 1000 $script:baseGain $bonusValue 20
+},$evalType)
+function Assert-MinimumGift([double]$baseGainValue,[double]$baseline,[int]$cap,[int]$expected) {
+    $script:baseGain=$baseGainValue
+    Equal ($minimumMethod.Invoke($null,[object[]]@($cap,0,$baseline,$score))) $expected
+}
+Assert-MinimumGift 4 0 2499 -1
+Assert-MinimumGift 4 0 2500 2500
+Assert-MinimumGift 5 0 0 0
+Assert-MinimumGift 5 4.6 10000 1
+Assert-MinimumGift 0 0 ([int]::MaxValue) -1
+# 14.6 beats 14.1 at +0.6 before tier two raises cost. Searching only the endpoints misses this interval.
+Assert-MinimumGift 14 14.1 2500 1112
+'PASS strict margin, impossible, free, exact threshold and nonmonotonic tier pricing'
+
+$assess=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Services.FiefNegotiationService',$true).GetMethod('Assess',$static)
+foreach ($case in @(@(@(1700,2500),5000,'Accepted'),@(@(1700,2500),4200,'Accepted'),
+    @(@(1700,2500),4199,'Insufficient'),@(@(1700,-1),5000,'Impossible'),
+    @(@(0,0),0,'Accepted'),@(@([int]::MaxValue,1),[int]::MaxValue,'Insufficient'))) {
+    $arguments=[object[]]@([int[]]$case[0],[int]$case[1],[long]0)
+    Equal ($assess.Invoke($null,$arguments)).ToString() $case[2]
+    if ($case[1] -eq 5000 -and $case[2] -eq 'Accepted') { Equal $arguments[2] 4200 }
+}
+'PASS indivisible support package, exact total, excess gift, partial refusal and overflow'
+
+# Prepaid votes survive serialization without creating a second debt. Ending one site keeps the other intact.
+$archiveType=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Persistence.CouncilArchive',$true)
+$book=[Activator]::CreateInstance($archiveType,$true)
+$decisionType=[TaleWorlds.CampaignSystem.Election.SettlementClaimantDecision]
+$realm=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject([TaleWorlds.CampaignSystem.Kingdom])
+$realm.StringId='support_realm'
+$buyer=New-Clan
+$buyer.StringId='buyer'
+$seller=New-Clan
+$seller.StringId='seller'
+$batch=[Activator]::CreateInstance([Collections.Generic.Dictionary`2].MakeGenericType($decisionType,$voteType))
+foreach($siteId in 'one','two'){
+    $d=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($decisionType)
+    $site=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject([TaleWorlds.CampaignSystem.Settlements.Settlement])
+    $site.StringId=$siteId
+    $decisionType.BaseType.GetField('_kingdom',$instance).SetValue($d,$realm)
+    $decisionType.GetField('Settlement').SetValue($d,$site)
+    $batch.Add($d,(Vote $seller $buyer 2 60))
+}
+$sign=$archiveType.GetMethod('Sign',$instance)
+$sign.Invoke($book,[object[]]@($batch))
+$state=$archiveType.GetField('_pledges',$instance)
+$serialized=$state.GetValue($book).ToString()
+$book=[Activator]::CreateInstance($archiveType,$true)
+$state.SetValue($book,[Xml.Linq.XElement]::Parse($serialized))
+$duplicate=$false
+try { $sign.Invoke($book,[object[]]@($batch)) } catch { $duplicate=$_.Exception.GetBaseException().Message -eq 'DuplicatePrepaidVote' }
+Equal $duplicate $true
+Equal $state.GetValue($book).ToString() $serialized
+$read=$archiveType.GetMethod('Pledge',$instance)
+$sites=@($batch.Keys)
+$archiveType.GetMethod('End',$instance).Invoke($book,[object[]]@($sites[0]))
+Equal ($read.Invoke($book,[object[]]@($sites[0],$seller,$buyer))) $null
+Equal (Read-Property ($read.Invoke($book,[object[]]@($sites[1],$seller,$buyer))) VoteWeight) 2
+Equal @(Read-Property $book Payments).Count 0
+'PASS prepaid archive XML, duplicate rejection, isolated cancellation and no deferred debt'
+
+# Exercise the same price-to-commit boundary used by the negotiation button.
+$resolvePackage=$assess.DeclaringType.GetMethod('Resolve',$static)
+$acceptedResult=[Enum]::Parse($assess.ReturnType,'Accepted')
+$commitTest=[Management.Automation.LanguagePrimitives]::ConvertTo({param([int]$amount)
+    $script:giftCalls++
+    $script:paidGift=$amount
+    return $acceptedResult
+},$resolvePackage.GetParameters()[2].ParameterType)
+foreach ($case in @(@(@(1700,2500),5000,1),@(@(1700,2500),4199,0),@(@(0,-1),5000,0),@(@(-1,0),5000,0))){
+    $script:giftCalls=0
+    $script:paidGift=0
+    $argsForPackage=[object[]]@([int[]]$case[0],[int]$case[1],$commitTest,[long]0)
+    [void]$resolvePackage.Invoke($null,$argsForPackage)
+    Equal $script:giftCalls $case[2]
+    Equal $script:paidGift ($case[1]*$case[2])
+}
+'PASS full 5000 gift committed once for 4200 minimum, no partial commits on failure'
