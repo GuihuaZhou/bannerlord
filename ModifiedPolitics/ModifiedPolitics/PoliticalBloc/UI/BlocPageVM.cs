@@ -59,7 +59,8 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                 foreach (var group in groups)
                 {
                     var chair = group == independent ? null : group[0];
-                    Rows.Add(new BlocRowVM(kingdom, chair, group, power, Select, OpenContact));
+                    Rows.Add(new BlocRowVM(kingdom, chair, group, power, Select,
+                        target => OpenContact(target, snapshot.Relative(target) * 100)));
                 }
                 Select(Rows.FirstOrDefault(r => r.Key == previous) ??
                        Rows.FirstOrDefault(r => r.Key == preferred?.First().StringId) ?? Rows.Last());
@@ -91,11 +92,11 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             OnPropertyChanged(nameof(Unavailable));
         }
 
-        /// <summary>Only independent contacts use this dialog. Its offer expires with the screen.</summary>
-        private void OpenContact(Clan target)
+        /// <summary>Both independent and affiliated clans share the same negotiation panel. Its offer expires with the screen.</summary>
+        private void OpenContact(Clan target, double relativePower)
         {
             if (Talking || target == Clan.PlayerClan) return;
-            Dialog = new BlocInvitationVM(_behavior, target, changed =>
+            Dialog = new BlocInvitationVM(_behavior, target, Selected?.HasChair == true ? Selected.Name : null, relativePower, changed =>
             {
                 Dialog = null;
                 OnPropertyChanged(nameof(Talking));

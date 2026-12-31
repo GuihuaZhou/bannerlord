@@ -1,4 +1,4 @@
-// Display a single faction or the independent group. Voice comes from the shared weight model.
+// Display a single faction or the independent group. Weights only determine display order.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,6 +21,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public bool IsSelected { get; private set; }
         [DataSourceProperty] public string Name { get; }
         [DataSourceProperty] public string Chair { get; }
+        [DataSourceProperty] public string LeaderTitle => new TextObject("{=MP_BlocLeaderTitle}Leader").ToString();
         [DataSourceProperty] public string Heading { get; }
         [DataSourceProperty] public string Summary { get; }
         [DataSourceProperty] public string MembersTitle => new TextObject("{=MP_BlocMembers}Members").ToString();
@@ -30,7 +31,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public bool HasPortrait => Portrait != null;
         [DataSourceProperty] public MBBindingList<BlocMemberVM> Members { get; } = new MBBindingList<BlocMemberVM>();
 
-        /// <summary>Use normalized intra-faction weights for member descriptions.</summary>
+        /// <summary>Use normalized intra-faction weights to order members.</summary>
         internal BlocRowVM(Kingdom kingdom, Clan chair, Clan[] clans, Dictionary<Clan, double> power,
             Action<BlocRowVM> select, Action<Clan> openContact)
         {
@@ -44,26 +45,32 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                 Heading = Name;
                 Summary = new TextObject("{=MP_BlocFreeInfo}These clans do not belong to any faction.").ToString();
                 foreach (var clan in clans.OrderBy(c => c.Name.ToString()))
-                    Members.Add(new BlocMemberVM(clan, null, openContact));
+                    Members.Add(new BlocMemberVM(clan, openContact));
                 return;
             }
 
             _chair = chair;
             _ownBloc = clans.Contains(Clan.PlayerClan);
             BlocActionText = new TextObject(_ownBloc ? "{=MP_BlocAffairs}Faction affairs"
-                : "{=MP_BlocTalk}Negotiate with faction").ToString();
+                : "{=MP_BlocTalk}Negotiate").ToString();
             bool royal = chair == chair.Kingdom.RulingClan;
             Name = royal ? new TextObject("{=MP_PBV2_Royal}the royal bloc").ToString()
                 : new TextObject("{=MP_BlocNamed}Faction of {CLAN}").SetTextVariable("CLAN", chair.Name).ToString();
             var hero = chair.Leader;
             if (hero?.CharacterObject != null) Portrait = new HeroVM(hero, true);
-            Chair = new TextObject("{=MP_BlocChair}Leading clan: {CLAN}").SetTextVariable("CLAN", chair.Name).ToString();
-            Heading = new TextObject("{=MP_BlocPlatform}Political positions").ToString();
+            Chair = chair.Name.ToString();
+            Heading = new TextObject("{=MP_BlocPlatform}Positions").ToString();
             Summary = new TextObject("{=MP_BlocNoPlatform}No political positions are available.").ToString();
             var weights = BlocMemberWeightModel.GetMemberWeights(
                 clans.ToDictionary(c => c.StringId, c => power[c]), Key, royal);
             foreach (var clan in clans.Where(c => c != chair).OrderByDescending(c => weights[c.StringId]))
-                Members.Add(new BlocMemberVM(clan, weights[clan.StringId]));
+                Members.Add(new BlocMemberVM(clan, openContact));
+        }
+
+        /// <summary>Open the chair clan rather than the individual hero.</summary>
+        public void ExecuteChairLink()
+        {
+            if (_chair != null) Campaign.Current.EncyclopediaManager.GoToLink(_chair.EncyclopediaLink);
         }
 
         /// <summary>Route the click to this screen's selection owner.</summary>
@@ -97,19 +104,12 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public bool CanNegotiate => _clan != Clan.PlayerClan;
         [DataSourceProperty] public string NegotiateText => new TextObject("{=MP_BlocNegotiate}Negotiate").ToString();
         [DataSourceProperty] public string Name { get; }
-        [DataSourceProperty] public string Voice { get; }
-        /// <summary>Display thresholds only. Independent clans have no shared vote.</summary>
-        internal BlocMemberVM(Clan clan, double? weight, Action<Clan> openContact = null)
+        internal BlocMemberVM(Clan clan, Action<Clan> openContact)
         {
             _clan = clan;
             _openContact = openContact;
             Name = clan.Name.ToString();
             if (clan.Leader?.CharacterObject != null) LeaderVisual = new HeroVM(clan.Leader, true);
-            Voice = !weight.HasValue ? string.Empty : new TextObject(
-                weight >= .35 ? "{=MP_BlocVoice5}Decisive" :
-                weight >= .25 ? "{=MP_BlocVoice4}Substantial" :
-                weight >= .15 ? "{=MP_BlocVoice3}Moderate" :
-                weight >= .05 ? "{=MP_BlocVoice2}Limited" : "{=MP_BlocVoice1}Marginal").ToString();
         }
 
         /// <summary>Portrait and name both identify the clan, even after succession.</summary>
@@ -124,10 +124,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         public void ExecuteNegotiate()
         {
             if (!CanNegotiate) return;
-            if (_openContact != null) { _openContact(_clan); return; }
-            var message = new TextObject("{=MP_BlocClanInfo}You are approaching {CLAN} directly. No proposals are available here yet.")
-                .SetTextVariable("CLAN", _clan.Name);
-            BlocInquiry.Show(new TextObject("{=MP_BlocClanTalk}Clan negotiations").ToString(), message, _clan.Leader);
+            _openContact(_clan);
         }
     }
 }

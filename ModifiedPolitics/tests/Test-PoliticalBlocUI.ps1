@@ -19,7 +19,7 @@ $office = [xml](Get-Content "$bin/HeroOffices/UI/KingdomOfficeTab.xml" -Raw -Enc
 $officePanel = [xml](Get-Content "$module/HeroOffices/UI/KingdomOfficesPanel.xml" -Raw)
 $governor = ([xml](Get-Content "$module/KingdomFief/UI/KingdomGovernorCard.xml" -Raw)).DocumentElement
 $row = $panel.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteSelect']")
-$portrait = $panel.SelectSingleNode("//Widget[@IsVisible='@HasPortrait']")
+$portrait = $panel.SelectSingleNode("//ButtonWidget[@IsVisible='@HasPortrait' and @Command.Click='ExecuteChairLink']")
 if ($row.SuggestedHeight -ne $officePanel.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteSelect']").SuggestedHeight -or
     $row.SelectNodes('.//TextWidget').Count -ne 1 -or !$row.SelectSingleNode(".//TextWidget[@Text='@Name']") -or
     !$row.SelectSingleNode(".//MaskedTextureWidget[@DataSource='{Banner}']") -or
@@ -44,11 +44,67 @@ if (!$detail.SelectSingleNode(".//TextWidget[@Text='@MembersTitle' and @IsVisibl
     throw 'Unexpected independent heading or member row divider'
 }
 $dialog = $panel.SelectSingleNode("//BrushWidget[@DataSource='{Dialog}' and @Brush='Frame1Brush']")
-if (!$dialog.SelectSingleNode(".//ListPanel[@IsVisible='@ShowTopics']//ButtonWidget[@Command.Click='ExecuteAction']") -or
-    !$dialog.SelectSingleNode(".//ButtonWidget[@IsVisible='@Offering' and @Command.Click='ExecuteAction']") -or
-    $dialog.SelectNodes(".//BarterItemCountControlButtonWidget[@Command.MoveOne]").Count -ne 2 -or
+foreach ($section in '@LeaderTitle','@Heading','@MembersTitle') {
+    if (!$detail.SelectSingleNode(".//TextWidget[@Text='$section' and @Brush.TextHorizontalAlignment='Left']/following-sibling::*[1][@Sprite='GradientDivider_9']")) {
+        throw "Missing faction heading or divider: $section"
+    }
+}
+$surface = $dialog.SelectSingleNode(".//Widget[@Id='NegotiationSurface']")
+$trade = $surface.SelectSingleNode(".//Widget[@Id='TradeBox']")
+if (!$trade -or $dialog.SelectSingleNode(".//ScrollablePanel|.//*[@Text='@Feedback' or @Text='@HintSymbol' or @DataSource='{FactorHint}']") -or
+    !$dialog.SelectSingleNode("./Children/Widget[@Id='ClanProfile']//ButtonWidget[@Command.Click='ExecuteClanLink' and .//ImageIdentifierWidget[@DataSource='{LeaderVisual\ImageIdentifier}'] and .//MaskedTextureWidget[@DataSource='{Banner}']]") -or
+    !$dialog.SelectSingleNode("./Children/ButtonWidget[@Command.Click='ExecuteBack' and @Brush='Popup.CloseButton' and @HorizontalAlignment='Right' and @VerticalAlignment='Top' and @MarginTop='8' and @MarginRight='8']") -or
+    !$surface.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteReset']") -or
+    $dialog.SelectSingleNode(".//*[@Id='Acceptance' or @Text='@BackText']")) {
+    throw 'Check profile, reset, close button and removal of acceptance bar'
+}
+$menu = $dialog.SelectSingleNode("./Children/BrushWidget[@Id='ProposalMenu' and @Brush='SPOptions.Dropdown.Extension']")
+$profile = $dialog.SelectSingleNode("./Children/Widget[@Id='ClanProfile']")
+$category = $dialog.SelectSingleNode("./Children/Widget[.//TextWidget[@Text='@Category']]")
+if (!$profile.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteClanLink' and @SuggestedHeight='68']//TextWidget[@Text='@ClanName']") -or
+    $profile.SelectNodes(".//TextWidget[@MarginTop='71']").Count -ne 7 -or
+    $profile.SelectSingleNode(".//Widget[@SuggestedWidth='1']") -or
+    $trade.SelectSingleNode(".//*[@IsVisible='@IsItem']//*[@Sprite='Barter\Gold' or @Sprite='General\Icons\Influence@2x']") -or
+    $trade.SelectNodes(".//*[@IsVisible='@IsItem']//TextWidget[@MarginLeft='52']").Count -ne 2) {
+    throw 'Check clan header, icon-free proposal tiles and retained text inset'
+}
+if ($profile.HorizontalAlignment -ne 'Center' -or !$dialog.SelectSingleNode("./Children/Widget[@Id='ProfileDivider']") -or
+    $menu.SelectNodes(".//ImageWidget[@Brush='Standard.DropdownItem']").Count -ne 2 -or
+    !$trade.SelectSingleNode(".//GridWidget[@DataSource='{DisplayItems}' and @ColumnCount='2']//ButtonWidget[@IsVisible='@IsAdd' and @Command.Click='ExecuteActivate']") -or
+    !$trade.SelectSingleNode(".//*[@IsVisible='@IsItem']//ButtonWidget[@Command.Click='ExecuteRemove']") -or
+    !$trade.SelectSingleNode(".//*[@IsVisible='@IsGold' and @Command.Click='ExecuteActivate']") -or
+    $menu.MarginLeft -ne '@MenuLeft' -or $menu.MarginTop -ne '@MenuTop' -or
+    $category.MarginTop -ne $surface.MarginTop -or $trade.HasAttribute('Sprite') -or
+    !$dialog.SelectSingleNode(".//BrushWidget[@IsVisible='@ProposalOpen'][.//*[@DataSource='{Choices}'] and .//*[@Command.Click='ExecuteAddGold']]") -or
+    !$surface.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteReset']//*[@Text='@ResetText']") -or
+    !$surface.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteAction']")) {
+    throw 'Check profile alignment, shared menu and local actions'
+}
+foreach ($command in 'ExecuteProposals','ExecuteAddGold','ExecuteConfirmGift','ExecuteCancelGift') {
+    if (!$dialog.SelectSingleNode(".//ButtonWidget[@Command.Click='$command']")) { throw "Missing $command" }
+}
+foreach ($list in '{Choices}') {
+    if (!$dialog.SelectSingleNode(".//*[@DataSource='$list']//ButtonWidget[@Command.Click='ExecuteMove']")) {
+        throw "Missing proposal selection or removal in $list"
+    }
+}
+$officeDetails = $officePanel.SelectSingleNode("//ListPanel[@Id='OfficeDetails']")
+$holderRow = $officeDetails.SelectSingleNode(".//ListPanel[@DataSource='{Holders}']/ItemTemplate/Widget")
+foreach ($side in 'MarginLeft','MarginRight') {
+    $expected = [int]$officeDetails.GetAttribute($side) + [int]$holderRow.GetAttribute($side)
+    if ([int]$detail.GetAttribute($side) -ne $expected) { throw "Faction content differs from office inset: $side" }
+}
+foreach ($heading in '@Heading','@MembersTitle') {
+    if (!$detail.SelectSingleNode(".//TextWidget[@Text='$heading' and @MarginTop >= 30]")) { throw "Missing section spacing: $heading" }
+}
+$chairAction = $detail.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteBlocAction']")
+$memberAction = $members.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteNegotiate']")
+foreach ($attribute in 'SuggestedWidth','SuggestedHeight','HorizontalAlignment','VerticalAlignment','MarginRight','Brush') {
+    if ($chairAction.GetAttribute($attribute) -ne $memberAction.GetAttribute($attribute)) { throw "Action mismatch $attribute" }
+}
+if ($dialog.SelectNodes(".//BarterItemCountControlButtonWidget[@Command.MoveOne]").Count -ne 2 -or
     !$dialog.SelectSingleNode(".//SliderWidget//ImageWidget[@Brush='Barter.Slider.Handle']")) {
-    throw 'Missing negotiation topic, submission action or native barter controls'
+    throw 'Missing native gold controls'
 }
 if (!$dialog.SelectSingleNode(".//IntegerInputTextWidget[@IntText='@Gift' and @MinInt='0']") -or
     !$dialog.SelectSingleNode(".//SliderWidget[@ValueInt='@Gift' and @MinValueInt='0']") -or
@@ -56,8 +112,8 @@ if (!$dialog.SelectSingleNode(".//IntegerInputTextWidget[@IntText='@Gift' and @M
     throw 'Invitation amount binding or action is missing'
 }
 if (!$members.SelectSingleNode(".//ButtonWidget[@Command.Click='ExecuteNegotiate' and @IsVisible='@CanNegotiate']//TextWidget[@Text='@NegotiateText']") -or
-    !$members.SelectSingleNode(".//TextWidget[@Text='@Voice' and @Brush.TextHorizontalAlignment='Center']")) {
-    throw 'Missing clan action or centered voice'
+    $members.SelectSingleNode(".//*[@Text='@Voice']")) {
+    throw 'Missing clan action or unexpected member weight description'
 }
 $header = $panel.SelectSingleNode("//BrushListPanel/Children/Widget[@Sprite='SPKingdom\header_policies']")
 if (!$header -or $header.HasChildNodes -or $header.SuggestedHeight -ne $officePanel.SelectSingleNode("//Widget[@Sprite='SPKingdom\header_policies']").SuggestedHeight) {
