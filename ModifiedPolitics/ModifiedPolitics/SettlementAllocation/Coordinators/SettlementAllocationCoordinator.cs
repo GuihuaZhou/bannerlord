@@ -1,6 +1,8 @@
 // Settlement allocation workflow. The kingdom owns pending decisions and the behavior owns claims.
 using System;
 using System.Linq;
+using ModifiedPolitics.PoliticalBloc.Behaviors;
+using ModifiedPolitics.SettlementAllocation.Persistence;
 using ModifiedPolitics.SettlementAllocation.UI;
 using TaleWorlds.Library;
 using ModifiedPolitics.SettlementAllocation.Domain;
@@ -35,7 +37,21 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         internal SettlementAllocationCoordinator(SettlementAllocationBehavior behavior)
         {
             _behavior = behavior;
+            Meetings = new FiefMeetingCoordinator(behavior, _service);
         }
+
+        internal FiefMeetingCoordinator Meetings { get; }
+        private Clan[][] Rosters(SettlementClaimantDecision d) => Meetings.Rosters(d);
+        private void BeginMeetings(SettlementClaimantDecision d, PlayerClaimState? state, string reason)
+        {
+            if (state.HasValue) _behavior.SetClaimState(d.Settlement, state.Value);
+            Meetings.Begin(d);
+            SettlementAllocationDiagnostics.ClaimStage(d, reason);
+            EndNotice(d.Settlement);
+        }
+
+        /// <summary>Daily event alone advances scheduled council dates. Hourly election checks cannot start meetings.</summary>
+        internal void DailyMeetings() => Meetings.Tick();
 
         internal static SettlementAllocationCoordinator Current =>
             Campaign.Current?.GetCampaignBehavior<SettlementAllocationBehavior>()?.Coordinator;
@@ -71,6 +87,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 return;
 
             _behavior.Councils.ClearPledges(decision);
+            _behavior.Schedule.Create(decision, Rosters(decision), FiefSchedule.Now);
             SettlementAllocationDiagnostics.Queued(decision);
             if (GetCancellationReason(decision) != null)
                 return;
@@ -136,6 +153,11 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         /// <summary>Commits the native date before the choice, then retires the saved notice.</summary>
         private void ScheduleElection(SettlementClaimantDecision decision, PlayerClaimState? state, string reason)
         {
+            if (_behavior.Schedule.Has(decision))
+            {
+                BeginMeetings(decision, state, reason);
+                return;
+            }
             if (!_service.TrySetTriggerTime(decision, _model.GetElectionTime()))
                 return;
 
@@ -181,6 +203,8 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                         continue;
                     }
 
+                    if (!_behavior.Schedule.Ready(decision)) continue;
+
                     if (TryGetElection(decision, out var existing))
                     {
                         if (existing.PreparedRuler != kingdom.RulingClan ||
@@ -217,7 +241,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         /// <summary>Captures live votes at actual UI entry or automatic resolution, never for a notice.</summary>
         private void PrepareElection(SettlementClaimantDecision decision, bool interactive, SettlementElectionResult prepared = null)
         {
-            if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
+            if (!_behavior.Schedule.Ready(decision) || !Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
                 GetCancellationReason(decision) != null || IsClaimPending(decision) ||
                 _failedPreparation.Contains(decision) || _failedAutomaticResolution.Contains(decision) ||
                 _elections.ContainsKey(decision) || !_preparing.Add(decision))
@@ -242,7 +266,8 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                         _elections.Remove(decision);
                         return;
                     }
-                    CouncilSettlementService.Confirm(_behavior.Councils, result);
+                    if (_behavior.Schedule.Has(decision)) _behavior.Councils.Record(result);
+                    else CouncilSettlementService.Confirm(_behavior.Councils, result);
                 }
                 SettlementAllocationDiagnostics.ElectionPrepared(result, choice == PlayerClaimState.Claim);
                 SettlementAllocationDiagnostics.PlayerElectionAction(decision,
@@ -289,14 +314,15 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         internal bool CanOpenElection(SettlementClaimantDecision decision)
         {
             var player = Clan.PlayerClan;
-            if (!Handles(decision) || player == null || player.Kingdom != decision.Kingdom ||
+            if (!_behavior.Schedule.Ready(decision) || !Handles(decision) || player == null || player.Kingdom != decision.Kingdom ||
                 !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
                 GetCancellationReason(decision) != null || _resolutionAttempts.Contains(decision) ||
                 (_behavior.TryGetClaimState(decision.Settlement, out var state) && state == PlayerClaimState.Pending))
                 return false;
 
+            if (_behavior.Schedule.Has(decision) && decision.TriggerTime.IsFuture) return false;
             bool ruler = decision.Kingdom.RulingClan == player;
-            if (!ruler && !decision.TriggerTime.IsFuture && !_elections.ContainsKey(decision))
+            if (!_behavior.Schedule.Has(decision) && !ruler && !decision.TriggerTime.IsFuture && !_elections.ContainsKey(decision))
                 return false;
 
             return ruler ||
@@ -447,7 +473,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         internal bool TryResolveElection(SettlementElectionResult election, SettlementRulingEvaluation shown = null)
         {
             var decision = election.Decision;
-            if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
+            if (!_behavior.Schedule.Ready(decision) || !Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
                 election.RequiresPlayerVote || !_elections.TryGetValue(decision, out var cached) ||
                 !ReferenceEquals(election, cached))
                 return false;
@@ -479,7 +505,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 if (plan == null)
                     return RejectResolution(decision, failure);
 
-                if (!Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
+                if (!_behavior.Schedule.Ready(decision) || !Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
                     decision.Kingdom.RulingClan != ruler || GetCancellationReason(decision) != null ||
                     (!_model.GetEligibleVoters(decision).Contains(ruler) || !CheckSnapshot(election) ||
                     !SettlementResolutionModel.GetLegalRecipients(election, ruler).Contains(plan.Recipient)))

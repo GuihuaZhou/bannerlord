@@ -1447,6 +1447,18 @@
     <string id="MP_BlocUndecidedSite" text="• {SITE}的归属，尚未表态" />
     <string id="MP_BlocAbstainedSite" text="• {SITE}的归属，弃权" />
     <string id="MP_BlocSupportedSite" text="• {SITE}的归属，支持{CLAN}，{N}票" />
+    <string id="MP_Participate" text="参与" />
+    <string id="MP_Forego" text="放弃" />
+    <string id="MP_ParticipationTitle" text="参加封地投票" />
+    <string id="MP_ParticipationPrompt" text="{KINGDOM}将分配{SETTLEMENT}，是否参与竞逐？" />
+    <string id="MP_BlocCouncilMissed" text="未召开派系会议，成员将在王国投票中各自表态。" />
+    <string id="MP_BlocCouncilResponse" text="等待玩家决定是否参加投票。" />
+    <string id="MP_BlocCouncilScheduled" text="派系会议已安排。" />
+    <string id="MP_MeetingInvite" text="{CHAIR}正在就{SITE}的归属召开派系会议，是否参加？" />
+    <string id="MP_MeetingTitle" text="派系会议" />
+    <string id="MP_BlocSiteIssue" text="{SITE}的归属" />
+    <string id="MP_BlocViewResult" text="查看结果" />
+    <string id="MP_BlocEnterCouncil" text="进入议事" />
     <string id="MP_BlocMemberClans" text="成员氏族" />
     <string id="MP_BlocAgenda" text="派系决议" />
     <string id="MP_BlocCount" text="派系决议（{N}）" />

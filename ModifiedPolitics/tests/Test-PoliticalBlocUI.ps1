@@ -32,9 +32,10 @@ if ($portrait.SuggestedWidth -ne $governor.SuggestedWidth -or $portrait.Suggeste
 if (!$panel.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteMembers' and @IsSelected='@ShowingMembers']") -or
     !$panel.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteDecisions' and @IsSelected='@ShowingDecisions']") -or
     !$panel.SelectSingleNode("//Widget[@IsVisible='@ShowingMembers']//ListPanel[@DataSource='{Selected\Members}']") -or
-    !$panel.SelectSingleNode("//Widget[@IsVisible='@ShowingDecisions']//ListPanel[@DataSource='{Issues}']//ButtonWidget[@Command.Click='ExecuteInspect']") -or
-    !$panel.SelectSingleNode("//ListPanel[@DataSource='{Current}']//ButtonWidget[@Command.Click='ExecuteJoin' and @IsEnabled='@CanJoin']") -or
-    !$panel.SelectSingleNode("//ListPanel[@DataSource='{Current}']//ListPanel[@DataSource='{Votes}']//TextWidget[@Text='@Position']")) {
+    !$panel.SelectSingleNode("//ListPanel[@Id='BlocIssues']//ButtonWidget[@Command.Click='ExecuteEntry' and @HorizontalAlignment='Right' and @IsEnabled='@CanEnter']") -or
+    !$panel.SelectSingleNode("//ListPanel[@Id='BlocIssues']//TextWidget[@Text='@Title' and @Brush.TextHorizontalAlignment='Left']") -or
+    !$panel.SelectSingleNode("//ListPanel[@Id='BlocIssues']/ItemTemplate/Widget[@MarginBottom='16']") -or
+    $panel.SelectSingleNode("//ListPanel[@Id='BlocIssues']/ItemTemplate/Widget[@Sprite or @Color or @Brush] | //ListPanel[@Id='BlocIssues']/ItemTemplate/Widget/Children/Widget[@Sprite or @Color or @Brush]")) {
     throw 'Faction overview, decision list, member positions or guarded election entry missing'
 }
 $detail = $panel.SelectSingleNode("//ListPanel[@Id='BlocDetails']")
@@ -50,7 +51,7 @@ if (!$sectionSwitch -or $sectionSwitch.SelectNodes("./Children/ButtonWidget").Co
 }
 foreach ($name in 'Members','Decisions') {
     $button = $sectionSwitch.SelectSingleNode("./Children/ButtonWidget[@Command.Click='Execute$name' and @IsSelected='@Showing$name' and @UpdateChildrenStates='true']")
-    if (!$button -or !$button.SelectSingleNode("./Children/TextWidget[@Brush='Clan.TabControl.Text' and @Brush.FontSize='42' and @Text='@${name}Text' and @AlphaFactor='@${name}Alpha']")) {
+    if (!$button -or !$button.SelectSingleNode("./Children/TextWidget[@Brush='Clan.TabControl.Text' and @Brush.FontSize='36' and @Text='@${name}Text' and @AlphaFactor='@${name}Alpha']")) {
         throw "Missing native text tab or selection style for $name"
     }
 }

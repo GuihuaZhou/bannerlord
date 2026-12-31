@@ -91,44 +91,63 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             {
                 if (roster.Length == 0 || roster.Any(c => !members.Add(c)))
                     throw new InvalidOperationException("InvalidCouncilRoster");
-                var council = new FiefCouncil
+                FiefCouncil council;
+                ClanVote[] legacyOutcome = null;
+                var lifecycle = Campaign.Current.GetCampaignBehavior<Behaviors.SettlementAllocationBehavior>()?.Schedule;
+                if (lifecycle?.Has(decision) == true)
                 {
-                    Chair = roster[0],
-                    Trace = CouncilDiagnostics.Begin(decision.Kingdom),
-                    Applicants = roster.Where(claimantSet.Contains).ToArray(),
-                    Votes = roster.Select(c => votes.SingleOrDefault(v => v.Voter == c) ?? new ClanVote(c, null, 0, 0)).ToArray()
-                };
-                if (council.Applicants.Contains(player))
-                    ApplyPrepaidVotes(decision, council, player);
-                var willingness = council.Applicants.ToDictionary(c => c, c => c == player
-                    ? SettlementInterestModel.CalculateClaimWillingness(c, decision, power)
-                    : evaluations[c].Willingness);
-                var model = new FiefCouncilModel(council, player, interactive, willingness,
-                    SettlementCooperationModel.Capture(decision, council.Applicants, power), n => MBRandom.RandomInt(n),
-                    c => c.Gold, FactionManager.GetRelationBetweenClans, FiefCouncilModel.Related);
-                foreach (var prompt in model.Convene()) yield return prompt;
-                var carried = council.KingdomVotes().ToArray();
-                if (council.Nominee == player && player != null && interactive)
-                {
-                    var withdraw = new CouncilPrompt { Question = CouncilQuestion.Withdraw, PublicVotes = council.Votes,
-                        Published = council.Agreements, Candidates = council.Applicants, Options = new object[] { false, true } };
-                    yield return withdraw;
-                    council.Withdrawn = (bool)withdraw.Answer;
-                    if (council.Withdrawn) carried = council.KingdomVotes().ToArray();
+                    council = lifecycle.Meeting(decision, roster[0].StringId, eligible, voters, power);
+                    if (council == null)
+                    {
+                        // An unheld player-led meeting creates no faction restrictions in the kingdom vote.
+                        foreach (var c in roster) members.Remove(c);
+                        continue;
+                    }
                 }
-                else if (interactive && roster.Contains(player))
+                else
                 {
-                    // Players choose explicitly. A carried pledge is fixed and internal ballots stay intact.
-                    int index = Array.FindIndex(carried, v => v.Voter == player);
-                    var options = new List<object> { carried[index] };
-                    if (carried[index].VoteWeight == 0 && council.Nominee != null)
-                        options.AddRange(model.ManualVotes(council.Nominee));
-                    var result = new CouncilPrompt { Question = CouncilQuestion.Result, Subject = council.Nominee,
-                        PublicVotes = council.Votes, Published = council.Agreements, Candidates = council.Applicants,
-                        Options = options.ToArray() };
-                    yield return result;
-                    carried[index] = (ClanVote)result.Answer;
+                    council = new FiefCouncil
+                    {
+                        Chair = roster[0],
+                        Trace = CouncilDiagnostics.Begin(decision.Kingdom),
+                        Applicants = roster.Where(claimantSet.Contains).ToArray(),
+                        Votes = roster.Select(c => votes.SingleOrDefault(v => v.Voter == c) ?? new ClanVote(c, null, 0, 0)).ToArray()
+                    };
+                    if (council.Applicants.Contains(player))
+                        ApplyPrepaidVotes(decision, council, player);
+                    var willingness = council.Applicants.ToDictionary(c => c, c => c == player
+                        ? SettlementInterestModel.CalculateClaimWillingness(c, decision, power)
+                        : evaluations[c].Willingness);
+                    var model = new FiefCouncilModel(council, player, interactive, willingness,
+                        SettlementCooperationModel.Capture(decision, council.Applicants, power), n => MBRandom.RandomInt(n),
+                        c => c.Gold, FactionManager.GetRelationBetweenClans, FiefCouncilModel.Related);
+                    foreach (var prompt in model.Convene()) yield return prompt;
+                    var legacyCarried = council.KingdomVotes().ToArray();
+                    if (council.Nominee == player && player != null && interactive)
+                    {
+                        var withdraw = new CouncilPrompt { Question = CouncilQuestion.Withdraw, PublicVotes = council.Votes,
+                            Published = council.Agreements, Candidates = council.Applicants, Options = new object[] { false, true } };
+                        yield return withdraw;
+                        council.Withdrawn = (bool)withdraw.Answer;
+                        if (council.Withdrawn) legacyCarried = council.KingdomVotes().ToArray();
+                    }
+                    else if (interactive && roster.Contains(player))
+                    {
+                        // Players choose explicitly. A carried pledge is fixed and internal ballots stay intact.
+                        int index = Array.FindIndex(legacyCarried, v => v.Voter == player);
+                        var options = new List<object> { legacyCarried[index] };
+                        if (legacyCarried[index].VoteWeight == 0 && council.Nominee != null)
+                            options.AddRange(model.ManualVotes(council.Nominee));
+                        var result = new CouncilPrompt { Question = CouncilQuestion.Result, Subject = council.Nominee,
+                            PublicVotes = council.Votes, Published = council.Agreements, Candidates = council.Applicants,
+                            Options = options.ToArray() };
+                        yield return result;
+                        legacyCarried[index] = (ClanVote)result.Answer;
+                    }
+
+                    legacyOutcome = legacyCarried;
                 }
+                var carried = legacyOutcome ?? council.KingdomVotes().ToArray();
                 if (council.Nominee != null && !council.Withdrawn)
                 {
                     nominees.Add(council.Nominee);
@@ -140,8 +159,19 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 votes.RemoveAll(v => roster.Contains(v.Voter));
                 votes.AddRange(carried);
             }
-            claimants = claimants.Where(c => !members.Contains(c) || nominees.Contains(c)).ToArray();
-            var remaining = voters.Where(clan => clan != player && (!members.Contains(clan) && clan != ruler ||
+            var loose = new FiefCouncil
+            {
+                Applicants = claimants,
+                Votes = votes.Where(v => !members.Contains(v.Voter)).ToArray()
+            };
+            if (claimants.Contains(player))
+            {
+                ApplyPrepaidVotes(decision, loose, player);
+                votes.RemoveAll(v => loose.Prepaid.Contains(v.Voter));
+                votes.AddRange(loose.Votes.Where(v => loose.Prepaid.Contains(v.Voter)));
+                claimants = claimants.Where(c => !loose.Prepaid.Contains(c)).ToArray();
+            }            claimants = claimants.Where(c => !members.Contains(c) || nominees.Contains(c)).ToArray();
+            var remaining = voters.Where(clan => clan != player && !loose.Prepaid.Contains(clan) && (!members.Contains(clan) && clan != ruler ||
                     nominees.Contains(clan) || restricted.ContainsKey(clan)))
                 .OrderBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
             var cooperation = SettlementCooperationModel.Run(decision, remaining, claimants, power, votes.ToArray(),
@@ -149,13 +179,78 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var remainingClaimants = cooperation.RemainingCandidates.ToArray();
             foreach (var m in meetings)
                 if (m.Nominee != null && !remainingClaimants.Contains(m.Nominee)) m.Withdrawn = true;
-            bool manual = interactive && player != ruler && remainingClaimants.Length != 0 && voters.Contains(player);
+            bool manual = Campaign.Current.GetCampaignBehavior<Behaviors.SettlementAllocationBehavior>()?.Schedule.Has(decision) != true && interactive && player != ruler && remainingClaimants.Length != 0 && voters.Contains(player);
             if (members.Contains(player))
                 fixedPlayer = cooperation.Votes.Single(v => v.Voter == player);
             complete(new SettlementElectionResult(decision, eligible, voters, remainingClaimants,
-                cooperation.Votes.Where(v => v.Voter != player || ruler == player || !manual && members.Contains(player)).ToArray(),
+                cooperation.Votes.Where(v => v.Voter != player || ruler == player || !manual).ToArray(),
                 manual, eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray(), power,
                 cooperation.Decisions.ToArray(), ruler, fixedPlayer, cooperation).WithCouncils(meetings.ToArray()));
+        }
+
+        /// <summary>Run exactly one faction meeting. The caller publishes and settles its completed result once.</summary>
+        internal IEnumerable<CouncilPrompt> Convene(SettlementClaimantDecision decision, PlayerClaimState? playerClaim,
+            Clan[] roster, bool interactive, Action<FiefCouncil> finish)
+        {
+            var player = Clan.PlayerClan;
+            var eligible = GetEligibleClans(decision).ToArray();
+            var voters = GetEligibleVoters(decision).ToArray();
+            var power = CapturePower(decision, voters);
+            var evaluations = eligible.Where(c => c != player).ToDictionary(c => c,
+                c => SettlementInterestModel.EvaluateClaim(decision, c, power));
+            var claimantSet = new HashSet<Clan>(eligible.Where(c => c == player
+                ? playerClaim == PlayerClaimState.Claim : evaluations[c].ShouldApply));
+            var votes = voters.Where(c => c != player).Select(c => claimantSet.Contains(c) && evaluations[c].Weight > 0
+                ? evaluations[c].ToSelfVote() : new ClanVote(c, null, 0, 0)).ToList();
+            if (claimantSet.Contains(player))
+                votes.Add(SettlementVoteCostModel.HighestPayablePlayerVote(player, player.Influence,
+                    weight => SettlementVoteCostModel.QuoteForCommitment(decision, player, weight)));
+            var council = new FiefCouncil
+            {
+                Chair = roster[0],
+                Trace = CouncilDiagnostics.Begin(decision.Kingdom),
+                Applicants = roster.Where(claimantSet.Contains).ToArray(),
+                Votes = roster.Select(c => votes.SingleOrDefault(v => v.Voter == c) ?? new ClanVote(c, null, 0, 0)).ToArray()
+            };
+            if (council.Applicants.Contains(player))
+                ApplyPrepaidVotes(decision, council, player);
+            council.FixedPlayerOpening = true;
+            var willingness = council.Applicants.ToDictionary(c => c, c => c == player
+                ? SettlementInterestModel.CalculateClaimWillingness(c, decision, power)
+                : evaluations[c].Willingness);
+            var model = new FiefCouncilModel(council, player, interactive, willingness,
+                SettlementCooperationModel.Capture(decision, council.Applicants, power), n => MBRandom.RandomInt(n),
+                c => c.Gold, FactionManager.GetRelationBetweenClans, FiefCouncilModel.Related);
+            foreach (var prompt in model.Convene()) yield return prompt;
+            var carried = council.KingdomVotes().ToArray();
+            if (council.Nominee == player && player != null && interactive)
+            {
+                var withdraw = new CouncilPrompt { Question = CouncilQuestion.Withdraw, PublicVotes = council.Votes,
+                    Published = council.Agreements, Candidates = council.Applicants, Options = new object[] { false, true } };
+                yield return withdraw;
+                council.Withdrawn = (bool)withdraw.Answer;
+                if (council.Withdrawn) carried = council.KingdomVotes().ToArray();
+            }
+            else if (interactive && roster.Contains(player))
+            {
+                // Players choose explicitly. A carried pledge is fixed and internal ballots stay intact.
+                int index = Array.FindIndex(carried, v => v.Voter == player);
+                var options = new List<object> { carried[index] };
+                if (carried[index].VoteWeight == 0 && council.Nominee != null)
+                    options.AddRange(model.ManualVotes(council.Nominee));
+                var result = new CouncilPrompt { Question = CouncilQuestion.Result, Subject = council.Nominee,
+                    PublicVotes = council.Votes, Published = council.Agreements, Candidates = council.Applicants,
+                    Options = options.ToArray() };
+                yield return result;
+                carried[index] = (ClanVote)result.Answer;
+            }
+
+            if (interactive && roster.Contains(player) && carried.Any(v => v.Voter == player))
+            {
+                var final = carried.Single(v => v.Voter == player);
+                council.Votes = council.Votes.Select(v => v.Voter == player ? final : v).ToArray();
+            }
+            finish(council);
         }
 
         /// <summary>Apply agreements only to current co-members. Reprice influence at entry, falling back to

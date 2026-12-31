@@ -236,7 +236,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
 
         // Anchor long menus inside the dialog even after the draft grid has scrolled.
         private int AddIndex => Proposals.Count + (HasGift ? 1 : 0);
-        [DataSourceProperty] public float MenuLeft => AddIndex % 2 == 0 ? 252 : 524;
+        [DataSourceProperty] public float MenuLeft => 252 + AddIndex % 2 * 356;
         [DataSourceProperty] public float MenuHeight => Math.Min(304, 16 + 36 * (Choices.Count + (CanOfferGold ? 1 : 0)));
         [DataSourceProperty] public float MenuTop => Math.Min(464 + AddIndex / 2 * 100, 584 - MenuHeight);
         // A refusal occurs before admission and payment. Other outcomes require closing the dialog.
@@ -317,6 +317,18 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                     continue;
                 }
                 var vote = behavior.Councils.PublishedVote(decision, _target, player);
+                if (vote == null && behavior.Schedule.Has(decision))
+                {
+                    var entry = behavior.Schedule.ForMember(decision, player);
+                    if (entry != null)
+                    {
+                        var model = new ModifiedPolitics.SettlementAllocation.Models.SettlementAllocationModel();
+                        var voters = model.GetEligibleVoters(decision).ToArray();
+                        vote = behavior.Schedule.Meeting(decision, (string)entry.Attribute("chair"),
+                            model.GetEligibleClans(decision).ToArray(), voters, model.CapturePower(decision, voters))
+                            ?.Votes.FirstOrDefault(v => v.Voter == _target);
+                    }
+                }
                 if (vote == null && coordinator.TryGetElection(decision, out var election))
                     vote = election.Councils.FirstOrDefault(m => m.Votes.Any(v => v.Voter == player))
                         ?.Votes.FirstOrDefault(v => v.Voter == _target);
@@ -327,7 +339,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                 Positions.Add(new BlocPositionVM(stance.SetTextVariable("SITE", decision.Settlement.Name).ToString()));
                 if (!FiefActive || vote != null || behavior.Councils.Contains(decision) ||
                     !behavior.TryGetClaimState(decision.Settlement, out var state) || state != PlayerClaimState.Claim ||
-                    !coordinator.CanOpenElection(decision) || decision.ClanToExclude == player ||
+                    !coordinator.Meetings.CanNegotiate(decision) || decision.ClanToExclude == player ||
                     Proposals.Any(p => p.Decision == decision)) continue;
                 Choices.Add(new BlocProposalVM(decision, Move));
             }

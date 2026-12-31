@@ -85,7 +85,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
         {
             Campaign.Current.TimeControlMode = CampaignTimeControlMode.Stop;
             InformationManager.ShowInquiry(new InquiryData(notice.TitleText.ToString(), notice.DescriptionText.ToString(),
-                true, true, GameTexts.FindText("str_yes").ToString(), GameTexts.FindText("str_no").ToString(),
+                true, true, new TaleWorlds.Localization.TextObject("{=MP_Participate}Participate").ToString(), new TaleWorlds.Localization.TextObject("{=MP_Forego}Pass").ToString(),
                 accept, decline));
         }
 

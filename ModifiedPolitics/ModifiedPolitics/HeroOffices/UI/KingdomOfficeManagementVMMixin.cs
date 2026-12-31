@@ -14,6 +14,7 @@ using ModifiedPolitics.HeroOffices.Decisions;
 using ModifiedPolitics.HeroOffices.Models;
 using ModifiedPolitics.HeroOffices.Services;
 using ModifiedPolitics.PoliticalBloc.UI;
+using ModifiedPolitics.SettlementAllocation.Coordinators;
 using ModifiedPolitics.SettlementAllocation.Presentation;
 using ModifiedPolitics.Tool;
 using TaleWorlds.CampaignSystem;
@@ -156,6 +157,7 @@ namespace ModifiedPolitics.HeroOffices.UI
                 _officeBehavior.AssignmentsChanged -= OnAssignmentsChanged;
 
             if (_blocElection != null) _blocElection.Closed -= RefreshAgenda;
+            if (_blocMeetings != null) _blocMeetings.Changed -= RefreshAgenda;
             _blocBarter?.Unload();
             _blocBarter = null;
             Instances.Remove(_vm);
@@ -167,6 +169,7 @@ namespace ModifiedPolitics.HeroOffices.UI
         [DataSourceProperty] public bool BlocPageVisible => BlocPage != null;
 
         private SettlementElectionVM _blocElection;
+        private FiefMeetingCoordinator _blocMeetings;
 
         /// <summary>Drop stale agenda rows when the election overlay releases this screen.</summary>
         private void RefreshAgenda()
@@ -186,6 +189,9 @@ namespace ModifiedPolitics.HeroOffices.UI
             if (_blocElection != null) _blocElection.Closed -= RefreshAgenda;
             _blocElection = hide || _vm.Decision == null ? null : SettlementElectionVMMixin.Find(_vm.Decision);
             if (_blocElection != null) _blocElection.Closed += RefreshAgenda;
+            if (_blocMeetings != null) _blocMeetings.Changed -= RefreshAgenda;
+            _blocMeetings = hide ? null : SettlementAllocationCoordinator.Current?.Meetings;
+            if (_blocMeetings != null) _blocMeetings.Changed += RefreshAgenda;
             BlocPage = hide || !_vm.PlayerHasKingdom ? null : new BlocPageVM(BlocPage?.Selected?.Key, _vm.Decision, BlocPage?.ShowingDecisions == true);
             _vm.OnPropertyChangedWithValue(BlocPage, nameof(BlocPage));
             _vm.OnPropertyChangedWithValue(BlocPageVisible, nameof(BlocPageVisible));

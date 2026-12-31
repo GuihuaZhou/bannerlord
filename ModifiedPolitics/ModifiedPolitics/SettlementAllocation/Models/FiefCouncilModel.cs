@@ -99,7 +99,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 }
                 bool applying = m.Applicants.Contains(voter);
                 var ballot = applying && seed.Target == voter && seed.VoteWeight > 0 ? seed : Abstain(voter);
-                if (applying && voter == _manual)
+                if (applying && voter == _manual && !m.FixedPlayerOpening)
                 {
                     var choices = ManualVotes(voter).ToList();
                     choices.Insert(0, Abstain(voter));

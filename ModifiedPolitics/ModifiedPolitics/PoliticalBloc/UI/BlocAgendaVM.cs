@@ -48,6 +48,10 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private readonly SettlementClaimantDecision _decision;
         private readonly KingdomDecisionsVM _host;
         private readonly bool _member;
+        private readonly bool _hasResult;
+        [DataSourceProperty] public string EntryText => new TextObject(_hasResult
+            ? "{=MP_BlocViewResult}View result" : "{=MP_BlocEnterCouncil}Enter deliberation").ToString();
+        [DataSourceProperty] public bool CanEnter => _hasResult || CanJoin;
         [DataSourceProperty] public bool Chosen { get; private set; }
         [DataSourceProperty] public string Title { get; }
         [DataSourceProperty] public string Outcome { get; }
@@ -56,7 +60,8 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public bool HasVotes => Votes.Count > 0;
         [DataSourceProperty] public MBBindingList<BlocPositionVM> Votes { get; } = new MBBindingList<BlocPositionVM>();
         [DataSourceProperty] public bool CanJoin => _member && _host != null &&
-            SettlementAllocationCoordinator.Current?.CanOpenElection(_decision) == true;
+            (SettlementAllocationCoordinator.Current?.Meetings.CanConvene(_decision) == true ||
+             SettlementAllocationCoordinator.Current?.CanOpenElection(_decision) == true);
 
         /// <summary>Use published member votes only. Reading a saved session must never run the council simulation.</summary>
         internal BlocIssueVM(BlocRowVM row, KingdomDecisionsVM host, SettlementClaimantDecision decision, Action<BlocIssueVM> select)
@@ -65,20 +70,38 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             _decision = decision;
             _host = host;
             _member = row.IncludesPlayer;
-            Title = new TextObject("{=MP_BlocIssue}Fief allocation  ·  {SITE}").SetTextVariable("SITE", decision.Settlement.Name).ToString();
+            Title = new TextObject("{=MP_BlocSiteIssue}Ownership of {SITE}").SetTextVariable("SITE", decision.Settlement.Name).ToString();
             var behavior = Campaign.Current.GetCampaignBehavior<SettlementAllocationBehavior>();
             var coordinator = SettlementAllocationCoordinator.Current;
             var meeting = coordinator.TryGetElection(decision, out var election)
                 ? election.Councils.FirstOrDefault(c => c.Chair?.StringId == row.Key) : null;
+            if (meeting == null && behavior.Schedule.Has(decision))
+            {
+                var model = new ModifiedPolitics.SettlementAllocation.Models.SettlementAllocationModel();
+                var voters = model.GetEligibleVoters(decision).ToArray();
+                meeting = behavior.Schedule.Meeting(decision, row.Key, model.GetEligibleClans(decision).ToArray(),
+                    voters, model.CapturePower(decision, voters));
+            }
             if (meeting == null)
             {
                 if (!_member) Outcome = new TextObject("{=MP_BlocOther}Only faction members can participate.").ToString();
                 else if (behavior.Councils.Contains(decision)) Outcome = new TextObject("{=MP_BlocSaved}Council recorded. Reopen the election to review it if eligible.").ToString();
                 else if (behavior.TryGetClaimState(decision.Settlement, out var state) && state == PlayerClaimState.Pending)
                     Outcome = new TextObject("{=MP_BlocClaimFirst}Respond to the fief claim notification first.").ToString();
+                else if (behavior.Schedule.Has(decision))
+                {
+                    var phase = behavior.Schedule.Find(decision);
+                    var own = phase.Elements("meeting").FirstOrDefault(m => (string)m.Attribute("chair") == row.Key);
+                    Outcome = new TextObject((string)own?.Attribute("state") == "expired"
+                        ? "{=MP_BlocCouncilMissed}No faction meeting was held. Members vote independently in the kingdom election."
+                        : (string)phase.Attribute("phase") == "response"
+                            ? "{=MP_BlocCouncilResponse}Waiting for the player's participation response."
+                            : "{=MP_BlocCouncilScheduled}The faction meeting is scheduled.").ToString();
+                }
                 else Outcome = new TextObject("{=MP_BlocCouncilWaiting}The council has yet to meet. Who should represent the faction?").ToString();
                 return;
             }
+            _hasResult = true;
             Outcome = meeting.Withdrawn ? new TextObject("{=MP_BlocWithdrawn}The nominee withdrew.").ToString() : meeting.Nominee == null
                 ? new TextObject("{=MP_BlocNoneChosen}No faction nominee.").ToString() : new TextObject("{=MP_BlocWinner}Faction nominee  ·  {CLAN}").SetTextVariable("CLAN", meeting.Nominee.Name).ToString();
             foreach (var vote in meeting.Votes)
@@ -88,6 +111,19 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                         .SetTextVariable("TARGET", vote.Target.Name).SetTextVariable("N", vote.VoteWeight).ToString()));
         }
 
+        /// <summary>Each list row has one action. Completed ballots are read-only; pending ones use the existing meeting entry.</summary>
+        public void ExecuteEntry()
+        {
+            if (!CanEnter || InformationManager.IsAnyInquiryActive()) return;
+            if (!_hasResult)
+            {
+                ExecuteJoin();
+                return;
+            }
+            InformationManager.ShowInquiry(new InquiryData(Title,
+                string.Join(Environment.NewLine, new[] { Outcome }.Concat(Votes.Select(v => v.Position))),
+                true, false, new TextObject("{=MP_ElectionClose}Close").ToString(), "", null, null));
+        }
         /// <summary>Change the selection without opening the kingdom election.</summary>
         public void ExecuteInspect() => _select(this);
 
@@ -102,6 +138,11 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         public void ExecuteJoin()
         {
             if (!CanJoin || _host.IsCurrentDecisionActive) return;
+            if (SettlementAllocationCoordinator.Current?.Meetings.CanConvene(_decision) == true)
+            {
+                SettlementAllocationCoordinator.Current.Meetings.Convene(_decision);
+                return;
+            }
             var view = SettlementElectionVMMixin.Find(_host);
             if (view != null && !view.IsOpen && !view.IsAsking) _host.RefreshWith(_decision);
         }

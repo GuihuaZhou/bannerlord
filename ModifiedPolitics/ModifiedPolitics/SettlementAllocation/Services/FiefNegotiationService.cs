@@ -57,7 +57,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
             for (int i = 0; i < decisions.Length; i++)
             {
                 var d = decisions[i];
-                if (d.Kingdom != kingdom || !coordinator.CanOpenElection(d) || coordinator.TryGetElection(d, out _) ||
+                if (d.Kingdom != kingdom || !coordinator.Meetings.CanNegotiate(d) || coordinator.TryGetElection(d, out _) ||
                     !behavior.TryGetClaimState(d.Settlement, out var state) || state != PlayerClaimState.Claim ||
                     archive.Contains(d) || archive.Pledge(d, target, player) != null)
                     return FiefDealResult.Changed;

@@ -24,6 +24,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
         }
 
         internal SettlementAllocationCoordinator Coordinator { get; }
+        internal FiefSchedule Schedule { get; } = new FiefSchedule();
         internal CouncilArchive Councils { get; } = new CouncilArchive();
 
         internal event Action<SettlementClaimMapNotification> ClaimNoticeEnded;
@@ -36,6 +37,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
         {
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, Coordinator.Tick);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, ProcessCouncilPayments);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, Coordinator.DailyMeetings);
             CampaignEvents.OnGameLoadFinishedEvent.AddNonSerializedListener(this, Coordinator.Tick);
             CampaignEvents.KingdomDecisionCancelled.AddNonSerializedListener(this, OnDecisionCancelled);
             CampaignEvents.KingdomDecisionConcluded.AddNonSerializedListener(this, OnDecisionConcluded);
@@ -49,6 +51,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
             dataStore.SyncData("_modifiedPoliticsSettlementClaimStates", ref _playerClaimStates);
             _playerClaimStates ??= new Dictionary<Settlement, PlayerClaimState>();
             Councils.Sync(dataStore);
+            Schedule.Sync(dataStore);
         }
 
         /// <summary>Reads an existing choice without creating a pending record.</summary>
@@ -80,7 +83,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
 
         private void OnDecisionCancelled(KingdomDecision decision, bool isPlayerInvolved)
         {
-            if (decision is SettlementClaimantDecision ended) Councils.End(ended);
+            if (decision is SettlementClaimantDecision ended) { Councils.End(ended); Schedule.End(ended); }
             if (Coordinator.Handles(decision))
             {
                 var allocation = (SettlementClaimantDecision)decision;
@@ -91,7 +94,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
 
         private void OnDecisionConcluded(KingdomDecision decision, DecisionOutcome outcome, bool isPlayerInvolved)
         {
-            if (decision is SettlementClaimantDecision ended) Councils.End(ended);
+            if (decision is SettlementClaimantDecision ended) { Councils.End(ended); Schedule.End(ended); }
             if (Coordinator.Handles(decision))
             {
                 var allocation = (SettlementClaimantDecision)decision;

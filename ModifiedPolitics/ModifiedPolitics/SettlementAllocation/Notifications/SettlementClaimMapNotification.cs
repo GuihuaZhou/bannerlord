@@ -19,7 +19,7 @@ namespace ModifiedPolitics.SettlementAllocation.Notifications
             Settlement = settlement;
         }
 
-        public override TextObject TitleText => new TextObject("{=MP_ClaimTitle}Claim a fief");
+        public override TextObject TitleText => new TextObject("{=MP_ParticipationTitle}Participate in fief voting");
         public override string SoundEventPath => "event:/ui/notification/kingdom_decision";
 
         /// <summary>Reads the restored campaign state when the native manager validates saved notices.</summary>
@@ -31,7 +31,7 @@ namespace ModifiedPolitics.SettlementAllocation.Notifications
 
         private static TextObject Describe(Settlement settlement, Kingdom kingdom)
         {
-            var text = new TextObject("{=MP_ClaimPrompt}{KINGDOM} will allocate {SETTLEMENT}. Would you like your clan to claim this fief?");
+            var text = new TextObject("{=MP_ParticipationPrompt}{KINGDOM} will allocate {SETTLEMENT}. Will your clan compete for it?");
             text.SetTextVariable("KINGDOM", kingdom.Name);
             text.SetTextVariable("SETTLEMENT", settlement.Name);
             return text;

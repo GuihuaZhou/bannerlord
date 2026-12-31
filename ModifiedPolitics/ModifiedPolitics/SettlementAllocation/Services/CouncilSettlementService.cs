@@ -16,10 +16,10 @@ namespace ModifiedPolitics.SettlementAllocation.Services
     internal static class CouncilSettlementService
     {
         /// <summary>Formal entry only, never preview. Preflight both endpoints before recording any effects.</summary>
-        internal static void Confirm(CouncilArchive archive, SettlementElectionResult result)
+        internal static void Confirm(CouncilArchive archive, SettlementElectionResult result, Action publish = null)
         {
             var d = result.Decision;
-            if (result.Councils.Length == 0 || archive.Contains(d)) return;
+            if (result.Councils.Length == 0 || publish == null && archive.Contains(d)) return;
             var pairs = new List<SettlementRelationChange>();
             foreach (var m in result.Councils)
             {
@@ -40,7 +40,8 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                         !m.Votes.Any(v => v.Voter == a.To && v.Target == a.From && v.VoteWeight > 0)))
                         throw new InvalidOperationException("InvalidCouncilPayment");
             }
-            archive.Record(result);
+            if (publish == null) archive.Record(result);
+            else publish();
             var pending = result.Councils.SelectMany(m => m.Agreements)
                 .Select(a => (Offer: a, Entry: archive.Obligate(a, d))).ToArray();
             var payments = new List<CouncilPaymentTrace>();

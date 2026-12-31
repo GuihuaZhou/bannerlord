@@ -803,3 +803,19 @@ foreach ($case in @(@(@(1700,2500),5000,1),@(@(1700,2500),4199,0),@(@(0,-1),5000
     Equal $script:paidGift ($case[1]*$case[2])
 }
 'PASS full 5000 gift committed once for 4200 minimum, no partial commits on failure'
+
+# Participation authorizes a four-vote opening even if the member does not attend.
+# Attending the same meeting must not ask for a second opening authorization.
+foreach($attending in $false,$true){
+    $meeting=[Activator]::CreateInstance($meetingType,$true)
+    $meetingType.GetField('Chair',$instance).SetValue($meeting,$b)
+    $meetingType.GetField('Applicants',$instance).SetValue($meeting,[TaleWorlds.CampaignSystem.Clan[]]@($b))
+    $meetingType.GetField('Votes',$instance).SetValue($meeting,(Votes @((Vote $b $b 4 150))))
+    $meetingType.GetField('FixedPlayerOpening',$instance).SetValue($meeting,$true)
+    $solver=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@(
+        $meeting,$b,$attending,$willing,$provider,$draw,$emptyFunds,$social,$kin))
+    Equal @($councilModel.GetMethod('Convene',$instance).Invoke($solver,@())).Count 0
+    Equal (Read-Property (Get-CouncilField $meeting Votes)[0] VoteWeight) 4
+    Equal (Read-Property (Get-CouncilField $meeting Votes)[0] Influence) 150
+}
+'PASS four-vote participation seed survives absence and attendance without a duplicate opening prompt'

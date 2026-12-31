@@ -43,6 +43,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
     {
         // A prepaid promise belongs to this ballot only. It is never a CouncilOffer or a debt.
         internal readonly HashSet<Clan> Prepaid = new HashSet<Clan>();
+        internal bool FixedPlayerOpening;
         internal Clan Chair;
         internal Clan[] Applicants;
         internal ClanVote[] Votes;

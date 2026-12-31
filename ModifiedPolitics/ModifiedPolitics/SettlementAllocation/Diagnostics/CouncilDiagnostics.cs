@@ -68,6 +68,13 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                 $"gift={gift} payer={before}->{payer.Gold} recipient={received}->{recipient.Gold} refundOnCancellation=false");
         }
 
+        /// <summary>One stage transition per issue or faction, filtered by the shared kingdom scope.</summary>
+        internal static void Stage(SettlementClaimantDecision decision, string stage, Clan chair = null)
+        {
+            if (!Enabled || !Visible(decision.Kingdom)) return;
+            Write($"{decision.Settlement.Name} in {decision.Kingdom.Name} stage={stage} chair={chair?.Name}");
+        }
+
         private static string Terms(CouncilOffer offer) => T(offer.Periodic
             ? "{=MP_CouncilScheduled}{V0} denars in three weekly payments"
             : "{=MP_CouncilDirect}{V0} denars immediately", offer.Amount);
