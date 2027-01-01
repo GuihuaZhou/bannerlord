@@ -23,6 +23,11 @@
               </Children>
             </Widget>
             <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="145" SuggestedHeight="42" MarginLeft="138" VerticalAlignment="Center" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="21" Brush.TextHorizontalAlignment="Left" Text="@Name" DoNotAcceptEvents="true" />
+            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="34" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="8" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteAbstain" IsVisible="@ShowAbstain" UpdateChildrenStates="true" DoNotPassEventsToChildren="true"><Children>
+              <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#817253FF" DoNotAcceptEvents="true" />
+              <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="BlankWhiteSquare_9" Color="#29251FFF" DoNotAcceptEvents="true" />
+              <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Brush.FontSize="19" Text="@AbstainText" DoNotAcceptEvents="true" />
+            </Children></ButtonWidget>
             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="76" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="8" IsVisible="@ShowSupport">
               <Children>
                 <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" VerticalAlignment="Bottom" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteSupport" IsVisible="@ShowSupport" IsEnabled="@CanSupport" UpdateChildrenStates="true" DoNotPassEventsToChildren="true">
@@ -105,6 +110,14 @@
             </ListPanel>
           </Children>
         </BrushWidget>
+        <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.Click="ExecuteSelect" IsVisible="@ShowRulingOverlay" DoNotPassEventsToChildren="true"><Children>
+          <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#D5B87918" IsVisible="@IsRulingSelected" DoNotAcceptEvents="true" />
+          <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#C8AA69FF" IsVisible="@IsRulingSelected" DoNotAcceptEvents="true" />
+          <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="2" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#C8AA69FF" IsVisible="@IsRulingSelected" DoNotAcceptEvents="true" />
+          <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="2" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#C8AA69FF" IsVisible="@IsRulingSelected" DoNotAcceptEvents="true" />
+          <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="2" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#C8AA69FF" IsVisible="@IsRulingSelected" DoNotAcceptEvents="true" />
+          <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="150" HorizontalAlignment="Center" VerticalAlignment="Center" PositionYOffset="-35" Sprite="SPKingdom\king_seal" IsVisible="@ShowRulingSeal" RenderLate="true" DoNotAcceptEvents="true" />
+        </Children></ButtonWidget>
       </Children>
     </Widget>
   </Window>

@@ -651,6 +651,15 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             ModLogger.FileError(text.ToString());
         }
 
+        /// <summary>A cosmetic notice failure must not interrupt a decision after native writes begin.</summary>
+        internal static void VoteNoticeRemovalFailed(SettlementClaimantDecision decision, Exception exception)
+        {
+            if (Scope(decision) == LogScope.Suppressed) return;
+            var text = ElectionText(decision, "[Settlement Allocation] Failed to remove the pending vote notice for {SETTLEMENT} in {KINGDOM}. error={ERROR}");
+            text.SetTextVariable("ERROR", SettlementLogText.Failure(exception));
+            ModLogger.FileWarn(text.ToString());
+        }
+
 
         /// <summary>Logs explicit player interactions and notification issuance once at their call sites.</summary>
         internal static void PlayerElectionAction(SettlementClaimantDecision decision, string action, Clan target, int cost, int weight)

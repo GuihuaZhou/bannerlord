@@ -394,6 +394,57 @@ Equal (Read-Property $withdrawn Reason) 'SoleCandidate'
 # Compare all viable options before restricting the target, including ties in both directions.
 $binding = [Collections.Generic.Dictionary[TaleWorlds.CampaignSystem.Clan,TaleWorlds.CampaignSystem.Clan]]::new()
 $seedBloc = Votes @((Vote $b $b 4 150),(Vote $z $z 4 150),(Vote $x $null 0 0))
+# The interactive iterator pauses after each actual round without changing the
+# existing unattended calculation or consuming the next round's random draw.
+$script:preferred=$b
+$baseline=$runKingdom.Invoke($null,[object[]]@([TaleWorlds.CampaignSystem.Clan[]]@($x),
+    [TaleWorlds.CampaignSystem.Clan[]]@($b,$z),$seedBloc,$provider,$next,$null,$null))
+$roundMethod=$model.GetMethod('RunKingdomRounds',$static)
+$script:roundFinal=$null
+$completion=[Management.Automation.LanguagePrimitives]::ConvertTo({param($value) $script:roundFinal=$value},$roundMethod.GetParameters()[-1].ParameterType)
+$steps=@($roundMethod.Invoke($null,[object[]]@([TaleWorlds.CampaignSystem.Clan[]]@($x),
+    [TaleWorlds.CampaignSystem.Clan[]]@($b,$z),$seedBloc,$provider,$next,$null,$null,$completion)))
+Equal $steps.Count (Read-Property $baseline Rounds).Count
+Equal (Read-Property $script:roundFinal Reason) (Read-Property $baseline Reason)
+foreach($voter in @($b,$z,$x)){
+    Equal (Read-Property (Ballot $script:roundFinal $voter) Target) (Read-Property (Ballot $baseline $voter) Target)
+    Equal (Read-Property (Ballot $script:roundFinal $voter) VoteWeight) (Read-Property (Ballot $baseline $voter) VoteWeight)
+}
+'PASS incremental kingdom rounds match unattended final ballots'
+# Interactive kingdom ballots are session-local and can be changed repeatedly while paused.
+$controlType=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.KingdomCooperationControl',$true)
+$interactiveMethod=$model.GetMethod('RunKingdomInteractiveRounds',$static)
+$control=[Activator]::CreateInstance($controlType,$true)
+$script:interactiveFinal=$null
+$finishType=$interactiveMethod.GetParameters()[7].ParameterType
+$finish=[Management.Automation.LanguagePrimitives]::ConvertTo({param($value) $script:interactiveFinal=$value},$finishType)
+$interactive=$interactiveMethod.Invoke($null,[object[]]@([TaleWorlds.CampaignSystem.Clan[]]@(),
+    [TaleWorlds.CampaignSystem.Clan[]]@($b,$z),$seedBloc,$provider,$next,$null,$null,$finish,$x,$control))
+$cursor=([Collections.IEnumerable]$interactive).GetEnumerator()
+Equal $cursor.MoveNext() $true
+$snapshot=$controlType.GetField('Snapshot',$instance).GetValue($control)
+$replace=$controlType.GetField('Replace',$instance).GetValue($control)
+Equal ($replace.DynamicInvoke((Vote $x $b 2 60))) $true
+Equal (Read-Property (Ballot ($snapshot.DynamicInvoke()) $x) Target) $b
+Equal ($replace.DynamicInvoke((Vote $x $z 4 150))) $true
+Equal (Read-Property (Ballot ($snapshot.DynamicInvoke()) $x) Target) $z
+Equal ($replace.DynamicInvoke((Vote $x $null 0 0))) $true
+Equal (Read-Property (Ballot ($snapshot.DynamicInvoke()) $x) VoteWeight) 0
+Equal $cursor.MoveNext() $false
+Equal (Read-Property (Ballot $script:interactiveFinal $x) VoteWeight) 0
+$control=[Activator]::CreateInstance($controlType,$true)
+$candidateSeed=Votes @((Vote $b $b 4 150),(Vote $z $z 4 150),(Vote $x $b 2 60))
+$interactive=$interactiveMethod.Invoke($null,[object[]]@([TaleWorlds.CampaignSystem.Clan[]]@(),
+    [TaleWorlds.CampaignSystem.Clan[]]@($b,$z),$candidateSeed,$provider,$next,$null,$null,$finish,$b,$control))
+$cursor=([Collections.IEnumerable]$interactive).GetEnumerator()
+Equal $cursor.MoveNext() $true
+$withdraw=$controlType.GetField('Withdraw',$instance).GetValue($control)
+Equal ($withdraw.DynamicInvoke()) $true
+Equal $cursor.MoveNext() $false
+Equal (Read-Property $script:interactiveFinal Reason) 'SoleCandidate'
+Equal (Read-Property (Ballot $script:interactiveFinal $x) VoteWeight) 0
+Equal ((Read-Property $script:interactiveFinal RemainingCandidates) -contains $b) $false
+'PASS interactive kingdom vote changes, abstention and player candidacy withdrawal'
 $beforeNeutral=$script:neutral
 $script:neutral=$satType.GetConstructors($instance)[0].Invoke([object[]]@([double]12,[double]0))
 foreach($case in @(@($b,$b,$b),@($b,$z,$null),@($b,$null,$null),@($z,$null,$null))) {
@@ -900,6 +951,32 @@ Equal $script:settlements 0
 Equal $script:releases 1
 'PASS pending choices block progression, index validation and unfinished-session disposal without settlement'
 
+# An AI ruler's result remains a separate confirmable phase; entering it does not settle the vote.
+$input=[Activator]::CreateInstance($listType)
+foreach($name in 'RoundBoundary','RulingResult'){
+    $p=[Activator]::CreateInstance($promptType,$true)
+    $promptType.GetField('Question',$instance).SetValue($p,[Enum]::Parse($questionType,$name))
+    $promptType.GetField('Options',$instance).SetValue($p,[object[]]@($b))
+    $input.Add($p)
+}
+$script:settlements=0
+$script:releases=0
+$session=$sessionCtor.Invoke([object[]]@($input,[Action]{$script:settlements++},[Action]{$script:releases++}))
+$sessionType.GetMethod('Start',$instance).Invoke($session,@())
+Equal ($sessionType.GetMethod('NextRound',$instance).Invoke($session,@())) $true
+Equal (Get-CouncilField (Read-Property $session Pending) Question).ToString() 'RulingResult'
+Equal $script:settlements 0
+$viewType=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Presentation.FactionCouncilVM',$true)
+$view=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($viewType)
+$viewType.GetField('_session',$instance).SetValue($view,$session)
+$viewType.GetField('_selectionNotice',$instance).SetValue($view,'selected candidate')
+Equal ($viewType.GetProperty('InRuling',$instance).GetValue($view)) $true
+Equal ($viewType.GetProperty('HasSelectionNotice').GetValue($view)) $false
+Equal ($sessionType.GetMethod('Answer',$instance).Invoke($session,[object[]]@(0))) $true
+Equal $script:settlements 1
+Equal $script:releases 1
+'PASS AI ruling is a separate confirmed phase and hides the selection notice'
+
 # Live negotiation quotes and applies to the paused meeting, not a second simulated election.
 $script:preferred=$b
 $script:bonus=20.0
@@ -971,6 +1048,31 @@ Equal ($eliminate.Invoke($protectEngine,[object[]]@($b,2))) $null
 $aiEngine=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@($protectMeeting,$x,$true,$willing,$provider,$draw,$emptyFunds,$social,$kin))
 if($null -eq $eliminate.Invoke($aiEngine,[object[]]@($b,2))){throw 'The same weak AI candidate should still be evaluated for elimination'}
 'PASS player candidacy is protected while AI elimination still applies'
+
+# A voluntary player exit uses the same candidate-removal rule, including supporters.
+$meetingType.GetField('Votes',$instance).SetValue($protectMeeting,(Votes @((Vote $b $b 1 20),(Vote $z $z 4 150),(Vote $x $b 2 60))))
+$withdrawPlayer=$councilModel.GetMethod('WithdrawManualCandidacy',$instance)
+Equal ($withdrawPlayer.Invoke($protectEngine,@())) $true
+Equal ((Get-CouncilField $protectMeeting Applicants) -contains $b) $false
+Equal (Read-Property (Get-CouncilField $protectMeeting Votes)[0] Target) $null
+Equal (Read-Property (Get-CouncilField $protectMeeting Votes)[2] Target) $null
+Equal (Read-Property (Get-CouncilField $protectMeeting Votes)[1] Target) $z
+Equal ($withdrawPlayer.Invoke($protectEngine,@())) $false
+'PASS player voluntary candidate exit clears its supporters and preserves other votes'
+
+# A single candidate needs no bargaining rounds, but still requires a player-chair decision.
+$fiveMeeting=[Activator]::CreateInstance($meetingType,$true)
+$meetingType.GetField('Chair',$instance).SetValue($fiveMeeting,$b)
+$meetingType.GetField('Applicants',$instance).SetValue($fiveMeeting,[TaleWorlds.CampaignSystem.Clan[]]@($b))
+$meetingType.GetField('Votes',$instance).SetValue($fiveMeeting,(Votes @((Vote $b $b 4 150))))
+$meetingType.GetField('StepRounds',$instance).SetValue($fiveMeeting,$true)
+$meetingType.GetField('FixedPlayerOpening',$instance).SetValue($fiveMeeting,$true)
+$fiveEngine=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@($fiveMeeting,$b,$true,$willing,$provider,$draw,$emptyFunds,$social,$kin))
+$fivePrompts=@($councilModel.GetMethod('Convene',$instance).Invoke($fiveEngine,@()))
+Equal (($fivePrompts | ForEach-Object {Get-CouncilField $_ Round}) -join ',') '0,1'
+Equal ((Get-CouncilField $fivePrompts[-1] Question).ToString()) 'Tie'
+Equal (Get-CouncilField $fiveMeeting Nominee) $b
+'PASS early completion enters the next round for player adjudication'
 
 # A neutral player's voluntary selection is quoted and committed only as one temporary ballot.
 [TaleWorlds.CampaignSystem.Clan].GetField('_influence',$instance).SetValue($x,[single]1000)

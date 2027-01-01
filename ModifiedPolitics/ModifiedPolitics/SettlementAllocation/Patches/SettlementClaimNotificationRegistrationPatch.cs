@@ -40,8 +40,11 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             var conclusion = AccessTools.Method(typeof(KingdomVoteNotificationItemVM), "OnDecisionConcluded");
             var preservesResult = conclusion != null && Harmony.GetPatchInfo(conclusion)?.Prefixes.Any(
                 patch => patch.PatchMethod.DeclaringType == typeof(ResultNoticeLifetimePatch)) == true;
+            var inspect = AccessTools.Method(typeof(KingdomVoteNotificationItemVM), "OnInspect");
+            var opensKingdomVote = inspect != null && Harmony.GetPatchInfo(inspect)?.Prefixes.Any(
+                patch => patch.PatchMethod.DeclaringType == typeof(KingdomVoteInspectPatch)) == true;
             if (registered && intercepted && filtersStaleNotices && filtersNativeNotices && preservesResult &&
-                SettlementAllocationService.CanSetTriggerTime)
+                opensKingdomVote && SettlementAllocationService.CanSetTriggerTime)
                 return true;
 
             ModLogger.FileError(new TextObject("{=MP_ClaimHooksFailed}[Settlement Allocation] Required claim notice hooks or the native trigger setter are unavailable.").ToString());
@@ -63,7 +66,7 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
             private static bool Prefix(InformationData data) =>
                 data is SettlementClaimMapNotification || data is SettlementElectionMapNotification
                     ? data.IsValid()
-                    : !IsManagedVoteNotice(data) || IsOffQueue((KingdomDecisionMapNotification)data);
+                    : !IsManagedVoteNotice(data) || IsOffQueue((KingdomDecisionMapNotification)data) || IsReadyVote((KingdomDecisionMapNotification)data);
         }
 
         private static bool IsManagedVoteNotice(InformationData data) =>
@@ -74,6 +77,26 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         // At VM creation, a queued decision still represents a stale start notice.
         private static bool IsOffQueue(KingdomDecisionMapNotification notice) =>
             notice.Decision?.Kingdom is Kingdom kingdom && !kingdom.UnresolvedDecisions.Contains(notice.Decision);
+
+        private static bool IsReadyVote(KingdomDecisionMapNotification notice) =>
+            notice.Decision is SettlementClaimantDecision decision &&
+            SettlementAllocationCoordinator.Current?.CanOpenElection(decision) == true;
+
+        [HarmonyPatch(typeof(KingdomVoteNotificationItemVM), "OnInspect")]
+        private static class KingdomVoteInspectPatch
+        {
+            [HarmonyPrefix]
+            private static bool Prefix(KingdomVoteNotificationItemVM __instance)
+            {
+                if (!(__instance.Data is KingdomDecisionMapNotification notice) || !IsReadyVote(notice) ||
+                    !(notice.Decision is SettlementClaimantDecision decision) ||
+                    SettlementAllocationCoordinator.Current?.IsScheduledKingdomVote(decision) != true)
+                    return true;
+                if (!TaleWorlds.CampaignSystem.ViewModelCollection.CampaignUIHelper.GetMapScreenActionIsEnabledWithReason(out _)) return true;
+                FactionCouncilScreen.ShowKingdom(decision);
+                return false;
+            }
+        }
 
         [HarmonyPatch(typeof(KingdomVoteNotificationItemVM), "OnDecisionConcluded")]
         private static class ResultNoticeLifetimePatch
@@ -90,7 +113,8 @@ namespace ModifiedPolitics.SettlementAllocation.Patches
         {
             [HarmonyPrefix]
             private static bool Prefix(InformationData informationData) => !IsManagedVoteNotice(informationData) ||
-                SettlementAllocationPatches.IsDispatchingConclusion(((KingdomDecisionMapNotification)informationData).Decision);
+                SettlementAllocationPatches.IsDispatchingConclusion(((KingdomDecisionMapNotification)informationData).Decision) ||
+                IsReadyVote((KingdomDecisionMapNotification)informationData);
         }
 
         [HarmonyPatch(typeof(MapNotificationItemBaseVM), nameof(MapNotificationItemBaseVM.ExecuteRemove))]

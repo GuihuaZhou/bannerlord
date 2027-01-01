@@ -89,6 +89,9 @@ namespace ModifiedPolitics.SettlementAllocation.Services
 
                 stage = "RemoveDecision";
                 decision.Kingdom.RemoveDecision(decision);
+                stage = "RemoveVoteNotice";
+                try { new SettlementAllocationService().RemoveKingdomVoteNotices(decision); }
+                catch (Exception exception) { SettlementAllocationDiagnostics.VoteNoticeRemovalFailed(decision, exception); }
                 stage = "KingdomConclusion";
                 decision.Kingdom.OnKingdomDecisionConcluded();
                 stage = "CampaignConclusion";

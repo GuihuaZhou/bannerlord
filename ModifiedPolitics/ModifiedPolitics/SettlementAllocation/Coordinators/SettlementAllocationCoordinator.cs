@@ -34,6 +34,9 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         private readonly SettlementResolutionModel _resolutionModel = new SettlementResolutionModel();
         private readonly SettlementResolutionService _resolutionService = new SettlementResolutionService();
         private readonly SettlementAllocationService _service = new SettlementAllocationService();
+        private readonly Dictionary<SettlementClaimantDecision, CouncilRoundSession> _kingdomSessions = new Dictionary<SettlementClaimantDecision, CouncilRoundSession>();
+        private readonly Dictionary<SettlementClaimantDecision, KingdomCooperationControl> _kingdomControls = new Dictionary<SettlementClaimantDecision, KingdomCooperationControl>();
+        private readonly HashSet<SettlementClaimantDecision> _kingdomNoticeChecked = new HashSet<SettlementClaimantDecision>();
 
         internal SettlementAllocationCoordinator(SettlementAllocationBehavior behavior)
         {
@@ -69,6 +72,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         {
             return IsEnabled && decision?.GetType() == typeof(SettlementClaimantDecision);
         }
+
 
         /// <summary>Prevents duplicate proposals before the native charge and during proposal callbacks.</summary>
         internal bool TryBeginAddition(Kingdom kingdom, SettlementClaimantDecision decision)
@@ -113,16 +117,23 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             return decision != null && decision.TriggerTime.IsFuture;
         }
 
-        /// <summary>Opens a claim inquiry on explicit inspection and revalidates its callback.</summary>
+        /// <summary>Open a claim inquiry from the map and enter an available player-led meeting after either answer.</summary>
         internal void OpenClaimInquiry(SettlementClaimMapNotification notice)
         {
             if (!IsClaimNoticeValid(notice.Settlement) || InformationManager.IsAnyInquiryActive())
                 return;
 
             var expected = FindPendingClaim(notice.Settlement);
+            void Answer(PlayerClaimState state, string reason)
+            {
+                Respond(expected, state, reason);
+                // A player chair can convene immediately. Other members continue
+                // to wait until their own faction leader calls the meeting.
+                if (expected != null && Meetings.CanConvene(expected)) FactionCouncilScreen.Show(expected);
+            }
             _service.ShowClaimInquiry(notice,
-                () => Respond(expected, PlayerClaimState.Claim, "Claim"),
-                () => Respond(expected, PlayerClaimState.NotClaim, "Declined"));
+                () => Answer(PlayerClaimState.Claim, "Claim"),
+                () => Answer(PlayerClaimState.NotClaim, "Declined"));
         }
 
         /// <summary>Reuse the map notice inquiry and response path before opening the player chair's council.</summary>
@@ -134,7 +145,6 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             {
                 if (!Meetings.CanAnswerAndConvene(decision)) return;
                 Respond(decision, state, reason);
-                // The screen waits until the inquiry has closed before starting its session.
                 if (Meetings.CanConvene(decision)) FactionCouncilScreen.Show(decision);
             }
             _service.ShowClaimInquiry(notice,
@@ -196,6 +206,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             _behavior.PruneOrphanedClaims();
             _failedAutomaticResolution.RemoveWhere(decision => !decision.Kingdom.UnresolvedDecisions.Contains(decision));
             _failedPreparation.RemoveWhere(decision => !decision.Kingdom.UnresolvedDecisions.Contains(decision));
+            _kingdomNoticeChecked.RemoveWhere(decision => !decision.Kingdom.UnresolvedDecisions.Contains(decision));
             _service.PruneElectionNotices();
             foreach (var decision in _elections.Keys.Where(item => !item.Kingdom.UnresolvedDecisions.Contains(item)).ToArray())
                 ForgetElection(decision);
@@ -222,6 +233,12 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                     }
 
                     if (!_behavior.Schedule.Ready(decision)) continue;
+
+                    // Restore missing pre-existing phase notifications once per loaded campaign; a manual dismissal
+                    // is not recreated on every tick. Native saved notices are deduplicated by decision identity.
+                    if (_behavior.Schedule.Has(decision) && decision.TriggerTime.IsFuture &&
+                        kingdom == Clan.PlayerClan?.Kingdom && CanOpenElection(decision) && _kingdomNoticeChecked.Add(decision))
+                        _service.EnsureKingdomVoteNotice(decision);
 
                     if (TryGetElection(decision, out var existing))
                     {
@@ -338,7 +355,6 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 (_behavior.TryGetClaimState(decision.Settlement, out var state) && state == PlayerClaimState.Pending))
                 return false;
 
-            if (_behavior.Schedule.Has(decision) && decision.TriggerTime.IsFuture) return false;
             bool ruler = decision.Kingdom.RulingClan == player;
             if (!_behavior.Schedule.Has(decision) && !ruler && !decision.TriggerTime.IsFuture && !_elections.ContainsKey(decision))
                 return false;
@@ -347,6 +363,76 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 (_model.GetEligibleVoters(decision).Contains(player) &&
                     (!_elections.TryGetValue(decision, out var election) || election?.RequiresPlayerVote == true));
         }
+
+        /// <summary>Open a single campaign-local interactive kingdom session and commit only its final outcome.</summary>
+        internal CouncilRoundSession OpenKingdomSession(SettlementClaimantDecision decision)
+        {
+            if (_kingdomSessions.TryGetValue(decision, out var existing)) return existing;
+            if (!CanOpenElection(decision) || _elections.ContainsKey(decision)) return null;
+            var control = new KingdomCooperationControl();
+            SettlementElectionResult completed = null;
+            Clan recipient = null;
+            PlayerClaimState? claim = _behavior.TryGetClaimState(decision.Settlement, out var state) ? state : (PlayerClaimState?)null;
+            var source = _model.PrepareKingdom(decision, claim, value => completed = value, control, value => recipient = value);
+            var session = new CouncilRoundSession(source, () =>
+            {
+                var election = OpenElection(decision, completed) ?? throw new InvalidOperationException("KingdomElectionUnavailable");
+                bool resolved;
+                if (decision.Kingdom.RulingClan == Clan.PlayerClan)
+                {
+                    var choice = PreviewPlayerRuling(election).FirstOrDefault(row => row.Candidate == recipient && row.Blocked == null);
+                    resolved = choice != null && SubmitPlayerRuling(election, choice);
+                }
+                else resolved = TryResolveElection(election, playerParticipated: true);
+                if (!resolved) throw new InvalidOperationException("KingdomResolutionFailed");
+            }, () => { _kingdomSessions.Remove(decision); _kingdomControls.Remove(decision); });
+            session.IsValid = () => CanOpenElection(decision);
+            _kingdomSessions.Add(decision, session);
+            _kingdomControls.Add(decision, control);
+            Campaign.Current.TimeControlMode = CampaignTimeControlMode.Stop;
+            try { session.Start(); }
+            catch { session.Dispose(); throw; }
+            return session;
+        }
+
+        internal bool HasKingdomSession(SettlementClaimantDecision d) => _kingdomSessions.ContainsKey(d);
+        internal bool IsScheduledKingdomVote(SettlementClaimantDecision d) => _behavior.Schedule.Has(d) && _behavior.Schedule.Ready(d);
+        internal CouncilPrompt KingdomState(SettlementClaimantDecision d)
+        {
+            if (!_kingdomControls.TryGetValue(d, out var control) || control.Snapshot == null) return null;
+            var state = control.Snapshot();
+            return new CouncilPrompt { Question = CouncilQuestion.RoundBoundary, Round = state.Rounds.Count,
+                PublicVotes = state.Votes.ToArray(), Candidates = state.RemainingCandidates.ToArray(),
+                Published = Array.Empty<CouncilOffer>(), Options = Array.Empty<object>() };
+        }
+
+        internal ClanVote[] QuoteKingdomSupport(SettlementClaimantDecision d, Clan target)
+        {
+            if (!_kingdomSessions.TryGetValue(d, out var session) || !session.CanInteract ||
+                !_kingdomControls.TryGetValue(d, out var control) || control.Snapshot == null) return Array.Empty<ClanVote>();
+            var state = control.Snapshot();
+            var player = Clan.PlayerClan;
+            if (!state.RemainingCandidates.Contains(target) || target == player || state.RemainingCandidates.Contains(player))
+                return Array.Empty<ClanVote>();
+            return Enumerable.Range(1, 4).Select(weight => new ClanVote(player, target,
+                SettlementVoteCostModel.QuoteForCommitment(d, player, weight), weight))
+                .Where(vote => vote.Influence > 0 && vote.Influence <= player.Influence).ToArray();
+        }
+
+        internal bool ApplyKingdomSupport(SettlementClaimantDecision d, Clan target, int weight, int cost) =>
+            QuoteKingdomSupport(d, target).Any(v => v.VoteWeight == weight && v.Influence == cost) &&
+            _kingdomControls[d].Replace(new ClanVote(Clan.PlayerClan, target, cost, weight));
+
+        internal bool CanRevokeKingdomSupport(SettlementClaimantDecision d) =>
+            _kingdomSessions.TryGetValue(d, out var session) && session.CanInteract &&
+            _kingdomControls.TryGetValue(d, out var control) && control.Snapshot != null &&
+            !control.Snapshot().RemainingCandidates.Contains(Clan.PlayerClan) &&
+            control.Snapshot().Votes.Any(v => v.Voter == Clan.PlayerClan && v.VoteWeight > 0);
+        internal bool RevokeKingdomSupport(SettlementClaimantDecision d) => CanRevokeKingdomSupport(d) &&
+            _kingdomControls[d].Replace(new ClanVote(Clan.PlayerClan, null, 0, 0));
+        internal bool WithdrawKingdomCandidacy(SettlementClaimantDecision d) =>
+            _kingdomSessions.TryGetValue(d, out var session) && session.CanInteract &&
+            _kingdomControls.TryGetValue(d, out var control) && control.Withdraw?.Invoke() == true;
 
         /// <summary>Only an accepted interactive entry may ask questions. Never create a duplicate simulation on refresh.</summary>
         internal IEnumerable<CouncilPrompt> Questions(SettlementClaimantDecision decision, Action<SettlementElectionResult> finish)
@@ -422,7 +508,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             _elections[election.Decision] = complete;
             SettlementAllocationDiagnostics.PlayerElectionAction(election.Decision, "PlayerVoteConfirmed", target, cost, weight);
 
-            bool resolved = TryResolveElection(complete);
+            bool resolved = TryResolveElection(complete, playerParticipated: true);
             if (!resolved && !_resolutionAttempts.Contains(election.Decision))
                 _elections[election.Decision] = election;
             return resolved;
@@ -488,7 +574,8 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         }
 
         /// <summary>Resolves complete ordinary voting once. Interactive choices remain pending until supplied explicitly.</summary>
-        internal bool TryResolveElection(SettlementElectionResult election, SettlementRulingEvaluation shown = null)
+        internal bool TryResolveElection(SettlementElectionResult election, SettlementRulingEvaluation shown = null,
+            bool playerParticipated = false)
         {
             var decision = election.Decision;
             if (!_behavior.Schedule.Ready(decision) || !Handles(decision) || !decision.Kingdom.UnresolvedDecisions.Contains(decision) ||
@@ -537,7 +624,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                     return RejectResolution(decision, paymentProblem);
 
                 SettlementAllocationDiagnostics.ResolutionPlanned(plan);
-                if (!_resolutionService.Execute(plan, playerRuling || election.Votes.Any(vote => vote.Voter == Clan.PlayerClan),
+                if (!_resolutionService.Execute(plan, playerRuling || playerParticipated,
                     () => _resolutionAttempts.Add(decision)))
                     return false;
 

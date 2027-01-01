@@ -23,15 +23,22 @@ namespace ModifiedPolitics.SettlementAllocation.Services
             var pairs = new List<SettlementRelationChange>();
             foreach (var m in result.Councils)
             {
+                bool adjudicated = m.StepRounds && m.Chair == Clan.PlayerClan && m.Nominee != null && !m.Withdrawn;
+                int highest = m.Applicants.Select(c => m.Votes.Where(v => v.Target == c).Sum(v => v.VoteWeight)).DefaultIfEmpty().Max();
+                bool overridden = m.Votes.Where(v => v.Target == m.Nominee).Sum(v => v.VoteWeight) < highest;
                 for (int i = 0; i < m.Votes.Length; i++)
                     for (int j = i + 1; j < m.Votes.Length; j++)
                     {
                         var a = m.Votes[i];
                         var b = m.Votes[j];
                         int raw = SettlementRelationModel.OrdinaryPairDelta(a, b);
-                        if (raw == 0) continue;
-                        var change = new SettlementRelationChange(a.Voter.Leader, b.Voter.Leader, raw, 0, 0,
-                            SettlementRelationModel.ClampDelta(raw));
+                        var other = a.Voter == m.Chair ? b : b.Voter == m.Chair ? a : null;
+                        int ruling = adjudicated && other != null
+                            ? SettlementRelationModel.RoyalDelta(other, m.Nominee, d.Settlement.IsTown, overridden, m.Applicants)
+                            : 0;
+                        if (raw == 0 && ruling == 0) continue;
+                        var change = new SettlementRelationChange(a.Voter.Leader, b.Voter.Leader, raw, ruling, 0,
+                            SettlementRelationModel.ClampDelta((long)raw + ruling));
                         SettlementRelationshipReader.Read(change.First, change.Second, change.FirstClan, change.SecondClan, d);
                         pairs.Add(change);
                     }

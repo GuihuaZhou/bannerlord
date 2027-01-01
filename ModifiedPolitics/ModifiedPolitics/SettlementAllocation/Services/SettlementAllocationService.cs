@@ -10,6 +10,7 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
+using TaleWorlds.CampaignSystem.MapNotificationTypes;
 
 namespace ModifiedPolitics.SettlementAllocation.Services
 {
@@ -46,6 +47,30 @@ namespace ModifiedPolitics.SettlementAllocation.Services
             manager.NewMapNoticeAdded(new SettlementClaimMapNotification(decision.Settlement, decision.Kingdom));
             SettlementAllocationDiagnostics.ClaimStage(decision, "NoticeCreated");
         }
+
+        /// <summary>Publish the native vote notification after the faction schedule permits kingdom voting.</summary>
+        internal void EnsureKingdomVoteNotice(SettlementClaimantDecision decision)
+        {
+            if (decision.Kingdom != Clan.PlayerClan?.Kingdom) return;
+            var manager = Campaign.Current.CampaignInformationManager;
+            if (manager.InformationDataExists<KingdomDecisionMapNotification>(notice => ReferenceEquals(notice.Decision, decision))) return;
+            var description = decision.Kingdom.RulingClan == Clan.PlayerClan ? decision.GetChooseTitle() : decision.GetSupportTitle();
+            manager.NewMapNoticeAdded(new KingdomDecisionMapNotification(decision.Kingdom, decision, description));
+        }
+
+        /// <summary>Retire the pending start notice before native conclusion can publish a distinct result notice.</summary>
+        internal void RemoveKingdomVoteNotices(SettlementClaimantDecision decision)
+        {
+            var manager = Campaign.Current.CampaignInformationManager;
+            var pending = new System.Collections.Generic.List<KingdomDecisionMapNotification>();
+            manager.InformationDataExists<KingdomDecisionMapNotification>(notice =>
+            {
+                if (ReferenceEquals(notice.Decision, decision)) pending.Add(notice);
+                return false;
+            });
+            foreach (var notice in pending) MBInformationManager.MapNoticeRemoved(notice);
+        }
+
 
         /// <summary>Uses the live VM when present and the native removal event otherwise.</summary>
         internal void RemoveNotice(Settlement settlement, Action<SettlementClaimMapNotification> endNotice)

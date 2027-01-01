@@ -23,7 +23,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         }
     }
 
-    internal enum CouncilQuestion { Ballot, Bid, Accept, Tie, Withdraw, Result, RoundBoundary }
+    internal enum CouncilQuestion { Ballot, Bid, Accept, Tie, Withdraw, Result, RoundBoundary, RulingResult }
 
     // Each prompt is a closed list. UI cannot supply a forged price, candidate or weight.
     internal sealed class CouncilPrompt

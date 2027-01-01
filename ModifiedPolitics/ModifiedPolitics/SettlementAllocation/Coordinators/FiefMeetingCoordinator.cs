@@ -50,6 +50,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             if (!_service.TrySetTriggerTime(d, CampaignTime.DaysFromNow(3))) return;
             Journal.Begin(d, FiefSchedule.Now, () => MBRandom.RandomInt(1, 4));
             CouncilDiagnostics.Stage(d, "CouncilsScheduled");
+            AdvanceKingdom(d, Journal.Find(d));
         }
 
         /// <summary>Allow the player's current faction to convene, never a different faction or a completed issue.</summary>
@@ -202,29 +203,40 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
 
         /// <summary>Read the active round for stances and card rebuilding; no temporary ballot is copied to the save journal.</summary>
         internal CouncilPrompt LiveState(SettlementClaimantDecision d) =>
+            _behavior.Coordinator.HasKingdomSession(d) ? _behavior.Coordinator.KingdomState(d) :
             _roundModels.TryGetValue(d, out var engine) ? engine.PublicState() : null;
 
         internal bool HasRoundSession(SettlementClaimantDecision d) => _sessions.ContainsKey(d);
 
         /// <summary>Only a valid paused session can quote or change a voluntary player ballot.</summary>
         internal ClanVote[] QuotePlayerSupport(SettlementClaimantDecision d, Clan candidate) =>
+            _behavior.Coordinator.HasKingdomSession(d) ? _behavior.Coordinator.QuoteKingdomSupport(d, candidate) :
             _sessions.TryGetValue(d, out var session) && session.CanInteract && session.Failure == null &&
             _roundModels.TryGetValue(d, out var engine) ? engine.QuoteManualSupport(candidate) : Array.Empty<ClanVote>();
 
         /// <summary>Revalidate the live session and quote before replacing the temporary player abstention.</summary>
         internal bool ApplyPlayerSupport(SettlementClaimantDecision d, Clan candidate, int weight, int cost) =>
+            _behavior.Coordinator.HasKingdomSession(d) ? _behavior.Coordinator.ApplyKingdomSupport(d, candidate, weight, cost) :
             _sessions.TryGetValue(d, out var session) && session.CanInteract && session.Failure == null &&
             _roundModels.TryGetValue(d, out var engine) && engine.ApplyManualSupport(candidate, weight, cost);
 
         /// <summary>Read withdrawal eligibility only while the original live session is paused.</summary>
         internal bool CanRevokePlayerSupport(SettlementClaimantDecision d) =>
+            _behavior.Coordinator.HasKingdomSession(d) ? _behavior.Coordinator.CanRevokeKingdomSupport(d) :
             _sessions.TryGetValue(d, out var session) && session.CanInteract && session.Failure == null &&
             _roundModels.TryGetValue(d, out var engine) && engine.CanRevokeManualSupport();
 
         /// <summary>Recheck the session before withdrawing the player's unpledged temporary ballot.</summary>
         internal bool RevokePlayerSupport(SettlementClaimantDecision d) =>
+            _behavior.Coordinator.HasKingdomSession(d) ? _behavior.Coordinator.RevokeKingdomSupport(d) :
             _sessions.TryGetValue(d, out var session) && session.CanInteract && session.Failure == null &&
             _roundModels.TryGetValue(d, out var engine) && engine.RevokeManualSupport();
+
+        /// <summary>Apply the player's voluntary candidacy withdrawal only in a live paused session.</summary>
+        internal bool WithdrawPlayerCandidacy(SettlementClaimantDecision d) =>
+            _behavior.Coordinator.HasKingdomSession(d) ? _behavior.Coordinator.WithdrawKingdomCandidacy(d) :
+            _sessions.TryGetValue(d, out var session) && session.CanInteract && session.Failure == null &&
+            _roundModels.TryGetValue(d, out var engine) && engine.WithdrawManualCandidacy();
 
         /// <summary>Use current round scores rather than reopening or simulating a different council.</summary>
         internal (int Amount, ClanVote Vote) QuoteRound(SettlementClaimantDecision d, Clan voter) =>
@@ -292,6 +304,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             if (!_service.TrySetTriggerTime(d, _model.GetElectionTime())) return;
             e.SetAttributeValue("phase", "kingdom");
             CouncilDiagnostics.Stage(d, "KingdomScheduled");
+            _service.EnsureKingdomVoteNotice(d);
         }
     }
 }

@@ -54,6 +54,15 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Capture the sovereign and ordinary applicants once. Interactive prompts resume the same calculation.</summary>
         internal IEnumerable<CouncilPrompt> Prepare(SettlementClaimantDecision decision, PlayerClaimState? playerClaim,
             bool interactive, string saved, Action<SettlementElectionResult> complete)
+            => PrepareCore(decision, playerClaim, interactive, saved, complete, null, null);
+
+        /// <summary>Prepare one interactive kingdom vote without committing intermediate ballots.</summary>
+        internal IEnumerable<CouncilPrompt> PrepareKingdom(SettlementClaimantDecision decision, PlayerClaimState? playerClaim,
+            Action<SettlementElectionResult> complete, KingdomCooperationControl control, Action<Clan> ruling)
+            => PrepareCore(decision, playerClaim, true, null, complete, control, ruling);
+
+        private IEnumerable<CouncilPrompt> PrepareCore(SettlementClaimantDecision decision, PlayerClaimState? playerClaim,
+            bool interactive, string saved, Action<SettlementElectionResult> complete, KingdomCooperationControl control, Action<Clan> ruling)
         {
             var eligible = GetEligibleClans(decision).Distinct().ToArray();
             var voters = GetEligibleVoters(decision).Distinct().ToArray();
@@ -76,7 +85,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 claimantSet.Contains(clan) && evaluations[clan].Weight > 0 ? evaluations[clan].ToSelfVote() : new ClanVote(clan, null, 0, 0)).ToList();
             var rosters = Campaign.Current.GetCampaignBehavior<PoliticalBlocBehavior>()?.MeetingRosters(decision.Kingdom, voters)
                 .ToArray() ?? Array.Empty<Clan[]>();
-            ClanVote fixedPlayer = interactive && claimantSet.Contains(player) && voters.Contains(player) &&
+            ClanVote fixedPlayer = control == null && interactive && claimantSet.Contains(player) && voters.Contains(player) &&
                 !rosters.Any(r => r.Contains(player))
                 ? SettlementVoteCostModel.HighestPayablePlayerVote(player, player.Influence,
                     weight => SettlementVoteCostModel.QuoteForCommitment(decision, player, weight)) : null;
@@ -170,22 +179,76 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 votes.RemoveAll(v => loose.Prepaid.Contains(v.Voter));
                 votes.AddRange(loose.Votes.Where(v => loose.Prepaid.Contains(v.Voter)));
                 claimants = claimants.Where(c => !loose.Prepaid.Contains(c)).ToArray();
-            }            claimants = claimants.Where(c => !members.Contains(c) || nominees.Contains(c)).ToArray();
+            }
+            // A completed meeting's nominee is authoritative even if the later kingdom scoring would not nominate it again.
+            claimants = claimants.Where(c => !members.Contains(c) || nominees.Contains(c))
+                .Concat(nominees.Where(eligible.Contains)).Distinct().ToArray();
+            var liveClaimants = new HashSet<Clan>(claimants);
+            for (int index = 0; index < votes.Count; index++)
+                if (votes[index].VoteWeight > 0 && !liveClaimants.Contains(votes[index].Target))
+                    votes[index] = new ClanVote(votes[index].Voter, null, 0, 0);
             var remaining = voters.Where(clan => clan != player && !loose.Prepaid.Contains(clan) && (!members.Contains(clan) && clan != ruler ||
                     nominees.Contains(clan) || restricted.ContainsKey(clan)))
                 .OrderBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
-            var cooperation = SettlementCooperationModel.Run(decision, remaining, claimants, power, votes.ToArray(),
-                count => MBRandom.RandomInt(count), nominees, restricted);
+            SettlementCooperationResult cooperation = null;
+            if (control == null)
+                cooperation = SettlementCooperationModel.Run(decision, remaining, claimants, power, votes.ToArray(),
+                    count => MBRandom.RandomInt(count), nominees, restricted);
+            else
+            {
+                if (!votes.Any(v => v.Voter == player)) votes.Add(new ClanVote(player, null, 0, 0));
+                int playerIndex = votes.FindIndex(v => v.Voter == player);
+                var carried = votes[playerIndex];
+                if (carried.VoteWeight > 0)
+                {
+                    var payable = SettlementVoteCostModel.PayableTier(carried.VoteWeight, Math.Max(0, player.Influence),
+                        weight => SettlementVoteCostModel.QuoteForCommitment(decision, player, weight));
+                    votes[playerIndex] = new ClanVote(player, payable.Weight > 0 ? carried.Target : null, payable.Cost, payable.Weight);
+                }
+                foreach (var frame in SettlementCooperationModel.RunKingdomInteractiveRounds(remaining, claimants, votes.ToArray(),
+                    SettlementCooperationModel.Capture(decision, claimants, power), count => MBRandom.RandomInt(count),
+                    nominees, restricted, result => cooperation = result, player, control))
+                {
+                    if (frame.Reason == "RoundBoundary" &&
+                        (frame.Rounds.Count >= SettlementCooperationModel.MaxRounds || frame.RemainingCandidates.Count <= 1)) continue;
+                    yield return new CouncilPrompt { Question = CouncilQuestion.RoundBoundary, Round = frame.Rounds.Count,
+                        PublicVotes = frame.Votes.ToArray(), Candidates = frame.RemainingCandidates.ToArray(),
+                        Published = Array.Empty<CouncilOffer>(), Options = Array.Empty<object>() };
+                }
+            }
             var remainingClaimants = cooperation.RemainingCandidates.ToArray();
             foreach (var m in meetings)
                 if (m.Nominee != null && !remainingClaimants.Contains(m.Nominee)) m.Withdrawn = true;
-            bool manual = Campaign.Current.GetCampaignBehavior<Behaviors.SettlementAllocationBehavior>()?.Schedule.Has(decision) != true && interactive && player != ruler && remainingClaimants.Length != 0 && voters.Contains(player);
-            if (members.Contains(player))
+            bool manual = control == null && Campaign.Current.GetCampaignBehavior<Behaviors.SettlementAllocationBehavior>()?.Schedule.Has(decision) != true && interactive && player != ruler && remainingClaimants.Length != 0 && voters.Contains(player);
+            if (control != null) fixedPlayer = null;
+            else if (members.Contains(player))
                 fixedPlayer = cooperation.Votes.Single(v => v.Voter == player);
-            complete(new SettlementElectionResult(decision, eligible, voters, remainingClaimants,
+            var election = new SettlementElectionResult(decision, eligible, voters, remainingClaimants,
                 cooperation.Votes.Where(v => v.Voter != player || ruler == player || !manual).ToArray(),
                 manual, eligible.Where(evaluations.ContainsKey).Select(clan => evaluations[clan]).ToArray(), power,
-                cooperation.Decisions.ToArray(), ruler, fixedPlayer, cooperation).WithCouncils(meetings.ToArray()));
+                cooperation.Decisions.ToArray(), ruler, fixedPlayer, cooperation).WithCouncils(meetings.ToArray());
+            if (control != null && ruler == player)
+            {
+                var legal = SettlementResolutionModel.GetLegalRecipients(election, ruler).ToArray();
+                var selectable = new SettlementResolutionModel().Preview(election, ruler)
+                    .Where(row => row.Blocked == null).Select(row => row.Candidate).ToArray();
+                var prompt = new CouncilPrompt { Question = CouncilQuestion.Tie, Round = cooperation.Rounds.Count,
+                    PublicVotes = cooperation.Votes.ToArray(), Candidates = legal,
+                    Published = Array.Empty<CouncilOffer>(), Options = selectable.Cast<object>().ToArray() };
+                yield return prompt;
+                ruling((Clan)prompt.Answer);
+            }
+            else if (control != null)
+            {
+                // Preview the same AI ruler calculation used by final settlement; no campaign resources are changed here.
+                var plan = new SettlementResolutionModel().Calculate(election, ruler, null, out string failure);
+                if (plan == null) throw new InvalidOperationException("KingdomRulingUnavailable: " + failure);
+                var legal = SettlementResolutionModel.GetLegalRecipients(election, ruler).ToArray();
+                yield return new CouncilPrompt { Question = CouncilQuestion.RulingResult, Round = cooperation.Rounds.Count,
+                    Subject = plan.Recipient, PublicVotes = cooperation.Votes.ToArray(), Candidates = legal,
+                    Published = Array.Empty<CouncilOffer>(), Options = new object[] { plan.Recipient } };
+            }
+            complete(election);
         }
 
         /// <summary>Run exactly one faction meeting. The caller publishes and settles its completed result once.</summary>
@@ -247,7 +310,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 carried[index] = (ClanVote)result.Answer;
             }
 
-            if (interactive && roster.Contains(player) && carried.Any(v => v.Voter == player))
+            // The round-based meeting must retain the original vote for faction
+            // relationship settlement; KingdomVotes projects the nomination later.
+            if (!stepRounds && interactive && roster.Contains(player) && carried.Any(v => v.Voter == player))
             {
                 var final = carried.Single(v => v.Voter == player);
                 council.Votes = council.Votes.Select(v => v.Voter == player ? final : v).ToArray();

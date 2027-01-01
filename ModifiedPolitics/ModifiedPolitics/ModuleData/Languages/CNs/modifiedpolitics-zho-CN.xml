@@ -1460,6 +1460,8 @@
     <string id="MP_BlocViewResult" text="查看结果" />
     <string id="MP_BlocEnterCouncil" text="进入议事" />
     <string id="MP_FactionRoundTitle" text="{SITE}的归属 · 第{N}轮" />
+    <string id="MP_FactionRulingTitle" text="裁决" />
+    <string id="MP_FactionNegotiationRound" text="第{N}轮协商" />
     <string id="MP_FactionNext" text="下一轮" />
     <string id="MP_FactionTie" text="请选择派系推举的氏族。" />
     <string id="MP_FactionWithdraw" text="保留候选资格，还是退出竞逐？" />
@@ -1542,5 +1544,9 @@
     <string id="MP_BlocVoice2" text="影响有限" />
     <string id="MP_BlocVoice1" text="人微言轻" />
   <string id="MP_FactionTieSelectCard" text="请选择一位平票候选人，然后确认。" />
+  <string id="MP_FactionAdjudicateSelectCard" text="请选择裁决的候选人，然后确定。" />
+  <string id="MP_FactionAdjudicateConfirm" text="确定" />
+  <string id="MP_FactionRulingDone" text="完成" />
+  <string id="MP_FactionNoCandidateConfirm" text="已无候选人，点击确定结束会议。" />
 </strings>
 </base>

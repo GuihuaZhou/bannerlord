@@ -16,15 +16,23 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
     internal sealed class FactionCouncilScreen : ScreenBase
     {
         private readonly SettlementClaimantDecision _decision;
+        private readonly bool _kingdom;
         private readonly List<SpriteCategory> _loaded = new List<SpriteCategory>();
         private GauntletLayer _layer;
         private GauntletMovieIdentifier _movie;
         private FactionCouncilVM _view;
         private bool _close, _startPending;
-        private FactionCouncilScreen(SettlementClaimantDecision decision) { _decision = decision; }
+        private FactionCouncilScreen(SettlementClaimantDecision decision, bool kingdom = false) { _decision = decision; _kingdom = kingdom; }
 
         /// <summary>Each faction screen is a separate movie and VM, including when opened from the map attendance invite.</summary>
         internal static void Show(SettlementClaimantDecision decision) => ScreenManager.PushScreen(new FactionCouncilScreen(decision));
+
+        /// <summary>Use the same cards and input handling for the kingdom negotiation session.</summary>
+        internal static void ShowKingdom(SettlementClaimantDecision decision)
+        {
+            if (ScreenManager.TopScreen is FactionCouncilScreen) return;
+            ScreenManager.PushScreen(new FactionCouncilScreen(decision, true));
+        }
 
         protected override void OnInitialize()
         {
@@ -36,7 +44,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                     var category = UIResourceManager.GetSpriteCategory(name);
                     if (category != null && !category.IsLoaded) { category.Load(); _loaded.Add(category); }
                 }
-                _view = new FactionCouncilVM(_decision, () => _close = true);
+                _view = new FactionCouncilVM(_decision, () => _close = true, _kingdom);
                 _layer = new GauntletLayer("FactionCouncil", 500, true);
                 _movie = _layer.LoadMovie("FactionCouncil", _view);
                 // The global map bar polls game keys on the focused top screen even without a keypress.

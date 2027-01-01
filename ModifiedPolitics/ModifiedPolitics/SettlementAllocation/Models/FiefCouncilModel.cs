@@ -124,6 +124,15 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             return true;
         }
 
+        /// <summary>Voluntary player withdrawal uses the existing candidacy exit rules.</summary>
+        internal bool WithdrawManualCandidacy()
+        {
+            if (_manual == null || !_meeting.Applicants.Contains(_manual) ||
+                _meeting.Prepaid.Contains(_manual)) return false;
+            ApplyChoice(_manual, Abstain(_manual), null, null);
+            return true;
+        }
+
         /// <summary>Do not expose other initial choices to the player until everybody has chosen.</summary>
         internal IEnumerable<CouncilPrompt> Convene()
         {
@@ -184,6 +193,17 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             }
             var leaders = Leaders(m.Applicants, m.Votes);
             if (leaders.Length == 0) yield break;
+            // In the interactive round screen the player chair must choose the
+            // nominee from all remaining applicants, regardless of vote rank.
+            if (m.StepRounds && m.Chair == _manual)
+            {
+                m.Tied = leaders.Length > 1;
+                var decision = Ask(CouncilQuestion.Tie, m.Applicants.Cast<object>().ToArray());
+                decision.Round = m.Rounds + 1;
+                yield return decision;
+                m.Nominee = (Clan)decision.Answer;
+                yield break;
+            }
             if (leaders.Length == 1 && m.Applicants.Length == 1)
             {
                 m.Nominee = leaders[0];

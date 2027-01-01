@@ -8,7 +8,7 @@
     <Constant Name="MP.Faction.Banner.Height.Scaled" MultiplyResult="0.38" Value="!MP.Faction.Banner.Height" />
   </Constants>
   <Window>
-    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsOpen" IsEnabled="@IsOpen">
+    <KingdomDecisionPopupWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsOpen" IsEnabled="@IsOpen" IsKingsDecisionDone="@IsRulingDone" DelayAfterKingsDecision="3" Command.FinalDone="ExecuteRulingDone">
       <Children>
         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#000000BB" />
         <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="436" SuggestedHeight="88" HorizontalAlignment="Center" VerticalAlignment="Center" MarginBottom="975" Sprite="SPKingdom\Decision\namestone">
@@ -108,6 +108,7 @@
             </BrushWidget>
           </Children>
         </Widget>
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsRulingDone" Sprite="BlankWhiteSquare_9" Color="#00000080" DoNotAcceptEvents="true" />
         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@Talking" Sprite="BlankWhiteSquare_9" Color="#000000AA">
           <Children>
             <BrushWidget DataSource="{Dialog}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1000" SuggestedHeight="704" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="Frame1Brush" RenderLate="true">
@@ -392,6 +393,6 @@
           </Children>
         </Widget>
       </Children>
-    </Widget>
+    </KingdomDecisionPopupWidget>
   </Window>
 </Prefab>

@@ -211,6 +211,11 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             if (IsAsking) return false;
             var coordinator = SettlementAllocationCoordinator.Current;
             if (coordinator == null || !coordinator.CanOpenElection(decision)) return false;
+            if (coordinator.IsScheduledKingdomVote(decision))
+            {
+                FactionCouncilScreen.ShowKingdom(decision);
+                return true;
+            }
             SettlementElectionResult prepared = null;
             var questions = coordinator.Questions(decision, value => prepared = value).GetEnumerator();
             IsAsking = true;

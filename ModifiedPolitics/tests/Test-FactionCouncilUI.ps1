@@ -16,7 +16,8 @@ foreach($name in 'FactionCouncil','FactionCouncilCard','FactionCouncilInfoPanel'
 $main=$documents.FactionCouncil
 $card=$documents.FactionCouncilCard
 Assert ($main.SelectNodes("//ButtonWidget[@Command.Click='ExecuteNext']").Count -eq 1) 'One next-round button'
-Assert (!$main.SelectSingleNode("//KingdomDecisionPopupWidget|//*[@Command.FinalDone]")) 'Native completion controller must not drive faction rounds'
+Assert ($main.SelectNodes("//KingdomDecisionPopupWidget[@IsKingsDecisionDone='@IsRulingDone' and @Command.FinalDone='ExecuteRulingDone']").Count -eq 1) 'Native completion widget closes only after the ruling seal'
+Assert (!$main.SelectSingleNode("//*[@Command.FinalDone='ExecuteNext']")) 'Native completion controller must not advance faction rounds'
 Assert ($main.SelectSingleNode("//ScrollablePanel[@HorizontalScrollbar='HorizontalScrollbar' and @AutoHideScrollBars='true']//FactionCouncilCard")) 'Horizontal candidate scrolling'
 Assert (!$card.SelectSingleNode("//ScrollablePanel|//ScrollbarWidget|//Standard.VerticalScrollbar")) 'Supporter pages have no scrollbar'
 Assert ($card.SelectSingleNode("//BrushWidget[@Brush='Popup.Frame' and @DoNotAcceptEvents='true']")) 'Finance-style frame does not intercept events'
@@ -26,6 +27,7 @@ Assert ($card.SelectSingleNode("//ButtonWidget[@Command.Click='ExecutePreviousPa
 Assert (!$card.SelectSingleNode("//TextWidget[@Text='@PageText']")) 'Pagination has no numeric page label'
 Assert ($card.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteSelect']")) 'Select a candidate or supporter'
 Assert ($card.SelectNodes("//ButtonWidget[@Command.Click='ExecuteNegotiate' and @IsVisible='@ShowNegotiate' and @Brush='Encyclopedia.NoAudioButton']").Count -eq 2) 'Selected candidate and member expose text negotiation'
+Assert ($card.SelectNodes("//ButtonWidget[@Command.Click='ExecuteNegotiate' and @IsEnabled='@CanNegotiate' and @UpdateChildrenStates='true']").Count -eq 2) 'Both negotiation actions reflect the disabled state in their children'
 Assert ($card.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteSupport' and @IsVisible='@ShowSupport' and @IsEnabled='@CanSupport']")) 'Candidate card has direct support action'
 Assert ($card.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteSupport' and @VerticalAlignment='Bottom']")) 'Support is below negotiation'
 Assert ($card.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteNegotiate' and @VerticalAlignment='Top']")) 'Candidate negotiation is above support'
@@ -43,6 +45,10 @@ Assert ($memberAction.SelectNodes("./Children/Widget[@Sprite='BlankWhiteSquare_9
 Assert ($card.SelectSingleNode("//ListPanel[@DataSource='{Supporters}']//ButtonWidget[@Command.Click='ExecuteRevoke' and @IsVisible='@ShowRevoke' and @IsEnabled='@CanRevoke']")) 'Selected player supporter may withdraw an eligible ballot'
 Assert (!$main.SelectSingleNode("//ButtonWidget[@Command.Click='ExecuteSupportSelection' or @Command.Click='ExecuteNegotiateSelection']")) 'No shared action bar'
 $viewType=$a.GetType('ModifiedPolitics.SettlementAllocation.Presentation.FactionCouncilVM',$true)
+$flags=[Reflection.BindingFlags]'Instance,NonPublic'
+$kingdomView=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($viewType)
+$viewType.GetField('_kingdom',$flags).SetValue($kingdomView,$true)
+Assert (!$viewType.GetProperty('CanTalk',$flags).GetValue($kingdomView)) 'Kingdom voting never enables negotiation'
 Assert ($viewType.GetProperty('SettlementInfo').PropertyType.Name -eq 'FactionCouncilInfoVM') 'Settlement info must use the copied VM'
 $sharedFields=@($viewType.GetFields([Reflection.BindingFlags]'Public,NonPublic,Instance') |
     Where-Object { $_.FieldType.Name -in @('SettlementElectionVM','SettlementElectionInfoVM','KingdomDecisionsVM') })

@@ -10,6 +10,14 @@ using TaleWorlds.CampaignSystem.Election;
 
 namespace ModifiedPolitics.SettlementAllocation.Models
 {
+    /// <summary>Session-local access to paused kingdom ballots; the iterator remains the sole tally owner.</summary>
+    internal sealed class KingdomCooperationControl
+    {
+        internal Func<SettlementCooperationResult> Snapshot;
+        internal Func<ClanVote, bool> Replace;
+        internal Func<bool> Withdraw;
+    }
+
     internal readonly struct SettlementVoteProjection
     {
         internal SettlementVoteProjection(int votes, int rank, int gap, int limit)
@@ -157,6 +165,30 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive, HashSet<Clan> nominees,
             IReadOnlyDictionary<Clan, Clan> restricted = null)
         {
+            SettlementCooperationResult result = null;
+            foreach (var ignored in RunKingdomRounds(ordinary, candidates, seeds, inputs, nextExclusive, nominees, restricted,
+                value => result = value)) { }
+            return result ?? throw new InvalidOperationException("MissingCooperationResult");
+        }
+
+        /// <summary>Expose completed round snapshots without changing the calculation or committing campaign state.</summary>
+        internal static IEnumerable<SettlementCooperationResult> RunKingdomRounds(Clan[] ordinary, Clan[] candidates, ClanVote[] seeds,
+            Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive, HashSet<Clan> nominees,
+            IReadOnlyDictionary<Clan, Clan> restricted, Action<SettlementCooperationResult> complete)
+            => RunKingdomCore(ordinary, candidates, seeds, inputs, nextExclusive, nominees, restricted, complete, null, null);
+
+        /// <summary>Expose an opening and each completed AI round while retaining temporary ballots in this iterator.</summary>
+        internal static IEnumerable<SettlementCooperationResult> RunKingdomInteractiveRounds(Clan[] ordinary, Clan[] candidates, ClanVote[] seeds,
+            Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive, HashSet<Clan> nominees,
+            IReadOnlyDictionary<Clan, Clan> restricted, Action<SettlementCooperationResult> complete,
+            Clan player, KingdomCooperationControl control) =>
+            RunKingdomCore(ordinary, candidates, seeds, inputs, nextExclusive, nominees, restricted, complete, player, control);
+
+        private static IEnumerable<SettlementCooperationResult> RunKingdomCore(Clan[] ordinary, Clan[] candidates, ClanVote[] seeds,
+            Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive, HashSet<Clan> nominees,
+            IReadOnlyDictionary<Clan, Clan> restricted, Action<SettlementCooperationResult> complete,
+            Clan player, KingdomCooperationControl control)
+        {
             if (ordinary.Distinct().Count() != ordinary.Length || candidates.Distinct().Count() != candidates.Length)
                 throw new InvalidOperationException("DuplicateCooperationIdentity");
             var targetSet = new HashSet<Clan>(candidates);
@@ -183,9 +215,37 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             SettlementCooperationResult Finish(string reason) => new SettlementCooperationResult(
                 current.Values.OrderBy(vote => vote.Voter.StringId, StringComparer.Ordinal), decisions, rounds, reason,
                 sortedCandidates, candidates.Where(totals.ContainsKey).ToArray());
-            if (candidates.Length == 0) return Finish("NoClaimants");
-            if (candidates.Length == 1) return Finish("SoleCandidate");
-            if (ordinary.Length == 0) return Finish("NoAdjustableVoters");
+            if (control != null)
+            {
+                if (player == null || !current.ContainsKey(player) || ordinary.Contains(player))
+                    throw new InvalidOperationException("InvalidInteractivePlayer");
+                control.Snapshot = () => Finish("RoundBoundary");
+                control.Replace = vote =>
+                {
+                    if (vote == null || vote.Voter != player || vote.VoteWeight < 0 || vote.VoteWeight > 4 ||
+                        (vote.VoteWeight == 0 && (vote.Target != null || vote.Influence != 0)) ||
+                        (vote.VoteWeight > 0 && (vote.Target == null || !totals.ContainsKey(vote.Target) || vote.Influence <= 0)) ||
+                        (totals.ContainsKey(player) && vote.Target != player)) return false;
+                    var old = current[player];
+                    if (old.VoteWeight > 0) totals[old.Target] -= old.VoteWeight;
+                    current[player] = vote;
+                    if (vote.VoteWeight > 0) totals[vote.Target] = checked(totals[vote.Target] + vote.VoteWeight);
+                    return true;
+                };
+                control.Withdraw = () =>
+                {
+                    if (!totals.ContainsKey(player)) return false;
+                    totals.Remove(player);
+                    foreach (var voter in current.Keys.Where(c => current[c].Target == player).ToArray())
+                        current[voter] = Abstain(voter);
+                    current[player] = Abstain(player);
+                    return true;
+                };
+                yield return Finish("Opening");
+            }
+            if (totals.Count == 0) { complete(Finish("NoClaimants")); yield break; }
+            if (totals.Count == 1) { complete(Finish("SoleCandidate")); yield break; }
+            if (ordinary.Length == 0) { complete(Finish("NoAdjustableVoters")); yield break; }
 
             var captured = ordinary.Where(c => nominees?.Contains(c) != true)
                 .ToDictionary(voter => voter, voter => new FrozenVoter(inputs(voter), sortedCandidates));
@@ -253,11 +313,12 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     decisions.Add(step);
                 }
                 rounds.Add(new SettlementCooperationRound(round, order.Take(index).ToArray(), before, Tally(), changed));
-                if (totals.Count == 1) break;
+                yield return Finish("RoundBoundary");
+                if (totals.Count <= 1) break;
             }
             if (current.Values.Any(vote => vote.VoteWeight > 0 && !totals.ContainsKey(vote.Target)))
                 throw new InvalidOperationException("WithdrawnCooperationTarget");
-            return Finish(totals.Count == 1 ? "SoleCandidate" : "ThreeRounds");
+            complete(Finish(totals.Count == 0 ? "NoClaimants" : totals.Count == 1 ? "SoleCandidate" : "ThreeRounds"));
         }
 
         /// <summary>Recompute the threat baseline among survivors and project each affordable vote independently.

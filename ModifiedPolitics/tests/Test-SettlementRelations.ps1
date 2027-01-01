@@ -78,6 +78,7 @@ Assert-Equal (Read-Property $plan.AF Royal) 3
 Assert-Equal (Read-Property $plan.AB Royal) -5
 'PASS shared pair aggregation, override, council choice, town/castle and abstention'
 
+
 [xml]$xml = Get-Content -Raw -Encoding utf8 "$module/ModuleData/Languages/CNs/modifiedpolitics-zho-CN.xml"
 $source = Get-Content -Raw "$module/SettlementAllocation/Diagnostics/SettlementAllocationDiagnostics.cs"
 foreach ($key in 'MP_ResolutionRelation','MP_ResolutionRelationApplied','MP_ResolutionCost','MP_ResolutionInfluenceApplied') {

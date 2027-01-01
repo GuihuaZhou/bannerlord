@@ -24,10 +24,11 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         private readonly SettlementClaimantDecision _decision;
         private readonly FiefMeetingCoordinator _meetings;
         private readonly Action _close;
+        private readonly bool _kingdom;
         private CouncilRoundSession _session;
         private CouncilPrompt _pending;
         private int _chosen = -1;
-        private bool _busy, _closed;
+        private bool _busy, _closed, _rulingDone;
         private Clan _selected;
         private string _selectionNotice;
         private bool _selectedCandidate, _supportChoosing;
@@ -41,23 +42,29 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public BlocInvitationVM Dialog { get; private set; }
         [DataSourceProperty] public bool Talking => Dialog != null;
         [DataSourceProperty] public bool IsOpen => !_closed;
-        [DataSourceProperty] public bool HasChoices => _session?.Pending != null && _session.Pending.Question != CouncilQuestion.Tie && !Talking;
-        [DataSourceProperty] public bool ShowNext => !_supportChoosing;
+        [DataSourceProperty] public bool HasChoices => _session?.Pending != null && !InRuling && !Talking;
+        [DataSourceProperty] public bool ShowNext => !_supportChoosing && !_rulingDone;
+        [DataSourceProperty] public bool IsRulingDone => _rulingDone;
         [DataSourceProperty] public string SelectionText => _selectionNotice ?? (_selected == null
             ? new TextObject("{=MP_FactionSelectTarget}Select a candidate or clan.").ToString()
             : new TextObject("{=MP_FactionSelected}Selected: {CLAN}").SetTextVariable("CLAN", _selected.Name).ToString());
-        [DataSourceProperty] public bool HasSelectionNotice => _selectionNotice != null || _session?.Pending?.Question == CouncilQuestion.Tie;
+        [DataSourceProperty] public bool HasSelectionNotice => !InRuling && _selectionNotice != null;
         [DataSourceProperty] public string NegotiateText => new TextObject("{=MP_BlocNegotiate}Negotiate").ToString();
         [DataSourceProperty] public string SupportText => new TextObject("{=MP_FactionSupportAction}Support").ToString();
         [DataSourceProperty] public bool CanNegotiateSelection => _selected != null && _selected != Clan.PlayerClan && CanTalk && !_supportChoosing;
         [DataSourceProperty] public bool CanSupportSelection => _selectedCandidate && !_supportChoosing && _selected != null &&
             !Talking && !_busy && _meetings.QuotePlayerSupport(_decision, _selected).Length > 0;
-        [DataSourceProperty] public string TitleText => new TextObject("{=MP_MeetingTitle}Faction meeting").ToString();
-        [DataSourceProperty] public string DecisionTitle => new TextObject("{=MP_FactionRoundTitle}{SITE} — Round {N}")
-            .SetTextVariable("SITE", _decision.Settlement.Name).SetTextVariable("N", (_session?.AtBoundary == true ? _session.Round + 1 : Math.Max(1, _session?.Round ?? 0))).ToString();
-        [DataSourceProperty] public string NextText => new TextObject(_supportChoosing ? "{=MP_FactionConfirmSupport}Confirm support" : _session?.Pending?.Question == CouncilQuestion.Tie ? "{=MP_FactionConfirmChoice}Confirm" : "{=MP_FactionNext}Next round").ToString();
-        [DataSourceProperty] public bool CanNext => !_busy && !Talking && _session != null && !_session.Completed &&
+        [DataSourceProperty] public string TitleText => new TextObject(_kingdom ? "{=MP_ElectionVoting}Council vote" : "{=MP_MeetingTitle}Faction meeting").ToString();
+        [DataSourceProperty] public string DecisionTitle => InRuling
+            ? new TextObject("{=MP_FactionRulingTitle}Ruling").ToString()
+            : new TextObject("{=MP_FactionNegotiationRound}Negotiation — round {N}")
+                .SetTextVariable("N", _session?.AtBoundary == true ? _session.Round + 1 : Math.Max(1, _session?.Round ?? 0)).ToString();
+        [DataSourceProperty] public string NextText => new TextObject(_rulingDone ? "{=MP_FactionRulingDone}Done" : _supportChoosing ? "{=MP_FactionConfirmSupport}Confirm support" : InRuling ? "{=MP_FactionAdjudicateConfirm}Confirm" : "{=MP_FactionNext}Next round").ToString();
+        [DataSourceProperty] public bool CanNext => _rulingDone || !_busy && !Talking && _session != null && !_session.Completed &&
             (_supportChoosing ? _chosen >= 0 : _session.AtBoundary || _session.Pending != null && _chosen >= 0);
+        internal bool InRuling => _rulingDone || _session?.Pending?.Question == CouncilQuestion.Tie ||
+            _session?.Pending?.Question == CouncilQuestion.RulingResult;
+        internal bool RulingDone => _rulingDone;
         [DataSourceProperty] public string ChoiceTitle => new TextObject(_supportChoosing ? "{=MP_FactionSupportStrength}Choose support strength."
             : _session?.Pending?.Question == CouncilQuestion.Tie
             ? "{=MP_FactionTie}Choose the faction nominee."
@@ -65,10 +72,11 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 ? "{=MP_FactionWithdraw}Keep your candidacy or withdraw?"
                 : "{=MP_FactionChoice}Choose your voting position.").ToString();
 
-        internal FactionCouncilVM(SettlementClaimantDecision decision, Action close)
+        internal FactionCouncilVM(SettlementClaimantDecision decision, Action close, bool kingdom = false)
         {
             _decision = decision;
             _close = close;
+            _kingdom = kingdom;
             _meetings = SettlementAllocationCoordinator.Current.Meetings;
             SettlementInfo = new FactionCouncilInfoVM(decision.Settlement);
             _neutral = new FactionCouncilCardVM(null, this);
@@ -77,17 +85,25 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         /// <summary>Bind only after the independent movie has loaded successfully.</summary>
         internal void Start()
         {
-            _session = _meetings.OpenRoundSession(_decision);
+            _session = _kingdom ? SettlementAllocationCoordinator.Current.OpenKingdomSession(_decision) : _meetings.OpenRoundSession(_decision);
             if (_session == null) { Finish(); return; }
             Refresh();
+            // Apply the same selection path as a click, once, after cards exist.
+            if (!_closed && _session.AtBoundary)
+            {
+                var first = _meetings.LiveState(_decision)?.Candidates.FirstOrDefault();
+                if (first != null) SelectClan(first, true);
+            }
         }
 
-        internal bool CanTalk => !_closed && !_busy && !Talking && _session?.AtBoundary == true &&
+        internal bool CanTalk => !_kingdom && !_closed && !_busy && !Talking && _session?.AtBoundary == true &&
             _meetings.LiveState(_decision)?.Candidates.Contains(Clan.PlayerClan) == true;
         internal bool CanSupport(Clan clan) => clan != null && !_supportChoosing && !Talking && !_busy &&
             _meetings.QuotePlayerSupport(_decision, clan).Length > 0;
         internal bool CanRevokeSupport => !_closed && !_busy && !Talking && !_supportChoosing &&
             _meetings.CanRevokePlayerSupport(_decision);
+        internal bool CanWithdrawCandidacy => !_closed && !_busy && !Talking && !_supportChoosing &&
+            _session?.AtBoundary == true && _meetings.LiveState(_decision)?.Candidates.Contains(Clan.PlayerClan) == true;
 
         /// <summary>Withdraw the player's temporary unpledged ballot and refresh the same session.</summary>
         internal void RevokeSupport()
@@ -115,7 +131,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         private void Refresh()
         {
             if (_session.Completed || _session.IsClosed) { Finish(); return; }
-            var state = _meetings.LiveState(_decision) ?? _session.Snapshot;
+            var state = InRuling ? _session.Pending : _meetings.LiveState(_decision) ?? _session.Snapshot;
             if (state != null)
             {
                 int total = state.PublicVotes.Sum(v => v.VoteWeight);
@@ -144,7 +160,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 var neutral = state.PublicVotes.Where(v => v.Target == null || v.VoteWeight == 0).ToArray();
                 _neutral.SetSupporters(neutral.Select(v => _members[v.Voter]).ToArray());
                 _neutral.Update(0, total);
-                desired.Add(_neutral);
+                if (!InRuling) desired.Add(_neutral);
                 Sync(DecisionOptionsList, desired);
                 if (_selected != null && (_selectedCandidate ? !state.Candidates.Contains(_selected) : !state.PublicVotes.Any(v => v.Voter == _selected)))
                 {
@@ -157,9 +173,14 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             {
                 _pending = _session.Pending;
                 _chosen = -1;
-                if (_pending?.Question == CouncilQuestion.Tie)
-                    _selectionNotice = new TextObject("{=MP_FactionTieSelectCard}Select a tied candidate, then confirm.").ToString();
-                else _selectionNotice = null;
+                _selectionNotice = null;
+                if (_pending?.Question == CouncilQuestion.RulingResult)
+                {
+                    _selected = _pending.Subject;
+                    _selectedCandidate = true;
+                    _chosen = 0;
+                    NotifyCardActions();
+                }
                 Choices.Clear();
                 if (_pending != null)
                     for (int i = 0; i < _pending.Options.Length; i++)
@@ -169,10 +190,22 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 OnPropertyChanged(name);
         }
 
+        /// <summary>Withdraw the player's candidacy during a negotiation round.</summary>
+        internal void WithdrawCandidacy()
+        {
+            if (!CanWithdrawCandidacy || !_meetings.WithdrawPlayerCandidacy(_decision)) return;
+            _selected = null;
+            _selectedCandidate = false;
+            _chosen = -1;
+            _selectionNotice = null;
+            NotifyCardActions();
+            Refresh();
+        }
+
         /// <summary>Select an existing live clan; selection itself never changes its ballot.</summary>
         internal void SelectClan(Clan clan, bool candidate)
         {
-            if (clan == null || Talking) return;
+            if (clan == null || Talking || _rulingDone) return;
             if (_session?.Pending?.Question == CouncilQuestion.Tie)
             {
                 int index = Array.FindIndex(_session.Pending.Options, option => ReferenceEquals(option, clan));
@@ -180,7 +213,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 _selected = clan;
                 _selectedCandidate = true;
                 _chosen = index;
-                _selectionNotice = new TextObject("{=MP_FactionSelected}Selected: {CLAN}").SetTextVariable("CLAN", clan.Name).ToString();
+                _selectionNotice = null;
                 NotifyCardActions();
                 OnPropertyChanged(nameof(SelectionText));
                 OnPropertyChanged(nameof(HasSelectionNotice));
@@ -273,6 +306,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         public void ExecuteNext()
         {
             if (!CanNext) return;
+            if (_rulingDone) { Finish(); return; }
             _busy = true;
             try
             {
@@ -287,7 +321,21 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                     OnPropertyChanged(nameof(SupportChoosing));
                     OnPropertyChanged(nameof(ShowNext));
                 }
-                else if (_session.Pending != null) _session.Answer(_chosen);
+                else if (_session.Pending != null)
+                {
+                    bool ruling = InRuling;
+                    if (_session.Answer(_chosen) && ruling && _session.Completed)
+                    {
+                        _rulingDone = true;
+                        _selectionNotice = null;
+                        NotifyCardActions();
+                        OnPropertyChanged(nameof(IsRulingDone));
+                        OnPropertyChanged(nameof(ShowNext));
+                        OnPropertyChanged(nameof(NextText));
+                        OnPropertyChanged(nameof(CanNext));
+                        OnPropertyChanged(nameof(HasSelectionNotice));
+                    }
+                }
                 else _session.NextRound();
             }
             catch (Exception ex)
@@ -296,8 +344,11 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 Finish();
             }
             finally { _busy = false; }
-            if (!_closed) Refresh();
+            if (!_closed && !_rulingDone) Refresh();
         }
+
+        /// <summary>The native decision widget calls this after its standard seal delay.</summary>
+        public void ExecuteRulingDone() { if (_rulingDone) Finish(); }
 
         /// <summary>Open the existing negotiation domain view inside a physically copied dialog resource.</summary>
         internal void Negotiate(Clan target)
@@ -326,7 +377,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         /// <summary>Invalidation may close the view, while an ordinary Escape key never discards a live meeting.</summary>
         internal void Check()
         {
-            if (_closed) return;
+            if (_closed || _rulingDone) return;
             if (_decision.Kingdom != Clan.PlayerClan?.Kingdom || !_decision.Kingdom.UnresolvedDecisions.Contains(_decision) ||
                 _session?.IsClosed == true) Finish();
         }
@@ -357,12 +408,17 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         private bool _hovered;
         private readonly List<FactionCouncilMemberVM> _allSupporters = new List<FactionCouncilMemberVM>();
         [DataSourceProperty] public bool NotPlayer => _clan != null && _clan != Clan.PlayerClan;
-        [DataSourceProperty] public bool IsSelected => _owner?.IsSelected(_clan, true) == true;
+        [DataSourceProperty] public bool IsSelected => _owner?.InRuling != true && _owner?.IsSelected(_clan, true) == true;
+        [DataSourceProperty] public bool ShowRulingOverlay => _clan != null && _owner?.InRuling == true;
+        [DataSourceProperty] public bool IsRulingSelected => ShowRulingOverlay && _owner?.IsSelected(_clan, true) == true;
+        [DataSourceProperty] public bool ShowRulingSeal => IsRulingSelected && _owner?.RulingDone == true;
         [DataSourceProperty] public bool ShowHover => _hovered && _clan != null && !IsSelected;
         [DataSourceProperty] public bool ShowNegotiate => IsSelected && NotPlayer;
         [DataSourceProperty] public bool CanNegotiate => NotPlayer && _owner?.CanTalk == true;
         [DataSourceProperty] public bool ShowNegotiationUnavailable => ShowNegotiate && !CanNegotiate;
         [DataSourceProperty] public bool ShowSupport => NotPlayer && IsSelected;
+        [DataSourceProperty] public bool ShowAbstain => !NotPlayer && _clan != null && IsSelected && _owner?.CanWithdrawCandidacy == true;
+        [DataSourceProperty] public string AbstainText => new TextObject("{=MP_ElectionAbstain}Abstention").ToString();
         [DataSourceProperty] public bool SupportDropdownOpen => _owner?.SupportChoosing == true && IsSelected;
         [DataSourceProperty] public bool SupportDropdownActive => _owner?.SupportChoosing == true;
         [DataSourceProperty] public MBBindingList<FactionCouncilChoiceVM> SupportChoices => _owner?.Choices;
@@ -431,11 +487,13 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         public void ExecuteHoverEnd() { _hovered = false; OnPropertyChanged(nameof(ShowHover)); }
         /// <summary>Choose support for this candidate without requiring prior selection.</summary>
         public void ExecuteSupport() => _owner?.SupportClan(_clan);
+        /// <summary>Withdraw the player's candidacy without advancing the current round.</summary>
+        public void ExecuteAbstain() => _owner?.WithdrawCandidacy();
         /// <summary>Dismiss a support list without changing the live ballot.</summary>
         public void ExecuteCancelSupport() => _owner?.ExecuteCancelSupport();
         internal void NotifySelection()
         {
-            foreach (var name in new[] { nameof(IsSelected), nameof(ShowHover), nameof(ShowNegotiate), nameof(CanNegotiate), nameof(ShowNegotiationUnavailable), nameof(ShowSupport), nameof(CanSupport), nameof(ShowSupportUnavailable), nameof(SupportDropdownOpen), nameof(SupportDropdownActive) }) OnPropertyChanged(name);
+            foreach (var name in new[] { nameof(IsSelected), nameof(ShowRulingOverlay), nameof(IsRulingSelected), nameof(ShowRulingSeal), nameof(ShowHover), nameof(ShowNegotiate), nameof(CanNegotiate), nameof(ShowNegotiationUnavailable), nameof(ShowSupport), nameof(ShowAbstain), nameof(CanSupport), nameof(ShowSupportUnavailable), nameof(SupportDropdownOpen), nameof(SupportDropdownActive) }) OnPropertyChanged(name);
         }
         internal void Update(int votes, int total)
         {
