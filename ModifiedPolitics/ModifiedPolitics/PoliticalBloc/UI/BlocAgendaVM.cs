@@ -61,6 +61,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public MBBindingList<BlocPositionVM> Votes { get; } = new MBBindingList<BlocPositionVM>();
         [DataSourceProperty] public bool CanJoin => _member && _host != null &&
             (SettlementAllocationCoordinator.Current?.Meetings.CanConvene(_decision) == true ||
+             SettlementAllocationCoordinator.Current?.Meetings.CanAnswerAndConvene(_decision) == true ||
              SettlementAllocationCoordinator.Current?.CanOpenElection(_decision) == true);
 
         /// <summary>Use published member votes only. Reading a saved session must never run the council simulation.</summary>
@@ -87,7 +88,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                 if (!_member) Outcome = new TextObject("{=MP_BlocOther}Only faction members can participate.").ToString();
                 else if (behavior.Councils.Contains(decision)) Outcome = new TextObject("{=MP_BlocSaved}Council recorded. Reopen the election to review it if eligible.").ToString();
                 else if (behavior.TryGetClaimState(decision.Settlement, out var state) && state == PlayerClaimState.Pending)
-                    Outcome = new TextObject("{=MP_BlocClaimFirst}Respond to the fief claim notification first.").ToString();
+                    Outcome = new TextObject("{=MP_BlocClaimFirst}Choose whether to compete before entering the meeting.").ToString();
                 else if (behavior.Schedule.Has(decision))
                 {
                     var phase = behavior.Schedule.Find(decision);
@@ -138,6 +139,11 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         public void ExecuteJoin()
         {
             if (!CanJoin || _host.IsCurrentDecisionActive) return;
+            if (SettlementAllocationCoordinator.Current?.Meetings.CanAnswerAndConvene(_decision) == true)
+            {
+                SettlementAllocationCoordinator.Current.OpenClaimInquiryForCouncil(_decision);
+                return;
+            }
             if (SettlementAllocationCoordinator.Current?.Meetings.CanConvene(_decision) == true)
             {
                 SettlementAllocationCoordinator.Current.Meetings.Convene(_decision);

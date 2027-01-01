@@ -1,0 +1,111 @@
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="410" SuggestedHeight="610" MarginRight="20" MarginTop="10">
+      <Children>
+        <BrushWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Popup.Frame" DoNotAcceptEvents="true" />
+        <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.Click="ExecuteCancelSupport" IsVisible="@SupportDropdownActive" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="100" MarginLeft="12" MarginRight="12" MarginTop="12">
+          <Children>
+            <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.Click="ExecuteSelect" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd" IsSelected="@IsSelected" DoNotPassEventsToChildren="true"><Children>
+              <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#D5B87918" IsVisible="@ShowHover" DoNotAcceptEvents="true" />
+              <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#D5B87920" IsVisible="@IsSelected" DoNotAcceptEvents="true" />
+              <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#A28B5AFF" IsVisible="@IsSelected" DoNotAcceptEvents="true" />
+              <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#A28B5AFF" IsVisible="@IsSelected" DoNotAcceptEvents="true" />
+              <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="1" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#A28B5AFF" IsVisible="@IsSelected" DoNotAcceptEvents="true" />
+              <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="1" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#A28B5AFF" IsVisible="@IsSelected" DoNotAcceptEvents="true" />
+            </Children></ButtonWidget>
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="105" SuggestedHeight="80" MarginLeft="12" VerticalAlignment="Center" IsVisible="@HasSponsor" DoNotAcceptEvents="true">
+              <Children>
+                <Widget DataSource="{Sponsor}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"><Children>
+                <MaskedTextureWidget DataSource="{ClanBanner_9}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="32" SuggestedHeight="53" HorizontalAlignment="Right" VerticalAlignment="Top" MarginTop="8" Brush="Flat.Tuple.Banner.Small.Hero" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" DoNotAcceptEvents="true" />
+                <ImageIdentifierWidget DataSource="{ImageIdentifier}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" HideWhenNull="true" DoNotAcceptEvents="true" />
+                </Children></Widget>
+              </Children>
+            </Widget>
+            <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="145" SuggestedHeight="42" MarginLeft="138" VerticalAlignment="Center" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="21" Brush.TextHorizontalAlignment="Left" Text="@Name" DoNotAcceptEvents="true" />
+            <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="76" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="8" IsVisible="@ShowSupport">
+              <Children>
+                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" VerticalAlignment="Bottom" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteSupport" IsVisible="@ShowSupport" IsEnabled="@CanSupport" UpdateChildrenStates="true" DoNotPassEventsToChildren="true">
+                  <Children>
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#817253FF" DoNotAcceptEvents="true" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="BlankWhiteSquare_9" Color="#29251FFF" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Brush.FontSize="19" Text="@SupportText" DoNotAcceptEvents="true" />
+                  </Children>
+                </ButtonWidget>
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" VerticalAlignment="Bottom" IsVisible="@ShowSupportUnavailable"><Children><HintWidget DataSource="{SupportHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" IsDisabled="true" /></Children></Widget>
+                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" VerticalAlignment="Top" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteNegotiate" IsVisible="@ShowNegotiate" IsEnabled="@CanNegotiate" UpdateChildrenStates="true" DoNotPassEventsToChildren="true">
+                  <Children>
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#817253FF" DoNotAcceptEvents="true" />
+                    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="BlankWhiteSquare_9" Color="#29251FFF" DoNotAcceptEvents="true" />
+                    <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Brush.FontSize="19" Text="@NegotiateText" DoNotAcceptEvents="true" />
+                  </Children>
+                </ButtonWidget>
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="34" VerticalAlignment="Top" IsVisible="@ShowNegotiationUnavailable"><Children><HintWidget DataSource="{NegotiationHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" IsDisabled="true" /></Children></Widget>
+              </Children>
+            </Widget>
+          </Children>
+        </Widget>
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="180" SuggestedHeight="32" MarginLeft="30" MarginTop="145" Brush="Kingdom.Voter.Totals.Text" Text="@Total" DoNotAcceptEvents="true" />
+        <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="90" SuggestedHeight="32" HorizontalAlignment="Right" MarginRight="30" MarginTop="145" Brush="Kingdom.Voter.Totals.Text" Text="@PercentageText" IsVisible="@ShowPercentage" DoNotAcceptEvents="true" />
+        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="18" MarginLeft="30" MarginRight="30" MarginTop="181" Sprite="SPKingdom\Decision\progress_bar_base" IsVisible="@ShowPercentage">
+          <Children><FillBarWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="8" MarginRight="8" FillWidget="FactionFill" MaxAmount="100" CurrentAmount="@Percentage" InitialAmount="@Percentage"><Children><Widget Id="FactionFill" WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="0" Sprite="SPKingdom\Decision\progress_bar_fill_positive" /></Children></FillBarWidget></Children>
+        </Widget>
+        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="35" MarginTop="210" Brush="Kingdom.Voter.Totals.Text" Text="@SupportersText" DoNotAcceptEvents="true" />
+        <ListPanel DataSource="{Supporters}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="14" MarginRight="14" MarginTop="250" StackLayout.LayoutMethod="VerticalTopToBottom">
+          <ItemTemplate>
+            <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="65" MarginBottom="5">
+              <Children>
+                <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.Click="ExecuteSelect" Command.HoverBegin="ExecuteHoverBegin" Command.HoverEnd="ExecuteHoverEnd" IsSelected="@IsSelected" DoNotPassEventsToChildren="true"><Children>
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#D5B87918" IsVisible="@ShowHover" DoNotAcceptEvents="true" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#D5B87920" IsVisible="@IsSelected" DoNotAcceptEvents="true" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Top" Sprite="BlankWhiteSquare_9" Color="#A28B5AFF" IsVisible="@IsSelected" DoNotAcceptEvents="true" />
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" VerticalAlignment="Bottom" Sprite="BlankWhiteSquare_9" Color="#A28B5AFF" IsVisible="@IsSelected" DoNotAcceptEvents="true" />
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="1" HorizontalAlignment="Left" Sprite="BlankWhiteSquare_9" Color="#A28B5AFF" IsVisible="@IsSelected" DoNotAcceptEvents="true" />
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="1" HorizontalAlignment="Right" Sprite="BlankWhiteSquare_9" Color="#A28B5AFF" IsVisible="@IsSelected" DoNotAcceptEvents="true" />
+                </Children></ButtonWidget>
+                <MaskedTextureWidget DataSource="{Banner}" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="34" SuggestedHeight="46" MarginLeft="14" VerticalAlignment="Center" Brush="Flat.Tuple.Banner.Small" AdditionalArgs="@AdditionalArgs" ImageId="@Id" TextureProviderName="@TextureProviderName" DoNotAcceptEvents="true" />
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="125" MarginLeft="58" Brush="Kingdom.CurrentArmyValues.Text" Brush.TextHorizontalAlignment="Left" Brush.FontSize="20" Text="@Name" DoNotAcceptEvents="true" />
+                <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="55" MarginLeft="185" Brush="Kingdom.CurrentArmyValues.Text" Brush.FontSize="20" Text="@Votes" IsVisible="@ShowVotes" DoNotAcceptEvents="true" />
+                <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="75" SuggestedHeight="34" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="8" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteNegotiate" IsVisible="@ShowNegotiate" IsEnabled="@CanNegotiate" UpdateChildrenStates="true" DoNotPassEventsToChildren="true"><Children>
+                  <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#817253FF" DoNotAcceptEvents="true" />
+                  <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="BlankWhiteSquare_9" Color="#29251FFF" DoNotAcceptEvents="true" />
+                  <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Brush.FontSize="19" Text="@NegotiateText" DoNotAcceptEvents="true" />
+                </Children></ButtonWidget>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="75" SuggestedHeight="42" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="8" IsVisible="@ShowNegotiationUnavailable"><Children><HintWidget DataSource="{NegotiationHint}" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Command.HoverBegin="ExecuteBeginHint" Command.HoverEnd="ExecuteEndHint" IsDisabled="true" /></Children></Widget>
+                <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="75" SuggestedHeight="34" HorizontalAlignment="Right" VerticalAlignment="Center" MarginRight="8" Brush="Encyclopedia.NoAudioButton" Command.Click="ExecuteRevoke" IsVisible="@ShowRevoke" IsEnabled="@CanRevoke" UpdateChildrenStates="true" DoNotPassEventsToChildren="true"><Children>
+                  <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#817253FF" DoNotAcceptEvents="true" />
+                  <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="1" MarginRight="1" MarginTop="1" MarginBottom="1" Sprite="BlankWhiteSquare_9" Color="#29251FFF" DoNotAcceptEvents="true" />
+                  <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Kingdom.GeneralButtons.Text" Brush.FontSize="19" Text="@RevokeText" DoNotAcceptEvents="true" />
+                </Children></ButtonWidget>
+              </Children>
+            </Widget>
+          </ItemTemplate>
+        </ListPanel>
+        <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="70" SuggestedHeight="32" HorizontalAlignment="Right" VerticalAlignment="Bottom" MarginRight="16" MarginBottom="14" IsVisible="@HasPages">
+          <Children>
+            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="27" SuggestedHeight="32" HorizontalAlignment="Left" Brush="ButtonRightBigArrowBrush1" Command.Click="ExecutePreviousPage" IsEnabled="@CanPreviousPage" UpdateChildrenStates="true" />
+            <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="27" SuggestedHeight="32" HorizontalAlignment="Right" Brush="ButtonLeftBigArrowBrush1" Command.Click="ExecuteNextPage" IsEnabled="@CanNextPage" UpdateChildrenStates="true" />
+          </Children>
+        </Widget>
+        <BrushWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="146" HorizontalAlignment="Right" MarginTop="111" Brush="SPOptions.Dropdown.Extension" IsVisible="@SupportDropdownOpen" RenderLate="true">
+          <Children>
+            <ListPanel DataSource="{SupportChoices}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" MarginLeft="4" MarginRight="4" MarginTop="3" StackLayout.LayoutMethod="VerticalTopToBottom">
+              <ItemTemplate>
+                <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="32">
+                  <Children>
+                    <ButtonWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Standard.DropdownItem.SoundBrush" Command.Click="ExecuteSelect" IsEnabled="@CanChoose" UpdateChildrenStates="true" DoNotPassEventsToChildren="true">
+                      <Children>
+                        <ImageWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="Standard.DropdownItem" DoNotAcceptEvents="true" />
+                        <TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="SPOptions.Dropdown.Item.Text" Text="@Label" DoNotAcceptEvents="true" />
+                      </Children>
+                    </ButtonWidget>
+                  </Children>
+                </Widget>
+              </ItemTemplate>
+            </ListPanel>
+          </Children>
+        </BrushWidget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

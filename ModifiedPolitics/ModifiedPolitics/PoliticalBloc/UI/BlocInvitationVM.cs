@@ -110,7 +110,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private InviteResult? _result;
         private static string T(string source) => new TextObject(source).ToString();
 
-        internal BlocInvitationVM(PoliticalBlocBehavior behavior, Clan target, BlocRowVM roster, double relativePower, Action<bool> close)
+        internal BlocInvitationVM(PoliticalBlocBehavior behavior, Clan target, BlocRowVM roster, double relativePower, Action<bool> close, bool fiefs = false)
         {
             _affiliated = roster.HasChair;
             _sameFaction = roster.IncludesPlayer;
@@ -129,6 +129,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             Balance = Math.Max(0, Hero.MainHero.Gold);
             PopulateTopics();
             RefreshStage();
+            if (fiefs && CanDiscussFiefs) ExecuteFiefs();
         }
 
         /// <summary>Explain eligibility without exposing raw veto codes.</summary>
@@ -308,7 +309,8 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             foreach (var decision in kingdom.UnresolvedDecisions.OfType<SettlementClaimantDecision>())
             {
                 if (!coordinator.Handles(decision) || coordinator.GetCancellationReason(decision) != null) continue;
-                var signed = behavior.Councils.Pledge(decision, _target, player);
+                var live = coordinator.Meetings.LiveState(decision)?.PublicVotes.FirstOrDefault(v => v.Voter == _target);
+                var signed = live == null ? behavior.Councils.Pledge(decision, _target, player) : null;
                 if (signed != null)
                 {
                     Positions.Add(new BlocPositionVM(new TextObject("{=MP_BlocPledgedSite}• {SITE} — Pledged to {CLAN} ({N} votes)")
@@ -316,7 +318,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                         .SetTextVariable("N", signed.VoteWeight).ToString()));
                     continue;
                 }
-                var vote = behavior.Councils.PublishedVote(decision, _target, player);
+                var vote = live ?? behavior.Councils.PublishedVote(decision, _target, player);
                 if (vote == null && behavior.Schedule.Has(decision))
                 {
                     var entry = behavior.Schedule.ForMember(decision, player);
@@ -337,7 +339,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                     : new TextObject("{=MP_BlocSupportedSite}• {SITE} — Supports {CLAN} ({N} votes)")
                         .SetTextVariable("CLAN", vote.Target.Name).SetTextVariable("N", vote.VoteWeight);
                 Positions.Add(new BlocPositionVM(stance.SetTextVariable("SITE", decision.Settlement.Name).ToString()));
-                if (!FiefActive || vote != null || behavior.Councils.Contains(decision) ||
+                if (!FiefActive || (live == null ? vote != null : live.Target == player) || behavior.Councils.Contains(decision) ||
                     !behavior.TryGetClaimState(decision.Settlement, out var state) || state != PlayerClaimState.Claim ||
                     !coordinator.Meetings.CanNegotiate(decision) || decision.ClanToExclude == player ||
                     Proposals.Any(p => p.Decision == decision)) continue;

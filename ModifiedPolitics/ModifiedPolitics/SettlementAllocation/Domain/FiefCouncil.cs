@@ -23,7 +23,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         }
     }
 
-    internal enum CouncilQuestion { Ballot, Bid, Accept, Tie, Withdraw, Result }
+    internal enum CouncilQuestion { Ballot, Bid, Accept, Tie, Withdraw, Result, RoundBoundary }
 
     // Each prompt is a closed list. UI cannot supply a forged price, candidate or weight.
     internal sealed class CouncilPrompt
@@ -44,6 +44,7 @@ namespace ModifiedPolitics.SettlementAllocation.Domain
         // A prepaid promise belongs to this ballot only. It is never a CouncilOffer or a debt.
         internal readonly HashSet<Clan> Prepaid = new HashSet<Clan>();
         internal bool FixedPlayerOpening;
+        internal bool StepRounds;
         internal Clan Chair;
         internal Clan[] Applicants;
         internal ClanVote[] Votes;

@@ -40,6 +40,11 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
 
+    <None Update="SettlementAllocation\UI\FactionCouncil*.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>GUI\Prefabs\%(Filename)%(Extension)</TargetPath>
+    </None>
+
     <None Update="SettlementAllocation\UI\SettlementElection*.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

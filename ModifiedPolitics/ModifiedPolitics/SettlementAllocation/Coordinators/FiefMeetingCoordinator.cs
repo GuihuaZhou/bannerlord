@@ -25,6 +25,10 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         private readonly SettlementAllocationBehavior _behavior;
         private readonly SettlementAllocationService _service;
         private readonly SettlementAllocationModel _model = new SettlementAllocationModel();
+        private readonly Dictionary<SettlementClaimantDecision, FiefCouncilModel> _roundModels =
+            new Dictionary<SettlementClaimantDecision, FiefCouncilModel>();
+        private readonly Dictionary<SettlementClaimantDecision, CouncilRoundSession> _sessions =
+            new Dictionary<SettlementClaimantDecision, CouncilRoundSession>();
         private readonly HashSet<SettlementClaimantDecision> _active = new HashSet<SettlementClaimantDecision>();
         internal event Action Changed;
         private FiefSchedule Journal => _behavior.Schedule;
@@ -61,9 +65,23 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                     (r[0] == player || FiefSchedule.Now >= FiefSchedule.Number(m, "due")));
         }
 
+        /// <summary>A player chair may answer the pending claim before opening their own scheduled meeting.</summary>
+        internal bool CanAnswerAndConvene(SettlementClaimantDecision d)
+        {
+            var player = Clan.PlayerClan;
+            var election = Journal.Find(d);
+            if (player?.Kingdom != d.Kingdom || (string)election?.Attribute("phase") != "response" ||
+                _active.Contains(d) || !_behavior.Coordinator.IsClaimNoticeValid(d.Settlement)) return false;
+            var meeting = Journal.ForMember(d, player);
+            return meeting != null && !FiefSchedule.Terminal(meeting) &&
+                (string)meeting.Attribute("chair") == player.StringId &&
+                Rosters(d).Any(r => r[0] == player && r.Contains(player));
+        }
+
         /// <summary>Support negotiations are valid only before the member's own faction meeting has committed.</summary>
         internal bool CanNegotiate(SettlementClaimantDecision d)
         {
+            if (_sessions.TryGetValue(d, out var session)) return session.CanInteract && session.Failure == null;
             if (!Journal.Has(d)) return _behavior.Coordinator.CanOpenElection(d);
             var e = Journal.Find(d);
             var player = Clan.PlayerClan;
@@ -119,7 +137,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             InformationManager.ShowInquiry(new InquiryData(
                 new TextObject("{=MP_MeetingTitle}Faction meeting").ToString(), question.ToString(), true, true,
                 GameTexts.FindText("str_yes").ToString(), GameTexts.FindText("str_no").ToString(),
-                () => { _active.Remove(d); Run(d, m, roster, true); },
+                () => { _active.Remove(d); FactionCouncilScreen.Show(d); },
                 () => { _active.Remove(d); Run(d, m, roster, false); }), true);
         }
 
@@ -127,10 +145,108 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         internal void Convene(SettlementClaimantDecision d)
         {
             if (!CanConvene(d) || InformationManager.IsAnyInquiryActive()) return;
-            var roster = Rosters(d).Single(r => r.Contains(Clan.PlayerClan));
-            Run(d, Journal.ForMember(d, Clan.PlayerClan), roster, true);
+            FactionCouncilScreen.Show(d);
         }
 
+        /// <summary>Create or reuse the UI-owned round session. Starting produces initial declarations only.
+        /// Existing inquiry-based UI remains on its old entry until the round-based view is installed.</summary>
+        internal CouncilRoundSession OpenRoundSession(SettlementClaimantDecision d)
+        {
+            if (_sessions.TryGetValue(d, out var current)) return current;
+            if (!CanConvene(d) || InformationManager.IsAnyInquiryActive()) return null;
+            var roster = Rosters(d).Single(r => r.Contains(Clan.PlayerClan));
+            var meeting = Journal.ForMember(d, Clan.PlayerClan);
+            PlayerClaimState? claim = _behavior.TryGetClaimState(d.Settlement, out var state) ? state : (PlayerClaimState?)null;
+            FiefCouncil completed = null;
+            var source = _model.Convene(d, claim, roster, true, value => completed = value, true, model => _roundModels[d] = model);
+            var session = new CouncilRoundSession(source,
+                () => Commit(d, meeting, roster, completed),
+                () => { _sessions.Remove(d); _roundModels.Remove(d); _active.Remove(d); });
+            session.IsValid = () => d.Kingdom == Clan.PlayerClan?.Kingdom &&
+                d.Kingdom.UnresolvedDecisions.Contains(d) && _behavior.Coordinator.GetCancellationReason(d) == null &&
+                !FiefSchedule.Terminal(meeting) &&
+                Rosters(d).Any(r => r[0] == roster[0] && new HashSet<Clan>(r).SetEquals(roster));
+            _sessions.Add(d, session);
+            _active.Add(d);
+            Campaign.Current.TimeControlMode = CampaignTimeControlMode.Stop;
+            try { session.Start(); }
+            catch (Exception ex)
+            {
+                SettlementAllocationDiagnostics.ElectionFailed(d, ex);
+                session.Dispose();
+                return null;
+            }
+            return session;
+        }
+
+        /// <summary>Finish only a live, unchanged roster. Publishing the result precedes native effects
+        /// and kingdom advancement, so callback reentry cannot settle the same meeting twice.</summary>
+        private void Commit(SettlementClaimantDecision d, XElement meeting, Clan[] roster, FiefCouncil completed)
+        {
+            if (completed == null || !d.Kingdom.UnresolvedDecisions.Contains(d) ||
+                _behavior.Coordinator.GetCancellationReason(d) != null || FiefSchedule.Terminal(meeting))
+                throw new InvalidOperationException("CouncilNoLongerValid");
+            var live = Rosters(d).FirstOrDefault(r => r[0] == roster[0]);
+            if (live == null || !new HashSet<Clan>(live).SetEquals(roster))
+                throw new InvalidOperationException("CouncilRosterChanged");
+            var voters = _model.GetEligibleVoters(d).ToArray();
+            var eligible = _model.GetEligibleClans(d).ToArray();
+            var snapshot = new SettlementElectionResult(d, eligible, voters, completed.Applicants,
+                completed.Votes, false, Array.Empty<SettlementClaimEvaluation>(), _model.CapturePower(d, voters),
+                Array.Empty<SettlementCooperation>()).WithCouncils(new[] { completed });
+            CouncilSettlementService.Confirm(_behavior.Councils, snapshot, () => Journal.Complete(d, meeting, snapshot));
+            CouncilDiagnostics.Stage(d, "CouncilCompleted", roster[0]);
+            AdvanceKingdom(d, Journal.Find(d));
+            Changed?.Invoke();
+        }
+
+        /// <summary>Read the active round for stances and card rebuilding; no temporary ballot is copied to the save journal.</summary>
+        internal CouncilPrompt LiveState(SettlementClaimantDecision d) =>
+            _roundModels.TryGetValue(d, out var engine) ? engine.PublicState() : null;
+
+        internal bool HasRoundSession(SettlementClaimantDecision d) => _sessions.ContainsKey(d);
+
+        /// <summary>Only a valid paused session can quote or change a voluntary player ballot.</summary>
+        internal ClanVote[] QuotePlayerSupport(SettlementClaimantDecision d, Clan candidate) =>
+            _sessions.TryGetValue(d, out var session) && session.CanInteract && session.Failure == null &&
+            _roundModels.TryGetValue(d, out var engine) ? engine.QuoteManualSupport(candidate) : Array.Empty<ClanVote>();
+
+        /// <summary>Revalidate the live session and quote before replacing the temporary player abstention.</summary>
+        internal bool ApplyPlayerSupport(SettlementClaimantDecision d, Clan candidate, int weight, int cost) =>
+            _sessions.TryGetValue(d, out var session) && session.CanInteract && session.Failure == null &&
+            _roundModels.TryGetValue(d, out var engine) && engine.ApplyManualSupport(candidate, weight, cost);
+
+        /// <summary>Read withdrawal eligibility only while the original live session is paused.</summary>
+        internal bool CanRevokePlayerSupport(SettlementClaimantDecision d) =>
+            _sessions.TryGetValue(d, out var session) && session.CanInteract && session.Failure == null &&
+            _roundModels.TryGetValue(d, out var engine) && engine.CanRevokeManualSupport();
+
+        /// <summary>Recheck the session before withdrawing the player's unpledged temporary ballot.</summary>
+        internal bool RevokePlayerSupport(SettlementClaimantDecision d) =>
+            _sessions.TryGetValue(d, out var session) && session.CanInteract && session.Failure == null &&
+            _roundModels.TryGetValue(d, out var engine) && engine.RevokeManualSupport();
+
+        /// <summary>Use current round scores rather than reopening or simulating a different council.</summary>
+        internal (int Amount, ClanVote Vote) QuoteRound(SettlementClaimantDecision d, Clan voter) =>
+            CanNegotiate(d) && _roundModels.TryGetValue(d, out var engine) ? engine.QuoteLive(voter) : (-1, null);
+
+        /// <summary>Only the validated business service applies prepaid support; refreshes are read-only.</summary>
+        internal void ApplyRound(SettlementClaimantDecision d, ClanVote vote, int gift)
+        {
+            if (_roundModels.TryGetValue(d, out var engine)) engine.ApplyLive(vote, gift);
+        }
+        /// <summary>Cancel transient UI iterators when native decisions end; completed journal data is owned separately.</summary>
+        internal void Forget(SettlementClaimantDecision d)
+        {
+            if (_sessions.TryGetValue(d, out var session)) session.Dispose();
+        }
+
+        /// <summary>Campaign load cannot retain an iterator pointing at pre-load clan objects.</summary>
+        internal void Reset()
+        {
+            foreach (var session in _sessions.Values.ToArray()) session.Dispose();
+            _active.Clear();
+        }
         private void Run(SettlementClaimantDecision d, XElement m, Clan[] roster, bool interactive)
         {
             if (!_active.Add(d) || FiefSchedule.Terminal(m)) return;
@@ -152,17 +268,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                         return;
                     }
                     if (completed == null) return;
-                    var live = Rosters(d).FirstOrDefault(r => r[0] == roster[0]);
-                    if (live == null || !new HashSet<Clan>(live).SetEquals(roster))
-                        throw new InvalidOperationException("CouncilRosterChanged");
-                    var voters = _model.GetEligibleVoters(d).ToArray();
-                    var eligible = _model.GetEligibleClans(d).ToArray();
-                    var snapshot = new SettlementElectionResult(d, eligible, voters, completed.Applicants,
-                        completed.Votes, false, Array.Empty<SettlementClaimEvaluation>(), _model.CapturePower(d, voters),
-                        Array.Empty<SettlementCooperation>()).WithCouncils(new[] { completed });
-                    CouncilSettlementService.Confirm(_behavior.Councils, snapshot, () => Journal.Complete(d, m, snapshot));
-                    CouncilDiagnostics.Stage(d, "CouncilCompleted", roster[0]);
-                    Changed?.Invoke();
+                    Commit(d, m, roster, completed);
                 }
                 catch (Exception ex) { SettlementAllocationDiagnostics.ElectionFailed(d, ex); }
                 finally

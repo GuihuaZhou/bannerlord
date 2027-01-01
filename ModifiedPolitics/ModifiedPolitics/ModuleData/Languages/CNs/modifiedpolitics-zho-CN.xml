@@ -1459,6 +1459,32 @@
     <string id="MP_BlocSiteIssue" text="{SITE}的归属" />
     <string id="MP_BlocViewResult" text="查看结果" />
     <string id="MP_BlocEnterCouncil" text="进入议事" />
+    <string id="MP_FactionRoundTitle" text="{SITE}的归属 · 第{N}轮" />
+    <string id="MP_FactionNext" text="下一轮" />
+    <string id="MP_FactionTie" text="请选择派系推举的氏族。" />
+    <string id="MP_FactionWithdraw" text="保留候选资格，还是退出竞逐？" />
+    <string id="MP_FactionChoice" text="请选择本轮的投票立场。" />
+    <string id="MP_FactionNeutral" text="中立" />
+    <string id="MP_FactionNeutralCount" text="{N}个氏族" />
+    <string id="MP_FactionSupporterCount" text="支持者 {N}家" />
+    <string id="MP_FactionNeutralMembers" text="中立氏族 · {N}家" />
+    <string id="MP_FactionNoSupporters" text="无支持者" />
+    <string id="MP_FactionSelectTarget" text="请选择候选人或氏族。" />
+    <string id="MP_FactionSelected" text="已选中：{CLAN}" />
+    <string id="MP_FactionSupportAction" text="支持" />
+    <string id="MP_FactionRevokeSupport" text="撤销" />
+    <string id="MP_FactionConfirmSupport" text="确认支持" />
+    <string id="MP_FactionSupportStrength" text="选择支持力度" />
+    <string id="MP_FactionCancelSupport" text="取消" />
+    <string id="MP_FactionConfirmChoice" text="确认" />
+    <string id="MP_FactionSupportCost" text="需要 {COST} 点影响力。" />
+    <string id="MP_FactionSupportCostUnavailable" text="当前无法获取此档支持报价。" />
+    <string id="MP_FactionSupportTier" text="{VOTES}票 · {COST}影响力" />
+    <string id="MP_FactionSupportTarget" text="支持 {CLAN}" />
+    <string id="MP_FactionSupportChanged" text="支持条件或消耗已变化，请重新选择候选人。" />
+    <string id="MP_FactionNegotiationUnavailable" text="协商需要玩家处于候选状态，且会议处于可协商阶段。" />
+    <string id="MP_FactionSupportUnavailable" text="支持需要玩家处于可投票的中立状态、对象仍是候选人，且影响力足够。" />
+    <string id="MP_FactionVoteTotal" text="{N}票" />
     <string id="MP_BlocMemberClans" text="成员氏族" />
     <string id="MP_BlocAgenda" text="派系决议" />
     <string id="MP_BlocCount" text="派系决议（{N}）" />
@@ -1466,7 +1492,7 @@
     <string id="MP_BlocIssue" text="封地分封  ·  {SITE}" />
     <string id="MP_BlocJoin" text="参与决议" />
     <string id="MP_BlocCouncilWaiting" text="派系尚未议事。应当推举哪个氏族获得这块封地？" />
-    <string id="MP_BlocClaimFirst" text="请先处理封地申领通知。" />
+    <string id="MP_BlocClaimFirst" text="进入议事前，请选择是否参与竞逐。" />
     <string id="MP_BlocWinner" text="派系推举  ·  {CLAN}" />
     <string id="MP_BlocWithdrawn" text="获推举的氏族已退出。" />
     <string id="MP_BlocNoneChosen" text="派系未推举候选氏族。" />
@@ -1515,5 +1541,6 @@
     <string id="MP_BlocVoice3" text="有所影响" />
     <string id="MP_BlocVoice2" text="影响有限" />
     <string id="MP_BlocVoice1" text="人微言轻" />
-  </strings>
+  <string id="MP_FactionTieSelectCard" text="请选择一位平票候选人，然后确认。" />
+</strings>
 </base>

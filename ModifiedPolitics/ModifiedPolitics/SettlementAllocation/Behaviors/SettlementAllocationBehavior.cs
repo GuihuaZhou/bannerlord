@@ -48,6 +48,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
         /// <summary>Preserve the original claim key. Legacy saves have no formal council commitments.</summary>
         public override void SyncData(IDataStore dataStore)
         {
+            if (dataStore.IsLoading) Coordinator.Meetings.Reset();
             dataStore.SyncData("_modifiedPoliticsSettlementClaimStates", ref _playerClaimStates);
             _playerClaimStates ??= new Dictionary<Settlement, PlayerClaimState>();
             Councils.Sync(dataStore);
@@ -83,7 +84,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
 
         private void OnDecisionCancelled(KingdomDecision decision, bool isPlayerInvolved)
         {
-            if (decision is SettlementClaimantDecision ended) { Councils.End(ended); Schedule.End(ended); }
+            if (decision is SettlementClaimantDecision ended) { Coordinator.Meetings.Forget(ended); Councils.End(ended); Schedule.End(ended); }
             if (Coordinator.Handles(decision))
             {
                 var allocation = (SettlementClaimantDecision)decision;
@@ -94,7 +95,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
 
         private void OnDecisionConcluded(KingdomDecision decision, DecisionOutcome outcome, bool isPlayerInvolved)
         {
-            if (decision is SettlementClaimantDecision ended) { Councils.End(ended); Schedule.End(ended); }
+            if (decision is SettlementClaimantDecision ended) { Coordinator.Meetings.Forget(ended); Councils.End(ended); Schedule.End(ended); }
             if (Coordinator.Handles(decision))
             {
                 var allocation = (SettlementClaimantDecision)decision;

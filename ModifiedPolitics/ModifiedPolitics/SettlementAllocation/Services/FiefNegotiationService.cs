@@ -64,7 +64,8 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                 var roster = blocs.MeetingRosters(kingdom, model.GetEligibleVoters(d).ToArray())
                     .SingleOrDefault(r => r.Contains(player) && r.Contains(target));
                 if (roster == null) return FiefDealResult.Changed;
-                var quote = FiefSupportPriceModel.Quote(d, target, roster, c => archive.Pledge(d, c, player));
+                var quote = coordinator.Meetings.HasRoundSession(d) ? coordinator.Meetings.QuoteRound(d, target)
+                    : FiefSupportPriceModel.Quote(d, target, roster, c => archive.Pledge(d, c, player));
                 prices[i] = quote.Amount;
                 votes.Add(d, quote.Vote);
             }
@@ -88,6 +89,13 @@ namespace ModifiedPolitics.SettlementAllocation.Services
             var kingdom = target.Kingdom;
             int before = payer.Gold, received = recipient.Gold;
             behavior.Councils.Sign(votes);
+            bool charged = false;
+            foreach (var pair in votes)
+                if (behavior.Coordinator.Meetings.HasRoundSession(pair.Key))
+                {
+                    behavior.Coordinator.Meetings.ApplyRound(pair.Key, pair.Value, charged ? 0 : gift);
+                    charged = true;
+                }
             if (gift == 0) return FiefDealResult.Accepted;
             try { GiveGoldAction.ApplyBetweenCharacters(payer, recipient, gift, true); }
             catch (Exception ex)

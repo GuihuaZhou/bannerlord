@@ -819,3 +819,206 @@ foreach($attending in $false,$true){
     Equal (Read-Property (Get-CouncilField $meeting Votes)[0] Influence) 150
 }
 'PASS four-vote participation seed survives absence and attendance without a duplicate opening prompt'
+
+# The production UI session pauses after opening statements and advances one actual model round per click.
+$sessionType=Get-DomainType CouncilRoundSession
+$sessionCtor=$sessionType.GetConstructors($instance)[0]
+function New-RoundFixture([bool]$step) {
+    $meeting=[Activator]::CreateInstance($meetingType,$true)
+    $meetingType.GetField('Chair',$instance).SetValue($meeting,$b)
+    $meetingType.GetField('Applicants',$instance).SetValue($meeting,[TaleWorlds.CampaignSystem.Clan[]]@($b,$z))
+    $meetingType.GetField('Votes',$instance).SetValue($meeting,(Votes @((Vote $b $b 4 150),(Vote $z $z 4 150),(Vote $x $null 0 0))))
+    $meetingType.GetField('StepRounds',$instance).SetValue($meeting,$step)
+    $model=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@(
+        $meeting,$null,$false,$willing,$provider,$draw,$emptyFunds,$social,$kin))
+    return [pscustomobject]@{ Meeting=$meeting; Source=$councilModel.GetMethod('Convene',$instance).Invoke($model,@()) }
+}
+$script:preferred=$null
+$script:bonus=0.0
+$script:stock=1000.0
+$willing[$b]=1100.0
+$willing[$z]=1100.0
+$fixture=New-RoundFixture $true
+$script:settlements=0
+$script:releases=0
+$session=$sessionCtor.Invoke([object[]]@($fixture.Source,[Action]{$script:settlements++},[Action]{$script:releases++}))
+$sessionType.GetMethod('Start',$instance).Invoke($session,@())
+Equal (Get-CouncilField $fixture.Meeting Rounds) 0
+Equal (Read-Property $session AtBoundary) $true
+Equal $script:settlements 0
+$sessionType.GetMethod('Start',$instance).Invoke($session,@())
+Equal (Get-CouncilField $fixture.Meeting Rounds) 0
+$clicks=0
+while (!(Read-Property $session Completed)) {
+    $before=Get-CouncilField $fixture.Meeting Rounds
+    Equal ($sessionType.GetMethod('NextRound',$instance).Invoke($session,@())) $true
+    $clicks++
+    $after=Get-CouncilField $fixture.Meeting Rounds
+    if ($after -gt $before+1) {throw 'One click executed multiple AI rounds'}
+    if ($clicks -gt 4) {throw 'Meeting failed to terminate'}
+    if (!(Read-Property $session Completed)) {Equal $script:settlements 0}
+}
+Equal $script:settlements 1
+Equal $script:releases 1
+Equal ($sessionType.GetMethod('NextRound',$instance).Invoke($session,@())) $false
+$session.Dispose()
+Equal $script:releases 1
+$auto=New-RoundFixture $false
+Equal @($auto.Source).Count 0
+Equal (Get-CouncilField $fixture.Meeting Nominee) (Get-CouncilField $auto.Meeting Nominee)
+Equal (Get-CouncilField $fixture.Meeting Rounds) (Get-CouncilField $auto.Meeting Rounds)
+for($i=0;$i -lt 3;$i++){
+    Equal (Read-Property (Get-CouncilField $fixture.Meeting Votes)[$i] Target) (Read-Property (Get-CouncilField $auto.Meeting Votes)[$i] Target)
+    Equal (Read-Property (Get-CouncilField $fixture.Meeting Votes)[$i] VoteWeight) (Read-Property (Get-CouncilField $auto.Meeting Votes)[$i] VoteWeight)
+}
+'PASS opening pause, one round per click, one completion, idempotent release and automatic-result parity'
+
+# Pending personal choices cannot be skipped by NextRound, and invalid indices cannot advance them.
+$promptType=Get-DomainType CouncilPrompt
+$questionType=Get-DomainType CouncilQuestion
+$listType=[Collections.Generic.List`1].MakeGenericType($promptType)
+$input=[Activator]::CreateInstance($listType)
+foreach($name in 'RoundBoundary','Tie','RoundBoundary'){
+    $p=[Activator]::CreateInstance($promptType,$true)
+    $promptType.GetField('Question',$instance).SetValue($p,[Enum]::Parse($questionType,$name))
+    $promptType.GetField('Options',$instance).SetValue($p,[object[]]@(0,1))
+    $input.Add($p)
+}
+$script:settlements=0
+$script:releases=0
+$session=$sessionCtor.Invoke([object[]]@($input,[Action]{$script:settlements++},[Action]{$script:releases++}))
+$sessionType.GetMethod('Start',$instance).Invoke($session,@())
+Equal ($sessionType.GetMethod('NextRound',$instance).Invoke($session,@())) $true
+Equal ($sessionType.GetMethod('NextRound',$instance).Invoke($session,@())) $false
+Equal ($sessionType.GetMethod('Answer',$instance).Invoke($session,[object[]]@(-1))) $false
+Equal ($sessionType.GetMethod('Answer',$instance).Invoke($session,[object[]]@(2))) $false
+Equal ($sessionType.GetMethod('Answer',$instance).Invoke($session,[object[]]@(1))) $true
+Equal (Read-Property $session AtBoundary) $true
+Equal $script:settlements 0
+$session.Dispose()
+Equal $script:settlements 0
+Equal $script:releases 1
+'PASS pending choices block progression, index validation and unfinished-session disposal without settlement'
+
+# Live negotiation quotes and applies to the paused meeting, not a second simulated election.
+$script:preferred=$b
+$script:bonus=20.0
+$script:stock=1000.0
+$live=[Activator]::CreateInstance($meetingType,$true)
+$meetingType.GetField('Chair',$instance).SetValue($live,$b)
+$meetingType.GetField('Applicants',$instance).SetValue($live,[TaleWorlds.CampaignSystem.Clan[]]@($b,$z))
+$meetingType.GetField('Votes',$instance).SetValue($live,(Votes @((Vote $b $b 4 150),(Vote $z $z 4 150),(Vote $x $null 0 0))))
+$meetingType.GetField('FixedPlayerOpening',$instance).SetValue($live,$true)
+$meetingType.GetField('StepRounds',$instance).SetValue($live,$true)
+$engine=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@(
+    $live,$b,$true,$willing,$provider,$draw,$emptyFunds,$social,$kin))
+$stream=$councilModel.GetMethod('Convene',$instance).Invoke($engine,@())
+$iterator=[Collections.IEnumerable].GetMethod('GetEnumerator').Invoke($stream,@())
+$move=[Collections.IEnumerator].GetMethod('MoveNext')
+Equal ($move.Invoke($iterator,@())) $true
+Equal (Get-CouncilField $live Rounds) 0
+$quote=$councilModel.GetMethod('QuoteLive',$instance).Invoke($engine,[object[]]@($x))
+Equal $quote.Item1 0
+Equal (Read-Property $quote.Item2 Target) $b
+$apply=$councilModel.GetMethod('ApplyLive',$instance)
+$apply.Invoke($engine,[object[]]@($quote.Item2,0))
+$state=$councilModel.GetMethod('PublicState',$instance).Invoke($engine,@())
+Equal (Read-Property (Get-CouncilField $state PublicVotes)[2] Target) $b
+Equal (Get-CouncilField $live Rounds) 0
+Equal (Get-CouncilField $live Prepaid).Contains($x) $true
+Equal (Get-CouncilField $live Agreements).Length 0
+$duplicate=$councilModel.GetMethod('QuoteLive',$instance).Invoke($engine,[object[]]@($x))
+Equal $duplicate.Item1 -1
+while($move.Invoke($iterator,@())){
+    $prompt=[Collections.IEnumerator].GetProperty('Current').GetValue($iterator)
+    if((Get-CouncilField $prompt Question).ToString() -eq 'Bid'){throw 'Step view must use clan negotiation buttons, not per-target bid popups'}
+    # Keep the player's current position in any AI offer response.
+}
+Equal (Read-Property (Get-CouncilField $live Votes)[2] Target) $b
+Equal (Get-CouncilField $live Agreements).Length 0
+[void][IDisposable].GetMethod('Dispose').Invoke($iterator,@())
+'PASS paused live negotiation, immediate card state, no extra round, no duplicate deal or deferred payment'
+
+# In the round-based screen AI cannot solicit the player, even with ample gold.
+# The player's own automatic turn must not raise another stance prompt either.
+$richFunds=[Func[TaleWorlds.CampaignSystem.Clan,int]]{param($v) 1000000}
+foreach($playerIsCandidate in $false,$true){
+    $roundMeeting=[Activator]::CreateInstance($meetingType,$true)
+    $meetingType.GetField('Chair',$instance).SetValue($roundMeeting,$b)
+    $meetingType.GetField('Applicants',$instance).SetValue($roundMeeting,[TaleWorlds.CampaignSystem.Clan[]]@($b,$z))
+    $meetingType.GetField('Votes',$instance).SetValue($roundMeeting,(Votes @((Vote $b $b 4 150),(Vote $z $z 4 150),(Vote $x $null 0 0))))
+    $meetingType.GetField('FixedPlayerOpening',$instance).SetValue($roundMeeting,$true)
+    $meetingType.GetField('StepRounds',$instance).SetValue($roundMeeting,$true)
+    $player=if($playerIsCandidate){$b}else{$x}
+    $roundEngine=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@(
+        $roundMeeting,$player,$true,$willing,$provider,$draw,$richFunds,$social,$kin))
+    $roundStream=$councilModel.GetMethod('Convene',$instance).Invoke($roundEngine,@())
+    foreach($p in $roundStream){
+        if((Get-CouncilField $p Question).ToString() -eq 'Accept'){throw 'Round-based meeting prompted the player for an AI offer or automatic stance'}
+    }
+    if(@(Get-CouncilField $roundMeeting Agreements | Where-Object { $_.To -eq $player }).Count -gt 0){throw 'AI created an agreement with the player'}
+}
+'PASS round-based AI does not solicit player or prompt for automatic stance'
+
+# A weak player candidate is never eliminated by the AI's automatic withdrawal rule.
+$protectMeeting=[Activator]::CreateInstance($meetingType,$true)
+$meetingType.GetField('Chair',$instance).SetValue($protectMeeting,$b)
+$meetingType.GetField('Applicants',$instance).SetValue($protectMeeting,[TaleWorlds.CampaignSystem.Clan[]]@($b,$z))
+$meetingType.GetField('Votes',$instance).SetValue($protectMeeting,(Votes @((Vote $b $b 1 20),(Vote $z $z 4 150),(Vote $x $z 4 150))))
+$protectEngine=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@($protectMeeting,$b,$true,$willing,$provider,$draw,$emptyFunds,$social,$kin))
+$eliminate=$councilModel.GetMethod('Elimination',$instance)
+Equal ($eliminate.Invoke($protectEngine,[object[]]@($b,2))) $null
+$aiEngine=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@($protectMeeting,$x,$true,$willing,$provider,$draw,$emptyFunds,$social,$kin))
+if($null -eq $eliminate.Invoke($aiEngine,[object[]]@($b,2))){throw 'The same weak AI candidate should still be evaluated for elimination'}
+'PASS player candidacy is protected while AI elimination still applies'
+
+# A neutral player's voluntary selection is quoted and committed only as one temporary ballot.
+[TaleWorlds.CampaignSystem.Clan].GetField('_influence',$instance).SetValue($x,[single]1000)
+$manualMeeting=[Activator]::CreateInstance($meetingType,$true)
+$meetingType.GetField('Chair',$instance).SetValue($manualMeeting,$b)
+$meetingType.GetField('Applicants',$instance).SetValue($manualMeeting,[TaleWorlds.CampaignSystem.Clan[]]@($b,$z))
+$meetingType.GetField('Votes',$instance).SetValue($manualMeeting,(Votes @((Vote $b $b 4 150),(Vote $z $z 4 150),(Vote $x $null 0 0))))
+$manualEngine=$councilModel.GetConstructors($instance)[0].Invoke([object[]]@($manualMeeting,$x,$true,$willing,$provider,$draw,$emptyFunds,$social,$kin))
+$manualQuote=$councilModel.GetMethod('QuoteManualSupport',$instance)
+$manualApply=$councilModel.GetMethod('ApplyManualSupport',$instance)
+$options=$manualQuote.Invoke($manualEngine,[object[]]@($b))
+Equal $options.Length 4
+Equal ($manualApply.Invoke($manualEngine,[object[]]@($b,2,999))) $false
+Equal (Read-Property (Get-CouncilField $manualMeeting Votes)[2] Target) $null
+Equal ($manualApply.Invoke($manualEngine,[object[]]@($b,2,60))) $true
+Equal (Read-Property (Get-CouncilField $manualMeeting Votes)[2] Target) $b
+Equal (Read-Property (Get-CouncilField $manualMeeting Votes)[2] Influence) 60
+Equal ($manualApply.Invoke($manualEngine,[object[]]@($z,2,60))) $false
+Equal (Get-CouncilField $manualMeeting Rounds) 0
+Equal $x.Influence 1000
+'PASS neutral voluntary support requotes, rejects stale and duplicate selections, and does not spend influence'
+
+# Withdrawal edits only the player's temporary, unpledged ballot and permits another choice.
+$canRevoke=$councilModel.GetMethod('CanRevokeManualSupport',$instance)
+$revoke=$councilModel.GetMethod('RevokeManualSupport',$instance)
+Equal ($canRevoke.Invoke($manualEngine,@())) $true
+Equal ($revoke.Invoke($manualEngine,@())) $true
+$after=Get-CouncilField $manualMeeting Votes
+Equal (Read-Property $after[2] Target) $null
+Equal (Read-Property $after[2] VoteWeight) 0
+Equal (Read-Property $after[2] Influence) 0
+Equal (Read-Property $after[0] Target) $b
+Equal (Read-Property $after[1] Target) $z
+Equal $x.Influence 1000
+Equal ($revoke.Invoke($manualEngine,@())) $false
+Equal ($manualQuote.Invoke($manualEngine,[object[]]@($z))).Length 4
+Equal ($manualApply.Invoke($manualEngine,[object[]]@($z,2,60))) $true
+$prepaidSet=Get-CouncilField $manualMeeting Prepaid
+[void]$prepaidSet.Add($x)
+Equal ($canRevoke.Invoke($manualEngine,@())) $false
+Equal ($revoke.Invoke($manualEngine,@())) $false
+[void]$prepaidSet.Remove($x)
+$offerType=Get-DomainType CouncilOffer
+$offer=$offerType.GetConstructors($instance)[0].Invoke([object[]]@($z,$x,100,$false))
+$offers=[Array]::CreateInstance($offerType,1); $offers.SetValue($offer,0)
+$meetingType.GetField('Agreements',$instance).SetValue($manualMeeting,$offers)
+Equal ($canRevoke.Invoke($manualEngine,@())) $false
+Equal ($revoke.Invoke($manualEngine,@())) $false
+Equal (Read-Property (Get-CouncilField $manualMeeting Votes)[2] Target) $z
+Equal (Get-CouncilField $manualMeeting Agreements).Length 1
+'PASS player support withdrawal preserves other ballots, resources, prepaid commitments and agreements'

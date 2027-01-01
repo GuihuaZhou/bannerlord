@@ -14,6 +14,7 @@ using ModifiedPolitics.SettlementAllocation.Behaviors;
 using ModifiedPolitics.SettlementAllocation.Models;
 using ModifiedPolitics.SettlementAllocation.Patches;
 using ModifiedPolitics.SettlementAllocation.Services;
+using ModifiedPolitics.SettlementAllocation.Presentation;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
 
@@ -122,6 +123,23 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             _service.ShowClaimInquiry(notice,
                 () => Respond(expected, PlayerClaimState.Claim, "Claim"),
                 () => Respond(expected, PlayerClaimState.NotClaim, "Declined"));
+        }
+
+        /// <summary>Reuse the map notice inquiry and response path before opening the player chair's council.</summary>
+        internal void OpenClaimInquiryForCouncil(SettlementClaimantDecision decision)
+        {
+            if (InformationManager.IsAnyInquiryActive() || !Meetings.CanAnswerAndConvene(decision)) return;
+            var notice = new SettlementClaimMapNotification(decision.Settlement, decision.Kingdom);
+            void Answer(PlayerClaimState state, string reason)
+            {
+                if (!Meetings.CanAnswerAndConvene(decision)) return;
+                Respond(decision, state, reason);
+                // The screen waits until the inquiry has closed before starting its session.
+                if (Meetings.CanConvene(decision)) FactionCouncilScreen.Show(decision);
+            }
+            _service.ShowClaimInquiry(notice,
+                () => Answer(PlayerClaimState.Claim, "Claim"),
+                () => Answer(PlayerClaimState.NotClaim, "Declined"));
         }
 
         /// <summary>Uses the same response path for a manual map notice dismissal.</summary>

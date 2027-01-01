@@ -13,6 +13,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
     internal sealed class FiefCouncilModel
     {
         private readonly FiefCouncil _meeting;
+        private long _liveSpent;
         private readonly Clan _player, _manual;
         private readonly Func<int, int> _draw;
         private readonly Dictionary<Clan, double> _willingness;
@@ -83,6 +84,46 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             }
         }
 
+        /// <summary>Quote an abstaining player's voluntary support without writing campaign resources.</summary>
+        internal ClanVote[] QuoteManualSupport(Clan candidate)
+        {
+            var old = _meeting.Votes.SingleOrDefault(v => v.Voter == _manual);
+            if (_manual == null || _personal == null || candidate == null || candidate == _manual ||
+                !_meeting.Applicants.Contains(candidate) || _meeting.Applicants.Contains(_manual) ||
+                _meeting.Prepaid.Contains(_manual) || old == null || old.Target != null || old.VoteWeight != 0 ||
+                _meeting.Agreements.Any(a => a.To == _manual)) return Array.Empty<ClanVote>();
+            return Enumerable.Range(1, SettlementVoteCostModel.MaxWeight).Select(weight =>
+                new ClanVote(_manual, candidate, _personal.Quote(weight), weight))
+                .Where(v => v.Influence > 0 && v.Influence <= _manual.Influence).ToArray();
+        }
+
+        /// <summary>Requote at confirmation; only replace the player's existing abstention, without paying influence.</summary>
+        internal bool ApplyManualSupport(Clan candidate, int weight, int quotedCost)
+        {
+            var vote = QuoteManualSupport(candidate).SingleOrDefault(v => v.VoteWeight == weight && v.Influence == quotedCost);
+            if (vote == null) return false;
+            ApplyChoice(_manual, vote, null, null);
+            return true;
+        }
+
+        /// <summary>Only an unpledged non-candidate's positive temporary ballot may be withdrawn.</summary>
+        internal bool CanRevokeManualSupport()
+        {
+            if (_manual == null || _meeting.Applicants.Contains(_manual) || _meeting.Prepaid.Contains(_manual) ||
+                _meeting.Agreements.Any(a => a.To == _manual || a.From == _manual)) return false;
+            var vote = _meeting.Votes.SingleOrDefault(v => v.Voter == _manual);
+            return vote != null && vote.Target != null && vote.Target != _manual && vote.VoteWeight > 0;
+        }
+
+        /// <summary>Withdraw only the player's temporary ballot; no influence, gold, agreement or other ballot is mutated.</summary>
+        internal bool RevokeManualSupport()
+        {
+            if (!CanRevokeManualSupport()) return false;
+            _meeting.Votes = _meeting.Votes.Select(v => v.Voter == _manual ? Abstain(_manual) : v).ToArray();
+            _changed = true;
+            return true;
+        }
+
         /// <summary>Do not expose other initial choices to the player until everybody has chosen.</summary>
         internal IEnumerable<CouncilPrompt> Convene()
         {
@@ -118,6 +159,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 m.Trace.Willingness = _willingness;
                 if (m.Trace.Calculations) m.Trace.Wealth = _wealth;
             }
+            if (m.StepRounds) yield return Boundary();
             if (m.Applicants.Length > 1)
             {
                 for (int round = 1; round <= MaxRounds; round++)
@@ -137,6 +179,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                         m.Stable = true;
                         break;
                     }
+                    if (m.StepRounds && round < MaxRounds) yield return Boundary();
                 }
             }
             var leaders = Leaders(m.Applicants, m.Votes);
@@ -167,6 +210,58 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         }
 
 
+        /// <summary>Capture public live ballots for the independent faction view without running another actor.</summary>
+        internal CouncilPrompt PublicState() => Boundary();
+
+        /// <summary>Quote against the current round, including the recipient's incumbent agreement and alternatives.</summary>
+        internal (int Amount, ClanVote Vote) QuoteLive(Clan voter)
+        {
+            var m = _meeting;
+            if (voter == _player || !m.Applicants.Contains(_player) || m.Prepaid.Contains(voter) ||
+                !_inputs.TryGetValue(voter, out var input)) return (-1, null);
+            var old = m.Votes.SingleOrDefault(v => v.Voter == voter);
+            if (old == null || old.Target == _player) return (-1, null);
+            double max = m.Applicants.Max(c => input.Threat(c).Value);
+            var quotes = new int[5];
+            for (int i = 1; i < quotes.Length; i++) quotes[i] = input.Quote(i);
+            SettlementSupport Support(Clan c, double bonus, ClanVote pledge = null) =>
+                SettlementInterestModel.EvaluateSupport(input, max, input.Threat(c).Value, input.Saturation(c),
+                    bonus, weight => quotes[weight], pledge);
+            var held = m.Agreements.SingleOrDefault(a => a.To == voter);
+            bool applying = m.Applicants.Contains(voter);
+            int Total(Clan c) => m.Votes.Where(v => v.Target == c).Sum(v => v.VoteWeight);
+            double baseline = applying
+                ? SettlementInterestModel.EvaluateSelf(_willingness[voter], input.Influence, Total(voter),
+                    m.Applicants.Max(Total)).Score - SettlementInterestModel.InfluenceCost(old.Influence, input.Influence)
+                : old.Target == null ? 0 : Support(old.Target,
+                    held == null ? 0 : Bonus(held.Amount, _wealth[voter], held.Periodic), old).Utility;
+            foreach (var c in m.Applicants.Where(c => c != voter && c != _player))
+            {
+                var other = Support(c, 0);
+                if (other.Weight > 0) baseline = Math.Max(baseline, other.Utility);
+            }
+            int cap = Math.Max(0, Remaining(_player));
+            int amount = FiefSupportPriceModel.Minimum(cap, _wealth[voter], baseline, b => Support(_player, b));
+            if (amount < 0) return (-1, null);
+            var result = Support(_player, Bonus(amount, _wealth[voter], false));
+            return (amount, new ClanVote(voter, _player, result.Price, result.Weight, (float)result.Utility));
+        }
+
+        /// <summary>Apply a prepaid deal before the native transfer event. It replaces pending, unpaid council offers;
+        /// subsequent AI turns cannot overwrite it or create another payment obligation.</summary>
+        internal void ApplyLive(ClanVote vote, int gift = 0)
+        {
+            _liveSpent += gift;
+            ApplyChoice(vote.Voter, vote, null, null);
+            _meeting.Prepaid.Add(vote.Voter);
+        }
+        /// <summary>A round boundary snapshots public state and performs no mutations or random draws.</summary>
+        private CouncilPrompt Boundary() => new CouncilPrompt
+        {
+            Question = CouncilQuestion.RoundBoundary, Round = _meeting.Rounds,
+            Candidates = _meeting.Applicants.ToArray(), PublicVotes = _meeting.Votes.ToArray(),
+            Published = _meeting.Agreements.ToArray(), Options = Array.Empty<object>()
+        };
         /// <summary>Use the existing lineage service for this pair only, never the recipient and a rival.</summary>
         internal static bool Related(Clan from, Clan to)
         {
@@ -177,7 +272,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Check the live standings on the applicant's own turn. Later rounds use stricter kingdom gaps.</summary>
         private SettlementVoteProjection? Elimination(Clan voter, int round)
         {
-            if (round == 1 || _landless.Contains(voter) || !_meeting.Applicants.Contains(voter)) return null;
+            // The automatic withdrawal policy makes decisions for AI only. A player
+            // retains their candidacy until they explicitly choose otherwise.
+            if (voter == _player || round == 1 || _landless.Contains(voter) || !_meeting.Applicants.Contains(voter)) return null;
             int Total(Clan c) => _meeting.Votes.Where(v => v.Target == c).Sum(v => v.VoteWeight);
             var table = new SettlementCooperationModel.Standings(round - 1, _meeting.Applicants.Select(Total));
             var position = table.Project(Total(voter));
@@ -200,10 +297,12 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     ApplyChoice(actor, Abstain(actor), null, exit);
                     if (m.Applicants.Length == 1) yield break;
                 }
-                if (actor == _player && actor != _manual) continue;
+                // In the round-based screen, the player controls their ballot between rounds.
+                // Do not ask for a second stance during the AI turn.
+                if (actor == _player && (actor != _manual || m.StepRounds)) continue;
                 foreach (var prompt in Decide(actor, null, null)) yield return prompt;
                 if (m.Applicants.Length <= 1) yield break;
-                if (m.Applicants.Contains(actor))
+                if (m.Applicants.Contains(actor) && !(m.StepRounds && actor == _manual))
                     foreach (var prompt in Propose(actor)) yield return prompt;
             }
         }
@@ -213,7 +312,10 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         {
             var m = _meeting;
             int budget = _budgets[from];
-            var targets = m.Votes.Select(v => v.Voter).Where(c => c != from && !m.Prepaid.Contains(c)).ToArray();
+            // The round-based screen handles player support directly; AI offers must not
+            // interrupt the round or create a provisional payment to the player.
+            var targets = m.Votes.Select(v => v.Voter).Where(c => c != from && !m.Prepaid.Contains(c) &&
+                !(m.StepRounds && c == _player && from != _player)).ToArray();
             SettlementCooperationModel.Shuffle(targets, _draw);
             foreach (var to in targets)
             {
@@ -413,7 +515,8 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         }
 
         private int Remaining(Clan payer) =>
-            _budgets[payer] - _meeting.Agreements.Where(a => a.From == payer).Sum(a => a.Amount);
+            (int)Math.Max(0, _budgets[payer] - (payer == _player ? _liveSpent : 0) -
+                _meeting.Agreements.Where(a => a.From == payer).Sum(a => (long)a.Amount));
 
         /// <summary>Publish the new ballot immediately. Retire outgoing claims and their promises
         /// together. Displaced supporters abstain until their next turn or invitation. No gold changes hands.</summary>
