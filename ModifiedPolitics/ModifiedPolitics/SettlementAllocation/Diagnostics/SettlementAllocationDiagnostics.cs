@@ -308,7 +308,8 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
                     : vote.Voter == vote.Target
                         ? "{=MP_ElectionSelfClaim}Self-claim"
                         : "{=MP_ElectionCooperation}political cooperation net utility {VALUE}");
-                basis.SetTextVariable("VALUE", (vote.CooperationScore ?? 0f).ToString("0.##"));
+                basis.SetTextVariable("VALUE", vote.CooperationScore.HasValue ? vote.CooperationScore.Value.ToString("0.##") :
+                    new TextObject("{=MP_QuoteScoreUnavailable}not recorded; see the agreement assessment").ToString());
                 text.SetTextVariable("VOTER", vote.Voter.Name);
                 text.SetTextVariable("TARGET", vote.Target?.Name ?? new TextObject("{=MP_ElectionAbstain}Abstention"));
                 text.SetTextVariable("BASIS", basis);

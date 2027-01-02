@@ -1,3 +1,5 @@
+// Module diagnostics own the file stream. Scoped buffers retain only text/counters and never retain campaign objects.
+// Unscoped records still auto-flush; scoped UI operations batch complete records and flush warnings immediately.
 using System;
 using System.IO;
 using System.Text;
@@ -29,6 +31,41 @@ namespace ModifiedPolitics.Tool
         private static readonly object FileLock = new object();
         private static StreamWriter _fileWriter;
         private static bool _fileLoggerUnavailable;
+        [ThreadStatic] private static FileLogBatch _activeBatch;
+
+        /// <summary>Batch one synchronous operation. Every accepted record is flushed at its boundary or a bounded chunk.</summary>
+        internal static FileBatchScope BeginFileBatch() => new FileBatchScope();
+
+        /// <summary>Publish a diagnostic boundary without ending its enclosing interaction; never propagate a file failure.</summary>
+        internal static void FlushFileBatch()
+        { try { _activeBatch?.Flush(); } catch { _fileLoggerUnavailable = true; } }
+
+        /// <summary>Account for localization separately from file I/O; this does not enable or generate any record.</summary>
+        internal static void RecordLocalization(long ticks)
+        {
+            if (_activeBatch == null) return;
+            _activeBatch.LocalizationTicks += ticks; _activeBatch.LocalizationCalls++;
+        }
+
+        internal sealed class FileBatchScope : IDisposable
+        {
+            private readonly FileLogBatch _parent;
+            private bool _disposed;
+            internal FileLogBatch Buffer { get; }
+            internal FileBatchScope()
+            {
+                _parent = _activeBatch;
+                try { _parent?.Flush(); } catch { _fileLoggerUnavailable = true; }
+                Buffer = new FileLogBatch(WriteFileContent); _activeBatch = Buffer;
+            }
+            internal void Flush()
+            { try { Buffer.Flush(); } catch { _fileLoggerUnavailable = true; } }
+            public void Dispose()
+            {
+                if (_disposed) return;
+                try { Flush(); } finally { _activeBatch = _parent; _disposed = true; }
+            }
+        }
 
         private static readonly Color DebugColor =
             new Color(0.6f, 0.95f, 0.7f);
@@ -130,25 +167,28 @@ namespace ModifiedPolitics.Tool
 
             try
             {
-                lock (FileLock)
-                {
-                    if (_fileWriter == null)
-                    {
-                        _fileWriter = CreateFileWriter(
-                            "ModifiedPolitics.log");
-                    }
-
-                    string line = string.Format(
-                        "[{0:yyyy-MM-dd HH:mm:ss.fff}] [{1}] {2}",
-                        DateTime.Now,
-                        level,
-                        message ?? string.Empty);
-                    _fileWriter.WriteLine(line);
-                }
+                string line = string.Format(
+                    "[{0:yyyy-MM-dd HH:mm:ss.fff}] [{1}] {2}",
+                    DateTime.Now,
+                    level,
+                    message ?? string.Empty);
+                if (_activeBatch != null) _activeBatch.Append(line, level >= LogLevel.Warn);
+                else WriteFileContent(line + Environment.NewLine);
             }
             catch
             {
                 _fileLoggerUnavailable = true;
+            }
+        }
+
+        /// <summary>Serialize complete text chunks through the existing auto-flushed stream without filtering them again.</summary>
+        private static void WriteFileContent(string text)
+        {
+            lock (FileLock)
+            {
+                if (_fileLoggerUnavailable) return;
+                if (_fileWriter == null) _fileWriter = CreateFileWriter("ModifiedPolitics.log");
+                _fileWriter.Write(text);
             }
         }
 

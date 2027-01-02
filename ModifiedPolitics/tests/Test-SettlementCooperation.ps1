@@ -1124,3 +1124,121 @@ Equal ($revoke.Invoke($manualEngine,@())) $false
 Equal (Read-Property (Get-CouncilField $manualMeeting Votes)[2] Target) $z
 Equal (Get-CouncilField $manualMeeting Agreements).Length 1
 'PASS player support withdrawal preserves other ballots, resources, prepaid commitments and agreements'
+
+# Production campaign bindings keep accepted votes competitive and respect explicit player withdrawal.
+$meetingType.GetField('Agreements',$instance).SetValue($manualMeeting,[Array]::CreateInstance($offerType,0))
+$script:contractActive=$true
+$script:contractRevoked=0
+$negotiatedField=$councilModel.GetField('NegotiatedVote',$instance)
+$negotiatedDelegate=[Management.Automation.LanguagePrimitives]::ConvertTo({param($voter)
+    if($script:contractActive -and $voter -eq $x){return (Vote $x $b 2 60)}
+    return $null
+},$negotiatedField.FieldType)
+$negotiatedField.SetValue($manualEngine,$negotiatedDelegate)
+$revokeField=$councilModel.GetField('RevokeAgreement',$instance)
+$revokeField.SetValue($manualEngine,[Management.Automation.LanguagePrimitives]::ConvertTo({param($voter)
+    $script:contractActive=$false;$script:contractRevoked++
+},$revokeField.FieldType))
+$councilModel.GetMethod('RefreshAgreements',$instance).Invoke($manualEngine,@())
+Equal (Read-Property (Get-CouncilField $manualMeeting Votes)[2] Target) $b
+Equal ((Get-CouncilField $manualMeeting Prepaid).Contains($x)) $false
+Equal ($revoke.Invoke($manualEngine,@())) $true
+$councilModel.GetMethod('RefreshAgreements',$instance).Invoke($manualEngine,@())
+Equal $script:contractRevoked 1
+Equal (Read-Property (Get-CouncilField $manualMeeting Votes)[2] Target) $null
+'PASS campaign-bound faction contracts do not become prepaid locks and explicit withdrawal is not overwritten'
+
+# A kingdom contract updates the original tally iterator and survives ordinary AI turns.
+$control=[Activator]::CreateInstance($controlType,$true)
+$script:kingdomContract=Vote $x $b 2 60
+$contractField=$controlType.GetField('Negotiated',$instance)
+$contractField.SetValue($control,[Management.Automation.LanguagePrimitives]::ConvertTo({param($voter)
+    if($voter -eq $x){return $script:kingdomContract};return $null
+},$contractField.FieldType))
+$script:interactiveFinal=$null
+$method=$model.GetMethod('RunKingdomNegotiatedRounds',$static)
+$stream=$method.Invoke($null,[object[]]@([TaleWorlds.CampaignSystem.Clan[]]@($x),
+    [TaleWorlds.CampaignSystem.Clan[]]@($b,$z),$seedBloc,$provider,$next,$null,$null,$finish,$null,$control))
+$enumerator=[Collections.IEnumerable].GetMethod('GetEnumerator').Invoke($stream,@())
+Equal $enumerator.MoveNext() $true
+$apply=$controlType.GetField('ApplyAgreement',$instance).GetValue($control)
+$guard=$controlType.GetField('CanNegotiate',$instance)
+$guard.SetValue($control,[Management.Automation.LanguagePrimitives]::ConvertTo({param($voter) return $false},$guard.FieldType))
+Equal ($apply.Invoke($script:kingdomContract)) $false
+Equal (Read-Property (Ballot ($controlType.GetField('Snapshot',$instance).GetValue($control).Invoke()) $x) Target) $null
+$guard.SetValue($control,$null)
+Equal ($apply.Invoke($script:kingdomContract)) $true
+while($enumerator.MoveNext()){}
+Equal (Read-Property (Ballot $script:interactiveFinal $x) Target) $b
+Equal (Read-Property (Ballot $script:interactiveFinal $x) VoteWeight) 2
+'PASS campaign-bound kingdom agreements use the original tally and ordinary AI cannot overwrite selected commitments'
+
+# AI turns must never request a player stance, with or without an attached offer.
+$meetingType.GetField('StepRounds',$instance).SetValue($manualMeeting,$true)
+$decide=$councilModel.GetMethod('Decide',$instance)
+foreach($incoming in @($offer,$null)){
+    $prompts=$decide.Invoke($manualEngine,[object[]]@($x,$incoming,$null))
+    Equal @($prompts | ForEach-Object {$_}).Count 0
+}
+'PASS player-targeted AI offers and automatic round stance prompts are suppressed at the decision boundary'
+
+$allocationSource=Get-Content -LiteralPath "$module/SettlementAllocation/Models/SettlementAllocationModel.cs" -Raw
+Equal ([regex]::Matches($allocationSource,'money != null && frame.Reason != "Opening"').Count) 2
+'PASS interactive and unattended opening frames skip monetary negotiation; protected faction ballots reject agreement writes'
+
+$budgetPolicy=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.CouncilNegotiationModel',$true).GetMethod('UncommittedBudget',$static)
+Equal ($budgetPolicy.Invoke($null,[object[]]@(12837,[long]10000,41351))) 2837
+Equal ($budgetPolicy.Invoke($null,[object[]]@(12837,[long]23486,27865))) 0
+Equal ($budgetPolicy.Invoke($null,[object[]]@(12837,[long]10000,100))) 100
+'PASS cumulative promises consume the AI budget as well as actual funds'
+
+# Three mandate cases are derived from real completed faction ballots, not faction membership.
+$mandateType=$assembly.GetType('ModifiedPolitics.SettlementAllocation.Models.KingdomFactionMandateModel',$true)
+$mandateMeeting=[Activator]::CreateInstance($meetingType,$true)
+$meetingType.GetField('Nominee',$instance).SetValue($mandateMeeting,$b)
+$meetingType.GetField('Votes',$instance).SetValue($mandateMeeting,(Votes @((Vote $b $b 4 150),(Vote $x $b 2 60),(Vote $y $z 1 20),(Vote $z $null 0 0))))
+$mandateArray=[Array]::CreateInstance($meetingType,1);$mandateArray.SetValue($mandateMeeting,0)
+$policy=$mandateType.GetConstructors($instance)[0].Invoke([object[]]@(,$mandateArray))
+$accepts=$mandateType.GetMethod('Accepts',$instance)
+$committed=$mandateType.GetMethod('Committed',$instance)
+$nominee=$mandateType.GetMethod('Nominee',$instance)
+Equal ($committed.Invoke($policy,[object[]]@($x))) $true
+Equal ($accepts.Invoke($policy,[object[]]@($x,$a))) $false
+Equal ($accepts.Invoke($policy,[object[]]@($x,$b))) $false
+Equal ($committed.Invoke($policy,[object[]]@($y))) $false
+Equal ($accepts.Invoke($policy,[object[]]@($y,$a))) $false
+Equal ($accepts.Invoke($policy,[object[]]@($y,$b))) $true
+Equal ($accepts.Invoke($policy,[object[]]@($z,$b))) $true
+Equal ($accepts.Invoke($policy,[object[]]@($king,$a))) $true
+$opening=$mandateType.GetMethod('OpeningVotes',$static)
+$independentSeeds=Votes @((Vote $b $b 4 150),(Vote $x $a 3 100),(Vote $y $y 2 60),(Vote $z $z 1 20))
+$carried=$opening.Invoke($null,[object[]]@($mandateMeeting,$independentSeeds))
+Equal (Read-Property $carried[1] Target) $b
+Equal (Read-Property $carried[2] VoteWeight) 0
+Equal (Read-Property $carried[3] VoteWeight) 0
+# No decision: self-applications and individual opening ballots survive; every recipient is independent.
+$meetingType.GetField('Nominee',$instance).SetValue($mandateMeeting,$null)
+$none=$mandateType.GetConstructors($instance)[0].Invoke([object[]]@(,$mandateArray))
+Equal ($nominee.Invoke($none,[object[]]@($x))) $null
+Equal ($accepts.Invoke($none,[object[]]@($x,$a))) $true
+$carried=$opening.Invoke($null,[object[]]@($mandateMeeting,$independentSeeds))
+Equal (Read-Property $carried[1] Target) $a
+Equal (Read-Property $carried[2] Target) $y
+Equal (Read-Property $carried[3] Target) $z
+$meetingType.GetField('Nominee',$instance).SetValue($mandateMeeting,$b)
+$meetingType.GetField('Withdrawn',$instance).SetValue($mandateMeeting,$true)
+$withdrawnPolicy=$mandateType.GetConstructors($instance)[0].Invoke([object[]]@(,$mandateArray))
+Equal ($accepts.Invoke($withdrawnPolicy,[object[]]@($x,$a))) $true
+'PASS actual faction decisions: supporters refuse monetary changes, abstainers may support only their nominee, no-decision and withdrawn meetings preserve independent opening votes'
+
+# The actual kingdom tally adapter applies the same recipient rule even if a caller bypasses proposal evaluation.
+$meetingType.GetField('Withdrawn',$instance).SetValue($mandateMeeting,$false)
+$meetingType.GetField('Votes',$instance).SetValue($mandateMeeting,(Votes @((Vote $b $b 4 150),(Vote $x $z 1 20))))
+$script:recipientPolicy=$mandateType.GetConstructors($instance)[0].Invoke([object[]]@(,$mandateArray))
+$voteGuard=$controlType.GetField('AcceptNegotiatedVote',$instance)
+$voteGuard.SetValue($control,[Management.Automation.LanguagePrimitives]::ConvertTo({param($v)
+    return $accepts.Invoke($script:recipientPolicy,[object[]]@((Read-Property $v Voter),(Read-Property $v Target)))
+},$voteGuard.FieldType))
+Equal ($apply.Invoke((Vote $x $z 2 60))) $false
+Equal ($apply.Invoke((Vote $x $b 2 60))) $true
+'PASS monetary vote adapter refuses outside support for faction abstainers but permits their own recommendation'

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ModifiedPolitics.PoliticalBloc.Config;
 using ModifiedPolitics.SettlementAllocation.Services;
+using ModifiedPolitics.SettlementAllocation.Diagnostics;
 using ModifiedPolitics.PoliticalBloc.Coordinators;
 using ModifiedPolitics.PoliticalBloc.Diagnostics;
 using ModifiedPolitics.PoliticalBloc.Models;
@@ -71,11 +72,19 @@ namespace ModifiedPolitics.PoliticalBloc.Behaviors
         /// <summary>Share the player command guard with admission so native payment callbacks cannot submit twice.</summary>
         internal FiefDealResult NegotiateFiefs(Clan target, Hero recipient, SettlementClaimantDecision[] decisions, int gift)
         {
-            if (_running || _playerCommand || _store == null) return FiefDealResult.Changed;
+            if (_running || _playerCommand || _store == null)
+            {
+                CouncilDiagnostics.PlayerOffer(target, CouncilDiagnostics.T("{=MP_OfferGuard}The offer of {V0} denars could not be submitted: {V1}. Campaign processing {V2}, player command {V3}, faction store ready {V4}.", gift,
+                    CouncilDiagnostics.OfferReason("CommandUnavailable"), CouncilDiagnostics.OfferYesNo(_running),
+                    CouncilDiagnostics.OfferYesNo(_playerCommand), CouncilDiagnostics.OfferYesNo(_store != null)), true);
+                return FiefDealResult.Changed;
+            }
             _playerCommand = true;
             try { return FiefNegotiationService.Submit(this, target, recipient, decisions, gift); }
             catch (Exception ex)
             {
+                CouncilDiagnostics.PlayerOffer(target, CouncilDiagnostics.T("{=MP_OfferException}The offer of {V0} denars could not be completed: {V1}. Exception type {V2}.", gift,
+                    CouncilDiagnostics.OfferReason("Exception"), ex.GetType().Name), true);
                 PoliticalBlocDiagnostics.Error(Clan.PlayerClan?.Kingdom, ex);
                 return FiefDealResult.Changed;
             }

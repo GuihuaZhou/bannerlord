@@ -20,12 +20,14 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
 
         public SettlementAllocationBehavior()
         {
+            Negotiations = new FiefAgreementService(this);
             Coordinator = new SettlementAllocationCoordinator(this);
         }
 
         internal SettlementAllocationCoordinator Coordinator { get; }
         internal FiefSchedule Schedule { get; } = new FiefSchedule();
         internal CouncilArchive Councils { get; } = new CouncilArchive();
+        internal FiefAgreementService Negotiations { get; }
 
         internal event Action<SettlementClaimMapNotification> ClaimNoticeEnded;
 
@@ -38,21 +40,27 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, Coordinator.Tick);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, ProcessCouncilPayments);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, Coordinator.DailyMeetings);
-            CampaignEvents.OnGameLoadFinishedEvent.AddNonSerializedListener(this, Coordinator.Tick);
+            CampaignEvents.OnGameLoadFinishedEvent.AddNonSerializedListener(this, OnLoaded);
             CampaignEvents.KingdomDecisionCancelled.AddNonSerializedListener(this, OnDecisionCancelled);
             CampaignEvents.KingdomDecisionConcluded.AddNonSerializedListener(this, OnDecisionConcluded);
         }
 
-        private void ProcessCouncilPayments() => CouncilSettlementService.ProcessDue(Councils);
+        private void ProcessCouncilPayments() => Negotiations.Process();
+
+        /// <summary>Rebind saved identities only after native objects and schedule data are available.</summary>
+        private void OnLoaded() { Coordinator.Tick(); Negotiations.Process(); }
 
         /// <summary>Preserve the original claim key. Legacy saves have no formal council commitments.</summary>
         public override void SyncData(IDataStore dataStore)
         {
-            if (dataStore.IsLoading) Coordinator.Meetings.Reset();
+            if (dataStore.IsLoading) { Coordinator.ResetSessions(); Negotiations.ResetKingdom(); }
             dataStore.SyncData("_modifiedPoliticsSettlementClaimStates", ref _playerClaimStates);
             _playerClaimStates ??= new Dictionary<Settlement, PlayerClaimState>();
             Councils.Sync(dataStore);
             Schedule.Sync(dataStore);
+            string agreements = dataStore.IsLoading ? null : Negotiations.Journal.Export();
+            dataStore.SyncData("_modifiedPoliticsNegotiationAgreementsV1", ref agreements);
+            if (dataStore.IsLoading) Negotiations.Journal.Import(agreements);
         }
 
         /// <summary>Reads an existing choice without creating a pending record.</summary>
@@ -84,7 +92,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
 
         private void OnDecisionCancelled(KingdomDecision decision, bool isPlayerInvolved)
         {
-            if (decision is SettlementClaimantDecision ended) { Coordinator.Meetings.Forget(ended); Councils.End(ended); Schedule.End(ended); }
+            if (decision is SettlementClaimantDecision ended) { Negotiations.EndIssue(ended); Coordinator.Meetings.Forget(ended); Councils.End(ended); Schedule.End(ended); }
             if (Coordinator.Handles(decision))
             {
                 var allocation = (SettlementClaimantDecision)decision;
@@ -95,7 +103,7 @@ namespace ModifiedPolitics.SettlementAllocation.Behaviors
 
         private void OnDecisionConcluded(KingdomDecision decision, DecisionOutcome outcome, bool isPlayerInvolved)
         {
-            if (decision is SettlementClaimantDecision ended) { Coordinator.Meetings.Forget(ended); Councils.End(ended); Schedule.End(ended); }
+            if (decision is SettlementClaimantDecision ended) { Negotiations.EndIssue(ended, "DecisionConcluded"); Coordinator.Meetings.Forget(ended); Councils.End(ended); Schedule.End(ended); }
             if (Coordinator.Handles(decision))
             {
                 var allocation = (SettlementClaimantDecision)decision;

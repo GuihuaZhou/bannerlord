@@ -109,12 +109,13 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                     if (roster == null)
                     {
                         m.SetAttributeValue("state", "expired");
+                        CompleteExpired(d, m);
                         continue;
                     }
                     bool overdue = FiefSchedule.Now >= FiefSchedule.Number(e, "deadline");
                     if (roster[0] == Clan.PlayerClan)
                     {
-                        if (overdue) m.SetAttributeValue("state", "expired");
+                        if (overdue) { m.SetAttributeValue("state", "expired"); CompleteExpired(d, m); }
                         continue;
                     }
                     if (!FiefSchedule.Due(e, m, FiefSchedule.Now)) continue;
@@ -127,6 +128,15 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                 }
                 AdvanceKingdom(d, e);
             }
+        }
+
+        /// <summary>An expired faction records unsatisfied conditions without cancelling other meetings in a package.</summary>
+        private void CompleteExpired(SettlementClaimantDecision d, XElement meeting)
+        {
+            string key = _behavior.Negotiations.Journal.Issue(d.Kingdom.StringId, d.Settlement.StringId) +
+                ":Faction:" + (string)meeting.Attribute("chair");
+            _behavior.Negotiations.Journal.Complete(key, (v, c) => false, "MeetingExpired");
+            _behavior.Negotiations.Process();
         }
 
         private void Invite(SettlementClaimantDecision d, XElement m, Clan[] roster)
@@ -207,6 +217,11 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             _roundModels.TryGetValue(d, out var engine) ? engine.PublicState() : null;
 
         internal bool HasRoundSession(SettlementClaimantDecision d) => _sessions.ContainsKey(d);
+        /// <summary>Update selected provisional contracts after an explicit submission without playing another turn.</summary>
+        internal void RefreshAgreementVotes(SettlementClaimantDecision d)
+        {
+            if (_roundModels.TryGetValue(d, out var model)) model.RefreshAgreements();
+        }
 
         /// <summary>Only a valid paused session can quote or change a voluntary player ballot.</summary>
         internal ClanVote[] QuotePlayerSupport(SettlementClaimantDecision d, Clan candidate) =>
@@ -241,6 +256,14 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         /// <summary>Use current round scores rather than reopening or simulating a different council.</summary>
         internal (int Amount, ClanVote Vote) QuoteRound(SettlementClaimantDecision d, Clan voter) =>
             CanNegotiate(d) && _roundModels.TryGetValue(d, out var engine) ? engine.QuoteLive(voter) : (-1, null);
+
+        /// <summary>Capture submitted offer pricing at the current round boundary.</summary>
+        internal (int Amount, ClanVote Vote) QuoteRoundDetailed(SettlementClaimantDecision d, Clan voter, int? submittedGift, Action<string> trace)
+        {
+            if (CanNegotiate(d) && _roundModels.TryGetValue(d, out var engine)) return engine.QuoteLiveDetailed(voter, submittedGift, trace);
+            trace?.Invoke(CouncilDiagnostics.OfferReason("RoundUnavailable"));
+            return (-1, null);
+        }
 
         /// <summary>Only the validated business service applies prepaid support; refreshes are read-only.</summary>
         internal void ApplyRound(SettlementClaimantDecision d, ClanVote vote, int gift)

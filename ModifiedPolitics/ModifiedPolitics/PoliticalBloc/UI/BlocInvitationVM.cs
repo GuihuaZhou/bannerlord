@@ -102,6 +102,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private readonly Hero _recipient;
         private readonly PoliticalBlocBehavior _behavior;
         private readonly Action<bool> _close;
+        private readonly bool _kingdomFiefs;
         private PlayerInvitation _offer;
         private int _gift;
         private bool _submitting;
@@ -110,8 +111,9 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private InviteResult? _result;
         private static string T(string source) => new TextObject(source).ToString();
 
-        internal BlocInvitationVM(PoliticalBlocBehavior behavior, Clan target, BlocRowVM roster, double relativePower, Action<bool> close, bool fiefs = false)
+        internal BlocInvitationVM(PoliticalBlocBehavior behavior, Clan target, BlocRowVM roster, double relativePower, Action<bool> close, bool fiefs = false, bool kingdomFiefs = false)
         {
+            _kingdomFiefs = kingdomFiefs;
             _affiliated = roster.HasChair;
             _sameFaction = roster.IncludesPlayer;
 
@@ -192,7 +194,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         [DataSourceProperty] public string FiefsText => T("{=MP_BlocFiefsText}Fiefs");
         [DataSourceProperty] public string DiplomacyText => T("{=MP_BlocDiplomacyText}Diplomacy");
         [DataSourceProperty] public MBBindingList<BlocPositionVM> Positions { get; } = new MBBindingList<BlocPositionVM>();
-        [DataSourceProperty] public bool CanDiscussFiefs => _sameFaction && !Finished && Positions.Count > 0;
+        [DataSourceProperty] public bool CanDiscussFiefs => (_sameFaction || _kingdomFiefs) && !Finished && Positions.Count > 0;
 
         /// <summary>Return to membership negotiations without carrying a fief bid into an invitation.</summary>
         public void ExecuteFaction() => SwitchCategory(false);
@@ -222,6 +224,8 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             prior.Slot = _giftSlot;
             _outcome = null;
             FiefActive = fiefs;
+            Balance = fiefs ? Campaign.Current.GetCampaignBehavior<SettlementAllocationBehavior>()?.Negotiations.Available(Clan.PlayerClan) ?? 0 :
+                Math.Max(0, Hero.MainHero.Gold);
             var draft = fiefs ? _fiefs : _membership;
             Proposals.Clear();
             Choices.Clear();
@@ -232,6 +236,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             OnPropertyChanged(nameof(Gift));
             OnPropertyChanged(nameof(FiefActive));
             OnPropertyChanged(nameof(FactionActive));
+            foreach (var name in new[] { nameof(Balance), nameof(SliderMax), nameof(HasGold) }) OnPropertyChanged(name);
             RefreshStage();
         }
 
@@ -249,7 +254,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private bool Leaving => Proposals.Any(p => p.Departure);
         // Select exactly one submission path. A gift alone is never a support package.
         [DataSourceProperty] public bool CanAct => !EditingGift && !_submitting && !Finished &&
-            (FiefActive ? _sameFaction && Proposals.Count > 0 && Proposals.All(p => p.Decision != null)
+            (FiefActive ? (_sameFaction || _kingdomFiefs) && Proposals.Count > 0 && Proposals.All(p => p.Decision != null)
                 : !_affiliated && Proposals.Count == 1 && !Leaving && _offer.Block == null);
         [DataSourceProperty] public string Notice => _outcome ?? string.Empty;
 
@@ -300,7 +305,7 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private void ReadPositions()
         {
             Positions.Clear();
-            if (!_sameFaction || Campaign.Current == null) return;
+            if ((!_sameFaction && !_kingdomFiefs) || Campaign.Current == null) return;
             var player = Clan.PlayerClan;
             var kingdom = player?.Kingdom;
             var behavior = Campaign.Current?.GetCampaignBehavior<SettlementAllocationBehavior>();
@@ -310,15 +315,10 @@ namespace ModifiedPolitics.PoliticalBloc.UI
             {
                 if (!coordinator.Handles(decision) || coordinator.GetCancellationReason(decision) != null) continue;
                 var live = coordinator.Meetings.LiveState(decision)?.PublicVotes.FirstOrDefault(v => v.Voter == _target);
-                var signed = live == null ? behavior.Councils.Pledge(decision, _target, player) : null;
-                if (signed != null)
-                {
-                    Positions.Add(new BlocPositionVM(new TextObject("{=MP_BlocPledgedSite}• {SITE} — Pledged to {CLAN} ({N} votes)")
-                        .SetTextVariable("SITE", decision.Settlement.Name).SetTextVariable("CLAN", player.Name)
-                        .SetTextVariable("N", signed.VoteWeight).ToString()));
-                    continue;
-                }
-                var vote = live ?? behavior.Councils.PublishedVote(decision, _target, player);
+                var phase = coordinator.HasKingdomSession(decision) ? ModifiedPolitics.SettlementAllocation.Domain.NegotiationPhase.Kingdom :
+                    ModifiedPolitics.SettlementAllocation.Domain.NegotiationPhase.Faction;
+                var signed = live == null ? behavior.Negotiations.Vote(decision, phase, _target) : null;
+                var vote = live ?? signed ?? behavior.Councils.PublishedVote(decision, _target, player);
                 if (vote == null && behavior.Schedule.Has(decision))
                 {
                     var entry = behavior.Schedule.ForMember(decision, player);
@@ -339,9 +339,9 @@ namespace ModifiedPolitics.PoliticalBloc.UI
                     : new TextObject("{=MP_BlocSupportedSite}• {SITE} — Supports {CLAN} ({N} votes)")
                         .SetTextVariable("CLAN", vote.Target.Name).SetTextVariable("N", vote.VoteWeight);
                 Positions.Add(new BlocPositionVM(stance.SetTextVariable("SITE", decision.Settlement.Name).ToString()));
-                if (!FiefActive || (live == null ? vote != null : live.Target == player) || behavior.Councils.Contains(decision) ||
+                if (!FiefActive || !coordinator.HasKingdomSession(decision) && behavior.Councils.Contains(decision) ||
                     !behavior.TryGetClaimState(decision.Settlement, out var state) || state != PlayerClaimState.Claim ||
-                    !coordinator.Meetings.CanNegotiate(decision) || decision.ClanToExclude == player ||
+                    !coordinator.Meetings.CanNegotiate(decision) && !coordinator.HasKingdomSession(decision) || decision.ClanToExclude == player ||
                     Proposals.Any(p => p.Decision == decision)) continue;
                 Choices.Add(new BlocProposalVM(decision, Move));
             }
@@ -446,8 +446,8 @@ namespace ModifiedPolitics.PoliticalBloc.UI
         private void SubmitFiefs()
         {
             var result = _behavior.NegotiateFiefs(_target, _recipient, Proposals.Select(p => p.Decision).ToArray(), Gift);
-            _outcome = OutcomeText(result == FiefDealResult.Accepted);
-            Balance = Math.Max(0, Hero.MainHero.Gold);
+            _outcome = result == FiefDealResult.Accepted ? T("{=MP_AgreementPlayerAccepted}Agreement accepted. The whole reward is due only after all related meetings end and all support conditions are met.") : OutcomeText(false);
+            Balance = Campaign.Current.GetCampaignBehavior<SettlementAllocationBehavior>()?.Negotiations.Available(Clan.PlayerClan) ?? 0;
             if (result != FiefDealResult.Insufficient && result != FiefDealResult.Impossible)
             {
                 Proposals.Clear();

@@ -87,6 +87,9 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                     SettlementAllocationDiagnostics.RelationApplied(decision, change, before, target, observed);
                 }
 
+                stage = "NegotiationConclusion";
+                Campaign.Current.GetCampaignBehavior<Behaviors.SettlementAllocationBehavior>()?.Negotiations
+                    .CompleteKingdom(decision, plan.Election.DisplayVotes);
                 stage = "RemoveDecision";
                 decision.Kingdom.RemoveDecision(decision);
                 stage = "RemoveVoteNotice";

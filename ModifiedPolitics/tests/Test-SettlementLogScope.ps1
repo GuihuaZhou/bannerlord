@@ -62,9 +62,11 @@ if ($filter.Invoke($null,[object[]]@($settings,[ModifiedPolitics.Tool.LogLevel]:
 
 # Every meeting, settlement, and later payment line must be retrievable with one category search.
 $source = Get-Content -LiteralPath "$module/SettlementAllocation/Diagnostics/CouncilDiagnostics.cs" -Raw -Encoding utf8
-$writes = [regex]::Matches($source, 'ModLogger\.(?!CanWriteToFile\b)\w+\(')
-if ($writes.Count -ne 1 -or $source -notmatch 'ModLogger\.FileDebug\(T\("\{=MP_CouncilLine\}\[Council\] \{V0\}", message\)\)') {
-    throw 'Council diagnostics must use one categorized Debug sink.'
+$writes = [regex]::Matches($source, 'ModLogger\.(?!(?:CanWriteToFile|RecordLocalization)\b)\w+\(')
+if ($source -notmatch 'ModLogger\.FileDebug\(T\("\{=MP_CouncilLine\}\[Council\] \{V0\}", message\)\)' -or
+    @($writes | Where-Object { $_.Value -notmatch 'ModLogger\.File(Debug|Info|Warn)\(' }).Count -ne 0 -or
+    $source -notmatch 'PoliticalBlocDiagnostics.Allowed') {
+    throw 'Council traces require the categorized Debug sink; submitted negotiation decisions use scoped file-only Debug/Warn.'
 }
 $line = $cn.SelectSingleNode("//string[@id='MP_CouncilLine']").text
 if ($line -cne '[派系分封] {V0}') { throw 'Unexpected council line category' }
@@ -73,7 +75,7 @@ if ($category.Count -ne 1 -or $category[0].id -ne 'MP_CouncilLine') { throw 'Dup
 if (!$cn.SelectSingleNode("//string[@id='MP_CouncilWithdrawalReason']").text.StartsWith('[封地分配] ')) {
     throw 'The kingdom withdrawal log lost its allocation category'
 }
-'PASS single Debug sink and searchable, non-duplicated council and kingdom categories'
+'PASS categorized council traces, player-kingdom negotiation Debug/Warn and searchable, non-duplicated categories'
 
 # The exact same bloc scope applies before collecting bids and when logging later instalments.
 $bloc=$mod.GetType('ModifiedPolitics.PoliticalBloc.Diagnostics.PoliticalBlocDiagnostics',$true)
@@ -130,3 +132,56 @@ foreach ($case in @(
     if ($result.Item1 -gt 0 -and $result.Item4 -ne 1000) { throw 'Wrong base bid' }
 }
 'PASS probability threshold, base bid, rival increase and budget cap'
+
+# Expected game decisions must not become warnings merely because an offer was refused.
+$offerLevel=$mod.GetType('ModifiedPolitics.SettlementAllocation.Diagnostics.CouncilDiagnostics',$true).GetMethod('OfferLevel',[Reflection.BindingFlags]'Static,NonPublic')
+foreach($reason in @('FactionPromiseBinding','FactionAbstentionConstraint','NoFeasibleQuoteWithinBudgetOrIneligible','GiftBelowMinimum','NegotiationBudgetExceeded','NegotiationResourceConflict','PlayerDeclined','CombinationNotImproved','ParticipantIneligible','MeetingUnavailable')){
+    if($offerLevel.Invoke($null,[object[]]@($reason)).ToString() -ne 'Debug'){throw "Expected Debug for $reason"}
+}
+foreach($reason in @('NegotiationInvalidSubmission','NegotiationSearchLimitExceeded','NativeTransferException','UnexpectedInternalFailure')){
+    if($offerLevel.Invoke($null,[object[]]@($reason)).ToString() -ne 'Warn'){throw "Expected Warn for $reason"}
+}
+$refusalBody=[regex]::Match($source,'(?s)internal static void FactionOfferRejected.*?(?=internal static void Agreement\()').Value
+if($refusalBody -match 'ModLogger.FileWarn' -or $refusalBody -notmatch 'ModLogger.FileDebug'){throw 'Faction promise refusals must use Debug'}
+'PASS expected refusals use Debug; malformed internal requests, search exhaustion and unknown execution failures retain Warn'
+
+# MCM's process singleton needs the game host. Exercise its existing level predicate with
+# the real settings object and check the production composition without substituting a singleton.
+if($source -notmatch 'NegotiationDetailsEnabled => ModLogger.CanWriteToFile\(LogLevel.Debug\) && Settings.Instance\?\.LogFiefCouncilDetails != false'){
+    throw 'Negotiation traces must compose the existing severity and details controls'
+}
+function Test-DetailsGate {
+    $settings.LogFiefCouncilDetails -and $filter.Invoke($null,[object[]]@($settings,[ModifiedPolitics.Tool.LogLevel]::Debug))
+}
+$settings.EnableFileLogging=$true;$settings.FileMinLogLevel.SelectedIndex=0;$settings.LogFiefCouncilDetails=$true
+if(!(Test-DetailsGate)){throw 'Debug/details should enable negotiation calculation traces'}
+$settings.LogFiefCouncilDetails=$false
+if(Test-DetailsGate){throw 'Existing details switch must suppress calculations'}
+$settings.LogFiefCouncilDetails=$true;$settings.FileMinLogLevel.SelectedIndex=1
+if(Test-DetailsGate){throw 'Info must suppress calculation traces'}
+$settings.FileMinLogLevel.SelectedIndex=0;$settings.EnableFileLogging=$false
+if(Test-DetailsGate){throw 'File master switch must suppress calculation traces'}
+if($type.GetProperty('NegotiationLogScope')){throw 'No new MCM coverage control is authorized'}
+'PASS reused MCM file level, master switch and calculation detail switch; no new MCM option'
+
+$submission = Get-Content "$module/SettlementAllocation/Services/FiefNegotiationService.cs" -Raw
+if($submission -notmatch 'detail => log.Detail\(' -or $submission -match 'CouncilDiagnostics.PlayerOffer\('){
+    throw 'Player calculations must use correlated Debug details; explicit command results must retain the same context'
+}
+$logger = Get-Content "$module/Utils/ModLogger.cs" -Raw
+if($logger -notmatch '_activeBatch.Append\(line, level >= LogLevel.Warn\)' -or
+    $logger -notmatch 'else WriteFileContent\(line \+ Environment.NewLine\)'){
+    throw 'Scoped batches must preserve immediate warnings and unscoped writes'
+}
+foreach($key in 'MP_CouncilActionPerformance','MP_ActionNext','MP_ActionOffer','MP_OfferReasonRewardFulfilled'){
+    if($cn.SelectNodes("//string[@id='$key']").Count -ne 1){throw "Missing/duplicate $key"}
+}
+'PASS correlated player Debug factors, Info summaries, immediate warnings and localized whole-action performance diagnostics'
+
+$context = Get-Content "$module/SettlementAllocation/Diagnostics/NegotiationLogContext.cs" -Raw
+if($context -notmatch 'NegotiationLogContext : IDisposable' -or
+    $context -notmatch 'public void Dispose\(\) => ModLogger.FlushFileBatch\(\)' -or
+    $submission -notmatch 'using var log = new NegotiationLogContext'){
+    throw 'Offer identities and completed diagnostic evidence must be flushed at explicit offer boundaries'
+}
+'PASS scoped diagnostic lifetime publishes completed offers without dropping detail'

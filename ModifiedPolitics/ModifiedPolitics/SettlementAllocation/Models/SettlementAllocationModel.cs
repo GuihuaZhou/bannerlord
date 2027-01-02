@@ -20,6 +20,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         /// <summary>Share the same settlement valuation and voter power snapshot with read-only offer pricing.</summary>
         internal ClanPoliticalPowerSnapshot CapturePower(SettlementClaimantDecision decision, Clan[] voters)
         {
+            using var preparation = CouncilActionDiagnostics.Measure(CouncilWork.Preparation);
             var values = new Dictionary<Settlement, float>();
             float EvaluateEconomy(Settlement site)
             {
@@ -122,14 +123,13 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                         Applicants = roster.Where(claimantSet.Contains).ToArray(),
                         Votes = roster.Select(c => votes.SingleOrDefault(v => v.Voter == c) ?? new ClanVote(c, null, 0, 0)).ToArray()
                     };
-                    if (council.Applicants.Contains(player))
-                        ApplyPrepaidVotes(decision, council, player);
                     var willingness = council.Applicants.ToDictionary(c => c, c => c == player
                         ? SettlementInterestModel.CalculateClaimWillingness(c, decision, power)
                         : evaluations[c].Willingness);
                     var model = new FiefCouncilModel(council, player, interactive, willingness,
                         SettlementCooperationModel.Capture(decision, council.Applicants, power), n => MBRandom.RandomInt(n),
                         c => c.Gold, FactionManager.GetRelationBetweenClans, FiefCouncilModel.Related);
+                    Campaign.Current.GetCampaignBehavior<Behaviors.SettlementAllocationBehavior>()?.Negotiations.Bind(decision, model, council);
                     foreach (var prompt in model.Convene()) yield return prompt;
                     var legacyCarried = council.KingdomVotes().ToArray();
                     if (council.Nominee == player && player != null && interactive)
@@ -156,7 +156,13 @@ namespace ModifiedPolitics.SettlementAllocation.Models
 
                     legacyOutcome = legacyCarried;
                 }
-                var carried = legacyOutcome ?? council.KingdomVotes().ToArray();
+                // No recommendation means no faction mandate. Retain independent opening votes and candidacies.
+                if (!KingdomFactionMandateModel.HasDecision(council))
+                {
+                    foreach (var c in roster) members.Remove(c);
+                    continue;
+                }
+                var carried = legacyOutcome ?? KingdomFactionMandateModel.OpeningVotes(council, votes.ToArray());
                 if (council.Nominee != null && !council.Withdrawn)
                 {
                     nominees.Add(council.Nominee);
@@ -168,18 +174,6 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 votes.RemoveAll(v => roster.Contains(v.Voter));
                 votes.AddRange(carried);
             }
-            var loose = new FiefCouncil
-            {
-                Applicants = claimants,
-                Votes = votes.Where(v => !members.Contains(v.Voter)).ToArray()
-            };
-            if (claimants.Contains(player))
-            {
-                ApplyPrepaidVotes(decision, loose, player);
-                votes.RemoveAll(v => loose.Prepaid.Contains(v.Voter));
-                votes.AddRange(loose.Votes.Where(v => loose.Prepaid.Contains(v.Voter)));
-                claimants = claimants.Where(c => !loose.Prepaid.Contains(c)).ToArray();
-            }
             // A completed meeting's nominee is authoritative even if the later kingdom scoring would not nominate it again.
             claimants = claimants.Where(c => !members.Contains(c) || nominees.Contains(c))
                 .Concat(nominees.Where(eligible.Contains)).Distinct().ToArray();
@@ -187,13 +181,25 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             for (int index = 0; index < votes.Count; index++)
                 if (votes[index].VoteWeight > 0 && !liveClaimants.Contains(votes[index].Target))
                     votes[index] = new ClanVote(votes[index].Voter, null, 0, 0);
-            var remaining = voters.Where(clan => clan != player && !loose.Prepaid.Contains(clan) && (!members.Contains(clan) && clan != ruler ||
+            var remaining = voters.Where(clan => clan != player && (!members.Contains(clan) && clan != ruler ||
                     nominees.Contains(clan) || restricted.ContainsKey(clan)))
                 .OrderBy(clan => clan.StringId, StringComparer.Ordinal).ToArray();
             SettlementCooperationResult cooperation = null;
+            var money = Campaign.Current.GetCampaignBehavior<Behaviors.SettlementAllocationBehavior>()?.Negotiations;
+            var moneyControl = control ?? new KingdomCooperationControl();
+            var mandates = new KingdomFactionMandateModel(meetings);
+            money?.BindKingdom(decision, mandates);
+            moneyControl.CanNegotiate = c => !mandates.Committed(c);
+            moneyControl.AcceptNegotiatedVote = v => mandates.Accepts(v.Voter, v.Target);
+            moneyControl.Negotiated = c => money?.Vote(decision, NegotiationPhase.Kingdom, c);
             if (control == null)
-                cooperation = SettlementCooperationModel.Run(decision, remaining, claimants, power, votes.ToArray(),
-                    count => MBRandom.RandomInt(count), nominees, restricted);
+            {
+                foreach (var frame in SettlementCooperationModel.RunKingdomNegotiatedRounds(remaining, claimants, votes.ToArray(),
+                    SettlementCooperationModel.Capture(decision, claimants, power), count => MBRandom.RandomInt(count),
+                    nominees, restricted, result => cooperation = result, null, moneyControl))
+                    if (money != null && frame.Reason != "Opening")
+                        foreach (var prompt in money.KingdomOffers(decision, moneyControl, false)) yield return prompt;
+            }
             else
             {
                 if (!votes.Any(v => v.Voter == player)) votes.Add(new ClanVote(player, null, 0, 0));
@@ -209,10 +215,13 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     SettlementCooperationModel.Capture(decision, claimants, power), count => MBRandom.RandomInt(count),
                     nominees, restricted, result => cooperation = result, player, control))
                 {
+                    if (money != null && frame.Reason != "Opening")
+                        foreach (var prompt in money.KingdomOffers(decision, control, true)) yield return prompt;
+                    var visible = control.Snapshot();
                     if (frame.Reason == "RoundBoundary" &&
-                        (frame.Rounds.Count >= SettlementCooperationModel.MaxRounds || frame.RemainingCandidates.Count <= 1)) continue;
-                    yield return new CouncilPrompt { Question = CouncilQuestion.RoundBoundary, Round = frame.Rounds.Count,
-                        PublicVotes = frame.Votes.ToArray(), Candidates = frame.RemainingCandidates.ToArray(),
+                        (visible.Rounds.Count >= SettlementCooperationModel.MaxRounds || visible.RemainingCandidates.Count <= 1)) continue;
+                    yield return new CouncilPrompt { Question = CouncilQuestion.RoundBoundary, Round = visible.Rounds.Count,
+                        PublicVotes = visible.Votes.ToArray(), Candidates = visible.RemainingCandidates.ToArray(),
                         Published = Array.Empty<CouncilOffer>(), Options = Array.Empty<object>() };
                 }
             }
@@ -275,8 +284,6 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 Applicants = roster.Where(claimantSet.Contains).ToArray(),
                 Votes = roster.Select(c => votes.SingleOrDefault(v => v.Voter == c) ?? new ClanVote(c, null, 0, 0)).ToArray()
             };
-            if (council.Applicants.Contains(player))
-                ApplyPrepaidVotes(decision, council, player);
             council.FixedPlayerOpening = true;
             council.StepRounds = stepRounds;
             var willingness = council.Applicants.ToDictionary(c => c, c => c == player
@@ -285,6 +292,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var model = new FiefCouncilModel(council, player, interactive, willingness,
                 SettlementCooperationModel.Capture(decision, council.Applicants, power), n => MBRandom.RandomInt(n),
                 c => c.Gold, FactionManager.GetRelationBetweenClans, FiefCouncilModel.Related);
+            Campaign.Current.GetCampaignBehavior<Behaviors.SettlementAllocationBehavior>()?.Negotiations.Bind(decision, model, council);
             bind?.Invoke(model);
             foreach (var prompt in model.Convene()) yield return prompt;
             var carried = council.KingdomVotes().ToArray();
@@ -318,26 +326,6 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 council.Votes = council.Votes.Select(v => v.Voter == player ? final : v).ToArray();
             }
             finish(council);
-        }
-
-        /// <summary>Apply agreements only to current co-members. Reprice influence at entry, falling back to
-        /// the highest affordable tier up to the signed weight. A gift never authorizes an overdraft.</summary>
-        private static void ApplyPrepaidVotes(SettlementClaimantDecision decision, FiefCouncil council, Clan player)
-        {
-            var archive = Campaign.Current.GetCampaignBehavior<Behaviors.SettlementAllocationBehavior>()?.Councils;
-            if (archive == null) return;
-            for (int i = 0; i < council.Votes.Length; i++)
-            {
-                var voter = council.Votes[i].Voter;
-                var signed = archive.Pledge(decision, voter, player);
-                if (signed == null) continue;
-                var price = SettlementVoteCostModel.PayableTier(signed.VoteWeight, Math.Max(0, voter.Influence),
-                    weight => SettlementVoteCostModel.QuoteForCommitment(decision, voter, weight));
-                council.Prepaid.Add(voter);
-                council.Votes[i] = new ClanVote(voter, price.Weight > 0 ? player : null, price.Cost, price.Weight);
-            }
-            if (council.Prepaid.Count != 0)
-                council.Applicants = council.Applicants.Where(c => !council.Prepaid.Contains(c)).ToArray();
         }
 
         /// <summary>Checks objective cancellation conditions without scoring or drawing candidates.</summary>

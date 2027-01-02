@@ -45,6 +45,22 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         }
 
         internal FiefMeetingCoordinator Meetings { get; }
+        /// <summary>Loading cannot retain iterators, native references or cached ballots from the previous campaign state.</summary>
+        internal void ResetSessions()
+        {
+            Meetings.Reset();
+            foreach (var session in _kingdomSessions.Values.ToArray()) session.Dispose();
+            _kingdomSessions.Clear();
+            _kingdomControls.Clear();
+            _elections.Clear();
+            _adding.Clear();
+            _preparing.Clear();
+            _failedPreparation.Clear();
+            _failedAutomaticResolution.Clear();
+            _resolutionAttempts.Clear();
+            _resolving.Clear();
+            _kingdomNoticeChecked.Clear();
+        }
         private Clan[][] Rosters(SettlementClaimantDecision d) => Meetings.Rosters(d);
         private void BeginMeetings(SettlementClaimantDecision d, PlayerClaimState? state, string reason)
         {
@@ -396,6 +412,21 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
         }
 
         internal bool HasKingdomSession(SettlementClaimantDecision d) => _kingdomSessions.ContainsKey(d);
+        /// <summary>Expose the common quote to the player package UI only during a paused kingdom session.</summary>
+        internal (int Amount, ClanVote Vote) QuoteKingdomOffer(SettlementClaimantDecision d, Clan from, Clan to, int? gift = null, Action<string> trace = null) =>
+            _kingdomSessions.TryGetValue(d, out var session) && session.CanInteract && _kingdomControls.TryGetValue(d, out var control)
+                ? _behavior.Negotiations.QuoteKingdom(d, control, from, to, gift, trace) : (-1, null);
+
+        /// <summary>Refresh all selected contracts after a package submission without advancing a round.</summary>
+        internal void RefreshKingdomAgreements(SettlementClaimantDecision d)
+        {
+            if (!_kingdomControls.TryGetValue(d, out var control) || control.Snapshot == null) return;
+            foreach (var voter in control.Snapshot().Votes.Select(v => v.Voter).ToArray())
+            {
+                var vote = _behavior.Negotiations.Vote(d, NegotiationPhase.Kingdom, voter);
+                if (vote != null) control.ApplyAgreement(vote);
+            }
+        }
         internal bool IsScheduledKingdomVote(SettlementClaimantDecision d) => _behavior.Schedule.Has(d) && _behavior.Schedule.Ready(d);
         internal CouncilPrompt KingdomState(SettlementClaimantDecision d)
         {
@@ -428,11 +459,21 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             _kingdomControls.TryGetValue(d, out var control) && control.Snapshot != null &&
             !control.Snapshot().RemainingCandidates.Contains(Clan.PlayerClan) &&
             control.Snapshot().Votes.Any(v => v.Voter == Clan.PlayerClan && v.VoteWeight > 0);
-        internal bool RevokeKingdomSupport(SettlementClaimantDecision d) => CanRevokeKingdomSupport(d) &&
-            _kingdomControls[d].Replace(new ClanVote(Clan.PlayerClan, null, 0, 0));
-        internal bool WithdrawKingdomCandidacy(SettlementClaimantDecision d) =>
-            _kingdomSessions.TryGetValue(d, out var session) && session.CanInteract &&
-            _kingdomControls.TryGetValue(d, out var control) && control.Withdraw?.Invoke() == true;
+        /// <summary>Explicit withdrawal also terminates the related unperformed whole agreement.</summary>
+        internal bool RevokeKingdomSupport(SettlementClaimantDecision d)
+        {
+            if (!CanRevokeKingdomSupport(d)) return false;
+            _behavior.Negotiations.CancelSupport(d, NegotiationPhase.Kingdom, Clan.PlayerClan);
+            return _kingdomControls[d].Replace(new ClanVote(Clan.PlayerClan, null, 0, 0));
+        }
+        /// <summary>Candidate withdrawal releases incompatible promises without rewriting faction results.</summary>
+        internal bool WithdrawKingdomCandidacy(SettlementClaimantDecision d)
+        {
+            if (!_kingdomSessions.TryGetValue(d, out var session) || !session.CanInteract ||
+                !_kingdomControls.TryGetValue(d, out var control) || control.Withdraw?.Invoke() != true) return false;
+            _behavior.Negotiations.ValidateMeeting(d, NegotiationPhase.Kingdom, control.Snapshot().RemainingCandidates.ToArray());
+            return true;
+        }
 
         /// <summary>Only an accepted interactive entry may ask questions. Never create a duplicate simulation on refresh.</summary>
         internal IEnumerable<CouncilPrompt> Questions(SettlementClaimantDecision decision, Action<SettlementElectionResult> finish)

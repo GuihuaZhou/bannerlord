@@ -16,6 +16,11 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         internal Func<SettlementCooperationResult> Snapshot;
         internal Func<ClanVote, bool> Replace;
         internal Func<bool> Withdraw;
+        internal Func<ClanVote, bool> ApplyAgreement;
+        internal Func<Clan, ClanVote> Negotiated;
+        // Completed recommendations constrain recipients, while bidders may still submit offers.
+        internal Func<Clan, bool> CanNegotiate;
+        internal Func<ClanVote, bool> AcceptNegotiatedVote;
     }
 
     internal readonly struct SettlementVoteProjection
@@ -184,6 +189,13 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             Clan player, KingdomCooperationControl control) =>
             RunKingdomCore(ordinary, candidates, seeds, inputs, nextExclusive, nominees, restricted, complete, player, control);
 
+        /// <summary>Keep native cooperation rules while exposing phase-specific money proposals at round boundaries.</summary>
+        internal static IEnumerable<SettlementCooperationResult> RunKingdomNegotiatedRounds(Clan[] ordinary, Clan[] candidates, ClanVote[] seeds,
+            Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive, HashSet<Clan> nominees,
+            IReadOnlyDictionary<Clan, Clan> restricted, Action<SettlementCooperationResult> complete,
+            Clan player, KingdomCooperationControl control) =>
+            RunKingdomCore(ordinary, candidates, seeds, inputs, nextExclusive, nominees, restricted, complete, player, control);
+
         private static IEnumerable<SettlementCooperationResult> RunKingdomCore(Clan[] ordinary, Clan[] candidates, ClanVote[] seeds,
             Func<Clan, CooperationVoter> inputs, Func<int, int> nextExclusive, HashSet<Clan> nominees,
             IReadOnlyDictionary<Clan, Clan> restricted, Action<SettlementCooperationResult> complete,
@@ -217,9 +229,26 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 sortedCandidates, candidates.Where(totals.ContainsKey).ToArray());
             if (control != null)
             {
-                if (player == null || !current.ContainsKey(player) || ordinary.Contains(player))
+                if (player != null && (!current.ContainsKey(player) || ordinary.Contains(player)))
                     throw new InvalidOperationException("InvalidInteractivePlayer");
                 control.Snapshot = () => Finish("RoundBoundary");
+                control.ApplyAgreement = vote =>
+                {
+                    if (vote?.Voter == null || control.CanNegotiate?.Invoke(vote.Voter) == false || control.AcceptNegotiatedVote?.Invoke(vote) == false) return false;
+                    if (vote?.Target == null || vote.VoteWeight <= 0 || vote.Influence <= 0 ||
+                        !current.ContainsKey(vote.Voter) || !totals.ContainsKey(vote.Target)) return false;
+                    var old = current[vote.Voter];
+                    if (old.VoteWeight > 0 && totals.ContainsKey(old.Target)) totals[old.Target] -= old.VoteWeight;
+                    if (vote.Target != vote.Voter && totals.ContainsKey(vote.Voter))
+                    {
+                        totals.Remove(vote.Voter);
+                        foreach (var other in current.Keys.Where(c => c != vote.Voter && current[c].Target == vote.Voter).ToArray())
+                            current[other] = Abstain(other);
+                    }
+                    current[vote.Voter] = vote;
+                    totals[vote.Target] = checked(totals[vote.Target] + vote.VoteWeight);
+                    return true;
+                };
                 control.Replace = vote =>
                 {
                     if (vote == null || vote.Voter != player || vote.VoteWeight < 0 || vote.VoteWeight > 4 ||
@@ -253,6 +282,12 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             var sortedVoters = ordinary.OrderBy(c => c.StringId, StringComparer.Ordinal).ToArray();
             for (int round = 1; round <= MaxRounds; round++)
             {
+                if (control?.Negotiated != null)
+                    foreach (var voter in current.Keys.ToArray())
+                    {
+                        var commitment = control.Negotiated(voter);
+                        if (commitment != null) control.ApplyAgreement(commitment);
+                    }
                 var order = (Clan[])sortedVoters.Clone();
                 Shuffle(order, nextExclusive);
                 int[] before = Tally();
@@ -262,6 +297,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 for (; index < order.Length && totals.Count > 1; index++)
                 {
                     var voter = order[index];
+                    if (control?.Negotiated?.Invoke(voter) != null) continue;
                     bool nominee = nominees?.Contains(voter) == true;
                     if (nominee && !totals.ContainsKey(voter)) continue;
                     Clan required = null;

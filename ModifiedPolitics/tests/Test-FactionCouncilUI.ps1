@@ -48,7 +48,7 @@ $viewType=$a.GetType('ModifiedPolitics.SettlementAllocation.Presentation.Faction
 $flags=[Reflection.BindingFlags]'Instance,NonPublic'
 $kingdomView=[Runtime.CompilerServices.RuntimeHelpers]::GetUninitializedObject($viewType)
 $viewType.GetField('_kingdom',$flags).SetValue($kingdomView,$true)
-Assert (!$viewType.GetProperty('CanTalk',$flags).GetValue($kingdomView)) 'Kingdom voting never enables negotiation'
+Assert (!$viewType.GetProperty('CanTalk',$flags).GetValue($kingdomView)) 'A kingdom view without a paused live candidate session cannot negotiate'
 Assert ($viewType.GetProperty('SettlementInfo').PropertyType.Name -eq 'FactionCouncilInfoVM') 'Settlement info must use the copied VM'
 $sharedFields=@($viewType.GetFields([Reflection.BindingFlags]'Public,NonPublic,Instance') |
     Where-Object { $_.FieldType.Name -in @('SettlementElectionVM','SettlementElectionInfoVM','KingdomDecisionsVM') })
@@ -142,3 +142,5 @@ foreach($category in 'Generic','GenericPanelGameKeyCategory','GenericCampaignPan
 }
 'PASS native progress setter regression, integer values and map-navigation input registration'
 'BLOCKED actual Gauntlet loading, clipping, scrollbar hiding, input and negotiation return: require initialized game and save'
+
+Assert (!$main.SelectSingleNode("//*[@IsVisible='@HasChoices' or @Text='@ChoiceTitle' or @Id='FactionChoiceClip']")) 'Removed generic voting stance popup; support remains on cards'

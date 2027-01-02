@@ -30,6 +30,10 @@ internal static partial class Program
     }
     static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--negotiations") { Negotiations(); return; }
+        if (args.Length == 1 && args[0] == "--negotiation-search") { NegotiationSearchTests(); return; }
+        if (args.Length == 1 && args[0] == "--negotiation-stress") { NegotiationSearchStress(); return; }
+        if (args.Length == 1 && args[0] == "--negotiation-diagnostics") { NegotiationDiagnosticsTests(); return; }
         if (args.Length == 3 && args[0] == "--replay")
         {
             PhaseThreeReplay.Verify(args[1], args[2]);

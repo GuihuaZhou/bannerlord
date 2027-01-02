@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using ModifiedPolitics.ClanDevelopment.Behaviors;
 using ModifiedPolitics.SettlementAllocation.Domain;
+using ModifiedPolitics.SettlementAllocation.Diagnostics;
 using TaleWorlds.CampaignSystem;
 using static ModifiedPolitics.SettlementAllocation.Models.CouncilNegotiationModel;
 
@@ -28,6 +29,44 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         private readonly int[] _personalQuotes = new int[SettlementVoteCostModel.MaxWeight + 1];
         private bool _changed;
         private CouncilRoundTrace _roundTrace;
+        // Bound by the campaign service; isolated policy fixtures can still run without a campaign.
+        internal Func<Clan, ClanVote> NegotiatedVote;
+        internal Func<Clan, long> CommittedGold;
+        internal Func<CouncilOffer, ClanVote, int, bool, NegotiationLogContext, bool> SubmitAgreement;
+        internal Func<CouncilOffer, NegotiationLogContext> OfferLog;
+        internal Func<CouncilOffer, ClanVote, string> ProposePlayerAgreement;
+        internal Func<string, ClanVote, bool> AnswerPlayerAgreement;
+        internal Func<IEnumerable<CouncilPrompt>> ResumePlayerAgreements;
+        internal bool HasManualPlayer => _manual != null;
+        internal Action ValidateAgreements;
+        internal Action<Clan> RevokeAgreement;
+
+        /// <summary>Apply current selected contracts without pinning their votes against competing proposals.</summary>
+        internal void RefreshAgreements()
+        {
+            ValidateAgreements?.Invoke();
+            if (NegotiatedVote == null) return;
+            foreach (var voter in _meeting.Votes.Select(v => v.Voter).ToArray())
+            {
+                var vote = NegotiatedVote(voter);
+                if (vote != null && vote.Target != null && _meeting.Applicants.Contains(vote.Target))
+                {
+                    var old = _meeting.Votes.Single(v => v.Voter == voter);
+                    if (old.Target != vote.Target || old.VoteWeight != vote.VoteWeight)
+                        ApplyChoice(voter, vote, null, null);
+                }
+            }
+        }
+
+        /// <summary>The same live support-action quote serves AI offers and player packages.</summary>
+        internal (int Amount, ClanVote Vote) QuoteFor(Clan from, Clan voter, Action<string> trace = null, int? gift = null)
+        {
+            using var timing = CouncilActionDiagnostics.Measure(CouncilWork.Quote);
+            if (!_inputs.TryGetValue(voter, out var input)) return (-1, null);
+            return FiefSupportPriceModel.QuoteState(from, voter, _meeting.Applicants, _meeting.Votes, input,
+                _willingness.TryGetValue(voter, out double own) ? own : 0,
+                Math.Max(0, Remaining(from)), gift, trace);
+        }
 
         /// <summary>Capture voter inputs without pricing any cooperation options at the opening ballot.</summary>
         internal FiefCouncilModel(FiefCouncil meeting, Clan player, bool interactive,
@@ -119,6 +158,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         internal bool RevokeManualSupport()
         {
             if (!CanRevokeManualSupport()) return false;
+            RevokeAgreement?.Invoke(_manual);
             _meeting.Votes = _meeting.Votes.Select(v => v.Voter == _manual ? Abstain(_manual) : v).ToArray();
             _changed = true;
             return true;
@@ -130,6 +170,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             if (_manual == null || !_meeting.Applicants.Contains(_manual) ||
                 _meeting.Prepaid.Contains(_manual)) return false;
             ApplyChoice(_manual, Abstain(_manual), null, null);
+            ValidateAgreements?.Invoke();
             return true;
         }
 
@@ -161,6 +202,9 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 initial.Add(ballot);
             }
             m.Votes = initial.ToArray();
+            if (ResumePlayerAgreements != null)
+                foreach (var prompt in ResumePlayerAgreements()) yield return prompt;
+            RefreshAgreements();
             if (m.Trace != null)
             {
                 m.Trace.Initial = m.Votes;
@@ -235,12 +279,27 @@ namespace ModifiedPolitics.SettlementAllocation.Models
 
         /// <summary>Quote against the current round, including the recipient's incumbent agreement and alternatives.</summary>
         internal (int Amount, ClanVote Vote) QuoteLive(Clan voter)
+            => QuoteLiveDetailed(voter, null, null);
+
+        /// <summary>Capture boundary pricing inputs without changing the ballot.</summary>
+        internal (int Amount, ClanVote Vote) QuoteLiveDetailed(Clan voter, int? submittedGift, Action<string> trace)
         {
+            using var timing = CouncilActionDiagnostics.Measure(CouncilWork.Quote);
+            if (SubmitAgreement != null)
+            {
+                if (!_inputs.TryGetValue(voter, out var sharedInput)) return (-1, null);
+                int budget = Math.Max(0, Remaining(_player));
+                int searchCap = Math.Max(budget, submittedGift ?? Math.Max(0, _player.Gold - (int)(CommittedGold?.Invoke(_player) ?? 0)));
+                trace?.Invoke(CouncilDiagnostics.T("{=MP_QuoteBudget}The automatic bidding budget remaining is {V0} denars. This voluntary player offer is assessed over a range of {V1} denars; the submitted amount is {V2}. Existing promises are still checked before signing.", budget, searchCap, submittedGift?.ToString() ?? CouncilDiagnostics.T("{=MP_QuoteBundle}one whole package, not allocated per fief")));
+                return FiefSupportPriceModel.QuoteState(_player, voter, _meeting.Applicants, _meeting.Votes, sharedInput,
+                    _willingness.TryGetValue(voter, out double own) ? own : 0, searchCap, submittedGift, trace);
+
+            }
             var m = _meeting;
             if (voter == _player || !m.Applicants.Contains(_player) || m.Prepaid.Contains(voter) ||
-                !_inputs.TryGetValue(voter, out var input)) return (-1, null);
+                !_inputs.TryGetValue(voter, out var input)) { trace?.Invoke(CouncilDiagnostics.OfferReason("IneligiblePlayerOrRecipientOrPrepaid")); return (-1, null); }
             var old = m.Votes.SingleOrDefault(v => v.Voter == voter);
-            if (old == null || old.Target == _player) return (-1, null);
+            if (old == null || old.Target == _player) { trace?.Invoke(CouncilDiagnostics.OfferReason(old == null ? "MissingBallot" : "AlreadySupportsPlayer")); return (-1, null); }
             double max = m.Applicants.Max(c => input.Threat(c).Value);
             var quotes = new int[5];
             for (int i = 1; i < quotes.Length; i++) quotes[i] = input.Quote(i);
@@ -255,13 +314,44 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     m.Applicants.Max(Total)).Score - SettlementInterestModel.InfluenceCost(old.Influence, input.Influence)
                 : old.Target == null ? 0 : Support(old.Target,
                     held == null ? 0 : Bonus(held.Amount, _wealth[voter], held.Periodic), old).Utility;
+            var alternatives = trace == null ? null : new List<string>();
+            if (alternatives != null)
+                try { alternatives.Add(CouncilDiagnostics.OfferIncumbent(CouncilDiagnostics.OfferChoice(old, applying), baseline, quotes, input.Personality)); }
+                catch { /* Scoring diagnostics are optional. */ }
             foreach (var c in m.Applicants.Where(c => c != voter && c != _player))
             {
                 var other = Support(c, 0);
+                if (alternatives != null)
+                    try { alternatives.Add(CouncilDiagnostics.OfferAlternative(c, other)); }
+                    catch { /* Scoring diagnostics are optional. */ }
                 if (other.Weight > 0) baseline = Math.Max(baseline, other.Utility);
             }
             int cap = Math.Max(0, Remaining(_player));
             int amount = FiefSupportPriceModel.Minimum(cap, _wealth[voter], baseline, b => Support(_player, b));
+            if (trace != null)
+            {
+                try
+                {
+                    trace(string.Join(" ", alternatives));
+                    trace(CouncilDiagnostics.OfferInputs(max, input.Threat(_player).Value, input.Saturation(_player),
+                        _willingness[_player], _wealth[_player], _budgets[_player], cap));
+                    var atCap = Support(_player, Bonus(cap, _wealth[voter], false));
+                    trace(CouncilDiagnostics.OfferCalculation(true, m.Rounds, cap, _wealth[voter], input.Influence,
+                        baseline, Bonus(cap, _wealth[voter], false), atCap, amount));
+                    if (amount >= 0)
+                    {
+                        double minBonus = Bonus(amount, _wealth[voter], false);
+                        trace(CouncilDiagnostics.OfferMinimumScore(amount, minBonus, Support(_player, minBonus)));
+                    }
+                    if (submittedGift.HasValue)
+                    {
+                        double bonus = Bonus(submittedGift.Value, _wealth[voter], false);
+                        var offered = Support(_player, bonus);
+                        trace(CouncilDiagnostics.OfferSubmittedScore(submittedGift.Value, baseline, bonus, offered));
+                    }
+                }
+                catch { /* Diagnostic evaluation cannot change the offer result. */ }
+            }
             if (amount < 0) return (-1, null);
             var result = Support(_player, Bonus(amount, _wealth[voter], false));
             return (amount, new ClanVote(voter, _player, result.Price, result.Weight, (float)result.Utility));
@@ -309,6 +399,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             SettlementCooperationModel.Shuffle(order, _draw);
             foreach (var actor in order)
             {
+                RefreshAgreements();
                 if (m.Applicants.Length <= 1) yield break;
                 if (m.Prepaid.Contains(actor)) continue;
                 var exit = Elimination(actor, m.Rounds);
@@ -320,7 +411,8 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 // In the round-based screen, the player controls their ballot between rounds.
                 // Do not ask for a second stance during the AI turn.
                 if (actor == _player && (actor != _manual || m.StepRounds)) continue;
-                foreach (var prompt in Decide(actor, null, null)) yield return prompt;
+                if (NegotiatedVote?.Invoke(actor) == null)
+                    foreach (var prompt in Decide(actor, null, null)) yield return prompt;
                 if (m.Applicants.Length <= 1) yield break;
                 if (m.Applicants.Contains(actor) && !(m.StepRounds && actor == _manual))
                     foreach (var prompt in Propose(actor)) yield return prompt;
@@ -335,7 +427,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
             // The round-based screen handles player support directly; AI offers must not
             // interrupt the round or create a provisional payment to the player.
             var targets = m.Votes.Select(v => v.Voter).Where(c => c != from && !m.Prepaid.Contains(c) &&
-                !(m.StepRounds && c == _player && from != _player)).ToArray();
+                (c != _player || SubmitAgreement == null && !m.StepRounds)).ToArray();
             SettlementCooperationModel.Shuffle(targets, _draw);
             foreach (var to in targets)
             {
@@ -484,11 +576,25 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         private IEnumerable<CouncilPrompt> Decide(Clan voter, CouncilOffer offer, CouncilBidTrace detail)
         {
             var m = _meeting;
+            // Player stances are explicit card actions, never an AI-turn acceptance prompt.
+            if (voter == _player && (m.StepRounds || SubmitAgreement != null && offer != null)) yield break;
             var old = m.Votes.Single(v => v.Voter == voter);
+            if (offer != null && SubmitAgreement != null && voter != _player)
+            {
+                using var log = OfferLog?.Invoke(offer);
+                var quote = QuoteFor(offer.From, voter, log?.DetailsEnabled == true ? log.Detail : (Action<string>)null, offer.Amount);
+                bool accepted = SubmitAgreement(offer, quote.Vote, quote.Amount, false, log);
+                log?.Summary(CouncilDiagnostics.T("{=MP_NegotiationDecision}The whole offer was {V0}. Quoted minimum: {V1}; offered amount: {V2}. Existing commitments and resources were checked separately; no payment is made at this point.",
+                    CouncilDiagnostics.T(accepted ? "{=MP_NegotiationAccepted}accepted" : "{=MP_NegotiationDeclined}declined"), CouncilDiagnostics.OfferMinimumText(quote.Amount), offer.Amount));
+                if (detail != null) detail.Accepted = accepted;
+                RefreshAgreements();
+                yield break;
+            }
             bool applying = m.Applicants.Contains(voter);
             if (offer == null && !applying && old.Target != null) yield break;
             (CouncilOffer Deal, ClanVote Vote) choice = default;
             var trace = _roundTrace == null ? null : new CouncilActionTrace { Before = old, Offer = offer, Bid = detail };
+            bool? resolvedAccepted = null;
             if (voter == _manual)
             {
                 var options = new List<object> { null };
@@ -510,24 +616,46 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                         options.AddRange(ManualVotes(candidate));
                 if (options.Count > 1)
                 {
+                    var proposedVote = options.OfType<ValueTuple<CouncilOffer, ClanVote>>().Select(x => x.Item2).FirstOrDefault();
+                    string pending = offer != null && proposedVote != null ? ProposePlayerAgreement?.Invoke(offer, proposedVote) : null;
                     var prompt = Ask(CouncilQuestion.Accept, options.ToArray(), offer?.From);
                     if (offer != null) prompt.Published = m.Agreements.Concat(new[] { offer }).ToArray();
-                    yield return prompt;
-                    if (prompt.Answer is ClanVote free) choice = (null, free);
-                    else if (prompt.Answer != null) choice = ((CouncilOffer, ClanVote))prompt.Answer;
+                    try
+                    {
+                        yield return prompt;
+                        if (prompt.Answer is ClanVote free) choice = (null, free);
+                        else if (prompt.Answer != null) choice = ((CouncilOffer, ClanVote))prompt.Answer;
+                        if (pending != null)
+                        {
+                            bool accepted = AnswerPlayerAgreement(pending, choice.Deal != null ? choice.Vote : null);
+                            resolvedAccepted = accepted;
+                            pending = null;
+                            if (accepted) { ApplyChoice(voter, choice.Vote, null, null, trace); RefreshAgreements(); }
+                            choice = choice.Deal == null ? choice : default;
+                        }
+                    }
+                    finally { if (pending != null) AnswerPlayerAgreement(pending, null); }
                 }
             }
             else if (voter != _player) choice = Consider(old, offer, trace);
 
             if (choice.Vote != null)
-                ApplyChoice(voter, choice.Vote, choice.Deal, null, trace);
+            {
+                if (SubmitAgreement != null && choice.Deal != null)
+                {
+                    if (SubmitAgreement(choice.Deal, choice.Vote, 0, true, null))
+                        ApplyChoice(voter, choice.Vote, null, null, trace);
+                    RefreshAgreements();
+                }
+                else ApplyChoice(voter, choice.Vote, choice.Deal, null, trace);
+            }
             if (trace != null && offer != null)
             {
-                detail.Accepted = choice.Deal != null;
+                detail.Accepted = resolvedAccepted ?? choice.Deal != null;
                 detail.Available = Remaining(offer.From);
                 if (detail.Accepted) _roundTrace.Accepted++;
             }
-            if (trace != null && choice.Vote == null)
+            if (trace != null && choice.Vote == null && resolvedAccepted != true)
             {
                 trace.After = old;
                 _roundTrace.Actions.Add(trace);
@@ -535,7 +663,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         }
 
         private int Remaining(Clan payer) =>
-            (int)Math.Max(0, _budgets[payer] - (payer == _player ? _liveSpent : 0) -
+            (int)Math.Max(0, _budgets[payer] - (CommittedGold?.Invoke(payer) ?? (payer == _player ? _liveSpent : 0)) -
                 _meeting.Agreements.Where(a => a.From == payer).Sum(a => (long)a.Amount));
 
         /// <summary>Publish the new ballot immediately. Retire outgoing claims and their promises

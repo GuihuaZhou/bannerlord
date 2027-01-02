@@ -42,7 +42,6 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         [DataSourceProperty] public BlocInvitationVM Dialog { get; private set; }
         [DataSourceProperty] public bool Talking => Dialog != null;
         [DataSourceProperty] public bool IsOpen => !_closed;
-        [DataSourceProperty] public bool HasChoices => _session?.Pending != null && !InRuling && !Talking;
         [DataSourceProperty] public bool ShowNext => !_supportChoosing && !_rulingDone;
         [DataSourceProperty] public bool IsRulingDone => _rulingDone;
         [DataSourceProperty] public string SelectionText => _selectionNotice ?? (_selected == null
@@ -65,12 +64,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         internal bool InRuling => _rulingDone || _session?.Pending?.Question == CouncilQuestion.Tie ||
             _session?.Pending?.Question == CouncilQuestion.RulingResult;
         internal bool RulingDone => _rulingDone;
-        [DataSourceProperty] public string ChoiceTitle => new TextObject(_supportChoosing ? "{=MP_FactionSupportStrength}Choose support strength."
-            : _session?.Pending?.Question == CouncilQuestion.Tie
-            ? "{=MP_FactionTie}Choose the faction nominee."
-            : _session?.Pending?.Question == CouncilQuestion.Withdraw
-                ? "{=MP_FactionWithdraw}Keep your candidacy or withdraw?"
-                : "{=MP_FactionChoice}Choose your voting position.").ToString();
+
 
         internal FactionCouncilVM(SettlementClaimantDecision decision, Action close, bool kingdom = false)
         {
@@ -96,7 +90,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
             }
         }
 
-        internal bool CanTalk => !_kingdom && !_closed && !_busy && !Talking && _session?.AtBoundary == true &&
+        internal bool CanTalk => !_closed && !_busy && !Talking && _session?.AtBoundary == true &&
             _meetings.LiveState(_decision)?.Candidates.Contains(Clan.PlayerClan) == true;
         internal bool CanSupport(Clan clan) => clan != null && !_supportChoosing && !Talking && !_busy &&
             _meetings.QuotePlayerSupport(_decision, clan).Length > 0;
@@ -186,7 +180,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                     for (int i = 0; i < _pending.Options.Length; i++)
                         Choices.Add(new FactionCouncilChoiceVM(i, FactionCouncilChoiceText.Label(_pending.Options[i]), SelectChoice));
             }
-            foreach (string name in new[] { nameof(DecisionTitle), nameof(HasChoices), nameof(ChoiceTitle), nameof(CanNext), nameof(NextText), nameof(SelectionText), nameof(HasSelectionNotice), nameof(CanNegotiateSelection), nameof(CanSupportSelection) })
+            foreach (string name in new[] { nameof(DecisionTitle), nameof(CanNext), nameof(NextText), nameof(SelectionText), nameof(HasSelectionNotice), nameof(CanNegotiateSelection), nameof(CanSupportSelection) })
                 OnPropertyChanged(name);
         }
 
@@ -266,7 +260,7 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                     new TextObject("{=MP_FactionVoteTotal}{N} votes").SetTextVariable("N", weight).ToString(),
                     SelectSupportChoice, quote != null));
             }
-            foreach (string name in new[] { nameof(HasChoices), nameof(ChoiceTitle), nameof(CanNext), nameof(NextText), nameof(CanNegotiateSelection), nameof(CanSupportSelection), nameof(SupportChoosing), nameof(ShowNext) }) OnPropertyChanged(name);
+            foreach (string name in new[] { nameof(CanNext), nameof(NextText), nameof(CanNegotiateSelection), nameof(CanSupportSelection), nameof(SupportChoosing), nameof(ShowNext) }) OnPropertyChanged(name);
         }
         /// <summary>Close support selection without changing any ballot.</summary>
         public void ExecuteCancelSupport()
@@ -306,8 +300,10 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         public void ExecuteNext()
         {
             if (!CanNext) return;
-            if (_rulingDone) { Finish(); return; }
+            using var performance = CouncilActionDiagnostics.Begin(_decision, _kingdom, _session?.Round ?? 0);
+            if (_rulingDone) { using (CouncilActionDiagnostics.Measure(CouncilWork.Advance)) Finish(); return; }
             _busy = true;
+            var advancing = CouncilActionDiagnostics.Measure(CouncilWork.Advance);
             try
             {
                 if (_supportChoosing)
@@ -343,8 +339,9 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                 FactionCouncilDiagnostics.Failure(_decision, "AdvanceRound", ex);
                 Finish();
             }
-            finally { _busy = false; }
-            if (!_closed && !_rulingDone) Refresh();
+            finally { _busy = false; advancing.Dispose(); }
+            using (CouncilActionDiagnostics.Measure(CouncilWork.Refresh))
+                if (!_closed && !_rulingDone) Refresh();
         }
 
         /// <summary>The native decision widget calls this after its standard seal delay.</summary>
@@ -354,12 +351,14 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
         internal void Negotiate(Clan target)
         {
             if (!CanTalk || target == Clan.PlayerClan) return;
-            var roster = _meetings.Rosters(_decision).SingleOrDefault(r => r.Contains(Clan.PlayerClan) && r.Contains(target));
+            var roster = _kingdom ? _meetings.Rosters(_decision).SingleOrDefault(r => r.Contains(target)) ?? new[] { target } :
+                _meetings.Rosters(_decision).SingleOrDefault(r => r.Contains(Clan.PlayerClan) && r.Contains(target));
             if (roster == null) return;
             var power = ClanPoliticalPowerSnapshot.CaptureCurrent(roster,
                 new Models.SettlementClaimValueModel().CalculateSettlementEconomicValue);
             var weights = roster.ToDictionary(c => c, c => power.Share(c));
-            var row = new BlocRowVM(_decision.Kingdom, roster[0], roster, weights, _ => { }, _ => { });
+            var chair = _kingdom && !_meetings.Rosters(_decision).Any(r => r.Contains(target)) ? null : roster[0];
+            var row = new BlocRowVM(_decision.Kingdom, chair, roster, weights, _ => { }, _ => { });
             Dialog = new BlocInvitationVM(Campaign.Current.GetCampaignBehavior<PoliticalBlocBehavior>(),
                 target, row, power.Relative(target) * 100, _ =>
                 {
@@ -367,10 +366,9 @@ namespace ModifiedPolitics.SettlementAllocation.Presentation
                     OnPropertyChanged(nameof(Dialog));
                     OnPropertyChanged(nameof(Talking));
                     Refresh();
-                }, true);
+                }, true, _kingdom);
             OnPropertyChanged(nameof(Dialog));
             OnPropertyChanged(nameof(Talking));
-            OnPropertyChanged(nameof(HasChoices));
             OnPropertyChanged(nameof(CanNext));
         }
 

@@ -108,3 +108,38 @@ foreach($entry in $lines+$free+$skips) {
     if (!$entry.StartsWith('[派系分封] ') -or $entry -match '\{V\d+\}|[|=→（）%]') { throw "Bad line $entry" }
 }
 'PASS chronological ballots, budget release, rank cut, plain Chinese and complete decision history'
+
+# Trace actual quote calculations on frozen inputs. Enabling diagnostics must not reread game factors or change a quote.
+$voterType=Get-LogRecordType CooperationVoter
+$threatType=Get-LogRecordType CooperationThreat
+$saturationType=$mod.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementFiefSaturation',$true)
+$ctor=$voterType.GetConstructors($instance)[0]
+$script:factorReads=0;$script:priceReads=0;$script:saturationReads=0
+$threatFactory=[Management.Automation.LanguagePrimitives]::ConvertTo({param($candidate)
+    $script:factorReads++
+    $power=if($candidate -eq $ra){2.0}else{3.0}
+    return $threatType.GetConstructors($instance)[0].Invoke([object[]]@([double]1,[double]$power,[int]-40,[double]1.2))
+},$ctor.GetParameters()[6].ParameterType)
+$priceFactory=[Func[int,int]]{param($weight) $script:priceReads++;return @(0,20,60,100,150)[$weight]}
+$saturationFactory=[Management.Automation.LanguagePrimitives]::ConvertTo({param($candidate)
+    $script:saturationReads++
+    return $saturationType.GetConstructors($instance)[0].Invoke([object[]]@([double]3,[double]-1))
+},$ctor.GetParameters()[8].ParameterType)
+$input=$ctor.Invoke([object[]]@([double]1000,1,0,0,0,0,$threatFactory,$priceFactory,$saturationFactory,$false))
+$method=$mod.GetType('ModifiedPolitics.SettlementAllocation.Models.FiefSupportPriceModel',$true).GetMethod('QuoteState',$static)
+$nativeVotes=[Array]::CreateInstance((Get-LogRecordType ClanVote),1);$nativeVotes.SetValue((New-LogVote $rc $null 0 0),0)
+$captured=[Collections.Generic.List[string]]::new()
+$trace=[Action[string]]{param($text) $captured.Add($text)}
+$arguments=[object[]]@($ra,$rc,[TaleWorlds.CampaignSystem.Clan[]]@($ra,$rb),$nativeVotes,$input,[double]0,5000,2500,$null)
+$without=$method.Invoke($null,$arguments)
+$withoutReads=@($script:factorReads,$script:priceReads,$script:saturationReads)
+$script:factorReads=0;$script:priceReads=0;$script:saturationReads=0
+$arguments[8]=$trace
+$with=$method.Invoke($null,$arguments)
+if($without.Item1 -ne $with.Item1 -or $without.Item2.GetType().GetProperty("VoteWeight",$instance).GetValue($without.Item2) -ne $with.Item2.GetType().GetProperty("VoteWeight",$instance).GetValue($with.Item2)){throw 'Logging changed the quote'}
+if(($withoutReads -join ',') -ne '2,4,2' -or (@($script:factorReads,$script:priceReads,$script:saturationReads) -join ',') -ne '2,4,2'){throw 'Diagnostics reread game factors'}
+$factorLines=@($captured|Where-Object {$_ -like '*基础威胁*关系修正*政治倾向修正*净收益*'})
+if($factorLines.Count -lt 3){throw 'Missing actual factor arithmetic for alternatives, ceiling and submitted amount'}
+if(($captured -join ' ') -match '\{V\d+\}') {throw 'Unresolved quote placeholders'}
+'PASS actual quote factor arithmetic, Chinese samples, submitted amount and logging-on/off decision and input-read parity'
+$captured|Where-Object {$_ -like '*基础威胁*'}|Select-Object -First 1

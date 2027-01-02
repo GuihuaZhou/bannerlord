@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using ModifiedPolitics.ClanCooperation.Models;
 using ModifiedPolitics.SettlementAllocation.Domain;
+using ModifiedPolitics.SettlementAllocation.Diagnostics;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Election;
@@ -50,6 +51,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         internal static double CalculateClaimWillingness(Clan clan, SettlementClaimantDecision decision,
             ClanPoliticalPowerSnapshot power)
         {
+            using var preparation = CouncilActionDiagnostics.Measure(CouncilWork.Preparation);
             float value = CalculateSettlementValueForClan(decision.Settlement, clan, (float)power.TargetEconomy);
             return Score(value, power.GetInputs(clan), power.CurrentFiefsPerAdult,
                 clan.Leader.GetTraitLevel(DefaultTraits.Calculating), clan == decision.Kingdom.RulingClan);

@@ -18,6 +18,10 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         internal static int Budget(double willingness, int gold) =>
             ClanGiftModel.Budget(willingness, gold);
 
+        /// <summary>Outstanding promises consume the AI ceiling without freezing native gold.</summary>
+        internal static int UncommittedBudget(int budget, long promised, int available) =>
+            (int)Math.Max(0, Math.Min((long)available, (long)budget - promised));
+
         /// <summary>Expose the two existing caps to diagnostics without duplicating policy constants.</summary>
         internal static int WealthCap(int gold) =>
             ClanGiftModel.WealthCap(gold);
