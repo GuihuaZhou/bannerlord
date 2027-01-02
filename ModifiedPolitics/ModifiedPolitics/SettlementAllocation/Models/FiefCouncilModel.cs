@@ -584,7 +584,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                 using var log = OfferLog?.Invoke(offer);
                 var quote = QuoteFor(offer.From, voter, log?.DetailsEnabled == true ? log.Detail : (Action<string>)null, offer.Amount);
                 bool accepted = SubmitAgreement(offer, quote.Vote, quote.Amount, false, log);
-                log?.Summary(CouncilDiagnostics.T("{=MP_NegotiationDecision}The whole offer was {V0}. Quoted minimum: {V1}; offered amount: {V2}. Existing commitments and resources were checked separately; no payment is made at this point.",
+                log?.Complete(CouncilDiagnostics.T("{=MP_NegotiationDecision}The whole offer was {V0}. Quoted minimum: {V1}; offered amount: {V2}. Existing commitments and resources were checked separately; no payment is made at this point.",
                     CouncilDiagnostics.T(accepted ? "{=MP_NegotiationAccepted}accepted" : "{=MP_NegotiationDeclined}declined"), CouncilDiagnostics.OfferMinimumText(quote.Amount), offer.Amount));
                 if (detail != null) detail.Accepted = accepted;
                 RefreshAgreements();

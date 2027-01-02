@@ -141,8 +141,8 @@ foreach($reason in @('FactionPromiseBinding','FactionAbstentionConstraint','NoFe
 foreach($reason in @('NegotiationInvalidSubmission','NegotiationSearchLimitExceeded','NativeTransferException','UnexpectedInternalFailure')){
     if($offerLevel.Invoke($null,[object[]]@($reason)).ToString() -ne 'Warn'){throw "Expected Warn for $reason"}
 }
-$refusalBody=[regex]::Match($source,'(?s)internal static void FactionOfferRejected.*?(?=internal static void Agreement\()').Value
-if($refusalBody -match 'ModLogger.FileWarn' -or $refusalBody -notmatch 'ModLogger.FileDebug'){throw 'Faction promise refusals must use Debug'}
+$refusalBody=[regex]::Match($source,'(?s)internal static string FactionRefusal.*?(?=internal static void Agreement\()').Value
+if(!$refusalBody -or $refusalBody -match 'ModLogger\.' -or $refusalBody -notmatch 'MP_NegotiationFactionRefusal'){throw 'Faction refusals must be payloads owned by the merged evaluation, without a duplicate standalone log'}
 'PASS expected refusals use Debug; malformed internal requests, search exhaustion and unknown execution failures retain Warn'
 
 # MCM's process singleton needs the game host. Exercise its existing level predicate with
@@ -165,7 +165,7 @@ if($type.GetProperty('NegotiationLogScope')){throw 'No new MCM coverage control 
 'PASS reused MCM file level, master switch and calculation detail switch; no new MCM option'
 
 $submission = Get-Content "$module/SettlementAllocation/Services/FiefNegotiationService.cs" -Raw
-if($submission -notmatch 'detail => log.Detail\(' -or $submission -match 'CouncilDiagnostics.PlayerOffer\('){
+if($submission -notmatch 'Action<string> trace = log.DetailsEnabled \? log.Detail' -or $submission -match 'CouncilDiagnostics.PlayerOffer\('){
     throw 'Player calculations must use correlated Debug details; explicit command results must retain the same context'
 }
 $logger = Get-Content "$module/Utils/ModLogger.cs" -Raw
@@ -180,8 +180,8 @@ foreach($key in 'MP_CouncilActionPerformance','MP_ActionNext','MP_ActionOffer','
 
 $context = Get-Content "$module/SettlementAllocation/Diagnostics/NegotiationLogContext.cs" -Raw
 if($context -notmatch 'NegotiationLogContext : IDisposable' -or
-    $context -notmatch 'public void Dispose\(\) => ModLogger.FlushFileBatch\(\)' -or
+    $context -notmatch '_write\(_level, Line\(string.Join' -or $context -match 'MP_NegotiationBegin' -or
     $submission -notmatch 'using var log = new NegotiationLogContext'){
-    throw 'Offer identities and completed diagnostic evidence must be flushed at explicit offer boundaries'
+    throw 'Each offer must publish one consolidated diagnostic record at its explicit boundary'
 }
-'PASS scoped diagnostic lifetime publishes completed offers without dropping detail'
+'PASS scoped diagnostic lifetime publishes one completed evaluation without repeated start/header records'

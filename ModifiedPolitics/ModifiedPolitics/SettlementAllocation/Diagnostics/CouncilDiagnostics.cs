@@ -1,5 +1,5 @@
-// A confirmed fief meeting owns one ordered Debug block. The trace is transient and reads only
-// recorded decisions. Only payments due on later days need their own settlement context.
+// Settlement and negotiation diagnostics read captured decisions; journals/native heroes own business state.
+// Consolidate scoring details without rerunning models, while retaining independent transitions and payments.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -48,17 +48,10 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             ? T("{=MP_FactionOfferBound}the recipient is committed to the faction recommendation, {V0}, and will keep that promise even when offered money", nominee?.Name)
             : T("{=MP_FactionOfferAbstain}the recipient did not support the faction recommendation, {V0}; it starts by abstaining and may later support {V0} only when that choice beats outside alternatives", nominee?.Name);
 
-        /// <summary>Bidder generation remains allowed; a recipient refusal changes neither the ballot nor resource commitments.</summary>
-        internal static void FactionOfferRejected(Clan from, Clan to, Clan nominee, SettlementClaimantDecision decision, int amount, bool committed)
-        {
-            try
-            {
-                if (!NegotiationAllowed(from, to) || !NegotiationDetailsEnabled) return;
-                ModLogger.FileDebug(T("{=MP_FactionOfferRejected}[Fief negotiation] During {V0}'s kingdom vote over {V1}, {V2} offered {V3} denars to {V4}. The recipient refused because {V5}. No vote changed and no money was committed.",
-                    from.Kingdom.Name, decision.Settlement.Name, from.Name, amount, to.Name, FactionOfferReason(nominee, committed)));
-            }
-            catch { /* Diagnostics cannot turn a refusal into a mutation. */ }
-        }
+        /// <summary>One precise refusal payload for the owning evaluation; do not print the same context/reason again.</summary>
+        internal static string FactionRefusal(Clan nominee, bool committed) =>
+            T("{=MP_NegotiationFactionRefusal}Offer refused: {V0}. Reason code {V1}. No ballot changed and no funds or resources were reserved or paid.",
+                FactionOfferReason(nominee, committed), committed ? "FactionPromiseBinding" : "FactionAbstentionConstraint");
         /// <summary>Contract transitions are logged once by their owner, scoped to the player's present kingdom.</summary>
         internal static void Agreement(XElement row, Clan from, Clan to, Exception error)
         {
@@ -148,28 +141,31 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         {
             try
             {
-                if (from?.Kingdom == null || from.Kingdom != Clan.PlayerClan?.Kingdom || !Visible(from.Kingdom)) return;
+                if (!NegotiationDetailsEnabled || from?.Kingdom == null || from.Kingdom != Clan.PlayerClan?.Kingdom || !Visible(from.Kingdom)) return;
                 string Describe(XElement[] rows) => string.Join(", ", rows.Select(e => T("{=MP_AgreementComparedPackage}{V0}, {V1} denars for {V2}",
                     from.Kingdom.Clans.FirstOrDefault(c => c.StringId == (string)e.Attribute("payer"))?.Name,
                     e.Attribute("amount")?.Value, e.Attribute("context")?.Value)));
                 long minimum = after.SelectMany(e => e.Elements("support")).GroupBy(s => ((string)s.Attribute("meeting"), (string)s.Attribute("voter"), (string)s.Attribute("candidate")))
                     .Sum(g => (long)g.Max(s => (int)s.Attribute("minimum")));
-                ModLogger.FileDebug(T("{=MP_AgreementComparison}[Fief negotiation] {V0} evaluated {V1}'s complete offer for {V2}. Prior combination: {V3}, value {V4}. Selected combination: {V5}, value {V6}. Distinct support costs total {V7} denars; {V1} has {V8} uncommitted denars. Rewards are valued together, and shared support costs are counted once.",
+                var parts = new List<string> { T("{=MP_AgreementComparison}[Fief negotiation] {V0} evaluated {V1}'s complete offer for {V2}. Prior combination: {V3}, value {V4}. Selected combination: {V5}, value {V6}. Distinct support costs total {V7} denars; {V1} has {V8} uncommitted denars. Rewards are valued together, and shared support costs are counted once.",
                     to?.Name, from.Name, incoming.Attribute("context")?.Value, Describe(before), double.IsNaN(priorValue) ? T("{=MP_NegotiationScoreUnavailable}not evaluated in this comparison") : priorValue.ToString("0.######"),
-                    Describe(after), double.IsNaN(selectedValue) ? T("{=MP_NegotiationScoreUnavailable}not evaluated in this comparison") : selectedValue.ToString("0.######"), minimum, available));
-                if (NegotiationDetailsEnabled)
+                    Describe(after), double.IsNaN(selectedValue) ? T("{=MP_NegotiationScoreUnavailable}not evaluated in this comparison") : selectedValue.ToString("0.######"), minimum, available) };
+                void Factors(string label, NegotiationPackageAssessment? captured)
                 {
-                    void Factors(string label, NegotiationPackageAssessment? captured)
-                    {
-                        if (!captured.HasValue) return;
-                        var a = captured.Value;
-                        ModLogger.FileDebug(T("{=MP_NegotiationPackageFactors}[Fief negotiation] {V0} assessed {V1} for {V2}. {V3}: total reward {V4} denars; unique support opportunity cost {V5} denars. After instalment discount, reward contributes {V6} points; opportunity cost subtracts {V7} points. Net benefit is {V8} points; this combination is {V9}. Shared votes count once and the whole reward is valued once.",
-                            to?.Name, from.Name, incoming.Attribute("context")?.Value, label, a.Total, a.Minimum,
-                            a.Reward, a.Opportunity, a.Net, T(a.Feasible ? "{=MP_NegotiationFeasible}feasible" : "{=MP_NegotiationInfeasible}infeasible")));
-                    }
+                    if (!captured.HasValue) return;
+                    var a = captured.Value;
+                    parts.Add(T("{=MP_NegotiationPackageDetail}{V0}: total reward {V1} denars; unique support opportunity cost {V2} denars; discounted reward contributes {V3} points and opportunity cost subtracts {V4} points; net benefit {V5}; {V6}.",
+                        label, a.Total, a.Minimum,
+                        a.Reward, a.Opportunity, a.Net, T(a.Feasible ? "{=MP_NegotiationFeasible}feasible" : "{=MP_NegotiationInfeasible}infeasible")));
+                }
+                if (before.SequenceEqual(after) && prior.HasValue && selected.HasValue && prior.Value.Equals(selected.Value))
+                    Factors(T("{=MP_NegotiationUnchangedSelection}unchanged prior and selected combination"), prior);
+                else
+                {
                     Factors(T("{=MP_NegotiationPrior}prior combination"), prior);
                     Factors(T("{=MP_NegotiationSelected}selected combination"), selected);
                 }
+                ModLogger.FileDebug(string.Join(" ", parts));
             }
             catch { }
         }
@@ -289,7 +285,7 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
         internal static string OfferYesNo(bool value) => T(value ? "{=MP_CouncilKin}yes" : "{=MP_CouncilNoKin}no");
 
         /// <summary>Never present the internal negative-price sentinel as a payable amount.</summary>
-        internal static string OfferMinimumText(int minimum) => minimum < 0 ? T("{=MP_OfferNoPrice}No acceptable price was found within the budget.")
+        internal static string OfferMinimumText(int minimum) => minimum < 0 ? T("{=MP_OfferMinimumUnavailable}not found within this search range")
             : T("{=MP_OfferMinimumAmount}{V0} denars", minimum);
 
         /// <summary>Only build scoring explanations when this explicit player action can reach the file.</summary>
@@ -297,11 +293,12 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
 
         /// <summary>Render the captured factors as additive point contributions without reading game state.</summary>
         internal static string OfferFactors(Clan candidate, CooperationThreat threat, SettlementFiefSaturation saturation,
-            double maximum, double bonus, SettlementSupport result) => T("{=MP_NegotiationFactors}For {V0}, base threat is {V1} points; the relationship modifier contributes {V2} points and ideology contributes {V3} points, producing {V4} threat. Against the maximum threat {V5}, political benefit is {V6} points. Fief-count adjustment is {V7}, fief-value adjustment is {V8}, gold benefit is {V9}, and influence cost is {V10}. Net benefit is {V11} points. Willing influence spending is {V12}; the payable ballot is {V13} votes at {V14} influence. Voting assessment: {V15}.",
+            double maximum, double bonus, SettlementSupport result) => T("{=MP_NegotiationFactors}For {V0}, base threat is {V1} points; the relationship modifier contributes {V2} points and ideology contributes {V3} points, producing {V4} threat. Against the maximum threat {V5}, political benefit is {V6} points. Fief-count adjustment is {V7}, fief-value adjustment is {V8}, combined fief adjustment is {V17}, and base benefit before payment is {V16}. Gold benefit is {V9}, and influence cost is {V10}. Net benefit is {V11} points. Willing influence spending is {V12}; the payable ballot is {V13} votes at {V14} influence. Voting assessment: {V15}.",
                 candidate.Name, threat.Base.ToString("0.######"), (threat.Base * (threat.RelationFactor - 1)).ToString("0.######"),
                 (threat.Base * threat.RelationFactor * (threat.Ideology - 1)).ToString("0.######"), threat.Value.ToString("0.######"), maximum.ToString("0.######"),
                 result.Political.ToString("0.######"), saturation.Count.ToString("0.######"), saturation.Value.ToString("0.######"), bonus.ToString("0.######"), result.Cost.ToString("0.######"), result.Utility.ToString("0.######"),
-                result.Limit.ToString("0.######"), result.Weight, result.Price, OfferVoteFailure(result.Failure));
+                result.Limit.ToString("0.######"), result.Weight, result.Price, OfferVoteFailure(result.Failure),
+                result.Benefit.ToString("0.######"), saturation.Adjustment.ToString("0.######"));
 
         /// <summary>Emit a bounded AI round summary through existing MCM file severity and kingdom scope.</summary>
         internal static void NegotiationRound(SettlementClaimantDecision d, int round, int attempted, int accepted, int declined)

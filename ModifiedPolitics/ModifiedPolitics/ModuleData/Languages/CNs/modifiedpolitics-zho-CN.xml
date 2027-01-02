@@ -1659,7 +1659,7 @@
   <string id="MP_NegotiationDecision" text="整份方案{V0}。最低报价：{V1}；实际报价为{V2}第纳尔。已有协议及资源占用另行校验，本次不即时付款。" />
   <string id="MP_NegotiationAccepted" text="已接受" />
   <string id="MP_NegotiationDeclined" text="未接受" />
-  <string id="MP_NegotiationFactors" text="评估支持{V0}：基础威胁为{V1}分，关系修正带来{V2}分变化，政治倾向修正再带来{V3}分变化，最终威胁为{V4}分。相对最高威胁{V5}分，政治收益为{V6}分。封地数量修正为{V7}分，封地价值修正为{V8}分，金钱收益为{V9}分，影响力成本扣除{V10}分，净收益为{V11}分。最多愿投入{V12}点影响力，实际可投{V13}票，需{V14}点影响力。投票限制：{V15}。" />
+  <string id="MP_NegotiationFactors" text="评估支持{V0}：基础威胁为{V1}分，关系修正带来{V2}分变化，政治倾向修正再带来{V3}分变化，最终威胁为{V4}分。相对最高威胁{V5}分，政治收益为{V6}分。封地数量修正为{V7}分，封地价值修正为{V8}分，封地修正合计为{V17}分，不含金钱的基础收益合计为{V16}分。金钱收益为{V9}分，影响力成本扣除{V10}分，净收益为{V11}分。最多愿投入{V12}点影响力，实际可投{V13}票，需{V14}点影响力。投票限制：{V15}。" />
   <string id="MP_NegotiationRound" text="[封地协商] {V0}就{V1}进行王国投票，第{V2}轮评估了{V3}份金钱报价，接受{V4}份，未接受{V5}份。详细计算请将文件日志等级设为Debug并开启封地会议详细日志。" />
   <string id="MP_NegotiationScoreUnavailable" text="本次未评估此组合" />
   <string id="MP_NegotiationPackageFactors" text="[封地协商] {V0}评估了{V1}就{V2}提出的方案。{V3}：整体回报共{V4}第纳尔，去重后的支持机会成本共{V5}第纳尔。计入分期折价后，回报贡献{V6}分，机会成本扣除{V7}分，净收益为{V8}分；该组合{V9}。共享支持只计一次，整笔回报也只计值一次。" />
@@ -1678,5 +1678,21 @@
   <string id="MP_CouncilActionPerformance" text="[封地协商] 操作{V0}：{V1}，{V2}，{V3}第{V4}轮，{V5}。总耗时{V6}毫秒；推进流程{V7}毫秒；原生输入准备{V8}毫秒、捕获{V9}次；报价计算{V10}毫秒、评估{V11}次；协议组合比较{V12}毫秒、搜索{V13}次；界面刷新{V14}毫秒。协商模板格式化{V15}毫秒、调用{V16}次；文件写入{V17}毫秒、刷新{V18}次，完整保留{V19}条记录。各阶段存在嵌套，不能相加。本条汇总不计自身格式化和写入耗时。" />
   <string id="MP_OfferReasonRewardFulfilled" text="所有支持条件已达成，约定回报已支付" />
   <string id="MP_OfferMinimumAmount" text="{V0}第纳尔" />
+  <string id="MP_NegotiationRefused" text="报价被拒绝：{V0}。" />
+  <string id="MP_NegotiationElapsed" text="评估开始于{V0}，耗时{V1}毫秒。" />
+  <string id="MP_NegotiationIncomplete" text="本次评估结束前未记录最终答复；请结合外层错误或取消记录排查。" />
+  <string id="MP_NegotiationFactionRefusal" text="报价被拒绝：{V0}。原因代码为{V1}。本次没有改票，也没有占用或支付资金及其他资源。" />
+  <string id="MP_NegotiationMixedPhases" text="报价被拒绝：所选封地处于不同协商阶段。" />
+  <string id="MP_NegotiationFiefSection" text="关于{V0}的支持评估：" />
+  <string id="MP_NegotiationPackageDetail" text="{V0}：整体回报{V1}第纳尔，去重后的支持机会成本{V2}第纳尔；折后回报贡献{V3}分，机会成本扣除{V4}分，净收益{V5}分；该组合{V6}。" />
+  <string id="MP_NegotiationUnchangedSelection" text="原组合与选定组合未变" />
+  <string id="MP_QuoteOpening" text="受邀氏族为{V0}，请求支持{V1}。当前立场：{V2}；比较替代选项前，自荐或弃权基准得分为{V3}。现有资金{V4}第纳尔、影响力{V5}点，投入性格系数为{V6}；投一至四票分别需{V7}、{V8}、{V9}、{V10}点影响力。候选人最高威胁为{V11}。以下逐一评估无偿支持的替代选项；已有协议的回报另按完整方案比较。" />
+  <string id="MP_QuoteComparison" text="比较替代选项后，现有最佳得分为{V0}；支持请求对象的得分必须严格超过{V1}，且能够投出有效票。最低价搜索范围为0至{V2}第纳尔，最低接受金额：{V3}。以下在不同金额处展开同次捕获的因素；实际提交先检查最低价，再比较完整协议，不把整包回报拆分计入各块封地。" />
+  <string id="MP_QuoteSampleCap" text="搜索上限" />
+  <string id="MP_QuoteSampleMinimum" text="最低接受金额" />
+  <string id="MP_QuoteSampleSubmitted" text="实际报价" />
+  <string id="MP_QuoteSample" text="按{V0}（{V1}第纳尔）计算：{V2}" />
+  <string id="MP_QuoteHigherUnknown" text="搜索范围内未找到价格，不代表任何更高报价都无效；请结合上述投票限制和替代选项判断。" />
+  <string id="MP_OfferMinimumUnavailable" text="在本次搜索范围内未找到" />
 </strings>
 </base>

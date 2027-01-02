@@ -61,7 +61,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                 decisions.Select(d => d.Settlement).Distinct().Count() != decisions.Length) invalid = "InvalidProposal";
             if (invalid != null)
             {
-                log.Summary(CouncilDiagnostics.T("{=MP_OfferRejected}The offer of {V0} denars could not be submitted: {V1}.", gift, CouncilDiagnostics.OfferReason(invalid)), true);
+                log.Complete(CouncilDiagnostics.T("{=MP_OfferRejected}The offer of {V0} denars could not be submitted: {V1}.", gift, CouncilDiagnostics.OfferReason(invalid)), true);
                 return FiefDealResult.Changed;
             }
 
@@ -84,22 +84,26 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                 else if (!coordinator.HasKingdomSession(d) && archive.Contains(d)) reason = "CouncilAlreadyArchived";
                 if (reason != null)
                 {
-                    log.Summary(CouncilDiagnostics.T("{=MP_OfferFiefRejected}The offer for {V0} could not be submitted: {V1}.", d.Settlement.Name, CouncilDiagnostics.OfferReason(reason)), true);
+                    log.Complete(CouncilDiagnostics.T("{=MP_OfferFiefRejected}The offer for {V0} could not be submitted: {V1}.", d.Settlement.Name, CouncilDiagnostics.OfferReason(reason)), true);
                     return FiefDealResult.Changed;
                 }
                 var currentPhase = coordinator.HasKingdomSession(d) ? NegotiationPhase.Kingdom : NegotiationPhase.Faction;
-                if (phase.HasValue && phase.Value != currentPhase) return FiefDealResult.Changed;
+                if (phase.HasValue && phase.Value != currentPhase)
+                {
+                    log.Reject("StateChanged", CouncilDiagnostics.T("{=MP_NegotiationMixedPhases}Offer refused: the selected fiefs belong to different negotiation phases."));
+                    return FiefDealResult.Changed;
+                }
                 phase = currentPhase;
                 var roster = currentPhase == NegotiationPhase.Kingdom ? model.GetEligibleVoters(d).ToArray() : blocs.MeetingRosters(kingdom, model.GetEligibleVoters(d).ToArray())
                     .SingleOrDefault(r => r.Contains(player) && r.Contains(target));
                 if (roster == null)
                 {
-                    log.Summary(CouncilDiagnostics.T("{=MP_OfferFiefRejected}The offer for {V0} could not be submitted: {V1}.", d.Settlement.Name, CouncilDiagnostics.OfferReason("NoSharedFactionRoster")), true);
+                    log.Complete(CouncilDiagnostics.T("{=MP_OfferFiefRejected}The offer for {V0} could not be submitted: {V1}.", d.Settlement.Name, CouncilDiagnostics.OfferReason("NoSharedFactionRoster")), true);
                     return FiefDealResult.Changed;
                 }
-                Action<string> trace = log.DetailsEnabled
-                    ? detail => log.Detail(CouncilDiagnostics.T("{=MP_OfferFiefQuote}Assessment for {V0}: {V1}", d.Settlement.Name, detail))
-                    : (Action<string>)null;
+                if (log.DetailsEnabled)
+                    log.Detail(CouncilDiagnostics.T("{=MP_NegotiationFiefSection}Support calculation for {V0}:", d.Settlement.Name));
+                Action<string> trace = log.DetailsEnabled ? log.Detail : (Action<string>)null;
                 int? singleGift = decisions.Length == 1 ? gift : (int?)null;
                 var quote = currentPhase == NegotiationPhase.Kingdom ? coordinator.QuoteKingdomOffer(d, player, target, singleGift, trace) : coordinator.Meetings.HasRoundSession(d) ? coordinator.Meetings.QuoteRoundDetailed(d, target, singleGift, trace)
                     : FiefSupportPriceModel.QuoteDetailed(d, target, roster, c => null, singleGift, trace);
@@ -107,10 +111,10 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                 votes.Add(d, quote.Vote);
             }
             var outcome = Resolve(prices, gift, amount => behavior.Negotiations.Submit(player, target, phase.Value, votes, prices, amount, false, null, log) ? FiefDealResult.Accepted : FiefDealResult.Insufficient, out long minimum);
-            string outcomeReason = outcome == FiefDealResult.Impossible ? "NoFeasibleQuoteWithinBudgetOrIneligible" : outcome == FiefDealResult.Insufficient ? "GiftBelowMinimum" : outcome == FiefDealResult.TransferError ? "GoldTransferError" : outcome == FiefDealResult.Accepted ? "Accepted" : "StateChanged";
+            string outcomeReason = log.LastIssue ?? (outcome == FiefDealResult.Impossible ? "NoFeasibleQuoteWithinBudgetOrIneligible" : outcome == FiefDealResult.Insufficient ? "GiftBelowMinimum" : outcome == FiefDealResult.TransferError ? "GoldTransferError" : outcome == FiefDealResult.Accepted ? "Accepted" : "StateChanged");
             string total = outcome == FiefDealResult.Impossible ? CouncilDiagnostics.T("{=MP_OfferTotalUnavailable}The total minimum is unavailable.") :
                 CouncilDiagnostics.T("{=MP_OfferTotal}The total minimum is {V0} denars.", minimum);
-            log.Summary(CouncilDiagnostics.T("{=MP_OfferResult}The offer was {V0} denars. Result: {V1}. {V2}", gift, CouncilDiagnostics.OfferReason(outcomeReason), total), outcome != FiefDealResult.Accepted);
+            log.Complete(CouncilDiagnostics.T("{=MP_OfferResult}The offer was {V0} denars. Result: {V1}. {V2}", gift, CouncilDiagnostics.OfferReason(outcomeReason), total), outcome != FiefDealResult.Accepted);
             return outcome;
         }
 

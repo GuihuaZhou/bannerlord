@@ -19,6 +19,7 @@ namespace ModifiedPolitics.SettlementAllocation.Models
         {
             if (from == voter || !candidates.Contains(from) || input == null || candidates.Length == 0)
             { trace?.Invoke(CouncilDiagnostics.OfferReason("IneligibleOrAlreadyPledged")); return (-1, null); }
+            int wealth = voter.Gold;
             var quotes = Enumerable.Range(0, 5).Select(w => w == 0 ? 0 : input.Quote(w)).ToArray();
             // Capture game-dependent factors once regardless of logging. All diagnostic samples reuse these values.
             var threats = candidates.ToDictionary(c => c, input.Threat);
@@ -43,37 +44,41 @@ namespace ModifiedPolitics.SettlementAllocation.Models
                     Total(voter), candidates.Max(Total)).Score -
                     SettlementInterestModel.InfluenceCost(old?.Influence ?? 0, input.Influence);
             }
-            trace?.Invoke(CouncilDiagnostics.T("{=MP_QuoteBaseline}The current stance is {V0}. Before comparing alternatives, the self-claim score after influence cost is {V1}; a non-applicant starts from abstention at zero. This opportunity-cost assessment excludes rewards from existing agreements, which are compared separately as complete packages.",
-                CouncilDiagnostics.OfferChoice(old, candidates.Contains(voter)), baseline));
-            trace?.Invoke(CouncilDiagnostics.OfferIncumbent(CouncilDiagnostics.T("{=MP_QuoteOpportunity}the starting opportunity-cost baseline"), baseline, quotes, input.Personality));
+            trace?.Invoke(CouncilDiagnostics.T("{=MP_QuoteOpening}Recipient {V0}, requested candidate {V1}. Current stance: {V2}; self-claim/abstention baseline before alternatives: {V3}. Native gold {V4}, influence {V5}, spending personality factor {V6}; one through four votes cost {V7}, {V8}, {V9}, {V10} influence. Maximum candidate threat is {V11}. The following alternatives are evaluated without payment; existing agreement rewards are compared separately as whole packages.",
+                voter.Name, from.Name, CouncilDiagnostics.OfferChoice(old, candidates.Contains(voter)), baseline,
+                wealth, input.Influence, input.Personality, quotes[1], quotes[2], quotes[3], quotes[4], maximum));
             foreach (var other in candidates.Where(c => c != voter && c != from))
             {
                 var result = Support(other, 0);
-                trace?.Invoke(CouncilDiagnostics.OfferAlternative(other, result));
                 trace?.Invoke(CouncilDiagnostics.OfferFactors(other, threats[other], saturation[other], maximum, 0, result));
                 if (result.Weight > 0) baseline = Math.Max(baseline, result.Utility);
             }
-            int amount = Minimum(cap, voter.Gold, baseline, bonus => Support(from, bonus));
+            int amount = Minimum(cap, wealth, baseline, bonus => Support(from, bonus));
             if (trace != null)
             {
-                var atCap = Support(from, CouncilNegotiationModel.Bonus(cap, voter.Gold, false));
-                trace(CouncilDiagnostics.T("{=MP_QuoteContext}The recipient is {V0}; the requested candidate is {V1}. Maximum threat is {V2}; the requested candidate's threat is {V3}. The search covers zero through {V4} denars.", voter.Name, from.Name, maximum, threats[from].Value, cap));
-                trace(CouncilDiagnostics.OfferFactors(from, threats[from], saturation[from], maximum, CouncilNegotiationModel.Bonus(cap, voter.Gold, false), atCap));
-                trace(CouncilDiagnostics.OfferCalculation(true, 0, cap, voter.Gold, input.Influence, baseline,
-                    CouncilNegotiationModel.Bonus(cap, voter.Gold, false), atCap, amount));
-                if (amount >= 0) trace(CouncilDiagnostics.OfferMinimumScore(amount,
-                    CouncilNegotiationModel.Bonus(amount, voter.Gold, false), Support(from, CouncilNegotiationModel.Bonus(amount, voter.Gold, false))));
-                if (submittedGift.HasValue)
+                trace(CouncilDiagnostics.T("{=MP_QuoteComparison}After alternatives, the best existing score is {V0}; support must strictly exceed {V1} and permit a payable vote. The minimum-price search covers 0 through {V2} denars. Minimum: {V3}. Samples below explain the same captured factors at distinct amounts; actual submission checks the minimum and then compares whole agreements, without splitting a package reward across fiefs.",
+                    baseline, Math.Max(0, baseline), cap, CouncilDiagnostics.OfferMinimumText(amount)));
+                // Amounts can serve several diagnostic roles. Render that same calculation once and retain every role label.
+                var samples = new List<(int Amount, List<string> Roles)>();
+                void Sample(int price, string role)
                 {
-                    double bonus = CouncilNegotiationModel.Bonus(submittedGift.Value, voter.Gold, false);
-                    var submitted = Support(from, bonus);
-                    trace(CouncilDiagnostics.OfferSubmittedScore(submittedGift.Value, baseline, bonus, submitted));
-                    trace(CouncilDiagnostics.OfferFactors(from, threats[from], saturation[from], maximum, bonus, submitted));
+                    int index = samples.FindIndex(s => s.Amount == price);
+                    if (index < 0) samples.Add((price, new List<string> { role }));
+                    else samples[index].Roles.Add(role);
                 }
-                if (amount < 0) trace(CouncilDiagnostics.T("{=MP_QuoteBoundedFailure}No acceptable price was found within this search range. This does not prove that every higher offer would be rejected. Check the influence tiers, alternatives and score at the search limit above."));
+                Sample(cap, CouncilDiagnostics.T("{=MP_QuoteSampleCap}search ceiling"));
+                if (amount >= 0) Sample(amount, CouncilDiagnostics.T("{=MP_QuoteSampleMinimum}minimum acceptable amount"));
+                if (submittedGift.HasValue) Sample(submittedGift.Value, CouncilDiagnostics.T("{=MP_QuoteSampleSubmitted}submitted amount"));
+                foreach (var sample in samples)
+                {
+                    double bonus = CouncilNegotiationModel.Bonus(sample.Amount, wealth, false);
+                    trace(CouncilDiagnostics.T("{=MP_QuoteSample}At {V0}, {V1} denars: {V2}", string.Join(", ", sample.Roles), sample.Amount,
+                        CouncilDiagnostics.OfferFactors(from, threats[from], saturation[from], maximum, bonus, Support(from, bonus))));
+                }
+                if (amount < 0) trace(CouncilDiagnostics.T("{=MP_QuoteHigherUnknown}Failure within this range does not prove that every higher offer fails; inspect the vote limits and alternatives above."));
             }
             if (amount < 0) return (-1, null);
-            var choice = Support(from, CouncilNegotiationModel.Bonus(amount, voter.Gold, false));
+            var choice = Support(from, CouncilNegotiationModel.Bonus(amount, wealth, false));
             return (amount, new ClanVote(voter, from, choice.Price, choice.Weight, (float)choice.Utility));
         }
         /// <summary>Find the least whole-denar offer beating abstention, self-interest and every unpaid alternative.

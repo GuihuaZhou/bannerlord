@@ -88,7 +88,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
         /// <summary>Publish a whole effective proposal, reserving its full money promise until response or termination.
         /// No native callback or payment occurs. Nonmoney resources require a future validated executor.</summary>
         internal string Propose(Clan from, Clan to, NegotiationPhase phase,
-            IReadOnlyDictionary<SettlementClaimantDecision, ClanVote> votes, int[] prices, int amount, bool periodic)
+            IReadOnlyDictionary<SettlementClaimantDecision, ClanVote> votes, int[] prices, int amount, bool periodic, NegotiationLogContext log = null)
         {
             PruneIneligible();
             var decisions = votes.Keys.ToArray();
@@ -113,7 +113,8 @@ namespace ModifiedPolitics.SettlementAllocation.Services
             long minimum = prices.Sum(p => (long)p);
             if (amount < minimum)
             {
-                CouncilDiagnostics.AgreementRejected(from, to, string.Join(", ", decisions.Select(d => d.Settlement.Name)), amount, "GiftBelowMinimum");
+                if (log != null) log.Issue("GiftBelowMinimum");
+                else CouncilDiagnostics.AgreementRejected(from, to, string.Join(", ", decisions.Select(d => d.Settlement.Name)), amount, "GiftBelowMinimum");
                 return null;
             }
             var agreement = new NegotiationAgreement
@@ -170,8 +171,10 @@ namespace ModifiedPolitics.SettlementAllocation.Services
         {
             try
             {
-                string proposalId = Propose(from, to, phase, votes, prices, amount, periodic);
+                string proposalId = Propose(from, to, phase, votes, prices, amount, periodic, log);
                 bool accepted = Resolve(proposalId, playerChoice);
+                if (!accepted && proposalId != null && Journal.Find(proposalId).Attribute("reason")?.Value is string reason)
+                    log?.Issue(reason);
                 if (proposalId != null) log?.Detail(CouncilDiagnostics.T("{=MP_NegotiationAgreementLink}This evaluation corresponds to agreement reference {V0}; the recorded outcome is {V1}.",
                     proposalId, CouncilDiagnostics.T(accepted ? "{=MP_NegotiationAccepted}accepted" : "{=MP_NegotiationDeclined}declined")));
                 if (accepted)
@@ -184,8 +187,8 @@ namespace ModifiedPolitics.SettlementAllocation.Services
             }
             catch (InvalidOperationException ex)
             {
-                log?.Detail(CouncilDiagnostics.T("{=MP_OfferRejected}The offer of {V0} denars could not be submitted: {V1}.", amount, CouncilDiagnostics.OfferReason(ex.Message)));
-                CouncilDiagnostics.AgreementRejected(from, to, string.Join(", ", votes.Keys.Select(d => d.Settlement.Name)), amount, ex.Message);
+                if (log != null) log.Issue(ex.Message);
+                else CouncilDiagnostics.AgreementRejected(from, to, string.Join(", ", votes.Keys.Select(d => d.Settlement.Name)), amount, ex.Message);
                 return false;
             }
         }
@@ -371,21 +374,21 @@ namespace ModifiedPolitics.SettlementAllocation.Services
                     if (!mandates.Accepts(to, from))
                     {
                         declined++;
-                        log.Detail(CouncilDiagnostics.FactionOfferReason(mandates.Nominee(to), mandates.Committed(to)));
-                        CouncilDiagnostics.FactionOfferRejected(from, to, mandates.Nominee(to), d, amount, mandates.Committed(to));
+                        log.Reject(mandates.Committed(to) ? "FactionPromiseBinding" : "FactionAbstentionConstraint",
+                            CouncilDiagnostics.FactionRefusal(mandates.Nominee(to), mandates.Committed(to)));
                         continue;
                     }
                     var quote = QuoteKingdomCore(d, control, from, to, amount, log.DetailsEnabled ? log.Detail : (Action<string>)null, inputs);
                     if (quote.Amount < 0 || quote.Vote == null)
                     {
                         declined++;
-                        CouncilDiagnostics.AgreementRejected(from, to, d.Settlement.Name.ToString(), amount, "NoFeasibleQuoteWithinBudgetOrIneligible");
+                        log.Reject("NoFeasibleQuoteWithinBudgetOrIneligible");
                         continue;
                     }
                     bool signedOffer = Submit(from, to, NegotiationPhase.Kingdom, new Dictionary<SettlementClaimantDecision, ClanVote> { [d] = quote.Vote },
                         new[] { quote.Amount }, amount, false, null, log);
                     if (signedOffer) accepted++; else declined++;
-                    log.Summary(CouncilDiagnostics.T("{=MP_NegotiationDecision}The whole offer was {V0}. Quoted minimum: {V1}; offered amount: {V2}. Existing commitments and resources were checked separately; no payment is made at this point.",
+                    log.Complete(CouncilDiagnostics.T("{=MP_NegotiationDecision}The whole offer was {V0}. Quoted minimum: {V1}; offered amount: {V2}. Existing commitments and resources were checked separately; no payment is made at this point.",
                         CouncilDiagnostics.T(signedOffer ? "{=MP_NegotiationAccepted}accepted" : "{=MP_NegotiationDeclined}declined"), CouncilDiagnostics.OfferMinimumText(quote.Amount), amount));
                     if (signedOffer)
                         foreach (var voter in control.Snapshot().Votes.Select(v => v.Voter).ToArray())

@@ -143,3 +143,23 @@ if($factorLines.Count -lt 3){throw 'Missing actual factor arithmetic for alterna
 if(($captured -join ' ') -match '\{V\d+\}') {throw 'Unresolved quote placeholders'}
 'PASS actual quote factor arithmetic, Chinese samples, submitted amount and logging-on/off decision and input-read parity'
 $captured|Where-Object {$_ -like '*基础威胁*'}|Select-Object -First 1
+
+# Render the user's four-line refusal as one Chinese record using the actual context and domain explanation.
+$contextType=$mod.GetType('ModifiedPolitics.SettlementAllocation.Diagnostics.NegotiationLogContext',$true)
+$contextCtor=$contextType.GetConstructors($instance)|Where-Object {$_.GetParameters().Count -eq 6}
+$merged=[Collections.Generic.List[string]]::new()
+$contextHeader=[Func[string,string]]{param($id) return "评估${id}：瓦兰迪亚，泽翁尼卡，议会投票第3轮；芬·凯尔纳奇向戴·维戎报价4749第纳尔。"}
+$allow=[Func[bool]]{return $true}
+$emit=[Action[ModifiedPolitics.Tool.LogLevel,string]]{param($level,$text) $merged.Add($text)}
+$flush=[Action]{}
+$scope=$contextCtor.Invoke([object[]]@($contextHeader,$false,$allow,$allow,$emit,$flush))
+$scope.GetType().GetMethod('Detail',$instance).Invoke($scope,[object[]]@($line.Invoke($null,[object[]]@('{=MP_NegotiationOnce}The reward is one whole payment after all support conditions are met; no gold is transferred on submission.',[object[]]@()))))
+$refusal=$d.GetMethod('FactionRefusal',$static).Invoke($null,[object[]]@((New-LogClan '戴·洛塔德'),$false))
+$scope.GetType().GetMethod('Reject',$instance).Invoke($scope,[object[]]@('FactionAbstentionConstraint',$refusal))
+$scope.Dispose()
+if($merged.Count -ne 1 -or $merged[0] -notlike '*戴·洛塔德*FactionAbstentionConstraint*没有改票*' -or
+    [regex]::Matches($merged[0],'瓦兰迪亚，泽翁尼卡').Count -ne 1 -or $merged[0] -match '\{V\d+\}|第0轮表示初始状态'){
+    throw 'The faction refusal must be one localized record with one header and complete payment/refusal evidence'
+}
+'PASS four-line faction refusal consolidated into one complete Chinese record'
+$merged[0]
