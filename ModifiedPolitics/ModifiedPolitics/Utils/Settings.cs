@@ -117,7 +117,7 @@ namespace ModifiedPolitics.Utils
         /// <summary>Record bargaining independently of weekly bloc evaluation, only in Debug files.</summary>
         [SettingPropertyGroup("{=MP_Logging_Group}Logging", GroupOrder = 0)]
         [SettingPropertyBool("{=MP_BlocCouncilDetails}Log fief council details", Order = 7,
-            RequireRestart = false, HintText = "{=MP_BlocCouncilDetailsHint}With Debug file logging, include correlated offer evaluations, factor scores, alternatives and package comparisons. Disable to retain Info summaries and implementation warnings/errors. Existing political-bloc kingdom coverage controls the scope.")]
+            RequireRestart = false, HintText = "{=MP_BlocCouncilDetailsHint}Debug file logs show fief stances in the player's kingdom. Enable to include stance calculations, correlated offer evaluations, factor scores, alternatives and package comparisons. Disabling retains stance results, Info summaries, warnings and errors.")]
         public bool LogFiefCouncilDetails { get; set; } = true;
 
         /// <summary>Sample only at session launch so changing the preference never mutates a running campaign.</summary>

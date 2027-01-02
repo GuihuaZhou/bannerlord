@@ -99,6 +99,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
             if (decisions.Length == 0 || prices.Length != decisions.Length || amount < 0)
                 throw new InvalidOperationException("NegotiationInvalidSubmission");
             if (decisions.Any(d => !Open(d, phase, from, to))) throw new InvalidOperationException("MeetingUnavailable");
+            foreach (var decision in decisions) _behavior.Stances.Ensure(decision);
             if (prices.Any(p => p < 0)) throw new InvalidOperationException("NoFeasibleQuoteWithinBudgetOrIneligible");
             if (votes.Values.Any(v => v == null || v.Voter != to || v.Target != from || v.VoteWeight <= 0 || v.Influence <= 0))
                 throw new InvalidOperationException("NegotiationInvalidSubmission");
@@ -406,7 +407,7 @@ namespace ModifiedPolitics.SettlementAllocation.Services
         { Journal.EndIssue(d.Kingdom.StringId, d.Settlement.StringId, reason); _kingdomMandates.Remove(d); Process(); }
 
         /// <summary>Contracts bind the original leaders and realm. A succession or loss of voter eligibility releases unfinished obligations.</summary>
-        private bool Valid(XElement e)
+        internal bool Valid(XElement e)
         {
             var from = ClanById((string)e.Attribute("payer"));
             var to = ClanById((string)e.Attribute("payee"));

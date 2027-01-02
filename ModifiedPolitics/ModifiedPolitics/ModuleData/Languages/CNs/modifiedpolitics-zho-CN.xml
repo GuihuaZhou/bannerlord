@@ -600,6 +600,21 @@
     <string id="MP_ClaimNotApplicable" text="不适用" />
     <string id="MP_ClaimApply" text="申请" />
     <string id="MP_ClaimDecline" text="不申请" />
+    <string id="MP_StanceHeader" text="针对{V0}，{V1}的立场如下：{V2}。" />
+    <string id="MP_StanceSeparator" text="；" />
+    <string id="MP_StanceEmpty" text="针对{V0}，{V1}目前没有可评价的候选氏族。" />
+    <string id="MP_StanceOwnClan" text="自己" />
+    <string id="MP_StanceSupport" text="支持{V0}获封，评分为{V1}分" />
+    <string id="MP_StanceOppose" text="反对{V0}获封，评分为{V1}分" />
+    <string id="MP_StanceNeutral" text="对{V0}获封持中立态度，评分为{V1}分" />
+    <string id="MP_StanceThresholds" text="评分低于{V0}分表示反对，高于{V1}分表示支持，其余情况为中立。" />
+    <string id="MP_StanceObserver" text="该氏族有{V0}点影响力，认为候选氏族中最高的威胁值为{V1}。" />
+    <string id="MP_StanceSelf" text="本氏族的申请意愿为{V0}，折算成基础分为{V1}分。其他氏族承诺支持{V2}票，增加{V3}分。" />
+    <string id="MP_StanceRival" text="如果{V0}获封，预计本氏族的相对政治实力为{V1}，对方为{V2}。双方关系为{V4}，对应的关系系数为{V5}。再计入{V6}的理念系数后，威胁值从{V3}变为{V7}，与最高威胁值的差额带来{V8}分收益。封地数量带来的分数调整为{V9}分，封地价值带来的调整为{V10}分。履行支持承诺需投入{V11}点影响力，扣除{V12}分。" />
+    <string id="MP_StanceFailed" text="{KINGDOM}分配{SETTLEMENT}时，未能评估各氏族的政治立场。{ERROR}。" />
+    <string id="MP_StanceInvalidOption" text="立场选项缺少候选氏族，或得分、态度阈值无效" />
+    <string id="MP_StanceDuplicateTarget" text="同一立场中重复列出了同一个候选氏族" />
+    <string id="MP_StanceInvalidReplacement" text="刷新后未生成立场，或分封事务、立场标识发生了变化" />
     <string id="MP_ClaimEvaluation" text="[封地分配] {KINGDOM}分配{SETTLEMENT}时，{CLAN}有{ADULTS}名成年贵族、{HOLDINGS}处封地和{INFLUENCE}点影响力。申请意愿为{WILLINGNESS}，{DECISION}。初始自投{TIER}票，承诺投入{COST}点影响力。{CHECK}。" />
     <string id="MP_ClaimThresholdSummary" text="[封地分配] {KINGDOM}的{SETTLEMENT}价值为{ECONOMY}。评估了{COUNT}家非玩家氏族，其中{LANDLESS}家无地氏族和{LANDED}家有地氏族提出申请，{BELOW}家无意申请，{UNPAYABLE}家付不起投票费用。{INVALID}家遇到投票费用异常。{PLAYER}最初共{APPLICATIONS}家申请，派系决议后有{SHORTLIST}家进入王国博弈，博弈结束后还剩{FINAL}家候选。" />
     <string id="MP_ClaimYes" text="玩家已申请。" />
@@ -797,7 +812,7 @@
     <string id="MP_BlocAll" text="记录所有王国的派系活动" />
     <string id="MP_BlocAllHint" text="开启后，即使玩家未加入王国，也会将所有王国的派系活动和派系分封会议写入文件。关闭后只记录玩家所在王国。" />
     <string id="MP_BlocCouncilDetails" text="记录派系分封详细过程" />
-    <string id="MP_BlocCouncilDetailsHint" text="文件日志为Debug时，记录带评估编号的报价、因素分值、备选选择与整包比较。关闭后保留Info摘要及实现异常的警告和错误。范围复用现有派系日志王国设置。" />
+    <string id="MP_BlocCouncilDetailsHint" text="文件日志为Debug时，记录玩家所在王国的分封立场。开启后附加立场计算过程，并记录带评估编号的报价、因素分值、备选选择与整包比较。关闭后保留立场结果、Info摘要、警告和错误。" />
     <string id="MP_BlocDetail" text="记录派系决策过程" />
     <string id="MP_BlocDetailHint" text="开启文件日志并将等级设为 Debug 后，可查看政治实力、外交态度、各项加减分和接纳复核结果。记录所有王国时日志量较大。" />
     <string id="MP_PBV2_VacantDissolved" text="{K}的王党在王位空缺期间解散，{WHY}。" />

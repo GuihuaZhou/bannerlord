@@ -696,6 +696,23 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
             return settings?.LogAllKingdomFiefs != false ? LogScope.FileOnly : LogScope.Suppressed;
         }
 
+        /// <summary>Restrict private stance results to the player's realm and Debug files.</summary>
+        internal static bool LogStances(SettlementClaimantDecision decision) =>
+            Scope(decision) == LogScope.PlayerKingdom && ModLogger.CanWriteToFile(LogLevel.Debug);
+
+        /// <summary>Each observer gets its own record, even when the decision and inputs are shared.</summary>
+        internal static StanceTrace BeginStance(SettlementClaimantDecision decision, Clan owner) =>
+            new StanceTrace(decision.Settlement.Name, owner.Name, Settings.Instance?.LogFiefCouncilDetails == true);
+
+        /// <summary>File-only failure for a derived assessment, never an election failure.</summary>
+        internal static void StanceFailed(SettlementClaimantDecision decision, Exception error)
+        {
+            if (Scope(decision) != LogScope.PlayerKingdom) return;
+            var text = ElectionText(decision, "{=MP_StanceFailed}Could not assess political stances on the allocation of {SETTLEMENT} in {KINGDOM}. {ERROR}.");
+            text.SetTextVariable("ERROR", SettlementLogText.Failure(error));
+            ModLogger.FileError(text.ToString());
+        }
+
         // Read the live MCM switch on each event, including before the player joins a kingdom.
         private static LogScope Scope(SettlementClaimantDecision decision) =>
             decision?.Settlement == null ? LogScope.Suppressed :

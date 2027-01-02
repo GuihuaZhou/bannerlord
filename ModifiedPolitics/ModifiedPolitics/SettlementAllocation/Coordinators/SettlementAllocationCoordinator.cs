@@ -113,6 +113,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             if (GetCancellationReason(decision) != null)
                 return;
 
+            _behavior.Stances.Ensure(decision);
             if (_model.RequiresPlayerClaimInquiry(decision))
             {
                 if (!_service.TrySetTriggerTime(decision, _model.GetClaimDeadline()))
@@ -305,6 +306,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
                     _behavior.TryGetClaimState(decision.Settlement, out var state))
                     choice = state;
 
+                _behavior.Stances.Ensure(decision);
                 var result = SettlementElectionPreparationModel.PrepareOnce(interactive, !decision.TriggerTime.IsFuture,
                     RequiresRulerDecision(decision), IsClaimPending(decision), false, _elections, decision,
                     () => prepared ?? _model.CalculateElection(decision, choice, interactive, _behavior.Councils.Read(decision)));
@@ -389,6 +391,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             SettlementElectionResult completed = null;
             Clan recipient = null;
             PlayerClaimState? claim = _behavior.TryGetClaimState(decision.Settlement, out var state) ? state : (PlayerClaimState?)null;
+            _behavior.Stances.Ensure(decision);
             var source = _model.PrepareKingdom(decision, claim, value => completed = value, control, value => recipient = value);
             var session = new CouncilRoundSession(source, () =>
             {
@@ -486,6 +489,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             }
             PlayerClaimState? choice = _behavior.TryGetClaimState(decision.Settlement, out var state)
                 ? state : (PlayerClaimState?)null;
+            _behavior.Stances.Ensure(decision);
             foreach (var question in _model.Prepare(decision, choice, true, _behavior.Councils.Read(decision), finish))
                 yield return question;
         }

@@ -169,6 +169,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             var meeting = Journal.ForMember(d, Clan.PlayerClan);
             PlayerClaimState? claim = _behavior.TryGetClaimState(d.Settlement, out var state) ? state : (PlayerClaimState?)null;
             FiefCouncil completed = null;
+            _behavior.Stances.Ensure(d);
             var source = _model.Convene(d, claim, roster, true, value => completed = value, true, model => _roundModels[d] = model);
             var session = new CouncilRoundSession(source,
                 () => Commit(d, meeting, roster, completed),
@@ -287,6 +288,7 @@ namespace ModifiedPolitics.SettlementAllocation.Coordinators
             if (!_active.Add(d) || FiefSchedule.Terminal(m)) return;
             PlayerClaimState? claim = _behavior.TryGetClaimState(d.Settlement, out var state) ? state : (PlayerClaimState?)null;
             FiefCouncil completed = null;
+            _behavior.Stances.Ensure(d);
             var iterator = _model.Convene(d, claim, roster, interactive, value => completed = value).GetEnumerator();
             void Advance()
             {

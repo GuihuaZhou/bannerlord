@@ -162,4 +162,60 @@ if($merged.Count -ne 1 -or $merged[0] -notlike '*戴·洛塔德*FactionAbstentio
     throw 'The faction refusal must be one localized record with one header and complete payment/refusal evidence'
 }
 'PASS four-line faction refusal consolidated into one complete Chinese record'
+
+# Render the production stance formatter against the packaged translations, including multi-digit variables.
+$traceType=$mod.GetType('ModifiedPolitics.SettlementAllocation.Diagnostics.StanceTrace',$true)
+$stanceModel=$mod.GetType('ModifiedPolitics.SettlementAllocation.Models.SettlementStanceModel',$true)
+$threat=$threatType.GetConstructors($instance)[0].Invoke([object[]]@(1.0,1.0,0,1.0))
+$saturation=$saturationType.GetConstructors($instance)[0].Invoke([object[]]@(-2.0,1.0))
+$ra=New-LogClan '戴·热兰'
+$rb=New-LogClan '库洛夫'
+$rc=New-LogClan '阿尔蒙德'
+function Get-StanceRecord([bool]$details,$owner=$ra) {
+    $trace=$traceType.GetConstructors($instance)[0].Invoke([object[]]@(
+        [TaleWorlds.Localization.TextObject]::new('泽翁尼卡'),$owner.Name,$details))
+    [void]$traceType.GetMethod('Factors',$instance).Invoke($trace,[object[]]@(100.0,5.0,0.0,0.0))
+    [void]$stanceModel.GetMethod('Self',$static).Invoke($null,[object[]]@($owner,500.0,100.0,3,$trace))
+    foreach($candidate in @($ra,$rb,$rc)) {
+        if($candidate -eq $owner){continue}
+        $price=if($candidate -eq $rb){20}else{40}
+        [void]$stanceModel.GetMethod('Rival',$static).Invoke($null,[object[]]@($candidate,5.0,$threat,$saturation,$price,100.0,$trace))
+    }
+    return $trace.ToString()
+}
+$brief=Get-StanceRecord $false
+$record=Get-StanceRecord $true
+if($brief -ne '针对泽翁尼卡，戴·热兰的立场如下：支持自己获封，评分为13分；对库洛夫获封持中立态度，评分为0分；反对阿尔蒙德获封，评分为-4分。') {
+    throw "Unexpected stance summary $brief"
+}
+if(!$record.StartsWith($brief) -or $record.Substring($brief.Length) -match '评分为'){throw "Repeated or changed results $record"}
+foreach($sample in '该氏族有100点影响力','基础分为10','库洛夫获封','阿尔蒙德获封','差额带来5分收益','投入40点影响力，扣除8分') {
+    if(!$record.Contains($sample)){throw "Missing $sample in $record"}
+}
+if($record -match '[a-zA-Z{}()（）\[\]【】=＝|｜]'){throw "Untranslated or non-prose stance log $record"}
+$bufferType=$mod.GetType('ModifiedPolitics.Tool.FileLogBatch',$true)
+$output=[Text.StringBuilder]::new()
+$sink=[Action[string]]{param($chunk) [void]$output.Append($chunk)}
+$batch=$bufferType.GetConstructors($instance)[0].Invoke([object[]]@($sink,65536))
+foreach($owner in @($ra,$rb)) {
+    $entry=Get-StanceRecord $true $owner
+    [void]$bufferType.GetMethod('Append',$instance).Invoke($batch,[object[]]@($entry,$false))
+}
+[void]$bufferType.GetMethod('Flush',$instance).Invoke($batch,$null)
+$rows=$output.ToString().TrimEnd() -split '\r?\n'
+if($rows.Count -ne 2 -or $rows[0] -ne $record -or $rows[1] -notmatch '库洛夫的立场如下' -or $rows[1] -notmatch '反对戴·热兰获封') {
+    throw 'Two owners of the same allocation must produce independent records'
+}
+foreach($row in $rows) {
+    foreach($field in '立场如下','评分低于','支持自己获封') {
+        if([regex]::Matches($row,$field).Count -ne 1){throw "Missing or repeated $field in $row"}
+    }
+}
+'PASS two clans in one file batch retain separate stance records and independent factors'
+$failure=$mod.GetType('ModifiedPolitics.SettlementAllocation.Diagnostics.SettlementLogText').GetMethod('Failure',$static)
+foreach($code in 'InvalidStanceOption','DuplicateStanceTarget','InvalidStanceReplacement') {
+    $reason=$failure.Invoke($null,[object[]]@([InvalidOperationException]::new($code)))
+    if($reason -notmatch '立场' -or $reason -match '[a-zA-Z{}]'){throw "Untranslated $code $reason"}
+}
+'PASS Chinese stance header, observer, self, rivals, all attitudes and failure reasons'
 $merged[0]

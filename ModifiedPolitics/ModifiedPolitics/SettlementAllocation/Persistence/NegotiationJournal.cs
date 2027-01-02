@@ -14,6 +14,23 @@ namespace ModifiedPolitics.SettlementAllocation.Persistence
         private XElement _root = new XElement("negotiations", new XAttribute("next", 0));
         internal IEnumerable<XElement> Entries => _root.Elements("agreement");
         internal IEnumerable<XElement> ActiveIssues => _root.Elements("issue").Where(e => (bool)e.Attribute("active"));
+        internal event Action<string[], string[]> SupportChanged;
+
+        /// <summary>Notify once after a formal transition, including displaced agreements.
+        /// Pass affected issues and parties together without exposing mutable records.</summary>
+        private void NotifySupport(IEnumerable<XElement> clauses)
+        {
+            if (SupportChanged == null) return;
+            var issues = new HashSet<string>();
+            var parties = new HashSet<string>();
+            foreach (var clause in clauses)
+            {
+                issues.Add(((string)clause.Attribute("meeting")).Split(':')[0]);
+                parties.Add((string)clause.Attribute("voter"));
+                parties.Add((string)clause.Attribute("candidate"));
+            }
+            if (issues.Count != 0) SupportChanged(issues.ToArray(), parties.ToArray());
+        }
         internal string Export() => _root.ToString(SaveOptions.DisableFormatting);
         /// <summary>Parse into a replacement before publishing. Malformed data is never silently erased.</summary>
         internal void Import(string data) => _root = string.IsNullOrEmpty(data)
@@ -110,7 +127,8 @@ namespace ModifiedPolitics.SettlementAllocation.Persistence
             if (!chosen.Contains(incoming)) { End(id, AgreementState.Rejected, "CombinationNotImproved"); return false; }
             foreach (var e in pool)
                 if (chosen.Contains(e)) e.SetAttributeValue("state", AgreementState.Accepted);
-                else End((string)e.Attribute("id"), AgreementState.Superseded, "BetterCombination");
+                else SetTerminal(e, AgreementState.Superseded, "BetterCombination");
+            NotifySupport(pool.Where(e => e == incoming || !chosen.Contains(e)).SelectMany(e => e.Elements("support")));
             return true;
         }
 
@@ -147,11 +165,19 @@ namespace ModifiedPolitics.SettlementAllocation.Persistence
                 : _incremental?.Evaluate() ?? _value(_selected.ToArray());
         }
 
-        /// <summary>Cancellation releases unperformed commitments and never reverses a recorded meeting or payment.</summary>
+        /// <summary>Release outstanding support without reversing recorded meetings or payments.
+        /// Ending a proposal has no effect on formal assessments.</summary>
         internal void End(string id, AgreementState state, string reason)
         {
             var row = Find(id);
             if (!Live(row)) return;
+            bool accepted = State(row) == AgreementState.Accepted;
+            SetTerminal(row, state, reason);
+            if (accepted) NotifySupport(row.Elements("support").Where(s => s.Attribute("met") == null));
+        }
+
+        private static void SetTerminal(XElement row, AgreementState state, string reason)
+        {
             row.SetAttributeValue("state", state);
             row.SetAttributeValue("reason", reason);
         }
@@ -161,14 +187,17 @@ namespace ModifiedPolitics.SettlementAllocation.Persistence
         {
             if (_root.Elements("result").Any(e => (string)e.Attribute("meeting") == meeting)) return;
             _root.Add(new XElement("result", new XAttribute("meeting", meeting), new XAttribute("reason", reason ?? "MeetingCompleted")));
+            var changed = new List<XElement>();
             foreach (var e in Entries.Where(Live).ToArray())
             foreach (var s in e.Elements("support").Where(s => (string)s.Attribute("meeting") == meeting))
             {
                 if (State(e) == AgreementState.Proposed) { End((string)e.Attribute("id"), AgreementState.Cancelled, "MeetingEndedBeforeResponse"); break; }
                 bool met = satisfied((string)s.Attribute("voter"), (string)s.Attribute("candidate"));
                 s.SetAttributeValue("met", met);
+                changed.Add(s);
                 s.SetAttributeValue("outcomeReason", met ? "SupportSatisfied" : reason ?? "SupportNotGiven");
             }
+            NotifySupport(changed);
         }
 
         /// <summary>Withdraw or expire one effective proposal/agreement without discarding a completed result.</summary>

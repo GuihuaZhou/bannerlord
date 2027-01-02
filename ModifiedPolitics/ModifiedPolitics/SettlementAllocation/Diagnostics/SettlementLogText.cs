@@ -62,6 +62,9 @@ namespace ModifiedPolitics.SettlementAllocation.Diagnostics
 
         private static string Description(string code) => code switch
         {
+            "InvalidStanceOption" => "{=MP_StanceInvalidOption}A stance option has a missing candidate, an invalid score or invalid thresholds",
+            "DuplicateStanceTarget" => "{=MP_StanceDuplicateTarget}The same candidate appears twice in a stance",
+            "InvalidStanceReplacement" => "{=MP_StanceInvalidReplacement}The refreshed stance is missing or its allocation or identity changed",
             "KingdomEliminated" => "{=MP_FiefLogKingdomEliminated}The kingdom no longer exists",
             "ProposerLeftKingdom" => "{=MP_FiefLogProposerLeftKingdom}The proposer has left the kingdom",
             "DecisionDisallowed" => "{=MP_FiefLogDecisionDisallowed}The decision is no longer allowed",
